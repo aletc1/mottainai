@@ -2,7 +2,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Npgsql" />
+    <PackageReference Include="Aspire.Azure.Npgsql" />
     <PackageReference Include="DispatchR.Mediator" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
   </ItemGroup>
