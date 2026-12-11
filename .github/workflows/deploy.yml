@@ -1,0 +1,111 @@
+# Deploys to the "prod" environment on every push to main, after the same checks as a pull request.
+#
+# Authentication is OIDC federation: the job gets a short-lived token from GitHub and exchanges it for an Azure token of
+# the identity created by infra/bootstrap/bootstrap.sh. No client secret exists. The federated credential only accepts
+# jobs of the GitHub environment "prod", and that environment only accepts the main branch.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # Re-run a deployment without a new commit (for example after the DNS records of the custom domain are in place).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, and never cancel one half way through.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Provision and deploy
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      id-token: write # to request the OIDC token
+      contents: read
+    env:
+      AZURE_ENV_NAME: ${{ vars.AZURE_ENV_NAME }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: Azure/setup-azd@413f112a14d9b57e38ed09d704c451124cd4ff08 # v2.4.1
+
+      - name: Sign in to Azure (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign in to azd (OIDC)
+        run: |
+          azd auth login --client-id "$AZURE_CLIENT_ID" --federated-credential-provider github --tenant-id "$AZURE_TENANT_ID"
+
+      # The values of the deployment (owner, e-mail, group) are environment secrets/variables, not files of the repository.
+      - name: Configure the azd environment
+        env:
+          AZURE_PRINCIPAL_ID: ${{ secrets.AZURE_PRINCIPAL_ID }}
+          OWNER_TAG: ${{ secrets.OWNER_TAG }}
+          BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}
+          POSTGRES_ADMIN_GROUP_OBJECT_ID: ${{ secrets.POSTGRES_ADMIN_GROUP_OBJECT_ID }}
+          BUDGET_AMOUNT: ${{ vars.BUDGET_AMOUNT }}
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+        run: |
+          azd env new "$AZURE_ENV_NAME" --subscription "$AZURE_SUBSCRIPTION_ID" --location "$AZURE_LOCATION" --no-prompt
+          azd env set AZURE_RESOURCE_GROUP "$AZURE_RESOURCE_GROUP"
+          azd env set AZURE_PRINCIPAL_ID "$AZURE_PRINCIPAL_ID"
+          azd env set OWNER_TAG "$OWNER_TAG"
+          azd env set BUDGET_ALERT_EMAIL "$BUDGET_ALERT_EMAIL"
+          azd env set POSTGRES_ADMIN_GROUP_OBJECT_ID "$POSTGRES_ADMIN_GROUP_OBJECT_ID"
+          azd env set BUDGET_AMOUNT "${BUDGET_AMOUNT:-60}"
+          azd env set CUSTOM_DOMAIN "${CUSTOM_DOMAIN:-}"
+
+      # Applies infra/ and, through the postprovision hook, runs caj-dbinit (creates the application's PostgreSQL role).
+      - name: Provision
+        run: azd provision --no-prompt
+
+      # ── S3 ────────────────────────────────────────────────────────────────────────────────────────────────────
+      # Run the EF Core migrations HERE, before the new image is deployed. The database is private: a migration bundle
+      # cannot run on this runner, so it must run inside the VNet (a Container Apps Job next to caj-dbinit, started like
+      # infra/hooks/postprovision.sh does). Not implemented in S2: there is no data model yet.
+
+      - name: Deploy
+        run: azd deploy --no-prompt
+
+      - name: Smoke test
+        env:
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+        run: |
+          fqdn="$(azd env get-value WEB_FQDN)"
+          for host in "$fqdn" ${CUSTOM_DOMAIN:+"$CUSTOM_DOMAIN"}; do
+            echo "Checking https://$host"
+            # A new revision needs a moment to take traffic.
+            for attempt in $(seq 1 30); do
+              code="$(curl -s -o health.json -w '%{http_code}' "https://$host/api/health" || true)"
+              [ "$code" = "200" ] && break
+              sleep 10
+            done
+            test "$code" = "200"
+            # Healthy overall, and the PostgreSQL check among them.
+            jq -e '.status == "Healthy" and ([.checks[] | select(.name == "PostgreSql" and .status == "Healthy")] | length == 1)' health.json
+            # The SPA is served from the same container.
+            curl -fsS "https://$host/" | grep -q '<div id="root">'
+            # HTTPS only: HSTS on, and plain HTTP is redirected.
+            curl -fsSI "https://$host/" | grep -qi '^strict-transport-security:'
+            curl -sI "http://$host/" | head -1 | grep -Eq ' 30[1278] '
+          done
