@@ -1,0 +1,268 @@
+# Azure infrastructure and deployment (S2)
+
+One production environment ("prod") in one resource group, defined as Bicep in [`infra/`](../infra), deployed with the
+Azure Developer CLI (`azd`) and, on every push to `main`, by GitHub Actions. The Aspire AppHost is for local development
+only: `infra/` and the root `Dockerfile` are the source of truth for Azure.
+
+> **Status:** the definitions, the pipeline and the bootstrap script are in the repository. See the
+> [state of the first deployment](#state-of-the-first-deployment) at the end.
+
+## 1. What is deployed
+
+```
+                       Internet
+                          │ HTTPS only (managed certificate, HSTS)
+                          ▼
+        ┌──────────────────────── VNet 10.40.0.0/16 ────────────────────────────────────┐
+        │  snet-aca 10.40.0.0/23 (delegated to Container Apps)                          │
+        │   ┌───────────────── Container Apps environment (workload profiles) ───────┐  │
+        │   │  ca-web  (API + SPA, 1..2 replicas)   caj-dbinit (manual job)          │  │
+        │   └───────┬───────────────────────────────────────────┬────────────────────┘  │
+        │           │ Entra token (managed identity)            │ service endpoint      │
+        │  snet-psql 10.40.2.0/27 (delegated to PostgreSQL)     │                       │
+        │   ┌───────▼──────────────────────┐                    │                       │
+        │   │ PostgreSQL Flexible (private)│  private DNS zone  │                       │
+        │   └──────────────────────────────┘                    │                       │
+        └────────────────────────────────────────────────────────┼───────────────────────┘
+                                                                 ▼
+   Key Vault (RBAC, network: deny all but snet-aca)    ACR (images)    App Insights + Log Analytics
+```
+
+| Resource | Name | Notes |
+|---|---|---|
+| Resource group | `rg-mottainai-prod` | Created by the bootstrap script, not by Bicep, so CI needs no rights on the subscription |
+| Log Analytics | `log-mottainai-prod` | 30 days, daily cap 1 GB |
+| Application Insights | `appi-mottainai-prod` | Workspace-based. **Local authentication disabled**: telemetry needs an Entra token |
+| Virtual network | `vnet-mottainai-prod` | `snet-aca` (/23) and `snet-psql` (/27); no NAT gateway, firewall or private endpoint |
+| Private DNS zone | `psql-mottainai-prod-<sfx>.private.postgres.database.azure.com` | Linked to the VNet |
+| Identity (app) | `id-mottainai-web-prod` | What `ca-web` runs as. Not a database administrator |
+| Identity (database bootstrap) | `id-mottainai-dbadmin-prod` | Only used by `caj-dbinit`; a PostgreSQL Entra administrator |
+| Identity (CI) | `id-mottainai-github-prod` | What GitHub Actions signs in as (OIDC) |
+| Container Registry | `crmottainaiprod<sfx>` | Basic, admin user off, anonymous pull off |
+| Container Apps environment | `cae-mottainai-prod` | Workload profiles, Consumption profile only, in `snet-aca`, external ingress |
+| Container App | `ca-web` | 0.5 vCPU / 1 GiB, **min 1** / max 2 replicas, port 8080, HTTP redirected to HTTPS |
+| Container Apps Job | `caj-dbinit` | Manual trigger, runs after every provision (see section 5) |
+| PostgreSQL Flexible Server | `psql-mottainai-prod-<sfx>` | Burstable B1ms, PostgreSQL 17, 32 GiB, **private access**, **Entra authentication only**, PITR 14 days, no geo-redundancy, no HA |
+| Key Vault | `kv-mottainai-<sfx>` | RBAC, soft delete 90 days, purge protection |
+| Budget | `budget-mottainai-prod` | Monthly, on the resource group; alerts at 80 % actual and 100 % forecast |
+
+`<sfx>` is six characters derived from the subscription and resource group ids, so the globally unique names are stable
+and reproducible. Every resource has the tags `app=mottainai`, `env=prod`, `owner=<person>` (and `azd-env-name`). The
+Container Apps platform also creates a managed resource group `ME_…` for the environment's load balancer and public IPs.
+
+Why `minReplicas = 1` and no `caj-sync`: Quartz.NET (S7) runs inside `ca-web`, so the app must stay alive for its
+schedules to fire ([architecture.md](architecture.md)).
+
+## 2. Security model
+
+| Area | How |
+|---|---|
+| Database not reachable from the internet | Flexible Server with VNet integration (delegated subnet + private DNS zone). There is **no public endpoint and no firewall**: the API even refuses to create firewall rules on such a server. The "allow all Azure IPs" rule that Aspire's default provisioning adds does not exist |
+| No database password | `passwordAuth = Disabled`. The app gets an Entra access token for its managed identity and uses it as the password (`Aspire.Azure.Npgsql`) |
+| Least privilege in the database | Entra administrators are the group `grp-mottainai-pg-admins` (the owner) and the `dbadmin` identity. The app's role is plain: it can only connect to its own database (S3 adds table grants) |
+| No secrets in the container | `ca-web` has no secrets block. Its environment holds the database host and role name, the identity's client id and the Application Insights connection string, none of which is a credential |
+| Registry | Pull with the app identity (`AcrPull`); push with `AcrPush` for the person running `azd` and for the CI identity |
+| Transport | `allowInsecure = false` (the ingress redirects HTTP to HTTPS), managed certificate, HSTS (1 year, no `includeSubDomains`, no preload) added by the app behind the ingress |
+| Telemetry | Only the Azure Monitor exporter is added, so the existing filters (health probes) and the `/banking/callback` query redaction stay the only instrumentation |
+
+### Roles (all assigned in Bicep, each on one resource)
+
+| Identity | Role | On | Why |
+|---|---|---|---|
+| app | `AcrPull` | registry | pull images |
+| app | `Key Vault Crypto User` | Key Vault | S5/S6: sign the Enable Banking JWT with a key |
+| app | `Key Vault Secrets User` | Key Vault | S5/S6: read secrets |
+| app | `Monitoring Metrics Publisher` | Application Insights | needed because local authentication is off (one role more than the original list) |
+| CI and the person running `azd` | `AcrPush` | registry | push the image |
+
+`Crypto User` can sign but not create keys. If S6 has the app create one key per connector, it needs `Crypto Officer` or a
+custom role: decide then.
+
+### Who can deploy (read this)
+
+The CI identity is **deploy authority**: whoever can push to `main` can deploy code that runs as the app identity. It is
+protected by:
+
+- the GitHub environment `prod`, which only accepts the `main` branch, and the OIDC federated credential, which only
+  accepts jobs of that environment (pull requests and forks cannot sign in; they run a workflow without any secret);
+- a custom role, *Mottainai deployer*, equal to Contributor on the resource group **minus writing federated credentials**
+  (otherwise a compromised pipeline could add a credential to an identity and sign in as it from anywhere);
+- a conditioned *Role Based Access Control Administrator* that can only assign `AcrPull`, `Crypto User`, `Secrets User` and
+  `Metrics Publisher` to the app identity and `AcrPush` to itself;
+- protecting `main` and reviewing changes to `infra/` and `.github/` like code that runs in production.
+
+It cannot be made smaller than that without breaking the deployment: the Bicep needs to assign the identity to the app and
+to manage the PostgreSQL administrators.
+
+## 3. Deploy from scratch
+
+Prerequisites: `az`, `azd`, `gh` and Docker, with `az login` and `gh auth login` done by a person who is **Owner of the
+subscription** and may create Entra groups. Everything below uses placeholders; the real values (owner, e-mail, domain)
+live in your shell and in the azd and GitHub environments, never in the repository (it is public).
+
+1. **Bootstrap (once).** Creates the resource group, the identities, the Entra group, the federated credential, the CI roles
+   and the GitHub environment `prod` with its values.
+
+   ```bash
+   OWNER_TAG="<name>" BUDGET_ALERT_EMAIL="<email>" BUDGET_AMOUNT=80 infra/bootstrap/bootstrap.sh
+   ```
+
+   It prints the next commands. If a group named `grp-mottainai-pg-admins` already exists it stops: check who owns it and
+   who is in it, then pass `POSTGRES_ADMIN_GROUP_OBJECT_ID=<id>`.
+
+2. **First deployment from your machine** (`azd up` = `provision` + `deploy`):
+
+   ```bash
+   azd env new prod --subscription <subscription-id> --location spaincentral
+   azd env set AZURE_RESOURCE_GROUP rg-mottainai-prod
+   azd env set OWNER_TAG "<name>"
+   azd env set BUDGET_ALERT_EMAIL "<email>"
+   azd env set POSTGRES_ADMIN_GROUP_OBJECT_ID <group-object-id>
+   azd env set CI_PRINCIPAL_ID <ci-identity-principal-id>   # lets the first CI run push without waiting for propagation
+   azd up
+   ```
+
+   `provision` applies `infra/` and then the `postprovision` hook runs `caj-dbinit`, which creates the app's database role;
+   `deploy` builds the root `Dockerfile`, pushes the image and updates `ca-web`.
+
+3. **Custom domain** (section 4).
+
+4. **From now on** every push to `main` runs [`deploy.yml`](../.github/workflows/deploy.yml): the same checks as a pull
+   request, then `azd provision` + `azd deploy` and a smoke test (health with PostgreSQL, the SPA, HSTS, HTTP redirect).
+
+## 4. Custom domain (two steps)
+
+The managed certificate is validated through DNS, so the records must exist before the domain is bound. The domain is
+bound when `CUSTOM_DOMAIN` is set; until then the app answers on its `*.azurecontainerapps.io` name.
+
+1. After the first `azd up`, read the two values you need:
+
+   ```bash
+   azd env get-value WEB_FQDN                       # target of the CNAME
+   azd env get-value CUSTOM_DOMAIN_VERIFICATION_ID  # value of the TXT record
+   ```
+
+2. Create the DNS records in the zone of your domain (subdomain `<host>` of `<zone>`). **Set them DNS-only: a proxy such as
+   Cloudflare's blocks the certificate.** With Azure DNS:
+
+   ```bash
+   az network dns record-set cname set-record -g <dns-rg> -z <zone> -n <host> -c <WEB_FQDN>
+   az network dns record-set txt add-record   -g <dns-rg> -z <zone> -n asuid.<host> -v <CUSTOM_DOMAIN_VERIFICATION_ID>
+   ```
+
+   Other DNS hosts: `CNAME <host> → <WEB_FQDN>` and `TXT asuid.<host> = <verification id>`. If the root domain has a CAA
+   record it must allow `0 issue digicert.com`.
+
+3. Bind it: `azd env set CUSTOM_DOMAIN <host>.<zone>` and `azd provision`; for CI also
+   `gh variable set CUSTOM_DOMAIN --env prod --body <host>.<zone>`. The certificate takes a few minutes.
+
+4. Register `https://<host>.<zone>/banking/callback` as an allowed redirect URL in Enable Banking when S6 needs it. The local
+   `https://localhost:7443/banking/callback` is frozen and unrelated.
+
+## 5. The database role (`caj-dbinit`) and the S3 hook
+
+Neither a laptop nor a GitHub runner can reach the private database, so anything that must run **as a database
+administrator** runs inside the VNet. `caj-dbinit` is a manual-trigger Container Apps Job (the `postgres:17-alpine` image,
+pinned by digest, only for `psql`) that signs in as the `dbadmin` identity and, idempotently, creates the app's role
+(`pgaadauth_create_principal_with_oid`, non-admin) and grants it `CONNECT` on `mottainaidb`. Its script is
+[`infra/dbinit/dbinit.sh`](../infra/dbinit/dbinit.sh); the hook that starts it is
+[`infra/hooks/postprovision.sh`](../infra/hooks/postprovision.sh).
+
+**S3 (migrations)** will run from the same place, for the same reason: `deploy.yml` has a marked step, between
+`Provision` and `Deploy`, where a job in the VNet applies the EF Core migrations. It is not implemented in S2.
+
+There is deliberately no way to open a SQL session from outside. To inspect data, add a one-off job; do not open the
+database to the internet.
+
+## 6. Key Vault
+
+RBAC mode, soft delete (90 days) and **purge protection**. Network rule: public network access *Enabled* with default
+action **Deny** and a single virtual network rule for `snet-aca` (service endpoint), so the vault answers nobody else.
+
+Trade-off (chosen to save about 8 USD/month, [section 9](#9-estimated-monthly-cost)):
+
+- The public name still resolves; with a **private endpoint** it would not. Moving to one later needs no app change.
+- *Disabled* would also block the service endpoint, so it is not an option without a private endpoint.
+- Until S6 nothing needs the vault. From your machine the **data plane** (secrets, keys) is refused; the control plane (ARM)
+  is not affected. When you need it, add a temporary rule with
+  `az keyvault network-rule add -n <vault> --ip-address <your-ip>/32` and remove it afterwards.
+
+## 7. Backups
+
+Automatic backups with point-in-time restore for **14 days**, locally redundant (no geo-redundancy, by decision). The
+backup storage up to the size of the provisioned storage is free. A restore creates a new server and, because this one is
+private, must be given the delegated subnet and the private DNS zone. The S9 session tests and documents a restore.
+
+## 8. Tear down
+
+```bash
+azd down --force --purge
+```
+
+This deletes the resource group (including the identities and the managed `ME_…` group). Not removed: the Entra group,
+the GitHub environment `prod`, and the **soft-deleted Key Vault**, which purge protection keeps for 90 days and which
+holds its name. Deploying again into the same resource group name would collide on that name: recover the vault
+(`az keyvault recover --name <vault>`) before the new deployment, or use a different `AZURE_ENV_NAME`. After a tear down run
+the bootstrap script again (new identities, new federated credential).
+
+## 9. Estimated monthly cost
+
+**These are estimates**, in USD, for Spain Central, 730 hours a month, taken from the public
+[Azure Retail Prices API](https://prices.azure.com/api/retail/prices) (the data behind the Azure pricing pages) on
+2026-12-11 and from the billing pages of [Container Apps](https://learn.microsoft.com/azure/container-apps/billing) and its
+[virtual network](https://learn.microsoft.com/azure/container-apps/custom-virtual-networks#managed-resources). Check **Cost
+analysis** after the first week; the `ME_…` group is the part most worth looking at.
+
+| Resource | List price used | ≈ USD / month |
+|---|---|---|
+| PostgreSQL B1ms compute | 0.0199 / hour | 14.5 |
+| PostgreSQL storage, 32 GiB | 0.1369 / GB-month. Backups within the free allowance (provisioned storage) | 4.4 |
+| `ca-web`, always on, 0.5 vCPU + 1 GiB, mostly idle | idle 0.000004 / vCPU-s and / GiB-s, minus the free grant (180 000 vCPU-s, 360 000 GiB-s; it is per subscription, so 16 if other apps use it up) | 13.6 |
+| Container Apps environment in your own VNet: 2 standard static public IPs (ingress, egress) | 0.005 / hour each | 7.3 |
+| …and 1 standard load balancer | 0.025 / hour (first 5 rules) | 18.3 |
+| Container Registry Basic | 0.1666 / day | 5.1 |
+| Private DNS zone | 0.50 / zone | 0.5 |
+| Log Analytics + Application Insights | 5 GB / month free; capped at 1 GB / day | 0–3 |
+| Key Vault, VNet, identities, managed certificate, budget, `caj-dbinit` | negligible | < 1 |
+| **Total** | | **≈ 64–69** |
+| *Optional:* Key Vault private endpoint + DNS zone | | *+ 8* |
+
+Why it is not lower: the virtual network that keeps PostgreSQL private makes the Container Apps environment carry a load
+balancer and two static IPs (about 25 USD, a third of the bill). The compute meters count only because `ca-web` is always
+on for Quartz. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 USD; the budget amount is a parameter
+(`BUDGET_AMOUNT`) and should sit above the estimate.
+
+## 10. Manual steps (everything that is not automated)
+
+1. Create the Entra group and run the bootstrap (section 3.1). Needs Owner and Entra rights; once.
+2. Set the values in your shell / azd environment / GitHub environment (owner, alert e-mail, budget, group id).
+3. DNS records for the custom domain, and `CUSTOM_DOMAIN` (section 4).
+4. Enable Banking redirect URL for the domain (S6).
+5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do.
+
+## 11. Evidence checklist
+
+```bash
+# PostgreSQL is private, Entra only, 14-day PITR
+az postgres flexible-server show -g rg-mottainai-prod -n <server> \
+  --query "{public:network.publicNetworkAccess, subnet:network.delegatedSubnetResourceId, dns:network.privateDnsZoneArmResourceId, passwordAuth:authConfig.passwordAuth, backupDays:backup.backupRetentionDays, geo:backup.geoRedundantBackup}"
+az postgres flexible-server firewall-rule list -g rg-mottainai-prod -n <server>   # refused: private access
+az postgres flexible-server ad-admin list -g rg-mottainai-prod -s <server> -o table  # the group and the dbadmin identity only
+dig +short <server>.postgres.database.azure.com                                  # no public address from outside the VNet
+nc -vz -w 5 <server>.postgres.database.azure.com 5432                            # times out from your machine
+
+# No secrets in the container, no admin user on the registry, tags everywhere
+az containerapp show -g rg-mottainai-prod -n ca-web --query "properties.configuration.secrets"   # [] or null
+az acr show -n <registry> --query adminUserEnabled                                               # false
+az resource list -g rg-mottainai-prod --query "[?tags.app==null].name"                           # []
+
+# HTTPS only
+curl -sI http://<host>   | head -1        # 301/302/308 to https
+curl -sI https://<host>/ | grep -i strict # strict-transport-security
+curl -s  https://<host>/api/health
+```
+
+## State of the first deployment
+
+Not provisioned yet. This section is updated with what was verified (and what differed from the design) after the first
+`azd up`.

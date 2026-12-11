@@ -15,6 +15,7 @@ architecture as it is intended to be built; the **Current state** section says w
 | Database | PostgreSQL (Azure Database for PostgreSQL Flexible Server in Azure) | `jsonb` for raw bank payloads, good analytical SQL |
 | ORM | EF Core + Npgsql (arrives in S3) | Migrations, global tenant filters |
 | Background work | **Quartz.NET jobs inside Web** (arrives in S7) | One deployable instead of Web + a separate Job. Consequence: the Azure Container App must keep `minReplicas >= 1` so the scheduler fires |
+| Azure hosting | Container Apps (workload profiles) in a VNet, private PostgreSQL, Key Vault, deployed from `infra/` (Bicep) with `azd` and GitHub Actions (OIDC) | See [infra.md](infra.md) |
 | Secrets | Azure Key Vault + Managed Identity | One Enable Banking key per connector, preferably non-exportable |
 | Observability | OpenTelemetry (ServiceDefaults) → Application Insights in Azure | |
 | Authentication | ASP.NET Core Identity with passkeys and a cookie (S4) | No external IdP dependency |
@@ -67,8 +68,10 @@ Browser ──HTTPS──► Mottainai.Web
 | Callback | `/banking/callback` only works in Development for now; it shows counts and codes only (never the code, the state or bank data) and encodes every value |
 | Spike data | Raw bank dumps go to `.spike-data/` (git-ignored). Commits are guarded by Lefthook hooks: gitleaks, semgrep, a forbidden-path check and a fixture scanner for real-looking IBANs, cards, phones, DNI/NIE, emails and names |
 | Secrets | Never in the repository (`*.pem` and `*.key` are git-ignored) |
+| Database network | In Azure, PostgreSQL has no public endpoint and no firewall: VNet integration with a private DNS zone, Microsoft Entra authentication only (no password), the app's role is not an administrator ([infra.md](infra.md)) |
+| Transport | Azure ingress redirects HTTP to HTTPS; the app adds HSTS behind it (forwarded headers) outside Development |
 
-## 6. Current state (S1b: sandbox done, real banks deferred)
+## 6. Current state (S1b: sandbox done, real banks deferred; S2: Azure definitions in the repository)
 
 What exists:
 
@@ -81,7 +84,9 @@ What exists:
 - React SPA with a home page that calls `/api/health` and renders it with shadcn components.
 - A persistent local PostgreSQL container.
 
-What does not exist yet: authentication, the data model, the real banking flow, Quartz jobs, Azure infrastructure.
+- S2: the root `Dockerfile` (one image with the API and the built SPA), `infra/` (Bicep for the whole Azure environment, the bootstrap script, the database-role job), `azure.yaml`, `.github/workflows` (CI on pull requests, deploy on `main` with OIDC), passwordless PostgreSQL (`Aspire.Azure.Npgsql`), the Azure Monitor exporter and HSTS behind the ingress. The first deployment is pending; see [infra.md](infra.md).
+
+What does not exist yet: authentication, the data model, the real banking flow, Quartz jobs.
 
 ### Local ports (fixed on purpose)
 
