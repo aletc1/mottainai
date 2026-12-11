@@ -21,14 +21,23 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
     {
         var directory = Path.Combine(sessionDirectory, $"dump-{DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}");
         Directory.CreateDirectory(directory);
-        var run = new DumpRun(app, directory, psu, [], new Dictionary<string, int>());
+        var run = new DumpRun(app, directory, psu);
 
         var accounts = new List<SpikeAccountDump>();
         for (var index = 0; index < session.Accounts.Count; index++)
         {
             var label = $"acc{index + 1:00}";
             Directory.CreateDirectory(Path.Combine(directory, label));
-            accounts.Add(await DumpAccountAsync(run, label, session.Accounts[index].Uid, ct));
+            try
+            {
+                accounts.Add(await DumpAccountAsync(run, label, session.Accounts[index].Uid, ct));
+            }
+            catch (Exception exception) when (!ct.IsCancellationRequested)
+            {
+                // One broken account (a disk error, an unexpected exception) must not cost the others: the history window is short.
+                Record(run, label, "account", 0, 0, exception.GetType().Name, 0, "the account was skipped");
+                accounts.Add(new SpikeAccountDump(label, 0, 0, false));
+            }
         }
 
         var pages = accounts.Sum(a => a.TransactionPages);
@@ -42,9 +51,9 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
     {
         var accountDirectory = Path.Combine(run.Directory, label);
 
-        var details = await CallAsync(run, label, "details", 0, null, psu => client.GetAccountDetailsAsync(run.App, uid, psu, ct));
+        var details = await CallAsync(run, label, "details", 0, null, psu => client.GetAccountDetailsAsync(run.App, uid, psu, ct), ct);
         await WriteAsync(accountDirectory, "details.json", details, ct);
-        var balances = await CallAsync(run, label, "balances", 0, null, psu => client.GetBalancesAsync(run.App, uid, psu, ct));
+        var balances = await CallAsync(run, label, "balances", 0, null, psu => client.GetBalancesAsync(run.App, uid, psu, ct), ct);
         await WriteAsync(accountDirectory, "balances.json", balances, ct);
 
         // "longest" asks the API for the deepest history the bank allows. If the bank or API refuses, fall back to an
@@ -75,7 +84,7 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
         while (pages < MaxPages)
         {
             var query = baseQuery with { ContinuationKey = key };
-            var body = await CallAsync(run, label, $"transactions-{pass}", pages + 1, null, psu => client.GetTransactionsAsync(run.App, uid, query, psu, ct));
+            var body = await CallAsync(run, label, $"transactions-{pass}", pages + 1, null, psu => client.GetTransactionsAsync(run.App, uid, query, psu, ct), ct);
             if (body is null)
             {
                 break;
@@ -112,11 +121,11 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
     /// and returned as <c>null</c>: one failing call must not stop the rest of the dump.
     /// </summary>
     private static async Task<byte[]?> CallAsync(
-        DumpRun run, string label, string call, int page, string? note, Func<PsuHeaders?, Task<byte[]>> action)
+        DumpRun run, string label, string call, int page, string? note, Func<PsuHeaders?, Task<byte[]>> action, CancellationToken ct)
     {
-        var psu = run.Psu;
         for (var attempt = 0; ; attempt++)
         {
+            var psu = run.Psu;
             var stopwatch = Stopwatch.StartNew();
             try
             {
@@ -128,7 +137,9 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
             catch (EnableBankingException exception) when (attempt == 0 && psu is not null && exception.ErrorCode is "PSU_HEADER_INVALID" or "PSU_HEADER_NOT_PROVIDED")
             {
                 Record(run, label, call, page, (int)exception.StatusCode, exception.ErrorCode, stopwatch.ElapsedMilliseconds, "retried without PSU headers");
-                psu = null;
+
+                // The bank does not accept them: stop sending them for the rest of the run instead of failing every call twice.
+                run.Psu = null;
             }
             catch (EnableBankingException exception)
             {
@@ -136,8 +147,9 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
 
                 return null;
             }
-            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+            catch (Exception exception) when (!ct.IsCancellationRequested)
             {
+                // Timeouts and open circuits surface as Polly exceptions, not as HttpRequestException: record whatever it is.
                 Record(run, label, call, page, 0, exception.GetType().Name, stopwatch.ElapsedMilliseconds, note);
 
                 return null;
@@ -168,6 +180,16 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
     [LoggerMessage(Level = LogLevel.Information, Message = "Spike dump finished. session={SessionId} accounts={Accounts} transactionPages={Pages} errors={Errors}")]
     private static partial void LogDumpFinished(ILogger logger, string sessionId, int accounts, int pages, int errors);
 
-    private sealed record DumpRun(
-        EnableBankingAppOptions App, string Directory, PsuHeaders? Psu, List<SpikeManifestEntry> Manifest, Dictionary<string, int> Errors);
+    private sealed class DumpRun(EnableBankingAppOptions app, string directory, PsuHeaders? psu)
+    {
+        public EnableBankingAppOptions App { get; } = app;
+
+        public string Directory { get; } = directory;
+
+        public PsuHeaders? Psu { get; set; } = psu;
+
+        public List<SpikeManifestEntry> Manifest { get; } = [];
+
+        public Dictionary<string, int> Errors { get; } = [];
+    }
 }

@@ -164,7 +164,8 @@ public sealed class DevEnableBankingController(
         }
 
         var saved = EnableBankingJson.Deserialize<SessionResponse>(await System.IO.File.ReadAllBytesAsync(Path.Combine(entry.Directory, "session.json"), ct));
-        var result = await dumper.DumpAsync(app, entry.Directory, saved, callbackHandler.BuildPsuHeaders(Request), ct);
+        // Not the request token: closing the tab must not abort a download inside the short full-history window.
+        var result = await dumper.DumpAsync(app, entry.Directory, saved, callbackHandler.BuildPsuHeaders(Request), CancellationToken.None);
 
         return Ok(new
         {
@@ -184,8 +185,9 @@ public sealed class DevEnableBankingController(
         {
             return Describe(exception);
         }
-        catch (HttpRequestException exception)
+        catch (Exception exception) when (exception is not OperationCanceledException { CancellationToken.IsCancellationRequested: true })
         {
+            // Timeouts and open circuits are Polly exceptions, not HttpRequestException: report the type, never the message.
             return exception.GetType().Name;
         }
     }

@@ -97,6 +97,9 @@ public sealed class SpikeDumperTests : IDisposable
 
         result.Errors["PSU_HEADER_INVALID"].ShouldBeGreaterThan(0);
         handler.Requests.ShouldContain(r => !r.HasPsuHeader && r.Path.EndsWith("/balances", StringComparison.Ordinal));
+
+        // Once the bank refused them they are not sent again: only the very first call carried the headers.
+        handler.Requests.Count(r => r.HasPsuHeader).ShouldBe(1);
         File.Exists(Path.Combine(result.Directory, "acc01", "balances.json")).ShouldBeTrue();
     }
 
@@ -112,6 +115,37 @@ public sealed class SpikeDumperTests : IDisposable
         result.Errors["ACCESS_DENIED"].ShouldBe(1);
         result.Accounts.ShouldHaveSingleItem().Transactions.ShouldBeGreaterThan(0);
         File.Exists(Path.Combine(result.Directory, "acc01", "details.json")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task DumpAsync_WhenACallTimesOut_RecordsItAndKeepsDownloading()
+    {
+        var handler = new RoutingHandler(request => request.Path.EndsWith("/balances", StringComparison.Ordinal)
+            ? throw new TimeoutException()
+            : Ok("""{"transactions":[{}],"continuation_key":null}"""));
+
+        var result = await DumpAsync(handler);
+
+        result.Errors["TimeoutException"].ShouldBe(1);
+        result.Accounts.ShouldHaveSingleItem().Transactions.ShouldBeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task DumpAsync_WhenOneAccountThrows_StillDumpsTheNext()
+    {
+        var handler = new RoutingHandler(request => request.Path.Contains("/accounts/uid-1/", StringComparison.Ordinal)
+            ? throw new InvalidOperationException()
+            : Ok("""{"transactions":[{}],"continuation_key":null}"""));
+        var client = new EnableBankingClient(
+            new HttpClient(handler) { BaseAddress = new Uri(EnableBankingServiceCollectionExtensions.BaseUrl) }, new EnableBankingJwtFactory(TimeProvider.System));
+        var app = new EnableBankingAppOptions { Name = "test", AppId = "id", PrivateKeyPath = _keys.PrivateKeyPath };
+        var session = new SessionResponse("s-1", [new SessionAccount("uid-1", "CACC", "EUR", null, null), new SessionAccount("uid-2", "CACC", "EUR", null, null)]);
+
+        var result = await new SpikeDumper(client, NullLogger<SpikeDumper>.Instance).DumpAsync(app, _root, session, null, TestContext.Current.CancellationToken);
+
+        result.Accounts.Count.ShouldBe(2);
+        result.Accounts[1].Transactions.ShouldBeGreaterThan(0);
+        result.Errors["InvalidOperationException"].ShouldBeGreaterThan(0);
     }
 
     private async Task<SpikeDumpResult> DumpAsync(RoutingHandler handler, PsuHeaders? psu = null)

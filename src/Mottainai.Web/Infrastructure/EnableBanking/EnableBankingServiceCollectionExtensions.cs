@@ -23,7 +23,13 @@ public static class EnableBankingServiceCollectionExtensions
         // RemoveAllResilienceHandlers is marked experimental (EXTEXP0001). It is the only supported way to replace the
         // ServiceDefaults handler for one client; revisit when it stabilises.
 #pragma warning disable EXTEXP0001
-        builder.Services.AddHttpClient<EnableBankingClient>(client => client.BaseAddress = new Uri(BaseUrl))
+        builder.Services.AddHttpClient<EnableBankingClient>(client =>
+            {
+                client.BaseAddress = new Uri(BaseUrl);
+
+                // HttpClient.Timeout (100 s) wraps the whole resilience pipeline and would cut its own timeouts short.
+                client.Timeout = Timeout.InfiniteTimeSpan;
+            })
             // The ServiceDefaults handler retries POSTs and gives up after ~10 s. Neither is acceptable here: a retried
             // POST /sessions would reuse a single-use code, and transaction pages can be slow.
             .RemoveAllResilienceHandlers()
