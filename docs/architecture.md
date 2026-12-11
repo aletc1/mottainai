@@ -47,7 +47,7 @@ Browser ──HTTPS──► Mottainai.Web
 ```
 
 - Unknown `/api/*` and `/banking/*` paths return 404 and are never answered by the SPA fallback.
-- In development the Vite dev server (port 5173) proxies `/api` and `/banking` to the Web project.
+- In development the Vite dev server (port 5273) proxies `/api` and `/banking` to the Web project.
 
 ## 4. Data rules (apply from S3)
 
@@ -84,7 +84,7 @@ What does not exist yet: authentication, the data model, banking integration, Qu
 |---|---|
 | Web (HTTPS, .NET dev certificate) | https://localhost:7443 |
 | Web (HTTP) | http://localhost:5080 |
-| Vite dev server | http://localhost:5173 |
+| Vite dev server | http://localhost:5273 |
 | PostgreSQL | localhost:5433 |
 
 `https://localhost:7443/banking/callback` is the redirect URL to register in Enable Banking. Enable Banking matches

@@ -41,9 +41,11 @@ var web = builder.AddDotnetProject("web", "../Mottainai.Web/Mottainai.Web.csproj
     .WithExternalHttpEndpoints();
 
 // ── Frontend (Vite dev server) ─────────────────────────────────────────────────────────────────────────────────
-// In development Vite serves the SPA with hot reload on 5173 and proxies /api and /banking to the Web project
+// In development Vite serves the SPA with hot reload on 5273 and proxies /api and /banking to the Web project
 // (web/vite.config.ts reads the address Aspire injects through WithReference).
+// Aspire runs Vite on a dynamic port behind its own endpoint; the endpoint's host port is pinned so the URL is stable.
 var frontend = builder.AddViteApp("frontend", "../../web")
+    .WithEndpoint("http", endpoint => endpoint.Port = 5273)
     .WithReference(web)
     .WaitFor(web);
 
