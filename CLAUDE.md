@@ -1,0 +1,139 @@
+# CLAUDE.md
+
+Guidance for Claude Code (and humans) working in this repository.
+
+## Project overview
+
+Mottainai is a multi-tenant family finance aggregator: a PWA (React) served by an ASP.NET Core 10 API, PostgreSQL for
+data, Enable Banking (PSD2 AIS) for bank data, Azure for hosting. One tenant is one family; every member sees all of the
+tenant's data. See [README.md](README.md) and [docs/architecture.md](docs/architecture.md).
+
+**Session plan**: [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md). Work is done one session at a time
+(S1, S1b, S2…S9). **S1 (scaffolding) is done.** Do only the session you were asked to do; the later ones (auth, data
+model, banking, Azure infra, sync) must not leak into earlier ones.
+
+## Core invariants
+
+These take precedence over everything else in this file.
+
+1. **Don't assume. Don't hide confusion. Surface tradeoffs.** If something is ambiguous or has meaningful
+   alternatives, say so before proceeding.
+2. **Minimum code that solves the problem. Nothing speculative.** No extra abstractions or future-proofing.
+3. **Touch only what you must.** Scope changes tightly; clean up only your own mess.
+4. **Define success criteria and verify them.** Build, test or observe the behaviour before reporting done.
+5. **Money is `decimal`, never `float`/`double`.** In PostgreSQL: `numeric(18,2)`.
+6. **`tenant_id` on every business table** (from S3) and a global EF Core filter. Never query across tenants.
+7. **No financial data in logs or telemetry**: no amounts, IBANs, transaction descriptions or counterparty names. Log
+   technical IDs only. Health responses report statuses only, never exception text.
+8. **No secrets in the repository.** Enable Banking private keys never touch the repo, the database, logs or the
+   frontend (`*.pem`, `*.key` are git-ignored). Dev-only throwaway values are the only exception.
+9. **The service worker caches only the app shell.** `/api` responses are never cached, and navigations to server routes
+   (`/api`, `/banking`, `/health`, `/alive`) bypass the shell fallback. Do not add `runtimeCaching`.
+10. **Port 7443 is frozen.** `https://localhost:7443/banking/callback` is registered in Enable Banking, which matches it
+    exactly.
+
+## Commands
+
+```bash
+# Run everything locally (PostgreSQL container + API + Vite), one command
+dotnet run --project src/Mottainai.AppHost        # or: aspire run
+
+dotnet build                                       # warnings are errors
+dotnet test                                        # all tests (integration needs Docker)
+dotnet test --filter "Category!=Integration"       # unit tests and Docker-free host tests only
+
+cd web
+npm ci
+npm run dev                                        # normally started by the AppHost
+npm run lint && npm run build                      # must pass
+npm run format                                     # Prettier (120 columns, single quotes, no trailing commas)
+```
+
+Local ports: Web https://localhost:7443 (http 5080), Vite http://localhost:5273, PostgreSQL localhost:5433, Aspire
+dashboard https://localhost:17443. Vite is on 5273 because 5173 is used by the Trustalia project, which is often
+running on the same machine.
+
+The local PostgreSQL container (`mottainai-postgres`, volume `mottainai-pgdata`) is persistent and shared by every
+worktree, so only one checkout can run the AppHost at a time. Reset: `docker rm -f mottainai-postgres && docker volume rm mottainai-pgdata`.
+
+SDK: `global.json` pins .NET 10 (the machine may also have newer SDKs installed).
+
+## Architecture
+
+One backend project, `src/Mottainai.Web`, organised by folder and namespace (`Mottainai.Web.*`):
+
+```
+Domain/           entities, value objects. Depends on nothing.
+Application/      use cases: Commands/{Area}/X.cs (request) + X.Handler.cs (handler); abstractions
+Infrastructure/   implementations of Application abstractions (EF Core, Enable Banking, Key Vault)
+Controllers/      thin HTTP adapters
+Views/            pure renderers (e.g. the banking callback page)
+Hosting/          pipeline helpers (static files, SPA fallback)
+```
+
+Dependency rule (enforced by review):
+
+- `Domain` depends on nothing.
+- `Application` uses `Domain` and its own abstractions; never `Infrastructure`, ASP.NET or Npgsql types.
+- `Infrastructure` implements what `Application` declares.
+- `Controllers` contain no business logic: they build a request and call `IMediator.Send`.
+
+Other projects: `Mottainai.AppHost` (local orchestration only; Azure uses `infra/`, from S2) and
+`Mottainai.ServiceDefaults` (OpenTelemetry, health checks, resilience; referenced by Web).
+
+Background work will run as **Quartz.NET jobs inside Web** (S7), not as a separate Job, so the Azure Container App must
+keep `minReplicas >= 1`.
+
+### CQRS with DispatchR
+
+A request and its handler live in two files in `Application/Commands/{Area}/`:
+
+```csharp
+// Application/Commands/Health/GetHealthStatus.cs
+public sealed record GetHealthStatus : IRequest<GetHealthStatus, ValueTask<HealthStatusDto>>;
+
+// Application/Commands/Health/GetHealthStatus.Handler.cs
+public sealed class GetHealthStatusHandler(HealthCheckService healthCheckService)
+    : IRequestHandler<GetHealthStatus, ValueTask<HealthStatusDto>>
+{
+    public async ValueTask<HealthStatusDto> Handle(GetHealthStatus request, CancellationToken cancellationToken) { ... }
+}
+
+// Controllers/HealthController.cs
+var status = await mediator.Send(new GetHealthStatus(), cancellationToken);
+```
+
+Handlers are discovered by scanning the assembly (`AddApplication()`); there is nothing to register by hand.
+
+### Routing rules
+
+- Server routes (`/api/*`, `/banking/*`) are always mapped, so an unknown one is a real 404 and never falls through to
+  the SPA. Everything else unmatched is a client route and gets `index.html`.
+- `/banking/callback` exists only in Development for now (404 elsewhere); S6 turns it into the real flow.
+- `/api/health` is available in every environment. `/health` and `/alive` are Development-only (ServiceDefaults).
+
+## Coding conventions
+
+- **One class per file**, file name = type name. Handlers in `X.Handler.cs`.
+- Namespaces mirror folders. File-scoped namespaces. Private fields `_camelCase`.
+- Nullable reference types on; **warnings are errors**; analyzers on (`Directory.Build.props`, `.editorconfig`).
+  Fix warnings, do not suppress them; a targeted `NoWarn` needs a reason in a comment.
+- NuGet versions live only in `Directory.Packages.props` (central package management).
+- Comments explain *why*, not *what*. Keep them short.
+- Frontend: TypeScript strict, functional components, the `@/` alias for `src/`, shadcn/ui primitives in
+  `src/components/ui`, data hooks in `src/hooks/data`, pages in `src/pages/{area}`.
+
+## Testing
+
+- xUnit v3 + Shouldly (+ NSubstitute when a real collaborator is impractical). Tests mirror the source folders.
+- `tests/Mottainai.UnitTests`: no I/O.
+- `tests/Mottainai.IntegrationTests`: `WebApplicationFactory<Program>` against the real host. Tests that need a
+  database use the Testcontainers PostgreSQL fixture and carry `[Trait("Category", "Integration")]`.
+- Connection strings reach the host through `UseSetting("ConnectionStrings:mottainaidb", ...)`.
+- From S3 on, every tenant-scoped feature needs a test proving there is no cross-tenant leakage.
+
+## Git
+
+Conventional Commits (`feat`, `fix`, `docs`, `test`, `build`, `ci`, `refactor`, `chore`), small logical commits. The
+IBERANT `iberant-git-nor002` skill describes the exact format (Spanish descriptions, `Refs:` footer).
+Never put a Claude session URL in commit messages or PR descriptions.
