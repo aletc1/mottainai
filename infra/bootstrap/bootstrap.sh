@@ -14,8 +14,9 @@
 #
 # Usage (values for the public repository come from your shell, never from a committed file):
 #   OWNER_TAG="<name>" BUDGET_ALERT_EMAIL="<email>" infra/bootstrap/bootstrap.sh
-# Optional: SUBSCRIPTION_ID, LOCATION (spaincentral), ENV_NAME (prod), GITHUB_REPO (aletc1/mottainai),
-#           POSTGRES_ADMIN_GROUP_OBJECT_ID (skip creating the group; use an existing one), BUDGET_AMOUNT (60).
+# Optional: SUBSCRIPTION_ID, LOCATION (spaincentral), ENV_NAME (prod), GITHUB_REPO (aletc1/mottainai), BUDGET_AMOUNT (60).
+# To run it again, pass POSTGRES_ADMIN_GROUP_OBJECT_ID (printed at the end of the first run): an existing group is never
+# adopted by name.
 set -euo pipefail
 
 : "${OWNER_TAG:?Set OWNER_TAG (value of the 'owner' tag on every resource)}"
@@ -53,29 +54,22 @@ RG_ID="$(az group show --name "$RESOURCE_GROUP" --query id --output tsv)"
 
 # ── 3. Entra group that administers PostgreSQL ───────────────────────────────────────────────────────────────────
 if [ -z "${POSTGRES_ADMIN_GROUP_OBJECT_ID:-}" ]; then
-  # Display names are not unique in Entra. A group with this exact name that somebody else made would become a database
-  # administrator, so anything other than "none" or "exactly one" stops the script: pick the right one and pass its id in
-  # POSTGRES_ADMIN_GROUP_OBJECT_ID.
+  # Display names are not unique in Entra, and this group administers the database, so an existing group is never adopted by
+  # name: if one is found, the script stops and shows it, and you pass its object id explicitly once you have checked who
+  # owns it and who is in it. (A first run creates the group and prints its id.)
   matches="$(az ad group list --filter "displayName eq '$GROUP_NAME'" --query 'length(@)' --output tsv)"
-  case "$matches" in
-    0)
-      echo "Creating Entra group $GROUP_NAME"
-      POSTGRES_ADMIN_GROUP_OBJECT_ID="$(az ad group create --display-name "$GROUP_NAME" --mail-nickname "$GROUP_NAME" \
-        --description "Administrators of the Mottainai PostgreSQL server" --query id --output tsv)"
-      ;;
-    1)
-      POSTGRES_ADMIN_GROUP_OBJECT_ID="$(az ad group list --filter "displayName eq '$GROUP_NAME'" --query '[0].id' --output tsv)"
-      echo "Using the existing Entra group $GROUP_NAME ($POSTGRES_ADMIN_GROUP_OBJECT_ID). Check its owners and members: it administers the database."
-      ;;
-    *)
-      echo "There are $matches Entra groups named $GROUP_NAME. Set POSTGRES_ADMIN_GROUP_OBJECT_ID to the right one." >&2
-      exit 1
-      ;;
-  esac
-  ME="$(az ad signed-in-user show --query id --output tsv)"
-  if [ "$(az ad group member check --group "$POSTGRES_ADMIN_GROUP_OBJECT_ID" --member-id "$ME" --query value --output tsv)" != "true" ]; then
-    az ad group member add --group "$POSTGRES_ADMIN_GROUP_OBJECT_ID" --member-id "$ME"
+  if [ "$matches" != "0" ]; then
+    echo "An Entra group named $GROUP_NAME already exists ($matches found):" >&2
+    az ad group list --filter "displayName eq '$GROUP_NAME'" --query '[].{id:id, created:createdDateTime}' --output table >&2
+    echo "Check its owners and members (az ad group owner list / member list), then run again with POSTGRES_ADMIN_GROUP_OBJECT_ID=<id>." >&2
+    exit 1
   fi
+  echo "Creating Entra group $GROUP_NAME"
+  POSTGRES_ADMIN_GROUP_OBJECT_ID="$(az ad group create --display-name "$GROUP_NAME" --mail-nickname "$GROUP_NAME" \
+    --description "Administrators of the Mottainai PostgreSQL server" --query id --output tsv)"
+  ME="$(az ad signed-in-user show --query id --output tsv)"
+  az ad group owner add --group "$POSTGRES_ADMIN_GROUP_OBJECT_ID" --owner-object-id "$ME"
+  az ad group member add --group "$POSTGRES_ADMIN_GROUP_OBJECT_ID" --member-id "$ME"
 fi
 
 # ── 4. Identities, and what CI may do ────────────────────────────────────────────────────────────────────────────
@@ -138,13 +132,17 @@ fi
 assign "$DEPLOYER_ROLE"
 
 # The infrastructure assigns roles to its own identities, which the role above cannot do. This grants it, limited by an ABAC
-# condition on BOTH what may be granted and to whom:
-#   roles      : AcrPull, AcrPush, Key Vault Crypto User, Key Vault Secrets User, Monitoring Metrics Publisher
-#   principals : the app identity (all but AcrPush) and the CI identity (AcrPush, to push its own images)
-# So even a compromised pipeline cannot give itself, or anything new, access to the vault or the registry's other roles.
-ROLES="7f951dda-4ed3-4680-a7ca-43fe172d538d, 8311e382-0749-4cb8-b61a-304f252e45ec, 12338af0-0e69-4776-bea7-57ae8d297424, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb"
-PRINCIPALS="${APP_PRINCIPAL_ID}, ${CI_PRINCIPAL_ID}"
-CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ROLES}} AND @Request[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${PRINCIPALS}})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ROLES}} AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${PRINCIPALS}}))"
+# condition that ties each role to the one principal it is for (a role is never allowed for a principal it was not meant for):
+#   app identity: AcrPull, Key Vault Crypto User, Key Vault Secrets User, Monitoring Metrics Publisher
+#   CI identity : AcrPush (to push its own images)
+# Both writes and deletes are covered. Nothing else can be granted: no Owner, no Contributor, nobody new.
+APP_ROLES="7f951dda-4ed3-4680-a7ca-43fe172d538d, 12338af0-0e69-4776-bea7-57ae8d297424, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb"
+PUSH_ROLE="8311e382-0749-4cb8-b61a-304f252e45ec"
+pairs() { # Request|Resource: the two allowed (roles, principal) pairs
+  local scope="$1"
+  echo "((@${scope}[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${APP_ROLES}} AND @${scope}[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${APP_PRINCIPAL_ID}}) OR (@${scope}[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${PUSH_ROLE}} AND @${scope}[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${CI_PRINCIPAL_ID}}))"
+}
+CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR $(pairs Request)) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR $(pairs Resource))"
 assign "Role Based Access Control Administrator" --condition "$CONDITION" --condition-version "2.0"
 
 # ── 5. GitHub environment "prod" ─────────────────────────────────────────────────────────────────────────────────
