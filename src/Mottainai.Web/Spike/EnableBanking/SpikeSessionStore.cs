@@ -16,7 +16,8 @@ public sealed partial class SpikeSessionStore(IOptions<SpikeOptions> options)
     /// <summary>Saves the raw session answer first, before anything else can fail, and returns its folder.</summary>
     public async Task<string> SaveAsync(string app, string aspsp, byte[] sessionJson, CancellationToken ct)
     {
-        var directory = Path.Combine(Root, app, ToFolderName(aspsp), DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
+        // GetFileName keeps both names to a single path segment even if a caller passes something unexpected.
+        var directory = Path.Combine(Root, Path.GetFileName(ToFolderName(app)), Path.GetFileName(ToFolderName(aspsp)), DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
         Directory.CreateDirectory(directory);
         await File.WriteAllBytesAsync(Path.Combine(directory, SessionFileName), sessionJson, ct);
 

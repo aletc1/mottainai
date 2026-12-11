@@ -24,16 +24,17 @@ public sealed class PrivateTerms
     public static PrivateTerms Load(string dataPath)
     {
         Directory.CreateDirectory(dataPath);
+        // dataPath is the developer's own --data argument on their own machine (local tool).
         var path = Path.Combine(dataPath, "private-terms.json");
         JsonObject root;
         if (File.Exists(path))
         {
-            root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();  // nosemgrep: csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine
         }
         else
         {
             root = new JsonObject { ["salt"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), ["own_names"] = new JsonArray() };
-            File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));  // nosemgrep: csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine
         }
 
         var names = (root["own_names"]?.AsArray() ?? []).Select(n => n?.GetValue<string>()).OfType<string>()

@@ -47,6 +47,8 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
     /// <summary>Counterparty names that were replaced, so the self-check can prove none of them survived.</summary>
     public HashSet<string> MaskedNames { get; } = new(StringComparer.Ordinal);
 
+    // The paths below come from the developer's own command-line arguments (checked to be under tests/fixtures) and from
+    // folder names inside their own dump: a local tool, not an exposed input, so path-traversal findings do not apply.
     /// <summary>Writes the fixtures of one session dump under <paramref name="outDirectory"/>.</summary>
     public void Write(SessionDump dump, string outDirectory)
     {
@@ -64,7 +66,7 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
             PerturbMoney(sessionAccount, Factor("session"));
         }
 
-        File.WriteAllText(Path.Combine(outDirectory, "session.json"), Serialise(Sanitise(session, null)));
+        File.WriteAllText(Path.Combine(outDirectory, "session.json"), Serialise(Sanitise(session, null)));  // nosemgrep: csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine
 
         foreach (var account in dump.Accounts)
         {
@@ -76,14 +78,14 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
             {
                 var details = StripHolder(account.Details.DeepClone());
                 PerturbMoney(details, factor);
-                File.WriteAllText(Path.Combine(directory, "details.json"), Serialise(Sanitise(details, null)));
+                File.WriteAllText(Path.Combine(directory, "details.json"), Serialise(Sanitise(details, null)));  // nosemgrep: csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine
             }
 
             var balances = account.Balances?.DeepClone();
             if (balances is not null)
             {
                 PerturbMoney(balances, factor);
-                File.WriteAllText(Path.Combine(directory, "balances.json"), Serialise(Sanitise(balances, null)));
+                File.WriteAllText(Path.Combine(directory, "balances.json"), Serialise(Sanitise(balances, null)));  // nosemgrep: csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine
             }
 
             var sample = Sample(account);

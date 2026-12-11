@@ -14,7 +14,7 @@ public static class EnableBankingServiceCollectionExtensions
     {
         builder.Services.AddOptions<EnableBankingOptions>()
             .Bind(builder.Configuration.GetSection(EnableBankingOptions.SectionName))
-            .Validate(HasValidApps, "Every EnableBanking:Apps entry needs a unique Name, an AppId and a PrivateKeyPath.")
+            .Validate(HasValidApps, "Every EnableBanking:Apps entry needs a unique Name (letters, digits, '.', '_' or '-'), an AppId and a PrivateKeyPath.")
             .ValidateOnStart();
 
         builder.Services.AddSingleton(TimeProvider.System);
@@ -41,6 +41,8 @@ public static class EnableBankingServiceCollectionExtensions
 
     private static bool HasValidApps(EnableBankingOptions options) =>
         options.Apps.All(app => !string.IsNullOrWhiteSpace(app.Name)
+            // The name becomes a folder in .spike-data and is used in URLs, so it must not contain separators.
+            && app.Name.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-')
             && !string.IsNullOrWhiteSpace(app.AppId)
             && !string.IsNullOrWhiteSpace(app.PrivateKeyPath))
         && options.Apps.Select(app => app.Name).Distinct(StringComparer.Ordinal).Count() == options.Apps.Count;
