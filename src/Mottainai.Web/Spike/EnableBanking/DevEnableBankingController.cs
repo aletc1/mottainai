@@ -70,7 +70,7 @@ public sealed class DevEnableBankingController(
                     ["maximum_consent_validity_seconds"] = seconds,
                     ["maximum_consent_validity_days"] = seconds / 86400,
                     ["psu_types"] = bank?["psu_types"]?.DeepClone(),
-                    ["auth_methods"] = new JsonArray((bank?["auth_methods"]?.AsArray() ?? []).Select(m => (JsonNode?)m?["name"]?.DeepClone()).ToArray()),
+                    ["auth_methods"] = bank?["auth_methods"]?.DeepClone(),
                     ["required_psu_headers"] = bank?["required_psu_headers"]?.DeepClone(),
                     ["beta"] = bank?["beta"]?.DeepClone(),
                     ["sandbox"] = bank?["sandbox"]?.DeepClone(),
