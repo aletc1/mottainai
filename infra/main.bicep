@@ -17,6 +17,9 @@ param ownerTag string
 @description('Principal that runs azd (AZURE_PRINCIPAL_ID). Gets AcrPush on the registry so it can push the image.')
 param principalId string = ''
 
+@description('Principal of the GitHub Actions identity, so that the first CI deployment can push without waiting for its own role assignment to propagate. Optional.')
+param ciPrincipalId string = ''
+
 @description('Object id of the Entra group that administers PostgreSQL. It must contain the owner.')
 param postgresAdminGroupObjectId string
 param postgresAdminGroupName string = 'grp-mottainai-pg-admins'
@@ -57,6 +60,9 @@ var names = {
   dbAdminIdentity: 'id-mottainai-dbadmin-${environmentName}'
   budget: 'budget-mottainai-${environmentName}'
 }
+
+// union() also removes the duplicate when the person running azd is the CI identity itself.
+var pushPrincipalIds = union(empty(principalId) ? [] : [principalId], empty(ciPrincipalId) ? [] : [ciPrincipalId])
 
 var databaseName = 'mottainaidb'
 var tenantId = tenant().tenantId
@@ -99,7 +105,7 @@ module registry 'modules/registry.bicep' = {
     tags: tags
     registryName: names.registry
     appIdentityPrincipalId: identity.outputs.appIdentityPrincipalId
-    deployerPrincipalId: principalId
+    pushPrincipalIds: pushPrincipalIds
   }
 }
 

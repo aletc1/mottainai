@@ -5,9 +5,9 @@
 #   1. resource providers registered (once per subscription)
 #   2. the resource group (tagged)
 #   3. the Entra group that administers PostgreSQL, containing the person running this script
-#   4. the identity GitHub Actions signs in as (user-assigned managed identity + OIDC federated credential: no secret)
-#      with Contributor on the resource group and a CONDITIONED "Role Based Access Control Administrator" that can only
-#      hand out the five roles the infrastructure assigns
+#   4. the three user-assigned identities, and what the one GitHub Actions signs in as (OIDC federated credential: no
+#      secret) may do: a custom "Contributor without federated credential writes" on the resource group, and a CONDITIONED
+#      "Role Based Access Control Administrator" that can only hand out five roles, only to two named identities
 #   5. the GitHub environment "prod" (deployments only from main) with the values the deploy workflow needs
 #
 # Idempotent: running it again changes nothing that already exists. It never prints a secret: there is none to print.
@@ -29,6 +29,8 @@ BUDGET_AMOUNT="${BUDGET_AMOUNT:-60}"
 GROUP_NAME="grp-mottainai-pg-admins"
 RESOURCE_GROUP="rg-mottainai-${ENV_NAME}"
 CI_IDENTITY="id-mottainai-github-${ENV_NAME}"
+APP_IDENTITY="id-mottainai-web-${ENV_NAME}"
+DBADMIN_IDENTITY="id-mottainai-dbadmin-${ENV_NAME}"
 
 az account set --subscription "$SUBSCRIPTION_ID"
 TENANT_ID="$(az account show --query tenantId --output tsv)"
@@ -51,26 +53,47 @@ RG_ID="$(az group show --name "$RESOURCE_GROUP" --query id --output tsv)"
 
 # ── 3. Entra group that administers PostgreSQL ───────────────────────────────────────────────────────────────────
 if [ -z "${POSTGRES_ADMIN_GROUP_OBJECT_ID:-}" ]; then
-  POSTGRES_ADMIN_GROUP_OBJECT_ID="$(az ad group list --display-name "$GROUP_NAME" --query '[0].id' --output tsv)"
-  if [ -z "$POSTGRES_ADMIN_GROUP_OBJECT_ID" ]; then
-    echo "Creating Entra group $GROUP_NAME"
-    POSTGRES_ADMIN_GROUP_OBJECT_ID="$(az ad group create --display-name "$GROUP_NAME" --mail-nickname "$GROUP_NAME" \
-      --description "Administrators of the Mottainai PostgreSQL server" --query id --output tsv)"
-  fi
+  # Display names are not unique in Entra. A group with this exact name that somebody else made would become a database
+  # administrator, so anything other than "none" or "exactly one" stops the script: pick the right one and pass its id in
+  # POSTGRES_ADMIN_GROUP_OBJECT_ID.
+  matches="$(az ad group list --filter "displayName eq '$GROUP_NAME'" --query 'length(@)' --output tsv)"
+  case "$matches" in
+    0)
+      echo "Creating Entra group $GROUP_NAME"
+      POSTGRES_ADMIN_GROUP_OBJECT_ID="$(az ad group create --display-name "$GROUP_NAME" --mail-nickname "$GROUP_NAME" \
+        --description "Administrators of the Mottainai PostgreSQL server" --query id --output tsv)"
+      ;;
+    1)
+      POSTGRES_ADMIN_GROUP_OBJECT_ID="$(az ad group list --filter "displayName eq '$GROUP_NAME'" --query '[0].id' --output tsv)"
+      echo "Using the existing Entra group $GROUP_NAME ($POSTGRES_ADMIN_GROUP_OBJECT_ID). Check its owners and members: it administers the database."
+      ;;
+    *)
+      echo "There are $matches Entra groups named $GROUP_NAME. Set POSTGRES_ADMIN_GROUP_OBJECT_ID to the right one." >&2
+      exit 1
+      ;;
+  esac
   ME="$(az ad signed-in-user show --query id --output tsv)"
   if [ "$(az ad group member check --group "$POSTGRES_ADMIN_GROUP_OBJECT_ID" --member-id "$ME" --query value --output tsv)" != "true" ]; then
     az ad group member add --group "$POSTGRES_ADMIN_GROUP_OBJECT_ID" --member-id "$ME"
   fi
 fi
 
-# ── 4. Identity for GitHub Actions (OIDC, no client secret) ──────────────────────────────────────────────────────
-az identity create --name "$CI_IDENTITY" --resource-group "$RESOURCE_GROUP" --location "$LOCATION" \
-  --tags app=mottainai "env=$ENV_NAME" "owner=$OWNER_TAG" --output none
+# ── 4. Identities, and what CI may do ────────────────────────────────────────────────────────────────────────────
+# The Bicep declares the app and dbadmin identities too (same names: it only confirms them). They are created here as well
+# because the condition below names their object ids, and they do not exist until something creates them.
+create_identity() { # name: creates the identity when it is missing, changes nothing otherwise
+  az identity create --name "$1" --resource-group "$RESOURCE_GROUP" --location "$LOCATION" \
+    --tags app=mottainai "env=$ENV_NAME" "owner=$OWNER_TAG" --output none
+}
+create_identity "$CI_IDENTITY"
+create_identity "$APP_IDENTITY"
+create_identity "$DBADMIN_IDENTITY"
 CI_CLIENT_ID="$(az identity show --name "$CI_IDENTITY" --resource-group "$RESOURCE_GROUP" --query clientId --output tsv)"
 CI_PRINCIPAL_ID="$(az identity show --name "$CI_IDENTITY" --resource-group "$RESOURCE_GROUP" --query principalId --output tsv)"
+APP_PRINCIPAL_ID="$(az identity show --name "$APP_IDENTITY" --resource-group "$RESOURCE_GROUP" --query principalId --output tsv)"
 
-# Only a job that runs in the GitHub environment "prod" can use it, and that environment only accepts main
-# (see step 5). Pull requests, forks and other branches cannot sign in.
+# Federated credential: only a job of the GitHub environment "prod" can use the identity, and that environment only
+# accepts main (step 5). Pull requests, forks and other branches cannot sign in.
 FEDERATED_NAME="github-${ENV_NAME}-environment"
 if [ -z "$(az identity federated-credential list --identity-name "$CI_IDENTITY" --resource-group "$RESOURCE_GROUP" \
   --query "[?name=='$FEDERATED_NAME'].name" --output tsv)" ]; then
@@ -79,7 +102,6 @@ if [ -z "$(az identity federated-credential list --identity-name "$CI_IDENTITY" 
     --subject "repo:${GITHUB_REPO}:environment:${ENV_NAME}" --audiences "api://AzureADTokenExchange" --output none
 fi
 
-# Contributor creates and updates the resources of this group (and nothing outside it).
 assign() { # role, optional extra az arguments
   local role="$1"
   shift
@@ -88,13 +110,41 @@ assign() { # role, optional extra az arguments
       --role "$role" --scope "$RG_ID" "$@" --output none
   fi
 }
-assign "Contributor"
 
-# The infrastructure assigns roles to its own identities, which Contributor cannot do. This grants it, limited by an ABAC
-# condition to exactly the roles the Bicep uses: AcrPull, AcrPush, Key Vault Crypto User, Key Vault Secrets User and
-# Monitoring Metrics Publisher. It cannot grant Owner, Contributor, User Access Administrator or anything else.
-ALLOWED_ROLES="7f951dda-4ed3-4680-a7ca-43fe172d538d, 8311e382-0749-4cb8-b61a-304f252e45ec, 12338af0-0e69-4776-bea7-57ae8d297424, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb"
-CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ALLOWED_ROLES}})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ALLOWED_ROLES}}))"
+# Contributor, minus the right to write or delete federated credentials. With plain Contributor a compromised pipeline
+# could add a federated credential to any identity of the group (its own, or the app's) and then sign in as it from
+# anywhere, for as long as it likes. The rest of Contributor's NotActions are kept as they are.
+DEPLOYER_ROLE="Mottainai deployer (${RESOURCE_GROUP})"
+if [ -z "$(az role definition list --name "$DEPLOYER_ROLE" --scope "$RG_ID" --query '[0].name' --output tsv)" ]; then
+  role_file="$(mktemp)"
+  az role definition list --name Contributor --query '[0].permissions[0].notActions' --output json |
+    ROLE_NAME="$DEPLOYER_ROLE" SCOPE="$RG_ID" python3 -c '
+import json, os, sys
+not_actions = json.load(sys.stdin) + [
+    "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/write",
+    "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/delete",
+]
+print(json.dumps({
+    "Name": os.environ["ROLE_NAME"],
+    "IsCustom": True,
+    "Description": "Contributor on the Mottainai resource group, without writing federated identity credentials.",
+    "Actions": ["*"],
+    "NotActions": not_actions,
+    "AssignableScopes": [os.environ["SCOPE"]],
+}))' >"$role_file"
+  az role definition create --role-definition "@$role_file" --output none
+  rm -f "$role_file"
+fi
+assign "$DEPLOYER_ROLE"
+
+# The infrastructure assigns roles to its own identities, which the role above cannot do. This grants it, limited by an ABAC
+# condition on BOTH what may be granted and to whom:
+#   roles      : AcrPull, AcrPush, Key Vault Crypto User, Key Vault Secrets User, Monitoring Metrics Publisher
+#   principals : the app identity (all but AcrPush) and the CI identity (AcrPush, to push its own images)
+# So even a compromised pipeline cannot give itself, or anything new, access to the vault or the registry's other roles.
+ROLES="7f951dda-4ed3-4680-a7ca-43fe172d538d, 8311e382-0749-4cb8-b61a-304f252e45ec, 12338af0-0e69-4776-bea7-57ae8d297424, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb"
+PRINCIPALS="${APP_PRINCIPAL_ID}, ${CI_PRINCIPAL_ID}"
+CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ROLES}} AND @Request[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${PRINCIPALS}})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ROLES}} AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${PRINCIPALS}}))"
 assign "Role Based Access Control Administrator" --condition "$CONDITION" --condition-version "2.0"
 
 # ── 5. GitHub environment "prod" ─────────────────────────────────────────────────────────────────────────────────
@@ -125,11 +175,12 @@ cat <<DONE
 
 Bootstrap finished.
   Resource group : $RESOURCE_GROUP
-  CI identity    : $CI_IDENTITY (federated with environment '$ENV_NAME' of $GITHUB_REPO, main only)
+  CI identity    : $CI_IDENTITY (federated with environment '$ENV_NAME' of $GITHUB_REPO, main only; custom role "$DEPLOYER_ROLE")
   PostgreSQL admins group object id: $POSTGRES_ADMIN_GROUP_OBJECT_ID
 
 For the first deployment from your machine (docs/infra.md), set these in the azd environment:
   azd env new $ENV_NAME --subscription $SUBSCRIPTION_ID --location $LOCATION
   azd env set AZURE_RESOURCE_GROUP $RESOURCE_GROUP
   azd env set OWNER_TAG "<owner>"  BUDGET_ALERT_EMAIL "<email>"  POSTGRES_ADMIN_GROUP_OBJECT_ID $POSTGRES_ADMIN_GROUP_OBJECT_ID
+  azd env set CI_PRINCIPAL_ID $CI_PRINCIPAL_ID   # lets the first CI run push images without waiting for role propagation
 DONE
