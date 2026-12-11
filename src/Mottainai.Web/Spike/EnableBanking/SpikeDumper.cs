@@ -17,7 +17,7 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
     private static readonly JsonSerializerOptions ManifestJson = new() { WriteIndented = true };
 
     public async Task<SpikeDumpResult> DumpAsync(
-        EnableBankingAppOptions app, string sessionDirectory, SessionResponse session, PsuHeaders? psu, CancellationToken ct)
+        EnableBankingAppOptions app, string sessionDirectory, SessionResponse session, PsuHeaders? psu, CancellationToken ct, DateOnly? dateFrom = null)
     {
         var directory = Path.Combine(sessionDirectory, $"dump-{DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}");
         Directory.CreateDirectory(directory);
@@ -30,7 +30,7 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
             Directory.CreateDirectory(Path.Combine(directory, label));
             try
             {
-                accounts.Add(await DumpAccountAsync(run, label, session.Accounts[index].Uid, ct));
+                accounts.Add(await DumpAccountAsync(run, label, session.Accounts[index].Uid, dateFrom, ct));
             }
             catch (Exception exception) when (!ct.IsCancellationRequested)
             {
@@ -47,7 +47,7 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
         return new SpikeDumpResult(directory, accounts, run.Errors);
     }
 
-    private async Task<SpikeAccountDump> DumpAccountAsync(DumpRun run, string label, string uid, CancellationToken ct)
+    private async Task<SpikeAccountDump> DumpAccountAsync(DumpRun run, string label, string uid, DateOnly? dateFrom, CancellationToken ct)
     {
         var accountDirectory = Path.Combine(run.Directory, label);
 
@@ -56,15 +56,31 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
         var balances = await CallAsync(run, label, "balances", 0, null, psu => client.GetBalancesAsync(run.App, uid, psu, ct), ct);
         await WriteAsync(accountDirectory, "balances.json", balances, ct);
 
-        // "longest" asks the API for the deepest history the bank allows. If the bank or API refuses, fall back to an
-        // explicit two-year window so the account still yields data (recorded as a fallback).
-        var longest = await DumpTransactionsAsync(run, label, uid, "longest", new TransactionsQuery(Strategy: "longest"), ct);
-        var usedFallback = longest.Pages == 0;
-        var main = longest;
+        // "longest" asks the API for the deepest history the bank allows, but the Mock ASPSP returned nothing for it while
+        // holding years of data. So if it fails or comes back empty, walk down a ladder of explicit windows (deepest first;
+        // a bank refuses a window it cannot serve) and stop at the first one that returns transactions. A caller-given date
+        // skips "longest" and uses only that date. Whatever was needed is recorded as a fallback.
+        var usedFallback = dateFrom is not null;
+        var main = (Pages: 0, Transactions: 0);
+        if (dateFrom is null)
+        {
+            main = await DumpTransactionsAsync(run, label, uid, "longest", new TransactionsQuery(Strategy: "longest"), ct);
+            usedFallback = main.Transactions == 0;
+        }
+
         if (usedFallback)
         {
-            var from = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-2);
-            main = await DumpTransactionsAsync(run, label, uid, "default", new TransactionsQuery(DateFrom: from, Strategy: "default"), ct);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            DateOnly[] windows = dateFrom is { } given ? [given] : [today.AddYears(-10), today.AddYears(-5), today.AddYears(-2), today.AddYears(-1), today.AddDays(-90)];
+            foreach (var from in windows)
+            {
+                var fallback = await DumpTransactionsAsync(run, label, uid, "default", new TransactionsQuery(DateFrom: from, Strategy: "default"), ct);
+                main = (main.Pages + fallback.Pages, main.Transactions + fallback.Transactions);
+                if (fallback.Transactions > 0)
+                {
+                    break;
+                }
+            }
         }
 
         // Whether pending items come back by default is itself a finding, so ask for them explicitly as well.

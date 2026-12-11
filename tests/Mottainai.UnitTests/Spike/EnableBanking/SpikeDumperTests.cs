@@ -148,7 +148,49 @@ public sealed class SpikeDumperTests : IDisposable
         result.Errors["InvalidOperationException"].ShouldBeGreaterThan(0);
     }
 
-    private async Task<SpikeDumpResult> DumpAsync(RoutingHandler handler, PsuHeaders? psu = null)
+    [Fact]
+    public async Task DumpAsync_WhenLongestReturnsNothing_FallsBackToAnExplicitWindow()
+    {
+        var handler = new RoutingHandler(request => request.Query.Contains("strategy=default") && request.Query.Contains("date_from=")
+            ? Ok("""{"transactions":[{},{}],"continuation_key":null}""")
+            : Ok("""{"transactions":[],"continuation_key":null}"""));
+
+        var result = await DumpAsync(handler);
+
+        var account = result.Accounts.ShouldHaveSingleItem();
+        account.UsedFallback.ShouldBeTrue();
+        account.Transactions.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task DumpAsync_WhenTheDeepestWindowIsRefused_WalksDownTheLadderUntilOneWorks()
+    {
+        var tenYearsAgo = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var handler = new RoutingHandler(request => request.Query.Contains("date_from=" + tenYearsAgo)
+            ? (HttpStatusCode.UnprocessableEntity, """{"error":"WRONG_TRANSACTIONS_PERIOD"}""")
+            : request.Query.Contains("strategy=default") && request.Query.Contains("date_from=")
+                ? Ok("""{"transactions":[{}],"continuation_key":null}""")
+                : Ok("""{"transactions":[],"continuation_key":null}"""));
+
+        var result = await DumpAsync(handler);
+
+        result.Accounts.ShouldHaveSingleItem().Transactions.ShouldBe(1);
+        result.Errors["WRONG_TRANSACTIONS_PERIOD"].ShouldBe(1);
+        handler.Requests.Count(r => r.Query.Contains("strategy=default") && r.Query.Contains("date_from=")).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task DumpAsync_WithAnExplicitDate_SkipsLongestAndUsesThatDate()
+    {
+        var handler = new RoutingHandler(_ => Ok("""{"transactions":[{}],"continuation_key":null}"""));
+
+        await DumpAsync(handler, dateFrom: new DateOnly(2021, 1, 1));
+
+        handler.Requests.ShouldNotContain(r => r.Query.Contains("strategy=longest"));
+        handler.Requests.ShouldContain(r => r.Query.Contains("strategy=default") && r.Query.Contains("date_from=2021-01-01"));
+    }
+
+    private async Task<SpikeDumpResult> DumpAsync(RoutingHandler handler, PsuHeaders? psu = null, DateOnly? dateFrom = null)
     {
         var client = new EnableBankingClient(
             new HttpClient(handler) { BaseAddress = new Uri(EnableBankingServiceCollectionExtensions.BaseUrl) },
@@ -157,7 +199,7 @@ public sealed class SpikeDumperTests : IDisposable
         var session = new SessionResponse("s-1", [new SessionAccount("uid-1", "CACC", "EUR", null, null)]);
         var dumper = new SpikeDumper(client, NullLogger<SpikeDumper>.Instance);
 
-        return await dumper.DumpAsync(app, _root, session, psu, TestContext.Current.CancellationToken);
+        return await dumper.DumpAsync(app, _root, session, psu, TestContext.Current.CancellationToken, dateFrom);
     }
 
     private static (HttpStatusCode, string) Ok(string body) => (HttpStatusCode.OK, body);

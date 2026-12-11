@@ -153,9 +153,12 @@ public sealed class DevEnableBankingController(
         return Ok(result);
     }
 
-    /// <summary>Re-runs the download for a saved session without a new bank authorisation.</summary>
+    /// <summary>
+    /// Re-runs the download for a saved session without a new bank authorisation. <c>dateFrom</c> (yyyy-MM-dd) skips the
+    /// "longest" strategy and asks for that explicit window instead.
+    /// </summary>
     [HttpGet("dump")]
-    public async Task<IActionResult> Dump([FromQuery] string session, CancellationToken ct)
+    public async Task<IActionResult> Dump([FromQuery] string session, [FromQuery] DateOnly? dateFrom, CancellationToken ct)
     {
         var entry = sessionStore.List().FirstOrDefault(s => string.Equals(s.SessionId, session, StringComparison.Ordinal));
         if (entry is null || appOptions.Value.Find(entry.App) is not { } app)
@@ -165,7 +168,7 @@ public sealed class DevEnableBankingController(
 
         var saved = EnableBankingJson.Deserialize<SessionResponse>(await System.IO.File.ReadAllBytesAsync(Path.Combine(entry.Directory, "session.json"), ct));
         // Not the request token: closing the tab must not abort a download inside the short full-history window.
-        var result = await dumper.DumpAsync(app, entry.Directory, saved, callbackHandler.BuildPsuHeaders(Request), CancellationToken.None);
+        var result = await dumper.DumpAsync(app, entry.Directory, saved, callbackHandler.BuildPsuHeaders(Request), CancellationToken.None, dateFrom);
 
         return Ok(new
         {
