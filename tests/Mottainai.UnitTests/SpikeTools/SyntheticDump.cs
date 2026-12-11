@@ -14,6 +14,7 @@ internal static class SyntheticDump
     public const string FriendName = "MARIA LOPEZ RUIZ";
     public const string CardNumber = "4539148803436467";
     public const string Phone = "600123456";
+    public const string LandlordName = "CARLOS SANZ MORA";
 
     public static SessionDump Create(string bank = "Fake Bank")
     {
@@ -33,16 +34,17 @@ internal static class SyntheticDump
             transactions.Add(Transaction($"OWN{i}", "TRASPASO ENTRE CUENTAS", "DBIT", $"2026-01-{10 + i}", "500.00", creditor: HolderName, creditorIban: OtherOwnIban, code: "TRF"));
         }
 
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < 5; i++)
         {
             transactions.Add(Transaction($"DD{i}", "RECIBO IBERDROLA CLIENTES SA", "DBIT", $"2025-12-{10 + i}", "61.90", creditor: "IBERDROLA CLIENTES SAU", creditorIban: "ES0000000000000000000000", code: "SEPA"));
         }
 
-        transactions.Add(Transaction("ONE", "COMPRA TARJ. PANADERIA SECRETA", "DBIT", "2025-11-01", "3.00", code: "CARD"));
+        transactions.Add(Transaction("ONE", "COMPRA TARJ. PANADERIA SECRETA", "DBIT", "2025-11-01", "3.00", creditor: "PANADERIA SECRETA", code: "CARD2"));
+        transactions.Add(Transaction("OTHER1", "PAGO ALQUILER", "DBIT", "2026-03-22", "700.00", creditor: LandlordName, code: "OTHER", status: "PDNG", balance: "123.45"));
         transactions.Add(Transaction("PEND", "COMPRA TARJ. MERCADONA MADRID", "DBIT", "2026-03-20", "9.99", code: "CARD", status: "PDNG"));
 
         var details = JsonNode.Parse($$"""
-            {"name":"{{HolderName}}","details":"Cuenta nomina","cash_account_type":"CACC","product":"Cuenta","currency":"EUR",
+            {"name":"{{HolderName}}","details":"Cuenta nomina","cash_account_type":"CACC","product":"Cuenta","currency":"EUR","credit_limit":{"currency":"EUR","amount":"2000.00"},
              "account_id":{"iban":"{{OwnIban}}"},"all_account_ids":[{"iban":"{{OwnIban}}"}],
              "postal_address":{"address_line":["CALLE FALSA 1"],"country":"ES"},"uid":"11111111-2222-3333-4444-555555555555"}
             """)!;

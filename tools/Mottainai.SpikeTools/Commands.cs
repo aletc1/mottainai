@@ -69,9 +69,13 @@ public static class Commands
             Directory.Delete(outDirectory, recursive: true);
         }
 
-        new Anonymiser(terms, Analyser.OwnIbans(dumps)).Write(dump, outDirectory);
+        var anonymiser = new Anonymiser(terms, Analyser.OwnIbans(dumps));
+        anonymiser.Write(dump, outDirectory);
 
-        var findings = FixtureScanner.Scan(outDirectory, KnownRealValues(dumps, terms));
+        // Besides the known real ids and names, no counterparty name the anonymiser replaced may survive anywhere.
+        var forbidden = KnownRealValues(dumps, terms);
+        forbidden.UnionWith(anonymiser.MaskedNames);
+        var findings = FixtureScanner.Scan(outDirectory, forbidden);
         Print(findings);
         Console.WriteLine(findings.Count == 0 ? $"Fixtures written to {Path.GetRelativePath(repository, outDirectory)}. Self-check passed." : "Self-check FAILED: delete the output and fix the anonymiser.");
 

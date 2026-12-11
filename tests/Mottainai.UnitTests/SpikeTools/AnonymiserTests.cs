@@ -84,6 +84,35 @@ public sealed class AnonymiserTests : IDisposable
     }
 
     [Fact]
+    public void Write_KeepsRecurringBusinessNamesButMasksRareAndPersonalOnes()
+    {
+        var dump = SyntheticDump.Create();
+        var anonymiser = new Anonymiser(_terms, Analyser.OwnIbans([dump]));
+        anonymiser.Write(dump, _out);
+
+        var text = string.Concat(Directory.GetFiles(_out, "*", SearchOption.AllDirectories).Select(File.ReadAllText));
+        text.ShouldContain("IBERDROLA CLIENTES SAU");
+        text.ShouldContain("COMERCIO FICTICIO");
+        text.ShouldNotContain("PANADERIA SECRETA");
+        text.ShouldNotContain(SyntheticDump.LandlordName);
+        anonymiser.MaskedNames.ShouldContain(SyntheticDump.LandlordName);
+        anonymiser.MaskedNames.ShouldContain("PANADERIA SECRETA");
+        anonymiser.MaskedNames.ShouldNotContain("IBERDROLA CLIENTES SAU");
+    }
+
+    [Fact]
+    public void Write_PerturbsEveryAmountAndDropsBalancesItCannotRebuild()
+    {
+        Anonymise(SyntheticDump.Create());
+
+        File.ReadAllText(Path.Combine(_out, "acc01", "details.json")).ShouldNotContain("2000.00");
+        var pending = ReadTransactions().Single(t => (string?)t["status"] == "PDNG" && t["creditor"]?["name"] is not null);
+        pending["balance_after_transaction"].ShouldBeNull();
+        var amount = decimal.Parse(pending["transaction_amount"]!["amount"]!.GetValue<string>(), CultureInfo.InvariantCulture);
+        amount.ShouldNotBe(700.00m);
+    }
+
+    [Fact]
     public void Write_UsesTheSameFakeIbanEverywhere()
     {
         Anonymise(SyntheticDump.Create());

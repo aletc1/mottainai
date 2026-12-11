@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration.Json;
 
 namespace Mottainai.IntegrationTests.Fixtures;
 
@@ -14,6 +15,17 @@ public sealed class MottainaiWebApplicationFactory(string environment, string co
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
+
+        // Development loads the developer's user-secrets (real Enable Banking apps). Tests must not depend on, or call out
+        // with, whatever happens to be configured on one machine.
+        builder.ConfigureAppConfiguration((_, configuration) =>
+        {
+            var secrets = configuration.Sources.OfType<JsonConfigurationSource>().Where(s => s.Path?.EndsWith("secrets.json", StringComparison.Ordinal) == true).ToList();
+            foreach (var source in secrets)
+            {
+                configuration.Sources.Remove(source);
+            }
+        });
 
         // UseSetting lands in host configuration early enough for the Aspire Npgsql client integration to see it.
         builder.UseSetting("ConnectionStrings:mottainaidb", connectionString);

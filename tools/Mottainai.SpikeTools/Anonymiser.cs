@@ -14,6 +14,9 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
 {
     private const int SamplePerGroup = 3;
     private const int MaxPerAccount = 60;
+
+    /// <summary>A counterparty name is kept only if it appears in at least this many transactions (a recurring business, not a person).</summary>
+    private const int MinimumNameCount = 3;
     private const int PageSize = 10;
     private const string FreeText = "CONCEPTO DE PRUEBA";
 
@@ -28,6 +31,8 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
         "cash_account_type", "psu_type", "continuation_key", "country", "usage", "product",
     ];
 
+    private static readonly string[] PartyKeys = ["creditor", "debtor"];
+
     private static readonly string[] FreeTextKeywords = ["BIZUM", "TRANSFERENCIA", "TRANSFER", "TRASPASO", "TRF"];
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
@@ -35,17 +40,28 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
     private readonly Pseudonymiser _pseudo = new(terms.Salt);
     private readonly Dictionary<string, string> _ibans = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _people = new(StringComparer.Ordinal);
+    private Dictionary<string, int> _nameFrequency = new(StringComparer.Ordinal);
     private int _emails;
+    private int _businesses;
+
+    /// <summary>Counterparty names that were replaced, so the self-check can prove none of them survived.</summary>
+    public HashSet<string> MaskedNames { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Writes the fixtures of one session dump under <paramref name="outDirectory"/>.</summary>
     public void Write(SessionDump dump, string outDirectory)
     {
         Directory.CreateDirectory(outDirectory);
+        _nameFrequency = dump.Accounts.SelectMany(a => a.Main.Concat(a.Pending))
+            .SelectMany(t => PartyKeys.Select(k => (string?)t[k]?["name"]).OfType<string>().Distinct(StringComparer.Ordinal))
+            .GroupBy(TextNormaliser.Normalise, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+
         var session = dump.Session.DeepClone();
         foreach (var sessionAccount in session["accounts"]?.AsArray() ?? [])
         {
-            // Session accounts repeat the holder name and address of the account details.
+            // Session accounts repeat the holder name, address and credit limit of the account details.
             StripHolder(sessionAccount!);
+            PerturbMoney(sessionAccount, Factor("session"));
         }
 
         File.WriteAllText(Path.Combine(outDirectory, "session.json"), Serialise(Sanitise(session, null)));
@@ -58,13 +74,15 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
 
             if (account.Details is not null)
             {
-                File.WriteAllText(Path.Combine(directory, "details.json"), Serialise(Sanitise(StripHolder(account.Details.DeepClone()), null)));
+                var details = StripHolder(account.Details.DeepClone());
+                PerturbMoney(details, factor);
+                File.WriteAllText(Path.Combine(directory, "details.json"), Serialise(Sanitise(details, null)));
             }
 
             var balances = account.Balances?.DeepClone();
             if (balances is not null)
             {
-                PerturbBalances(balances, factor);
+                PerturbMoney(balances, factor);
                 File.WriteAllText(Path.Combine(directory, "balances.json"), Serialise(Sanitise(balances, null)));
             }
 
@@ -117,31 +135,37 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
         var root = transaction.AsObject();
         var reference = (string?)root["entry_reference"] ?? (string?)root["transaction_id"] ?? root.ToJsonString();
 
-        if (root["remittance_information"] is JsonArray remittance)
+        // Deny by default: a counterparty name survives only for card purchases and direct debits, and only when it recurs.
+        // Everything else (Bizum, transfers, one-off payees) becomes a fake, and the same name is removed from the text.
+        var masked = new List<(string Real, string Fake)>();
+        foreach (var party in PartyKeys)
         {
-            root["remittance_information"] = new JsonArray(remittance.Select(item => (JsonNode?)JsonValue.Create(RemittanceLine(item?.GetValue<string>() ?? "", freeText))).ToArray());
-        }
-
-        if (freeText)
-        {
-            foreach (var party in new[] { "creditor", "debtor" })
+            if (root[party]?["name"] is JsonNode nameNode)
             {
-                if (root[party]?["name"] is not null)
+                var real = (string)nameNode!;
+                var keep = kind is TransactionClass.CardPurchase or TransactionClass.SepaDebit
+                    && _nameFrequency.GetValueOrDefault(TextNormaliser.Normalise(real)) >= MinimumNameCount;
+                if (!keep)
                 {
-                    root[party]!["name"] = Person((string)root[party]!["name"]!);
+                    var fake = freeText ? Person(real) : Business(real);
+                    root[party]!["name"] = fake;
+                    MaskedNames.Add(real);
+                    masked.Add((real, fake));
                 }
             }
-        }
 
-        foreach (var party in new[] { "creditor", "debtor" })
-        {
             root[party]?.AsObject().Remove("postal_address");
         }
 
-        if (root["transaction_amount"]?["amount"] is JsonNode amount)
+        if (root["remittance_information"] is JsonArray remittance)
         {
-            root["transaction_amount"]!["amount"] = Perturb(amount.ToString(), Factor(reference));
+            root["remittance_information"] = new JsonArray(remittance
+                .Select(item => (JsonNode?)JsonValue.Create(MaskNames(RemittanceLine(item?.GetValue<string>() ?? "", freeText), masked)))
+                .ToArray());
         }
+
+        // Every amount in the transaction (not just transaction_amount) moves by the same per-transaction factor.
+        PerturbMoney(root, Factor(reference));
 
         return Sanitise(root, null)!;
     }
@@ -256,6 +280,27 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
         return real[0] is 'X' or 'Y' or 'Z' ? $"X0000{digits[..3]}{letters[int.Parse(digits[..3], CultureInfo.InvariantCulture) % 23]}" : $"0000{digits}{letters[int.Parse($"0000{digits}", CultureInfo.InvariantCulture) % 23]}";
     }
 
+    private static string MaskNames(string text, List<(string Real, string Fake)> masked)
+    {
+        foreach (var (real, fake) in masked)
+        {
+            text = ReplaceIgnoringCaseAndAccents(text, TextNormaliser.Normalise(real), fake);
+        }
+
+        return text;
+    }
+
+    private string Business(string real)
+    {
+        if (!_people.TryGetValue(real, out var fake))
+        {
+            fake = $"COMERCIO FICTICIO {++_businesses:00}";
+            _people[real] = fake;
+        }
+
+        return fake;
+    }
+
     private string Person(string real)
     {
         if (!_people.TryGetValue(real, out var fake))
@@ -300,14 +345,32 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
             ? Math.Round(value * factor, 2).ToString("0.00", CultureInfo.InvariantCulture)
             : amount;
 
-    private static void PerturbBalances(JsonNode balances, decimal factor)
+    /// <summary>Perturbs every <c>amount</c> property below the node (balances, credit limits, exchange amounts, ...).</summary>
+    private static void PerturbMoney(JsonNode? node, decimal factor)
     {
-        foreach (var balance in balances["balances"]?.AsArray() ?? [])
+        switch (node)
         {
-            if (balance?["balance_amount"]?["amount"] is JsonNode amount)
-            {
-                balance["balance_amount"]!["amount"] = Perturb(amount.ToString(), factor);
-            }
+            case JsonObject obj:
+                foreach (var property in obj.ToList())
+                {
+                    if (property.Key == "amount" && property.Value is JsonValue value && value.TryGetValue<string>(out var text))
+                    {
+                        obj[property.Key] = Perturb(text, factor);
+                    }
+                    else
+                    {
+                        PerturbMoney(property.Value, factor);
+                    }
+                }
+
+                break;
+            case JsonArray array:
+                foreach (var item in array)
+                {
+                    PerturbMoney(item, factor);
+                }
+
+                break;
         }
     }
 
@@ -318,10 +381,22 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
     private static void RecomputeBalances(List<JsonNode> transactions, JsonNode? balances)
     {
         var booked = transactions.Where(t => t["balance_after_transaction"] is not null && (string?)t["status"] == "BOOK").ToList();
+
+        // A balance that cannot be rebuilt from the sample would be a perturbed copy of a real one: drop it instead.
+        foreach (var transaction in transactions.Where(t => !booked.Contains(t)))
+        {
+            transaction.AsObject().Remove("balance_after_transaction");
+        }
+
         var start = (balances?["balances"]?.AsArray() ?? []).FirstOrDefault(b => (string?)b?["balance_type"] is "CLBD" or "ITBD" or "CLAV") ?? balances?["balances"]?.AsArray().FirstOrDefault();
         if (booked.Count == 0 || start?["balance_amount"]?["amount"] is not JsonNode startAmount
             || !decimal.TryParse(startAmount.ToString(), NumberStyles.Number | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var running))
         {
+            foreach (var transaction in booked)
+            {
+                transaction.AsObject().Remove("balance_after_transaction");
+            }
+
             return;
         }
 
