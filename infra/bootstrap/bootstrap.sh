@@ -106,11 +106,16 @@ APP_PRINCIPAL_ID="$(az identity show --name "$APP_IDENTITY" --resource-group "$R
 # Federated credential: only a job of the GitHub environment "prod" can use the identity, and that environment only
 # accepts main (step 5). Pull requests, forks and other branches cannot sign in.
 FEDERATED_NAME="github-${ENV_NAME}-environment"
+# GitHub may issue the token with the immutable, ID-based subject (repo:OWNER@ID/REPO@ID) instead of the names; the
+# repository setting decides, and Azure matches the subject literally. Ask GitHub for the prefix it really uses.
+SUBJECT_PREFIX="$(gh api "repos/${GITHUB_REPO}/actions/oidc/customization/sub" --jq '
+  if .use_immutable_subject == true then .sub_claim_prefix else empty end' 2>/dev/null || true)"
+SUBJECT_PREFIX="${SUBJECT_PREFIX:-repo:${GITHUB_REPO}}"
 if [ -z "$(az identity federated-credential list --identity-name "$CI_IDENTITY" --resource-group "$RESOURCE_GROUP" \
   --query "[?name=='$FEDERATED_NAME'].name" --output tsv)" ]; then
   az identity federated-credential create --name "$FEDERATED_NAME" --identity-name "$CI_IDENTITY" \
     --resource-group "$RESOURCE_GROUP" --issuer "https://token.actions.githubusercontent.com" \
-    --subject "repo:${GITHUB_REPO}:environment:${ENV_NAME}" --audiences "api://AzureADTokenExchange" --output none
+    --subject "${SUBJECT_PREFIX}:environment:${ENV_NAME}" --audiences "api://AzureADTokenExchange" --output none
 fi
 
 # Gives the CI identity a role on the resource group. With a condition, an existing assignment whose condition differs is
