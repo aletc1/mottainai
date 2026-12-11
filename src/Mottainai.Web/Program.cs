@@ -10,12 +10,14 @@ builder.AddInfrastructure();
 builder.AddEnableBankingSpike();
 builder.Services.AddApplication();
 
+builder.Services.AddTransportSecurity();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseTransportSecurity();
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())

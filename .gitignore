@@ -475,3 +475,6 @@ coverage/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Azure Developer CLI environments (values of the deployment: tenant, group ids, e-mail)
+.azure/

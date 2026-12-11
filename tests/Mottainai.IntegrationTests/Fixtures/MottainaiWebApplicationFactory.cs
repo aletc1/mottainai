@@ -5,7 +5,10 @@ using Microsoft.Extensions.Configuration.Json;
 namespace Mottainai.IntegrationTests.Fixtures;
 
 /// <summary>Starts the real Web application in the given environment against the given PostgreSQL connection string.</summary>
-public sealed class MottainaiWebApplicationFactory(string environment, string connectionString)
+public sealed class MottainaiWebApplicationFactory(
+    string environment,
+    string connectionString,
+    string? applicationInsightsConnectionString = null)
     : WebApplicationFactory<Program>
 {
     /// <summary>A connection string nobody listens on, for tests that must not depend on a database.</summary>
@@ -29,5 +32,10 @@ public sealed class MottainaiWebApplicationFactory(string environment, string co
 
         // UseSetting lands in host configuration early enough for the Aspire Npgsql client integration to see it.
         builder.UseSetting("ConnectionStrings:mottainaidb", connectionString);
+
+        if (applicationInsightsConnectionString is not null)
+        {
+            builder.UseSetting("APPLICATIONINSIGHTS_CONNECTION_STRING", applicationInsightsConnectionString);
+        }
     }
 }

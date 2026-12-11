@@ -3,7 +3,7 @@ using System.Globalization;
 
 // Local-development orchestrator (`aspire run` or `dotnet run --project src/Mottainai.AppHost`).
 // It starts PostgreSQL in a container, the Web project and the Vite dev server, with health-ordered start and one
-// dashboard for logs, traces and metrics. Azure deployments do not use it; infra/ is the source of truth there (S2).
+// dashboard for logs, traces and metrics. Azure deployments do not use it: infra/ (Bicep) and the root Dockerfile are the source of truth there.
 //
 // Ports are fixed on purpose: https://localhost:7443/banking/callback is registered as a redirect URL in
 // Enable Banking, which matches it exactly. Because of that (and the shared database container) only one checkout can
@@ -45,12 +45,9 @@ var web = builder.AddDotnetProject("web", "../Mottainai.Web/Mottainai.Web.csproj
 // In development Vite serves the SPA with hot reload on 5273 and proxies /api and /banking to the Web project
 // (web/vite.config.ts reads the address Aspire injects through WithReference).
 // Aspire runs Vite on a dynamic port behind its own endpoint; the endpoint's host port is pinned so the URL is stable.
-var frontend = builder.AddViteApp("frontend", "../../web")
+builder.AddViteApp("frontend", "../../web")
     .WithEndpoint("http", endpoint => endpoint.Port = 5273)
     .WithReference(web)
     .WaitFor(web);
-
-// When publishing, the built SPA is copied into the Web project's wwwroot so one container serves both (same origin).
-web.PublishWithContainerFiles(frontend, "wwwroot");
 
 builder.Build().Run();

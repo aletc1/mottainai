@@ -9,8 +9,8 @@ data, Enable Banking (PSD2 AIS) for bank data, Azure for hosting. One tenant is 
 tenant's data. See [README.md](README.md) and [docs/architecture.md](docs/architecture.md).
 
 **Session plan**: [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md). Work is done one session at a time
-(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4.** Do only the session you were asked to do; the later ones (auth, data
-model, banking, Azure infra, sync) must not leak into earlier ones.
+(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is deployed once by hand and live on its public hostname through the shared Front Door; the pipeline's first run on `main` is pending** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
+model, banking, sync) must not leak into earlier ones.
 
 ## Core invariants
 
@@ -34,6 +34,9 @@ These take precedence over everything else in this file.
    (`/api`, `/banking`, `/health`, `/alive`) bypass the shell fallback. Do not add `runtimeCaching`.
 10. **Port 7443 is frozen.** `https://localhost:7443/banking/callback` is registered in Enable Banking, which matches it
     exactly.
+11. **Azure stays private and secret-free** (see "Azure deployment"). PostgreSQL has no public endpoint and no firewall
+    rule, authentication is Microsoft Entra only (no password), and nothing sensitive goes into `infra/`, workflows or
+    container environment variables: the repository is public.
 
 ## Commands
 
@@ -45,6 +48,15 @@ dotnet build                                       # warnings are errors
 dotnet test                                        # all tests (integration needs Docker)
 dotnet test --filter "Category!=Integration"       # everything that needs no Docker container
 lefthook install                                   # once per machine: secret and bank-data gates (see README)
+
+# Azure (S2): infra/ is Bicep, azd provisions it; details and manual steps in docs/infra.md
+infra/bootstrap/bootstrap.sh                       # once: resource group, identities, Entra group, OIDC, GitHub environment
+azd env new prod --subscription <id> --location spaincentral   # then azd env set ... (docs/infra.md section 3)
+azd up                                             # provision (+ caj-dbinit) and deploy; CI does the same on every push to main
+azd provision / azd deploy                         # each half on its own
+az bicep build --file infra/main.bicep && az bicep lint --file infra/main.bicep   # must be clean (CI runs it)
+docker build .                                     # the production image (API + built SPA); CI builds it too
+azd down --force --purge                           # tear down (Key Vault purge protection caveat: docs/infra.md section 8)
 
 cd web
 npm ci
@@ -83,7 +95,7 @@ Dependency rule (enforced by review):
 - `Infrastructure` implements what `Application` declares.
 - `Controllers` contain no business logic: they build a request and call `IMediator.Send`.
 
-Other projects: `Mottainai.AppHost` (local orchestration only; Azure uses `infra/`, from S2) and
+Other projects: `Mottainai.AppHost` (local orchestration only; Azure uses `infra/` and the root `Dockerfile`) and
 `Mottainai.ServiceDefaults` (OpenTelemetry, health checks, resilience; referenced by Web).
 
 Background work will run as **Quartz.NET jobs inside Web** (S7), not as a separate Job, so the Azure Container App must
@@ -116,6 +128,33 @@ Handlers are discovered by scanning the assembly (`AddApplication()`); there is 
   the SPA. Everything else unmatched is a client route and gets `index.html`.
 - `/banking/callback` and `/dev/*` exist only in Development (404 elsewhere); S6 turns the callback into the real flow.
 - `/api/health` is available in every environment. `/health` and `/alive` are Development-only (ServiceDefaults).
+
+## Azure deployment (S2)
+
+`infra/` (Bicep) and the root `Dockerfile` are the source of truth for Azure; the AppHost is local-only and has no Azure
+resources. One environment, `prod`, in one resource group, at resource-group scope (azd). Full design, cost and manual steps:
+[docs/infra.md](docs/infra.md).
+
+- **One image** serves the API and the built SPA (root `Dockerfile`). It is the only production build path.
+- **Values never go in the repository** (it is public): owner, e-mail, group id, budget and domain come from the azd
+  environment (`.azure/`, git-ignored) and from GitHub environment secrets and variables. `infra/main.parameters.json` only
+  maps variable names.
+- **No secrets, no passwords, no keys** in `infra/`, workflows or container environment variables. The app reaches
+  PostgreSQL, Key Vault and the registry with a managed identity (`Aspire.Azure.Npgsql` turns an Entra token into the
+  database password when the connection string has none). Application Insights has local authentication disabled.
+- **Do not add public access to PostgreSQL** (no firewall rules, no `publicNetworkAccess`), and do not reintroduce a
+  password. Anything that must run as a database administrator runs inside the VNet (`caj-dbinit`; S3 migrations go beside it
+  at the marked step in `deploy.yml`), never from a laptop or a runner.
+- **Least privilege**: each role is assigned on one resource. The only roles the app has are `AcrPull`, Key Vault
+  `Crypto User` and `Secrets User`, and `Monitoring Metrics Publisher`. A new role needs a reason in the PR and an update to
+  `docs/infra.md`, the roles table and the conditioned role in `infra/bootstrap/bootstrap.sh`.
+- **Every resource is tagged** (`app`, `env`, `owner`) and named `<abbreviation>-mottainai-<env>` (see `infra/main.bicep`).
+- `ca-web` keeps `minReplicas >= 1` (Quartz, S7). Probes: start-up and readiness on `/api/health`, liveness on TCP.
+- Production is HTTPS only: the ingress redirects, the app adds HSTS behind it (forwarded headers, no
+  `UseHttpsRedirection`). Pull-request workflows never sign in to Azure; only `deploy.yml`, in the `prod` environment on
+  `main`, does (OIDC, no client secret). Actions are pinned by commit hash.
+- Whoever can push to `main` can deploy code that runs as the app identity: review `infra/` and `.github/` accordingly.
+- The public hostname is served by a **shared** Front Door (`infra/frontdoor/add-site.sh`, run by a person, section 4 of docs/infra.md). Keep its route uncached, never enable its access log, and never add WAF rules that match `/banking/callback`: the bank redirect's one-time code and `state` are in that URL's query string.
 
 ## Enable Banking spike (S1b)
 

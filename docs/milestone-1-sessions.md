@@ -13,7 +13,7 @@ S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 D
 |---|---|
 | **S1** | Local solution with HTTPS and the banking callback (**done in this repo**) |
 | S1b | Spike: sandbox done (findings in `docs/spike-enable-banking.md`, anonymised sandbox fixtures); **the real-bank run is deferred until after S3 (real database) and S4 (authentication)** |
-| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault |
+| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (**deployed and live; pipeline run pending**) |
 | S3 | Core schema and per-tenant isolation proven by tests |
 | S4 | Passkey login, a family tenant with two users |
 | S5 | Tested Enable Banking client |
@@ -67,7 +67,22 @@ Deliverables: the report `docs/spike-enable-banking.md` and anonymised JSON fixt
 
 ## S2 · Azure infrastructure and CI/CD
 
-Bicep (ACA environment with VNet, Container App with `minReplicas >= 1`, ACR, PostgreSQL Flexible B1ms with private access and Entra auth, Key Vault with RBAC, Log Analytics and Application Insights), custom domain, pipeline with OIDC federation, backups and budget alert. Done when a push to `main` deploys and `/api/health` answers with the database connected.
+> **Status**: deployed once by hand and live on its public hostname through the shared Front Door (health and the security
+> checks verified); the pipeline's first run on `main` is pending. Design, cost, manual steps and what differed from the design: [infra.md](infra.md).
+
+**Goal**: the S1 solution in Azure, reproducibly and securely, with every push to `main` deploying.
+
+Delivered in the repository:
+
+- Bicep in `infra/` (hand-written, deployed by `azd` at resource-group scope): VNet with a Container Apps subnet and a subnet delegated to PostgreSQL; PostgreSQL Flexible B1ms with private access, Entra-only authentication and 14-day PITR (and none of Aspire's "allow all Azure IPs" rule); Container Apps environment with workload profiles; `ca-web` (`minReplicas = 1`, no secrets); ACR Basic without admin user; Key Vault with RBAC, purge protection and a network deny rule; Log Analytics and Application Insights (local authentication off); a monthly budget; tags on every resource.
+- Identities with least-privilege roles; the app's database role is created by `caj-dbinit`, a job inside the VNet.
+- One production image (root `Dockerfile`), passwordless PostgreSQL, the Azure Monitor exporter and HSTS behind the ingress.
+- GitHub Actions: CI on pull requests; deploy on `main` (OIDC, environment `prod`) with a smoke test; a marked step for the S3 migrations.
+- Custom domain with a managed certificate, bound once its DNS records exist.
+
+Not in S2: `caj-sync` (sync is Quartz inside `ca-web`, S7), migrations (S3), authentication (S4), banking (S5, S6).
+
+Done when: a push to `main` deploys; `https://<domain>/api/health` is healthy with PostgreSQL connected; the database is not reachable from the internet.
 
 ## S3 · Data model and multi-tenancy
 
