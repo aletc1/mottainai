@@ -1,3 +1,5 @@
+using Azure.Identity;
+using Azure.Monitor.OpenTelemetry.Exporter;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +20,7 @@ public static class Extensions
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
     private const string BankingCallbackPath = "/banking/callback";
+    private const string ApplicationInsightsConnectionStringKey = "APPLICATIONINSIGHTS_CONNECTION_STRING";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
@@ -90,7 +93,22 @@ public static class Extensions
             builder.Services.AddOpenTelemetry().UseOtlpExporter();
         }
 
-        // Azure Monitor / Application Insights is wired in S2 together with the Azure infrastructure.
+        // Application Insights (Azure only): the exporter, not the Azure Monitor distro, so the instrumentation above
+        // (health-probe filter, /banking/callback query redaction) stays the only one. The resource has local
+        // authentication disabled, so telemetry is accepted only with a Microsoft Entra token: the managed identity
+        // named by AZURE_CLIENT_ID. The connection string holds no secret.
+        if (!string.IsNullOrWhiteSpace(builder.Configuration[ApplicationInsightsConnectionStringKey]))
+        {
+            builder.Services.AddOpenTelemetry().UseAzureMonitorExporter(options =>
+            {
+                options.ConnectionString = builder.Configuration[ApplicationInsightsConnectionStringKey];
+                options.Credential = new DefaultAzureCredential();
+
+                // Nothing is spooled to the container's disk while the ingestion endpoint is unreachable.
+                options.DisableOfflineStorage = true;
+            });
+        }
+
         return builder;
     }
 
