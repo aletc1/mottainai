@@ -8,8 +8,11 @@ param amount int
 
 param contactEmail string
 
+// Fixed on purpose. Changing the start date of an existing budget is not guaranteed to be accepted (it is treated as
+// immutable by common tooling), so a date that follows the clock (utcNow) could make the first deployment of a new month
+// fail. The date is not sensitive.
 @description('First day of the month in which the budget starts. Must be the first of a month.')
-param startDate string = utcNow('yyyy-MM-01')
+param startDate string = '2026-12-01'
 
 resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
   name: budgetName

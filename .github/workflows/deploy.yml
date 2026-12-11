@@ -79,6 +79,18 @@ jobs:
           azd env set BUDGET_AMOUNT "${BUDGET_AMOUNT:-60}"
           azd env set CUSTOM_DOMAIN "${CUSTOM_DOMAIN:-}"
 
+      # Every run starts from a fresh azd environment, so azd cannot remember that the app was deployed. Without this, the
+      # provision below would put the placeholder image and no probes back on ca-web until `azd deploy` restores the image
+      # (the probes would stay lost). The infrastructure reads this value to keep the current image and the probes.
+      - name: Tell the infrastructure whether ca-web already exists
+        run: |
+          if az resource show --resource-group "$AZURE_RESOURCE_GROUP" --name ca-web \
+            --resource-type Microsoft.App/containerApps --api-version 2025-01-01 --query name --output tsv > /dev/null 2>&1; then
+            azd env set SERVICE_WEB_RESOURCE_EXISTS true
+          else
+            azd env set SERVICE_WEB_RESOURCE_EXISTS false
+          fi
+
       # Applies infra/ and, through the postprovision hook, runs caj-dbinit (creates the application's PostgreSQL role).
       - name: Provision
         run: azd provision --no-prompt
@@ -95,6 +107,10 @@ jobs:
         env:
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
         run: |
+          # ca-web must run the image azd deployed and keep its three probes (start-up, readiness, liveness): this is what
+          # fails if a provision ever resets it to the placeholder.
+          app="$(az resource show --resource-group "$AZURE_RESOURCE_GROUP" --name ca-web --resource-type Microsoft.App/containerApps --api-version 2025-01-01)"
+          echo "$app" | jq -e '(.properties.template.containers[0].image | contains(".azurecr.io/")) and (.properties.template.containers[0].probes | length == 3)'
           fqdn="$(azd env get-value WEB_FQDN)"
           for host in "$fqdn" ${CUSTOM_DOMAIN:+"$CUSTOM_DOMAIN"}; do
             echo "Checking https://$host"

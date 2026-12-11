@@ -159,8 +159,9 @@ bound when `CUSTOM_DOMAIN` is set; until then the app answers on its `*.azurecon
    Other DNS hosts: `CNAME <host> → <WEB_FQDN>` and `TXT asuid.<host> = <verification id>`. If the root domain has a CAA
    record it must allow `0 issue digicert.com`.
 
-3. Bind it: `azd env set CUSTOM_DOMAIN <host>.<zone>` and `azd provision`; for CI also
-   `gh variable set CUSTOM_DOMAIN --env prod --body <host>.<zone>`. The certificate takes a few minutes.
+3. Bind it: `azd env set CUSTOM_DOMAIN <host>.<zone>` and `azd provision`, **and in the same moment**
+   `gh variable set CUSTOM_DOMAIN --env prod --body <host>.<zone>`. If the GitHub variable stays empty, the next CI
+   provision sends no custom domain and removes the binding. The certificate takes a few minutes.
 
 4. Register `https://<host>.<zone>/banking/callback` as an allowed redirect URL in Enable Banking when S6 needs it. The local
    `https://localhost:7443/banking/callback` is frozen and unrelated.
