@@ -4,7 +4,7 @@
 //    there is no public endpoint and no firewall: firewall rules cannot even be created (the API refuses them). The
 //    "allow all Azure IPs" rule (0.0.0.0) that Aspire's default provisioning adds does not exist here.
 //  - authConfig.passwordAuth Disabled: there is no password anywhere, so nothing to leak or rotate.
-//  - Administrators: the Entra group of the owner, and the dbadmin identity used by caj-dbinit. The runtime identity of
+//  - Administrators: the owner's Entra group (or user), and the dbadmin identity used by caj-dbinit. The runtime identity of
 //    the app is NOT an administrator; caj-dbinit creates its plain role.
 
 param location string
@@ -15,9 +15,12 @@ param delegatedSubnetId string
 param privateDnsZoneId string
 param tenantId string
 
-@description('Object id of the Entra group that administers the server (it contains the owner).')
-param adminGroupObjectId string
-param adminGroupName string
+@description('Object id of the Entra principal that administers the server: the owner\'s group, or the owner when no group can be created.')
+param adminObjectId string
+param adminName string
+
+@allowed(['Group', 'User'])
+param adminType string
 
 param dbAdminIdentityPrincipalId string
 param dbAdminIdentityName string
@@ -70,12 +73,12 @@ resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-0
 }
 
 // Administrators must be created one at a time: concurrent writes make the second one fail with a conflict.
-resource groupAdmin 'Microsoft.DBforPostgreSQL/flexibleServers/administrators@2024-08-01' = {
+resource ownerAdmin 'Microsoft.DBforPostgreSQL/flexibleServers/administrators@2024-08-01' = {
   parent: server
-  name: adminGroupObjectId
+  name: adminObjectId
   properties: {
-    principalType: 'Group'
-    principalName: adminGroupName
+    principalType: adminType
+    principalName: adminName
     tenantId: tenantId
   }
   dependsOn: [database]
@@ -89,7 +92,7 @@ resource dbAdmin 'Microsoft.DBforPostgreSQL/flexibleServers/administrators@2024-
     principalName: dbAdminIdentityName
     tenantId: tenantId
   }
-  dependsOn: [groupAdmin]
+  dependsOn: [ownerAdmin]
 }
 
 output serverName string = server.name

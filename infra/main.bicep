@@ -20,9 +20,14 @@ param principalId string = ''
 @description('Principal of the GitHub Actions identity, so that the first CI deployment can push without waiting for its own role assignment to propagate. Optional.')
 param ciPrincipalId string = ''
 
-@description('Object id of the Entra group that administers PostgreSQL. It must contain the owner.')
-param postgresAdminGroupObjectId string
-param postgresAdminGroupName string = 'grp-mottainai-pg-admins'
+@description('Object id of the Microsoft Entra principal that administers PostgreSQL: a group (preferred) or, when the tenant does not let you create one, a user.')
+param postgresAdminObjectId string
+
+@description('Display name of a group, or user principal name of a user.')
+param postgresAdminName string = 'grp-mottainai-pg-admins'
+
+@allowed(['Group', 'User'])
+param postgresAdminType string = 'Group'
 
 @description('Monthly budget, in the billing currency. Text because azd substitutes environment variables as strings.')
 param budgetAmount string = '60'
@@ -131,8 +136,9 @@ module postgres 'modules/postgres.bicep' = {
     delegatedSubnetId: network.outputs.postgresSubnetId
     privateDnsZoneId: network.outputs.postgresPrivateDnsZoneId
     tenantId: tenantId
-    adminGroupObjectId: postgresAdminGroupObjectId
-    adminGroupName: postgresAdminGroupName
+    adminObjectId: postgresAdminObjectId
+    adminName: postgresAdminName
+    adminType: postgresAdminType
     dbAdminIdentityPrincipalId: identity.outputs.dbAdminIdentityPrincipalId
     dbAdminIdentityName: identity.outputs.dbAdminIdentityName
   }

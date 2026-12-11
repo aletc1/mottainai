@@ -59,7 +59,7 @@ schedules to fire ([architecture.md](architecture.md)).
 |---|---|
 | Database not reachable from the internet | Flexible Server with VNet integration (delegated subnet + private DNS zone). There is **no public endpoint and no firewall**: the API even refuses to create firewall rules on such a server. The "allow all Azure IPs" rule that Aspire's default provisioning adds does not exist |
 | No database password | `passwordAuth = Disabled`. The app gets an Entra access token for its managed identity and uses it as the password (`Aspire.Azure.Npgsql`) |
-| Least privilege in the database | Entra administrators are the group `grp-mottainai-pg-admins` (the owner) and the `dbadmin` identity. The app's role is plain: it can only connect to its own database (S3 adds table grants) |
+| Least privilege in the database | Entra administrators are the owner (the group `grp-mottainai-pg-admins`, or the owner's user when the tenant does not let you create groups) and the `dbadmin` identity. The app's role is plain: it can only connect to its own database (S3 adds table grants) |
 | No secrets in the container | `ca-web` has no secrets block. Its environment holds the database host and role name, the identity's client id and the Application Insights connection string, none of which is a credential |
 | Registry | Pull with the app identity (`AcrPull`); push with `AcrPush` for the person running `azd` and for the CI identity |
 | Transport | `allowInsecure = false` (the ingress redirects HTTP to HTTPS), managed certificate, HSTS (1 year, no `includeSubDomains`, no preload) added by the app behind the ingress |
@@ -107,8 +107,10 @@ live in your shell and in the azd and GitHub environments, never in the reposito
    OWNER_TAG="<name>" BUDGET_ALERT_EMAIL="<email>" BUDGET_AMOUNT=80 infra/bootstrap/bootstrap.sh
    ```
 
-   It prints the next commands. If a group named `grp-mottainai-pg-admins` already exists it stops: check who owns it and
-   who is in it, then pass `POSTGRES_ADMIN_GROUP_OBJECT_ID=<id>`.
+   It prints the next commands. By default the PostgreSQL administrator is a new Entra group, `grp-mottainai-pg-admins`
+   (you as owner and member); if a group with that name already exists it stops: check who owns it and who is in it, then
+   pass `POSTGRES_ADMIN_OBJECT_ID=<id>`. If your tenant does not let you create groups, add `POSTGRES_ADMIN_TYPE=User` and
+   you become the administrator directly; switching to a group later is a change of the three `POSTGRES_ADMIN_*` values.
 
 2. **First deployment from your machine** (`azd up` = `provision` + `deploy`):
 
@@ -117,7 +119,9 @@ live in your shell and in the azd and GitHub environments, never in the reposito
    azd env set AZURE_RESOURCE_GROUP rg-mottainai-prod
    azd env set OWNER_TAG "<name>"
    azd env set BUDGET_ALERT_EMAIL "<email>"
-   azd env set POSTGRES_ADMIN_GROUP_OBJECT_ID <group-object-id>
+   azd env set POSTGRES_ADMIN_OBJECT_ID <object-id>
+   azd env set POSTGRES_ADMIN_NAME "<group name or your user principal name>"
+   azd env set POSTGRES_ADMIN_TYPE <Group|User>
    azd env set CI_PRINCIPAL_ID <ci-identity-principal-id>   # lets the first CI run push without waiting for propagation
    azd up
    ```
@@ -234,8 +238,8 @@ on for Quartz. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 USD; th
 
 ## 10. Manual steps (everything that is not automated)
 
-1. Create the Entra group and run the bootstrap (section 3.1). Needs Owner and Entra rights; once.
-2. Set the values in your shell / azd environment / GitHub environment (owner, alert e-mail, budget, group id).
+1. Run the bootstrap (section 3.1). Needs Owner on the subscription, and Entra rights to create a group unless you use `POSTGRES_ADMIN_TYPE=User`; once.
+2. Set the values in your shell / azd environment / GitHub environment (owner, alert e-mail, budget, database administrator).
 3. DNS records for the custom domain, and `CUSTOM_DOMAIN` (section 4).
 4. Enable Banking redirect URL for the domain (S6).
 5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do.
@@ -247,7 +251,7 @@ on for Quartz. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 USD; th
 az postgres flexible-server show -g rg-mottainai-prod -n <server> \
   --query "{public:network.publicNetworkAccess, subnet:network.delegatedSubnetResourceId, dns:network.privateDnsZoneArmResourceId, passwordAuth:authConfig.passwordAuth, backupDays:backup.backupRetentionDays, geo:backup.geoRedundantBackup}"
 az postgres flexible-server firewall-rule list -g rg-mottainai-prod -n <server>   # refused: private access
-az postgres flexible-server ad-admin list -g rg-mottainai-prod -s <server> -o table  # the group and the dbadmin identity only
+az postgres flexible-server ad-admin list -g rg-mottainai-prod -s <server> -o table  # the owner (group or user) and the dbadmin identity only
 dig +short <server>.postgres.database.azure.com                                  # no public address from outside the VNet
 nc -vz -w 5 <server>.postgres.database.azure.com 5432                            # times out from your machine
 

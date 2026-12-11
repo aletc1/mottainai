@@ -61,7 +61,8 @@ jobs:
         run: |
           az bicep build --file infra/main.bicep --stdout > /dev/null
           az bicep lint --file infra/main.bicep 2>&1 | tee bicep-lint.txt
-          test ! -s bicep-lint.txt
+          # A clean lint still prints one empty line, so look for diagnostics instead of an empty file.
+          ! grep -Eq '(Warning|Error) ' bicep-lint.txt
       - name: ShellCheck
         run: shellcheck --severity=warning infra/bootstrap/bootstrap.sh infra/hooks/postprovision.sh infra/dbinit/dbinit.sh
 

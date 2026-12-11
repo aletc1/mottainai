@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# One-off bootstrap, run by a person with Owner on the subscription (and rights to create Entra groups). It creates what
+# One-off bootstrap, run by a person with Owner on the subscription (and, for the default group mode, rights to create Entra groups). It creates what
 # must exist BEFORE the first deployment, so that CI never needs permissions on the subscription or on Entra:
 #
 #   1. resource providers registered (once per subscription)
 #   2. the resource group (tagged)
-#   3. the Entra group that administers PostgreSQL, containing the person running this script
+#   3. the Entra principal that administers PostgreSQL: a group containing the person running this script (default) or,
+#      with POSTGRES_ADMIN_TYPE=User, that person directly (for tenants where groups cannot be created)
 #   4. the three user-assigned identities, and what the one GitHub Actions signs in as (OIDC federated credential: no
 #      secret) may do: a custom "Contributor without federated credential writes" on the resource group, and a CONDITIONED
 #      "Role Based Access Control Administrator" that can only hand out five roles, only to two named identities
@@ -15,8 +16,8 @@
 # Usage (values for the public repository come from your shell, never from a committed file):
 #   OWNER_TAG="<name>" BUDGET_ALERT_EMAIL="<email>" infra/bootstrap/bootstrap.sh
 # Optional: SUBSCRIPTION_ID, LOCATION (spaincentral), ENV_NAME (prod), GITHUB_REPO (aletc1/mottainai), BUDGET_AMOUNT (60).
-# To run it again, pass POSTGRES_ADMIN_GROUP_OBJECT_ID (printed at the end of the first run): an existing group is never
-# adopted by name.
+# To run it again in group mode, pass POSTGRES_ADMIN_OBJECT_ID (printed at the end of the first run): an existing group is
+# never adopted by name. POSTGRES_ADMIN_TYPE=User needs nothing else.
 set -euo pipefail
 
 : "${OWNER_TAG:?Set OWNER_TAG (value of the 'owner' tag on every resource)}"
@@ -52,25 +53,41 @@ az group create --name "$RESOURCE_GROUP" --location "$LOCATION" \
   --tags app=mottainai "env=$ENV_NAME" "owner=$OWNER_TAG" --output none
 RG_ID="$(az group show --name "$RESOURCE_GROUP" --query id --output tsv)"
 
-# ── 3. Entra group that administers PostgreSQL ───────────────────────────────────────────────────────────────────
-if [ -z "${POSTGRES_ADMIN_GROUP_OBJECT_ID:-}" ]; then
-  # Display names are not unique in Entra, and this group administers the database, so an existing group is never adopted by
-  # name: if one is found, the script stops and shows it, and you pass its object id explicitly once you have checked who
-  # owns it and who is in it. (A first run creates the group and prints its id.)
-  matches="$(az ad group list --filter "displayName eq '$GROUP_NAME'" --query 'length(@)' --output tsv)"
-  if [ "$matches" != "0" ]; then
-    echo "An Entra group named $GROUP_NAME already exists ($matches found):" >&2
-    az ad group list --filter "displayName eq '$GROUP_NAME'" --query '[].{id:id, created:createdDateTime}' --output table >&2
-    echo "Check its owners and members (az ad group owner list / member list), then run again with POSTGRES_ADMIN_GROUP_OBJECT_ID=<id>." >&2
+# ── 3. Entra principal that administers PostgreSQL ───────────────────────────────────────────────────────────────
+POSTGRES_ADMIN_TYPE="${POSTGRES_ADMIN_TYPE:-Group}"
+case "$POSTGRES_ADMIN_TYPE" in
+  User)
+    # A user instead of a group, for a tenant where groups cannot be created. Database administration is only possible from
+    # inside the VNet anyway (docs/infra.md); switch to a group later by changing the three POSTGRES_ADMIN_* values.
+    POSTGRES_ADMIN_OBJECT_ID="$(az ad signed-in-user show --query id --output tsv)"
+    POSTGRES_ADMIN_NAME="$(az ad signed-in-user show --query userPrincipalName --output tsv)"
+    ;;
+  Group)
+    POSTGRES_ADMIN_NAME="$GROUP_NAME"
+    if [ -z "${POSTGRES_ADMIN_OBJECT_ID:-}" ]; then
+      # Display names are not unique in Entra, and this group administers the database, so an existing group is never
+      # adopted by name: if one is found, the script stops and shows it, and you pass its object id explicitly once you have
+      # checked who owns it and who is in it. (A first run creates the group and prints its id.)
+      matches="$(az ad group list --filter "displayName eq '$GROUP_NAME'" --query 'length(@)' --output tsv)"
+      if [ "$matches" != "0" ]; then
+        echo "An Entra group named $GROUP_NAME already exists ($matches found):" >&2
+        az ad group list --filter "displayName eq '$GROUP_NAME'" --query '[].{id:id, created:createdDateTime}' --output table >&2
+        echo "Check its owners and members (az ad group owner list / member list), then run again with POSTGRES_ADMIN_OBJECT_ID=<id>." >&2
+        exit 1
+      fi
+      echo "Creating Entra group $GROUP_NAME"
+      POSTGRES_ADMIN_OBJECT_ID="$(az ad group create --display-name "$GROUP_NAME" --mail-nickname "$GROUP_NAME" \
+        --description "Administrators of the Mottainai PostgreSQL server" --query id --output tsv)"
+      ME="$(az ad signed-in-user show --query id --output tsv)"
+      az ad group owner add --group "$POSTGRES_ADMIN_OBJECT_ID" --owner-object-id "$ME"
+      az ad group member add --group "$POSTGRES_ADMIN_OBJECT_ID" --member-id "$ME"
+    fi
+    ;;
+  *)
+    echo "POSTGRES_ADMIN_TYPE must be Group or User" >&2
     exit 1
-  fi
-  echo "Creating Entra group $GROUP_NAME"
-  POSTGRES_ADMIN_GROUP_OBJECT_ID="$(az ad group create --display-name "$GROUP_NAME" --mail-nickname "$GROUP_NAME" \
-    --description "Administrators of the Mottainai PostgreSQL server" --query id --output tsv)"
-  ME="$(az ad signed-in-user show --query id --output tsv)"
-  az ad group owner add --group "$POSTGRES_ADMIN_GROUP_OBJECT_ID" --owner-object-id "$ME"
-  az ad group member add --group "$POSTGRES_ADMIN_GROUP_OBJECT_ID" --member-id "$ME"
-fi
+    ;;
+esac
 
 # ── 4. Identities, and what CI may do ────────────────────────────────────────────────────────────────────────────
 # The Bicep declares the app and dbadmin identities too (same names: it only confirms them). They are created here as well
@@ -177,11 +194,13 @@ set_secret AZURE_SUBSCRIPTION_ID "$SUBSCRIPTION_ID"
 set_secret AZURE_PRINCIPAL_ID "$CI_PRINCIPAL_ID"
 set_secret OWNER_TAG "$OWNER_TAG"
 set_secret BUDGET_ALERT_EMAIL "$BUDGET_ALERT_EMAIL"
-set_secret POSTGRES_ADMIN_GROUP_OBJECT_ID "$POSTGRES_ADMIN_GROUP_OBJECT_ID"
+set_secret POSTGRES_ADMIN_OBJECT_ID "$POSTGRES_ADMIN_OBJECT_ID"
+set_secret POSTGRES_ADMIN_NAME "$POSTGRES_ADMIN_NAME"
 
 gh variable set AZURE_ENV_NAME --env "$ENV_NAME" --repo "$GITHUB_REPO" --body "$ENV_NAME" >/dev/null
 gh variable set AZURE_LOCATION --env "$ENV_NAME" --repo "$GITHUB_REPO" --body "$LOCATION" >/dev/null
 gh variable set AZURE_RESOURCE_GROUP --env "$ENV_NAME" --repo "$GITHUB_REPO" --body "$RESOURCE_GROUP" >/dev/null
+gh variable set POSTGRES_ADMIN_TYPE --env "$ENV_NAME" --repo "$GITHUB_REPO" --body "$POSTGRES_ADMIN_TYPE" >/dev/null
 gh variable set BUDGET_AMOUNT --env "$ENV_NAME" --repo "$GITHUB_REPO" --body "$BUDGET_AMOUNT" >/dev/null
 
 cat <<DONE
@@ -189,11 +208,12 @@ cat <<DONE
 Bootstrap finished.
   Resource group : $RESOURCE_GROUP
   CI identity    : $CI_IDENTITY (federated with environment '$ENV_NAME' of $GITHUB_REPO, main only; custom role "$DEPLOYER_ROLE")
-  PostgreSQL admins group object id: $POSTGRES_ADMIN_GROUP_OBJECT_ID
+  PostgreSQL administrator ($POSTGRES_ADMIN_TYPE): $POSTGRES_ADMIN_NAME, object id $POSTGRES_ADMIN_OBJECT_ID
 
 For the first deployment from your machine (docs/infra.md), set these in the azd environment:
   azd env new $ENV_NAME --subscription $SUBSCRIPTION_ID --location $LOCATION
   azd env set AZURE_RESOURCE_GROUP $RESOURCE_GROUP
-  azd env set OWNER_TAG "<owner>"  BUDGET_ALERT_EMAIL "<email>"  POSTGRES_ADMIN_GROUP_OBJECT_ID $POSTGRES_ADMIN_GROUP_OBJECT_ID
+  azd env set OWNER_TAG "<owner>"  BUDGET_ALERT_EMAIL "<email>"  POSTGRES_ADMIN_OBJECT_ID $POSTGRES_ADMIN_OBJECT_ID
+  azd env set POSTGRES_ADMIN_NAME "$POSTGRES_ADMIN_NAME"  POSTGRES_ADMIN_TYPE $POSTGRES_ADMIN_TYPE
   azd env set CI_PRINCIPAL_ID $CI_PRINCIPAL_ID   # lets the first CI run push images without waiting for role propagation
 DONE

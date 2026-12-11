@@ -56,13 +56,15 @@ jobs:
         run: |
           azd auth login --client-id "$AZURE_CLIENT_ID" --federated-credential-provider github --tenant-id "$AZURE_TENANT_ID"
 
-      # The values of the deployment (owner, e-mail, group) are environment secrets/variables, not files of the repository.
+      # The values of the deployment (owner, e-mail, database administrator) are environment secrets/variables, not files of the repository.
       - name: Configure the azd environment
         env:
           AZURE_PRINCIPAL_ID: ${{ secrets.AZURE_PRINCIPAL_ID }}
           OWNER_TAG: ${{ secrets.OWNER_TAG }}
           BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}
-          POSTGRES_ADMIN_GROUP_OBJECT_ID: ${{ secrets.POSTGRES_ADMIN_GROUP_OBJECT_ID }}
+          POSTGRES_ADMIN_OBJECT_ID: ${{ secrets.POSTGRES_ADMIN_OBJECT_ID }}
+          POSTGRES_ADMIN_NAME: ${{ secrets.POSTGRES_ADMIN_NAME }}
+          POSTGRES_ADMIN_TYPE: ${{ vars.POSTGRES_ADMIN_TYPE }}
           BUDGET_AMOUNT: ${{ vars.BUDGET_AMOUNT }}
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
         run: |
@@ -71,7 +73,9 @@ jobs:
           azd env set AZURE_PRINCIPAL_ID "$AZURE_PRINCIPAL_ID"
           azd env set OWNER_TAG "$OWNER_TAG"
           azd env set BUDGET_ALERT_EMAIL "$BUDGET_ALERT_EMAIL"
-          azd env set POSTGRES_ADMIN_GROUP_OBJECT_ID "$POSTGRES_ADMIN_GROUP_OBJECT_ID"
+          azd env set POSTGRES_ADMIN_OBJECT_ID "$POSTGRES_ADMIN_OBJECT_ID"
+          azd env set POSTGRES_ADMIN_NAME "$POSTGRES_ADMIN_NAME"
+          azd env set POSTGRES_ADMIN_TYPE "${POSTGRES_ADMIN_TYPE:-Group}"
           azd env set BUDGET_AMOUNT "${BUDGET_AMOUNT:-60}"
           azd env set CUSTOM_DOMAIN "${CUSTOM_DOMAIN:-}"
 
