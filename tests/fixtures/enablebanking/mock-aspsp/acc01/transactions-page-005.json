@@ -1,0 +1,410 @@
+{
+  "transactions": [
+    {
+      "entry_reference": "WV2RE6EQCK",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "10070.00"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": {
+        "name": "COMERCIO FICTICIO 11",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "ReceivedCreditTransfers",
+        "sub_code": "DomesticCreditTransfer"
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2021-07-13",
+      "value_date": "2021-07-13",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Fra F\u00E6lles opsparing\nWe have received the following payment from:\nCOMERCIO FICTICIO 11\nGYLDENL\u00D8VESGADE 18, 2 TH\n5000  ODENSE C"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "4092839529",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "449.62"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "MiscellaneousDebitOperations",
+        "sub_code": "Charges(Generic)"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-07-13",
+      "value_date": "2021-07-13",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "SUNU.DK (MAD ONLINE)\\ \\FREDERICIA\\"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "4275498961",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "822.54"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "MiscellaneousDebitOperations",
+        "sub_code": "Charges(Generic)"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-07-09",
+      "value_date": "2021-07-09",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "SUNU.DK (MAD ONLINE)\\ \\FREDERICIA\\"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "4928280005",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "214.70"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "ReceivedDirectDebits",
+        "sub_code": "DirectDebitPayment"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-07-01",
+      "value_date": "2021-07-01",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Hamm \u0026 Steenfeldt Optik"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "3590635867",
+      "merchant_category_code": "4899",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "72.05"
+      },
+      "creditor": {
+        "name": "Disney Plus",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "E84ACZQ3E6NLDJ3R",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "CustomerCardTransactions",
+        "sub_code": "Cross-BorderCreditCardPayment"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-06-24",
+      "value_date": "2021-06-24",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Disney Plus"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "3369984964",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "86.39"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "MiscellaneousDebitOperations",
+        "sub_code": "Charges(Generic)"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-06-23",
+      "value_date": "2021-06-23",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "SUNU.DK (MAD ONLINE)\\ \\FREDERICIA\\"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "1215046866",
+      "merchant_category_code": "5734",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "161.53"
+      },
+      "creditor": {
+        "name": "COMERCIO FICTICIO 13",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "E84ACZQ3E6NLDJ3R",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "CustomerCardTransactions",
+        "sub_code": "Cross-BorderCreditCardPayment"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-06-22",
+      "value_date": "2021-06-22",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "COMERCIO FICTICIO 13\nAmount                   USD 25.00\nRate                     627.203\nExchanged amount         156.92\nExchange rate mark-up of 3.13\nExchange rate mark-up (%)2.00\nPurchase Date            20.06.2021"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "4335683804",
+      "merchant_category_code": "4899",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "73.79"
+      },
+      "creditor": {
+        "name": "Disney Plus",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "E84ACZQ3E6NLDJ3R",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "CustomerCardTransactions",
+        "sub_code": "Cross-BorderCreditCardPayment"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-06-18",
+      "value_date": "2021-06-18",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Disney Plus"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "2134764082",
+      "merchant_category_code": "5734",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "207.70"
+      },
+      "creditor": {
+        "name": "COMERCIO FICTICIO 14",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "4276785865",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "CustomerCardTransactions",
+        "sub_code": "Point-of-Sale(POS)Payment"
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2021-06-08",
+      "value_date": "2021-06-08",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "COMERCIO FICTICIO 14"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "1646511972",
+      "merchant_category_code": "5621",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "1436.76"
+      },
+      "creditor": {
+        "name": "COMERCIO FICTICIO 15",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "4276785865",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "CustomerCardTransactions",
+        "sub_code": "Point-of-Sale(POS)Payment"
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2021-06-01",
+      "value_date": "2021-06-01",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "COMERCIO FICTICIO 15"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    }
+  ],
+  "continuation_key": "fixture-page-6"
+}

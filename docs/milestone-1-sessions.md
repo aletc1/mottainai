@@ -12,7 +12,7 @@ S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 D
 | Session | Result |
 |---|---|
 | **S1** | Local solution with HTTPS and the banking callback (**done in this repo**) |
-| S1b | Spike against real accounts: findings in `docs/spike-enable-banking.md` plus anonymised fixtures |
+| S1b | Spike: sandbox done (findings in `docs/spike-enable-banking.md`, anonymised sandbox fixtures); **the real-bank run is deferred until after S3 (real database) and S4 (authentication)** |
 | S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault |
 | S3 | Core schema and per-tenant isolation proven by tests |
 | S4 | Passkey login, a family tenant with two users |
@@ -43,6 +43,8 @@ Done when: `aspire run` (or `dotnet run --project src/Mottainai.AppHost`) starts
 `npm run lint && npm run build` in `web/` pass.
 
 ## S1b · Enable Banking spike
+
+> **Status**: the sandbox half is done. The questions that need real banks (1–6 and 8, and the production half of 7) are deferred until after S3 and S4, so that real financial data is only downloaded once the real database and authentication exist. See [spike-enable-banking.md](spike-enable-banking.md).
 
 **Goal**: replace assumptions with data from real banks before designing the client, sync and classification.
 

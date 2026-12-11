@@ -43,10 +43,11 @@ Dependency rule (enforced by review, namespaces `Mottainai.Web.*`):
 Browser ──HTTPS──► Mottainai.Web
                     ├─ /            static SPA (wwwroot), index.html fallback for client routes
                     ├─ /api/*       controllers → IMediator → handler → Infrastructure
-                    └─ /banking/callback   redirect target of Enable Banking
+                    ├─ /banking/callback   redirect target of Enable Banking
+                    └─ /dev/*       Development-only spike endpoints (S1b)
 ```
 
-- Unknown `/api/*` and `/banking/*` paths return 404 and are never answered by the SPA fallback.
+- Unknown `/api/*`, `/banking/*` and `/dev/*` paths return 404 and are never answered by the SPA fallback.
 - In development the Vite dev server (port 5273) proxies `/api` and `/banking` to the Web project.
 
 ## 4. Data rules (apply from S3)
@@ -63,20 +64,24 @@ Browser ──HTTPS──► Mottainai.Web
 | Logs | No amounts, IBANs or transaction descriptions in logs or telemetry; technical IDs only. The bank redirect's `code` and `state` are kept out of request logs and the trace `url.query` is redacted for `/banking/callback` |
 | PWA | The service worker caches **only the app shell**. `/api` responses are never cached, and navigations to `/api`, `/banking`, `/health` and `/alive` bypass the shell fallback |
 | Health endpoint | Reports status per check, never exception text or connection details |
-| Callback | `/banking/callback` only works in Development for now; values are HTML-encoded |
+| Callback | `/banking/callback` only works in Development for now; it shows counts and codes only (never the code, the state or bank data) and encodes every value |
+| Spike data | Raw bank dumps go to `.spike-data/` (git-ignored). Commits are guarded by Lefthook hooks: gitleaks, semgrep, a forbidden-path check and a fixture scanner for real-looking IBANs, cards, phones, DNI/NIE, emails and names |
 | Secrets | Never in the repository (`*.pem` and `*.key` are git-ignored) |
 
-## 6. Current state (S1)
+## 6. Current state (S1b: sandbox done, real banks deferred)
 
 What exists:
 
 - Solution with `Mottainai.AppHost`, `Mottainai.ServiceDefaults`, `Mottainai.Web`, and the unit and integration test projects.
 - `GET /api/health`: runs the registered health checks (including PostgreSQL) and returns JSON; 503 when unhealthy.
-- `GET /banking/callback`: Development only (404 elsewhere); logs and displays `code`, `state` and `error`.
+- `GET /banking/callback`: Development only (404 elsewhere); validates the signed state, exchanges the code for a session, saves it and downloads everything (spike).
+- `Infrastructure/EnableBanking`: RS256 JWT signer, typed client returning raw response bodies (no retry on POST), models. Reusable in S5.
+- `Spike/EnableBanking` (throwaway, deleted in S6) and `GET /dev/eb/{apps,aspsps,connect,sessions,dump}`, Development only.
+- `tools/Mottainai.SpikeTools`: aggregated analysis of the dumps, fixture anonymiser and fixture scanner.
 - React SPA with a home page that calls `/api/health` and renders it with shadcn components.
 - A persistent local PostgreSQL container.
 
-What does not exist yet: authentication, the data model, banking integration, Quartz jobs, Azure infrastructure.
+What does not exist yet: authentication, the data model, the real banking flow, Quartz jobs, Azure infrastructure.
 
 ### Local ports (fixed on purpose)
 

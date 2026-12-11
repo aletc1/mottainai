@@ -87,6 +87,21 @@ npm ci
 npm run lint && npm run build && npm run format:check
 ```
 
+### Security hooks
+
+Git hooks (Lefthook, [lefthook.yml](lefthook.yml)) block secrets and bank data before they leave the machine.
+One-time setup per machine (the hooks live in the shared `.git/hooks`, so every worktree is covered):
+
+```bash
+brew install lefthook gitleaks semgrep
+lefthook install
+```
+
+- **pre-commit**: gitleaks on the staged changes, and a check that no staged path is under `.spike-data/` or is a key or
+  certificate (`*.pem`, `*.key`, `*.crt`, `*.pfx`, `*.p12`), even when added with `git add -f`.
+- **pre-push**: gitleaks over the whole history, semgrep (`p/csharp`, `p/typescript`, `p/react`, `p/secrets`),
+  `dotnet build`, the unit tests, and the web lint and format check when `web/` changed.
+
 ## How it is built
 
 ```

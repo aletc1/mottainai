@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Mottainai.Web\Mottainai.Web.csproj" />
+    <ProjectReference Include="..\..\tools\Mottainai.SpikeTools\Mottainai.SpikeTools.csproj" />
   </ItemGroup>
 
 </Project>

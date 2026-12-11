@@ -1,0 +1,36 @@
+# Security gates run by Lefthook (https://lefthook.dev). One-time setup per machine: `lefthook install`
+# (hooks live in the shared .git/hooks, so they cover every worktree). Required tools: gitleaks, semgrep, dotnet, node.
+# Bypassing with --no-verify defeats the purpose: do not.
+
+pre-commit:
+  parallel: true
+  commands:
+    forbidden-paths:
+      run: scripts/hooks/forbidden-paths.sh {staged_files}
+    secrets:
+      run: gitleaks git --staged --redact --no-banner
+    fixtures:
+      # Only when fixtures are staged: rejects anything that looks like real IBANs, cards, phones, DNI/NIE, emails or names.
+      glob: "tests/fixtures/**/*"
+      run: dotnet run --project tools/Mottainai.SpikeTools -- check-fixtures
+
+pre-push:
+  commands:
+    forbidden-paths:
+      # Every file tracked at HEAD, not only the last commit: a forbidden file committed earlier must also block the push.
+      run: git ls-files -z | xargs -0 scripts/hooks/forbidden-paths.sh
+    secrets:
+      run: gitleaks git --redact --no-banner
+    semgrep:
+      run: |
+        command -v semgrep >/dev/null || { echo "semgrep is not installed: brew install semgrep" >&2; exit 1; }
+        semgrep scan --metrics=off --error --quiet --config p/csharp --config p/typescript --config p/react --config p/secrets
+    fixtures:
+      run: dotnet run --project tools/Mottainai.SpikeTools -- check-fixtures
+    dotnet-build:
+      run: dotnet build --nologo -v quiet
+    dotnet-test:
+      run: dotnet test --nologo --filter "Category!=Integration"
+    web-lint:
+      root: web/
+      run: npm run lint && npm run format:check
