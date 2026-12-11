@@ -51,8 +51,12 @@ public class BankingCallbackControllerTests
     }
 
     [Theory]
+    [InlineData("/api")]
     [InlineData("/api/does-not-exist")]
     [InlineData("/banking/other")]
+    [InlineData("/health")]
+    [InlineData("/alive")]
+    [InlineData("/openapi/v1.json")]
     public async Task Get_UnknownServerRoute_Returns404InsteadOfTheSpa(string path)
     {
         await using var factory = CreateFactory(Environments.Production);
