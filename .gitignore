@@ -460,8 +460,12 @@ appsettings.*.local.json
 # Enable Banking application keys and any other private key material must never be committed
 *.pem
 *.key
+*.crt
 *.pfx
 *.p12
+
+# Enable Banking spike (S1b): raw bank dumps contain real financial data and never leave the machine
+.spike-data/
 
 # Test output and coverage
 TestResults/
