@@ -32,7 +32,8 @@ public class AnalyserTests
     [Fact]
     public void Report_ShowsTemplatesWithoutNumbersNamesOrRareText()
     {
-        _report.ShouldContain("COMPRA TARJ. ###### MERCADONA MADRID");
+        _report.ShouldContain("COMPRA TARJ. ###### <W>");
+        _report.ShouldNotContain("MERCADONA MADRID");
         _report.ShouldContain("BIZUM <TEXT>");
         _report.ShouldNotContain("PANADERIA SECRETA");
     }
