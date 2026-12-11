@@ -60,7 +60,7 @@ Browser ──HTTPS──► Mottainai.Web
 
 | Area | Measure |
 |---|---|
-| Logs | No amounts, IBANs or transaction descriptions in logs or telemetry; technical IDs only |
+| Logs | No amounts, IBANs or transaction descriptions in logs or telemetry; technical IDs only. The bank redirect's `code` and `state` are kept out of request logs and the trace `url.query` is redacted for `/banking/callback` |
 | PWA | The service worker caches **only the app shell**. `/api` responses are never cached, and navigations to `/api`, `/banking`, `/health` and `/alive` bypass the shell fallback |
 | Health endpoint | Reports status per check, never exception text or connection details |
 | Callback | `/banking/callback` only works in Development for now; values are HTML-encoded |

@@ -24,7 +24,10 @@ These take precedence over everything else in this file.
 5. **Money is `decimal`, never `float`/`double`.** In PostgreSQL: `numeric(18,2)`.
 6. **`tenant_id` on every business table** (from S3) and a global EF Core filter. Never query across tenants.
 7. **No financial data in logs or telemetry**: no amounts, IBANs, transaction descriptions or counterparty names. Log
-   technical IDs only. Health responses report statuses only, never exception text.
+   technical IDs only. Health responses report statuses only, never exception text. The bank redirect
+   (`/banking/callback`) carries a one-time authorisation code and the `state` in its query string: request logs are
+   off (`Microsoft.AspNetCore: Warning` in `appsettings.json`) and the trace tag `url.query` is redacted for that path
+   (`ServiceDefaults`). Keep both when S6 turns the callback into the real flow.
 8. **No secrets in the repository.** Enable Banking private keys never touch the repo, the database, logs or the
    frontend (`*.pem`, `*.key` are git-ignored). Dev-only throwaway values are the only exception.
 9. **The service worker caches only the app shell.** `/api` responses are never cached, and navigations to server routes

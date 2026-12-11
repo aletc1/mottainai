@@ -17,6 +17,7 @@ public static class Extensions
 {
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
+    private const string BankingCallbackPath = "/banking/callback";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
@@ -56,10 +57,22 @@ public static class Extensions
             {
                 tracing.AddSource(builder.Environment.ApplicationName)
                     .AddAspNetCoreInstrumentation(options =>
+                    {
                         // Health probes would otherwise drown the traces.
                         options.Filter = context =>
                             !context.Request.Path.StartsWithSegments(HealthEndpointPath)
-                            && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath))
+                            && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath);
+
+                        // The bank redirect carries a one-time authorisation code and the state in its query string,
+                        // which the instrumentation would otherwise record verbatim as url.query.
+                        options.EnrichWithHttpRequest = (activity, request) =>
+                        {
+                            if (request.Path.StartsWithSegments(BankingCallbackPath))
+                            {
+                                activity.SetTag("url.query", "[redacted]");
+                            }
+                        };
+                    })
                     .AddHttpClientInstrumentation();
             });
 

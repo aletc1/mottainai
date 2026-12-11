@@ -22,14 +22,21 @@ public sealed partial class BankingCallbackController(
             return NotFound();
         }
 
-        LogCallbackReceived(logger, code, state, error);
+        var loggedCode = Abbreviate(code);
+        var loggedState = Abbreviate(state);
+        LogCallbackReceived(logger, loggedCode, loggedState, error);
 
         Response.Headers.CacheControl = "no-store";
 
         return Content(BankingCallbackPage.Render(code, state, error), "text/html");
     }
 
-    // Development only (guarded above): these are bank authorisation parameters, not financial data.
+    // The authorisation code and the state are credential-like, and the formatted message also goes to the OTLP exporter,
+    // so logs carry only a short prefix. The full values are shown on the page, which is what the developer needs.
+    private static string? Abbreviate(string? value) =>
+        string.IsNullOrEmpty(value) ? null : value.Length <= 6 ? "***" : $"{value[..6]}… ({value.Length} chars)";
+
+    // Development only (guarded above).
     [LoggerMessage(Level = LogLevel.Information, Message = "Banking callback received. code={Code} state={State} error={Error}")]
     private static partial void LogCallbackReceived(ILogger logger, string? code, string? state, string? error);
 }
