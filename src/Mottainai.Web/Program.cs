@@ -1,0 +1,33 @@
+using Mottainai.Web.Application;
+using Mottainai.Web.Hosting;
+using Mottainai.Web.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
+builder.AddInfrastructure();
+builder.Services.AddApplication();
+
+builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseSpaStaticFiles();
+
+app.MapControllers();
+app.MapDefaultEndpoints();
+app.MapSpaFallback();
+
+app.Run();
+
+// Exposed so WebApplicationFactory<Program> can start the app from the integration tests.
+public partial class Program;
