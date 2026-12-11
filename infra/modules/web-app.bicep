@@ -28,13 +28,16 @@ param customDomain string = ''
 // which is why the probes are only added once the real image is deployed.
 var placeholderImage = 'mcr.microsoft.com/dotnet/samples:aspnetapp'
 
-resource existingApp 'Microsoft.App/containerApps@2025-01-01' existing = if (exists) {
-  name: appName
+// The image azd deployed, read in a module of its own (see fetch-container-image.bicep).
+module current 'fetch-container-image.bicep' = {
+  name: 'web-current-image'
+  params: {
+    name: appName
+    exists: exists
+  }
 }
 
-// existingApp is only evaluated when exists is true, so the null warning does not apply.
-#disable-next-line BCP318
-var image = exists ? existingApp.properties.template.containers[0].image : placeholderImage
+var image = exists ? current.outputs.containers[0].image : placeholderImage
 
 // A failed health check must not restart the container in a loop when the database blips, so liveness is a plain TCP
 // check on the port; the database-aware /api/health only governs start-up and traffic.
