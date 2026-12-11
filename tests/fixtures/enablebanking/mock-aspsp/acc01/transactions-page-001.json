@@ -1,0 +1,415 @@
+{
+  "transactions": [
+    {
+      "entry_reference": "MTESJ79TET",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "407.11"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "MiscellaneousDebitOperations",
+        "sub_code": "Other"
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2021-09-14",
+      "value_date": "2021-09-14",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Sale Fingerprint B"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "2EJRZM2LHB",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "4082.30"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "MiscellaneousDebitOperations",
+        "sub_code": "Other"
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2021-09-13",
+      "value_date": "2021-09-13",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Sale Apple Inc."
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "4054081715",
+      "merchant_category_code": "4011",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "111.50"
+      },
+      "creditor": {
+        "name": "COMERCIO FICTICIO 01",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "4276785865",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "CustomerCardTransactions",
+        "sub_code": "Point-of-Sale(POS)Payment"
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2021-09-13",
+      "value_date": "2021-09-13",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "COMERCIO FICTICIO 01"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "2207594802",
+      "merchant_category_code": "5411",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "31.86"
+      },
+      "creditor": {
+        "name": "COMERCIO FICTICIO 02",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "E84ACZQ3E6NLDJ3R",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "CustomerCardTransactions",
+        "sub_code": "NotAvailable"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-09-13",
+      "value_date": "2021-09-13",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "COMERCIO FICTICIO 02"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "4304615",
+      "merchant_category_code": "4829",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "258.29"
+      },
+      "creditor": {
+        "name": "MobilePay Anna Ronten",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "MerchantCardTransactions",
+        "sub_code": "Point-of-Sale(POS)Payment"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-09-13",
+      "value_date": "2021-09-13",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "MobilePay Anna Ronten"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "4056356260",
+      "merchant_category_code": "4011",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "84.89"
+      },
+      "creditor": {
+        "name": "COMERCIO FICTICIO 03",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "4276785865",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "CustomerCardTransactions",
+        "sub_code": "CreditCardPayment"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-09-13",
+      "value_date": "2021-09-13",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "COMERCIO FICTICIO 03"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "4906969",
+      "merchant_category_code": "4829",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "251.76"
+      },
+      "creditor": {
+        "name": "MobilePay Lene Sorensen",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "MerchantCardTransactions",
+        "sub_code": "Point-of-Sale(POS)Payment"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-09-11",
+      "value_date": "2021-09-11",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "MobilePay Lene Sorensen"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "2421884915",
+      "merchant_category_code": "4011",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "101.44"
+      },
+      "creditor": {
+        "name": "COMERCIO FICTICIO 01",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "4276785865",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "CustomerCardTransactions",
+        "sub_code": "CreditCardPayment"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-09-10",
+      "value_date": "2021-09-10",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "COMERCIO FICTICIO 01"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "5436245",
+      "merchant_category_code": "5999",
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "736.24"
+      },
+      "creditor": {
+        "name": "MobilePay: WeShare",
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "MerchantCardTransactions",
+        "sub_code": "Point-of-Sale(POS)Payment"
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2021-09-09",
+      "value_date": "2021-09-09",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "MobilePay: WeShare"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "QUNFJYMAX4",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "DKK",
+        "amount": "72.41"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "ZSR5 PPQKK84S",
+          "scheme_name": "BANK",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": null,
+        "code": "MerchantCardTransactions",
+        "sub_code": "Point-of-Sale(POS)Payment"
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2021-09-09",
+      "value_date": "2021-09-09",
+      "transaction_date": null,
+      "reference_number": null,
+      "reference_number_schema": null,
+      "remittance_information": [
+        "MobilePay Emma Nielsen"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    }
+  ],
+  "continuation_key": "fixture-page-2"
+}
