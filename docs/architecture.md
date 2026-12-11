@@ -68,7 +68,7 @@ Browser ──HTTPS──► Mottainai.Web
 | Spike data | Raw bank dumps go to `.spike-data/` (git-ignored). Commits are guarded by Lefthook hooks: gitleaks, semgrep, a forbidden-path check and a fixture scanner for real-looking IBANs, cards, phones, DNI/NIE, emails and names |
 | Secrets | Never in the repository (`*.pem` and `*.key` are git-ignored) |
 
-## 6. Current state (S1b in progress)
+## 6. Current state (S1b: sandbox done, real banks deferred)
 
 What exists:
 
