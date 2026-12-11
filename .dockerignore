@@ -1,0 +1,30 @@
+# Keep the build context small and, above all, keep local secrets and real bank data out of the image.
+**/.git
+**/.gitignore
+**/bin/
+**/obj/
+**/node_modules/
+web/dist/
+web/dev-dist/
+src/Mottainai.Web/wwwroot/*
+!src/Mottainai.Web/wwwroot/.gitkeep
+
+# Never part of an image
+.spike-data/
+.azure/
+.aspire/
+**/.env
+**/.env.*
+**/appsettings.*.local.json
+**/*.pem
+**/*.key
+**/*.crt
+**/*.pfx
+**/*.p12
+
+# Not needed to build the Web project
+tests/
+tools/
+docs/
+infra/
+.github/
