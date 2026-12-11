@@ -37,7 +37,8 @@ var database = postgres.AddDatabase("mottainaidb");
 var web = builder.AddDotnetProject("web", "../Mottainai.Web/Mottainai.Web.csproj", options => options.LaunchProfileName = "https")
     .WithReference(database)
     .WaitFor(database)
-    .WithHttpHealthCheck("/health")
+    // /api/health exists in every environment (/health only in Development), so the probe cannot 404 if the environment changes.
+    .WithHttpHealthCheck("/api/health")
     .WithExternalHttpEndpoints();
 
 // ── Frontend (Vite dev server) ─────────────────────────────────────────────────────────────────────────────────
