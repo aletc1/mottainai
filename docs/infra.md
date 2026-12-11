@@ -4,7 +4,8 @@ One production environment ("prod") in one resource group, defined as Bicep in [
 Azure Developer CLI (`azd`) and, on every push to `main`, by GitHub Actions. The Aspire AppHost is for local development
 only: `infra/` and the root `Dockerfile` are the source of truth for Azure.
 
-> **Status:** deployed once from a developer machine on 2026-12-11 (`/api/health` healthy with PostgreSQL connected). See
+> **Status:** deployed once from a developer machine on 2026-12-11 and reachable on its public hostname through the shared
+> Front Door (`/api/health` healthy with PostgreSQL connected). The first pipeline run on `main` is pending. See
 > the [state of the first deployment](#state-of-the-first-deployment) at the end, including what differed from the design.
 
 ## 1. What is deployed
@@ -136,35 +137,47 @@ live in your shell and in the azd and GitHub environments, never in the reposito
 4. **From now on** every push to `main` runs [`deploy.yml`](../.github/workflows/deploy.yml): the same checks as a pull
    request, then `azd provision` + `azd deploy` and a smoke test (health with PostgreSQL, the SPA, HSTS, HTTP redirect).
 
-## 4. Custom domain (two steps)
+## 4. Public hostname: through the shared Front Door
 
-The managed certificate is validated through DNS, so the records must exist before the domain is bound. The domain is
-bound when `CUSTOM_DOMAIN` is set; until then the app answers on its `*.azurecontainerapps.io` name.
+Users reach the app on a hostname of the organisation's domain, served by an **existing, shared Azure Front Door profile**
+(Standard) that already fronts other sites. The Front Door resources and the DNS records live in the resource groups of that
+shared environment, outside the Mottainai resource group, so they are created by a script run by a person, not by the pipeline:
+[`infra/frontdoor/add-site.sh`](../infra/frontdoor/add-site.sh). It only adds resources and is idempotent.
 
-1. After the first `azd up`, read the two values you need:
+```bash
+AFD_PROFILE=<profile> AFD_RESOURCE_GROUP=<its group> DNS_ZONE=<zone> DNS_RESOURCE_GROUP=<its group> \
+HOSTNAME=<host>.<zone> ORIGIN_HOST=$(azd env get-value WEB_FQDN) infra/frontdoor/add-site.sh
+gh variable set PUBLIC_HOSTNAME --env prod --body <host>.<zone>      # the deploy smoke test checks this name too
+```
 
-   ```bash
-   azd env get-value WEB_FQDN                       # target of the CNAME
-   azd env get-value CUSTOM_DOMAIN_VERIFICATION_ID  # value of the TXT record
-   ```
+What it creates: an endpoint; an origin group with a HEAD `/` health probe over HTTPS (so the probe never runs the database
+check); the origin (the `ca-web` address, same host header, certificate name checked); the custom domain with a **managed
+certificate** validated by a `_dnsauth` TXT record; a route for `/*` that redirects HTTP to HTTPS, talks HTTPS only to the
+origin and has **no cache configuration** (so `/api` is never cached); a WAF policy (Detection, no rules) and its security
+policy; and in the Azure DNS zone the `CNAME <host>` to the endpoint and the TXT. The default `azurefd.net` name is disabled.
 
-2. Create the DNS records in the zone of your domain (subdomain `<host>` of `<zone>`). **Set them DNS-only: a proxy such as
-   Cloudflare's blocks the certificate.** With Azure DNS:
+Rules that protect the bank redirect (`/banking/callback` carries a one-time authorisation code and the `state` in its query
+string):
 
-   ```bash
-   az network dns record-set cname set-record -g <dns-rg> -z <zone> -n <host> -c <WEB_FQDN>
-   az network dns record-set txt add-record   -g <dns-rg> -z <zone> -n asuid.<host> -v <CUSTOM_DOMAIN_VERIFICATION_ID>
-   ```
+- do **not** enable the Front Door **access log** on that profile, and do not add WAF rules that match `/banking/callback`:
+  both would record the full URL. (The profile only sends the WAF log to Sentinel; WAF logs include the URL of a matched
+  request.)
+- keep the route without caching, and keep the route's forwarding protocol HTTPS-only.
 
-   Other DNS hosts: `CNAME <host> → <WEB_FQDN>` and `TXT asuid.<host> = <verification id>`. If the root domain has a CAA
-   record it must allow `0 issue digicert.com`.
+Through the Front Door the app still sees HTTPS (`X-Forwarded-Proto`), so HSTS is passed through. The `ca-web` address on
+`*.azurecontainerapps.io` keeps answering directly (the ingress is public); the Front Door id header is not enforced. Hardening
+that (an `X-Azure-FDID` check in the app, or a WAF rule) is a candidate for S9.
 
-3. Bind it: `azd env set CUSTOM_DOMAIN <host>.<zone>` and `azd provision`, **and in the same moment**
-   `gh variable set CUSTOM_DOMAIN --env prod --body <host>.<zone>`. If the GitHub variable stays empty, the next CI
-   provision sends no custom domain and removes the binding. The certificate takes a few minutes.
+Roll back by deleting the route, origin, origin group, custom domain, endpoint, security policy and WAF policy it created, and
+the two DNS records.
 
-4. Register `https://<host>.<zone>/banking/callback` as an allowed redirect URL in Enable Banking when S6 needs it. The local
-   `https://localhost:7443/banking/callback` is frozen and unrelated.
+**Alternative, not used:** binding the domain on Container Apps itself with a free managed certificate (`CUSTOM_DOMAIN` in the
+azd environment and the GitHub variable, `CNAME` to `WEB_FQDN` and `TXT asuid.<host>` = `CUSTOM_DOMAIN_VERIFICATION_ID`). The
+Bicep still supports it; leave `CUSTOM_DOMAIN` empty when the Front Door is used, or the next provision would try to bind a
+name that does not point at the app.
+
+Register `https://<host>.<zone>/banking/callback` as an allowed redirect URL in Enable Banking when S6 needs it. The local
+`https://localhost:7443/banking/callback` is frozen and unrelated.
 
 ## 5. The database role (`caj-dbinit`) and the S3 hook
 
@@ -231,6 +244,7 @@ analysis** after the first week; the `ME_…` group is the part most worth looki
 | Private DNS zone | 0.50 / zone | 0.5 |
 | Log Analytics + Application Insights | 5 GB / month free; capped at 1 GB / day | 0–3 |
 | Key Vault, VNet, identities, managed certificate, budget, `caj-dbinit` | negligible | < 1 |
+| Shared Front Door (Standard): base fee is already paid by the profile; this site adds only per-GB and per-request traffic | | ≈ 0–1 |
 | **Total** | | **≈ 64–69** |
 | *Optional:* Key Vault private endpoint + DNS zone | | *+ 8* |
 
@@ -243,7 +257,7 @@ on for Quartz. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 USD; th
 
 1. Run the bootstrap (section 3.1). Needs Owner on the subscription, and Entra rights to create a group unless you use `POSTGRES_ADMIN_TYPE=User`; once.
 2. Set the values in your shell / azd environment / GitHub environment (owner, alert e-mail, budget, database administrator).
-3. DNS records for the custom domain, and `CUSTOM_DOMAIN` (section 4).
+3. The Front Door attachment and its DNS records, and the `PUBLIC_HOSTNAME` variable (section 4). Needs rights on the shared profile and zone.
 4. Enable Banking redirect URL for the domain (S6).
 5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do.
 
@@ -291,6 +305,7 @@ checked against the live resources.
 | App identity roles | `AcrPull` (registry), `Crypto User` and `Secrets User` (vault), `Metrics Publisher` (Application Insights): four, each on one resource |
 | Tags | `app`, `env`, `owner` on every resource |
 | Budget | `budget-mottainai-prod`, monthly 80, alerts at 80 % actual and 100 % forecast |
+| Public hostname (through the shared Front Door) | `/api/health` `200` `Healthy` with PostgreSQL; the SPA; a valid managed certificate (DigiCert, 6 months); HSTS passes through; HTTP answers `307` to HTTPS; `x-cache: CONFIG_NOCACHE` on `/api`; `/dev/*` and `/banking/callback` answer `404` |
 
 ### What differed from the design
 
@@ -302,6 +317,11 @@ checked against the live resources.
   probes appear on the next provision, which reads the deployed image through `fetch-container-image.bicep`. The first
   version read it from the same module and ARM reported a circular dependency; this was found and fixed on the second
   provision.
+- **The domain goes through the organisation's shared Front Door, not directly to Container Apps.** The owner offered that
+  profile; the Container Apps managed-certificate route was designed first and is still supported (section 4). Front Door
+  needed about 15 minutes to issue the certificate and roll the configuration out to its edge nodes; until then the edge served
+  its default certificate. The CLI flags for `az afd route`, `security-policy` and TXT records differ from what one would
+  guess, which `infra/frontdoor/add-site.sh` now encodes.
 - **Application Insights' Failure Anomalies rule** is created by Azure itself, untagged and tied to an action group in
   another resource group; it is declared in Bicep so that it carries the tags and depends on nothing outside the group.
 - **Known, not S2:** the S1b spike registers ASP.NET data protection, which logs that its keys are not persisted. Nothing

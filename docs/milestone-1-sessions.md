@@ -13,7 +13,7 @@ S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 D
 |---|---|
 | **S1** | Local solution with HTTPS and the banking callback (**done in this repo**) |
 | S1b | Spike: sandbox done (findings in `docs/spike-enable-banking.md`, anonymised sandbox fixtures); **the real-bank run is deferred until after S3 (real database) and S4 (authentication)** |
-| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (**deployed; pipeline run and custom domain pending**) |
+| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (**deployed and live; pipeline run pending**) |
 | S3 | Core schema and per-tenant isolation proven by tests |
 | S4 | Passkey login, a family tenant with two users |
 | S5 | Tested Enable Banking client |
@@ -67,8 +67,8 @@ Deliverables: the report `docs/spike-enable-banking.md` and anonymised JSON fixt
 
 ## S2 · Azure infrastructure and CI/CD
 
-> **Status**: deployed once by hand (health and the security checks verified); the pipeline's first run on `main` and the custom
-> domain are pending. Design, cost, manual steps and what differed from the design: [infra.md](infra.md).
+> **Status**: deployed once by hand and live on its public hostname through the shared Front Door (health and the security
+> checks verified); the pipeline's first run on `main` is pending. Design, cost, manual steps and what differed from the design: [infra.md](infra.md).
 
 **Goal**: the S1 solution in Azure, reproducibly and securely, with every push to `main` deploying.
 

@@ -103,16 +103,18 @@ jobs:
       - name: Deploy
         run: azd deploy --no-prompt
 
+      # PUBLIC_HOSTNAME is the name users reach (through the shared Front Door); it is not CUSTOM_DOMAIN, which would bind a
+      # domain on Container Apps itself.
       - name: Smoke test
         env:
-          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+          PUBLIC_HOSTNAME: ${{ vars.PUBLIC_HOSTNAME }}
         run: |
           # ca-web must run the image azd deployed and keep its three probes (start-up, readiness, liveness): this is what
           # fails if a provision ever resets it to the placeholder.
           app="$(az resource show --resource-group "$AZURE_RESOURCE_GROUP" --name ca-web --resource-type Microsoft.App/containerApps --api-version 2025-01-01)"
           echo "$app" | jq -e '(.properties.template.containers[0].image | contains(".azurecr.io/")) and (.properties.template.containers[0].probes | length == 3)'
           fqdn="$(azd env get-value WEB_FQDN)"
-          for host in "$fqdn" ${CUSTOM_DOMAIN:+"$CUSTOM_DOMAIN"}; do
+          for host in "$fqdn" ${PUBLIC_HOSTNAME:+"$PUBLIC_HOSTNAME"}; do
             echo "Checking https://$host"
             # A new revision needs a moment to take traffic.
             for attempt in $(seq 1 30); do

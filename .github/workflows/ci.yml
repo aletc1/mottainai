@@ -64,7 +64,7 @@ jobs:
           # A clean lint still prints one empty line, so look for diagnostics instead of an empty file.
           ! grep -Eq '(Warning|Error) ' bicep-lint.txt
       - name: ShellCheck
-        run: shellcheck --severity=warning infra/bootstrap/bootstrap.sh infra/hooks/postprovision.sh infra/dbinit/dbinit.sh
+        run: shellcheck --severity=warning infra/bootstrap/bootstrap.sh infra/hooks/postprovision.sh infra/dbinit/dbinit.sh infra/frontdoor/add-site.sh
 
   image:
     name: Container image (build only)
