@@ -9,7 +9,7 @@ data, Enable Banking (PSD2 AIS) for bank data, Azure for hosting. One tenant is 
 tenant's data. See [README.md](README.md) and [docs/architecture.md](docs/architecture.md).
 
 **Session plan**: [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md). Work is done one session at a time
-(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is in the repository, its first deployment is pending** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
+(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is deployed once by hand; the pipeline's first run and the custom domain are pending** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
 model, banking, sync) must not leak into earlier ones.
 
 ## Core invariants

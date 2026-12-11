@@ -84,7 +84,7 @@ What exists:
 - React SPA with a home page that calls `/api/health` and renders it with shadcn components.
 - A persistent local PostgreSQL container.
 
-- S2: the root `Dockerfile` (one image with the API and the built SPA), `infra/` (Bicep for the whole Azure environment, the bootstrap script, the database-role job), `azure.yaml`, `.github/workflows` (CI on pull requests, deploy on `main` with OIDC), passwordless PostgreSQL (`Aspire.Azure.Npgsql`), the Azure Monitor exporter and HSTS behind the ingress. The first deployment is pending; see [infra.md](infra.md).
+- S2: the root `Dockerfile` (one image with the API and the built SPA), `infra/` (Bicep for the whole Azure environment, the bootstrap script, the database-role job), `azure.yaml`, `.github/workflows` (CI on pull requests, deploy on `main` with OIDC), passwordless PostgreSQL (`Aspire.Azure.Npgsql`), the Azure Monitor exporter and HSTS behind the ingress. Deployed once by hand; see [infra.md](infra.md) for what was verified.
 
 What does not exist yet: authentication, the data model, the real banking flow, Quartz jobs.
 

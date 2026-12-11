@@ -4,8 +4,8 @@ One production environment ("prod") in one resource group, defined as Bicep in [
 Azure Developer CLI (`azd`) and, on every push to `main`, by GitHub Actions. The Aspire AppHost is for local development
 only: `infra/` and the root `Dockerfile` are the source of truth for Azure.
 
-> **Status:** the definitions, the pipeline and the bootstrap script are in the repository. See the
-> [state of the first deployment](#state-of-the-first-deployment) at the end.
+> **Status:** deployed once from a developer machine on 2026-12-11 (`/api/health` healthy with PostgreSQL connected). See
+> the [state of the first deployment](#state-of-the-first-deployment) at the end, including what differed from the design.
 
 ## 1. What is deployed
 
@@ -97,7 +97,9 @@ to manage the PostgreSQL administrators.
 ## 3. Deploy from scratch
 
 Prerequisites: `az`, `azd`, `gh` and Docker, with `az login` and `gh auth login` done by a person who is **Owner of the
-subscription** and may create Entra groups. Everything below uses placeholders; the real values (owner, e-mail, domain)
+subscription** (and may create Entra groups, or use `POSTGRES_ADMIN_TYPE=User`). `azd` keeps its own login: run
+`azd auth login`, or `azd config set auth.useAzCliAuth true` to reuse the `az` one (without either, `azd --no-prompt` waits
+silently). Everything below uses placeholders; the real values (owner, e-mail, domain)
 live in your shell and in the azd and GitHub environments, never in the repository (it is public).
 
 1. **Bootstrap (once).** Creates the resource group, the identities, the Entra group, the federated credential, the CI roles
@@ -268,5 +270,38 @@ curl -s  https://<host>/api/health
 
 ## State of the first deployment
 
-Not provisioned yet. This section is updated with what was verified (and what differed from the design) after the first
-`azd up`.
+Provisioned and deployed from a developer machine on 2026-12-11 with `azd provision` and `azd deploy`; everything below was
+checked against the live resources.
+
+| Check | Result |
+|---|---|
+| `GET /api/health` on the default `*.azurecontainerapps.io` name | `200`, `Healthy`, with the `PostgreSql` check healthy: the app connects with a managed-identity token, no password |
+| `GET /` | the SPA (`<div id="root">`) |
+| HTTPS | HTTP answers `301` to HTTPS; `strict-transport-security: max-age=31536000` |
+| Dev-only routes in production | `/dev/*`, `/banking/callback`, `/health`, `/alive` answer `404` |
+| PostgreSQL | `publicNetworkAccess: Disabled`, delegated subnet, private DNS zone, `passwordAuth: Disabled`, B1ms v17, 14 backup days, no geo-redundancy |
+| Firewall rules | the API refuses: "not supported for a server without public access enabled" |
+| From a developer machine | the server name resolves only to the private zone ("Name has no usable address"), so a connection with a valid Entra token fails before reaching the network |
+| Entra administrators | the owner's user and `id-mottainai-dbadmin-prod`; the app identity is not one |
+| `caj-dbinit` | created the app's role (`Created role for "id-mottainai-web-prod"`), revoked `CONNECT` from `PUBLIC` and granted it to the app role |
+| `ca-web` secrets block | empty; environment holds the database host, role name, client id and Application Insights connection string |
+| Registry | Basic, admin user off, anonymous pull off |
+| Key Vault from a developer machine | `Forbidden: Client address is not authorized ... bypass is set to None`; default action Deny, one virtual network rule, RBAC, soft delete, purge protection |
+| App identity roles | `AcrPull` (registry), `Crypto User` and `Secrets User` (vault), `Metrics Publisher` (Application Insights): four, each on one resource |
+| Tags | `app`, `env`, `owner` on every resource |
+| Budget | `budget-mottainai-prod`, monthly 80, alerts at 80 % actual and 100 % forecast |
+
+### What differed from the design
+
+- **The PostgreSQL administrator is a user, not a group.** The tenant does not let the owner create Entra groups, so the
+  bootstrap ran with `POSTGRES_ADMIN_TYPE=User`. Switching to a group later is a change of three values.
+- **Cost:** the estimate rose from about 30–40 to about 64–69 USD/month (section 9): the VNet-injected Container Apps
+  environment carries a load balancer and two static IPs. The budget was set to 80.
+- **`ca-web` is created with a placeholder image and without probes**, because no image exists before the first deploy; the
+  probes appear on the next provision, which reads the deployed image through `fetch-container-image.bicep`. The first
+  version read it from the same module and ARM reported a circular dependency; this was found and fixed on the second
+  provision.
+- **Application Insights' Failure Anomalies rule** is created by Azure itself, untagged and tied to an action group in
+  another resource group; it is declared in Bicep so that it carries the tags and depends on nothing outside the group.
+- **Known, not S2:** the S1b spike registers ASP.NET data protection, which logs that its keys are not persisted. Nothing
+  uses them in Azure yet and the spike code goes away in S6; S4 (cookies) must give data protection a persistent key store.
