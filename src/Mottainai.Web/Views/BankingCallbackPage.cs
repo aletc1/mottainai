@@ -1,13 +1,21 @@
+using System.Globalization;
 using System.Net;
+using System.Text;
 
 namespace Mottainai.Web.Views;
 
 /// <summary>Renders the development-only page shown after the bank redirects back to <c>/banking/callback</c>.</summary>
 public static class BankingCallbackPage
 {
-    /// <summary>Builds the HTML page. Every value is HTML-encoded: it comes straight from the query string.</summary>
-    public static string Render(string? code, string? state, string? error)
+    /// <summary>Builds the HTML page from label/value rows. Every value is HTML-encoded: some come from the query string.</summary>
+    public static string Render(IReadOnlyList<KeyValuePair<string, string>> rows)
     {
+        var list = new StringBuilder();
+        foreach (var (label, value) in rows)
+        {
+            list.Append(CultureInfo.InvariantCulture, $"<dt>{WebUtility.HtmlEncode(label)}</dt><dd>{WebUtility.HtmlEncode(value)}</dd>");
+        }
+
         return $$"""
             <!DOCTYPE html>
             <html lang="en">
@@ -23,17 +31,10 @@ public static class BankingCallbackPage
             </head>
             <body>
               <h1>Banking callback</h1>
-              <p>Development only. These are the query parameters received from the bank redirect.</p>
-              <dl>
-                <dt>code</dt><dd id="code">{{Format(code)}}</dd>
-                <dt>state</dt><dd id="state">{{Format(state)}}</dd>
-                <dt>error</dt><dd id="error">{{Format(error)}}</dd>
-              </dl>
+              <p>Development only. Counts and codes only: the downloaded data stays on disk.</p>
+              <dl>{{list}}</dl>
             </body>
             </html>
             """;
     }
-
-    private static string Format(string? value) =>
-        string.IsNullOrEmpty(value) ? "(not provided)" : WebUtility.HtmlEncode(value);
 }

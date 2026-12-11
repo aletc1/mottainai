@@ -1,11 +1,13 @@
 using Mottainai.Web.Application;
 using Mottainai.Web.Hosting;
 using Mottainai.Web.Infrastructure;
+using Mottainai.Web.Spike.EnableBanking;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddInfrastructure();
+builder.AddEnableBankingSpike();
 builder.Services.AddApplication();
 
 builder.Services.AddControllers();

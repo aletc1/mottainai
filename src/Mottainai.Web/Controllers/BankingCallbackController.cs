@@ -1,42 +1,30 @@
 using Microsoft.AspNetCore.Mvc;
+using Mottainai.Web.Spike.EnableBanking;
 using Mottainai.Web.Views;
 
 namespace Mottainai.Web.Controllers;
 
 /// <summary>
-/// Redirect target registered in Enable Banking (<c>https://localhost:7443/banking/callback</c>).
-/// Placeholder until S1b/S6: in Development it only shows what it received; elsewhere it does not exist.
+/// Redirect target registered in Enable Banking (<c>https://localhost:7443/banking/callback</c>). During the S1b spike it
+/// completes the session and downloads the data (Development only); S6 replaces it with the real flow.
 /// </summary>
 [ApiController]
 [Route("banking/callback")]
-public sealed partial class BankingCallbackController(
-    IWebHostEnvironment environment,
-    ILogger<BankingCallbackController> logger) : ControllerBase
+[DevelopmentOnly]
+public sealed class BankingCallbackController(SpikeCallbackHandler handler) : ControllerBase
 {
     [HttpGet]
-    public IActionResult Get([FromQuery] string? code, [FromQuery] string? state, [FromQuery] string? error)
+    public async Task<IActionResult> Get([FromQuery] string? code, [FromQuery] string? state, [FromQuery] string? error)
     {
-        // Mapped in every environment on purpose: otherwise the SPA fallback would answer 200 with index.html.
-        if (!environment.IsDevelopment())
-        {
-            return NotFound();
-        }
-
-        var loggedCode = Abbreviate(code);
-        var loggedState = Abbreviate(state);
-        LogCallbackReceived(logger, loggedCode, loggedState, error);
+        var result = await handler.HandleAsync(Request, code, state, error);
 
         Response.Headers.CacheControl = "no-store";
 
-        return Content(BankingCallbackPage.Render(code, state, error), "text/html");
+        return new ContentResult
+        {
+            StatusCode = result.StatusCode,
+            ContentType = "text/html",
+            Content = BankingCallbackPage.Render(result.Rows),
+        };
     }
-
-    // The authorisation code and the state are credential-like, and the formatted message also goes to the OTLP exporter,
-    // so logs carry only a short prefix. The full values are shown on the page, which is what the developer needs.
-    private static string? Abbreviate(string? value) =>
-        string.IsNullOrEmpty(value) ? null : value.Length <= 6 ? "***" : $"{value[..6]}… ({value.Length} chars)";
-
-    // Development only (guarded above).
-    [LoggerMessage(Level = LogLevel.Information, Message = "Banking callback received. code={Code} state={State} error={Error}")]
-    private static partial void LogCallbackReceived(ILogger logger, string? code, string? state, string? error);
 }
