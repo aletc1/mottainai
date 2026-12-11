@@ -4,6 +4,9 @@
     <Project Path="src/Mottainai.ServiceDefaults/Mottainai.ServiceDefaults.csproj" />
     <Project Path="src/Mottainai.Web/Mottainai.Web.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Mottainai.SpikeTools/Mottainai.SpikeTools.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Mottainai.IntegrationTests/Mottainai.IntegrationTests.csproj" />
     <Project Path="tests/Mottainai.UnitTests/Mottainai.UnitTests.csproj" />
