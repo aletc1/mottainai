@@ -44,6 +44,7 @@ dotnet run --project src/Mottainai.AppHost        # or: aspire run
 dotnet build                                       # warnings are errors
 dotnet test                                        # all tests (integration needs Docker)
 dotnet test --filter "Category!=Integration"       # everything that needs no Docker container
+lefthook install                                   # once per machine: secret and bank-data gates (see README)
 
 cd web
 npm ci

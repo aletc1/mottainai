@@ -1,0 +1,6 @@
+node_modules/
+bin/
+obj/
+web/dist/
+web/dev-dist/
+.spike-data/
