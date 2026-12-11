@@ -72,9 +72,10 @@ public static class Analyser
         }
 
         AppendPresence(report, all);
-        AppendCodes(report, all);
-        AppendKinds(report, all, ownIbans);
-        AppendTemplates(report, all, new RemittanceTemplater(all, terms.OwnNames));
+        var templater = new RemittanceTemplater(all, terms.OwnNames);
+        AppendCodes(report, all, templater);
+        AppendKinds(report, all, ownIbans, templater);
+        AppendTemplates(report, all, templater);
         report.AppendLine();
     }
 
@@ -162,9 +163,9 @@ public static class Analyser
         report.AppendLine("top MCC: " + (mccs.Any() ? string.Join(", ", mccs.Select(g => $"{g.Key} x{g.Count()}")) : "none"));
     }
 
-    private static void AppendCodes(StringBuilder report, List<JsonNode> all)
+    private static void AppendCodes(StringBuilder report, List<JsonNode> all, RemittanceTemplater templater)
     {
-        var groups = all.GroupBy(CodeLabel).OrderByDescending(g => g.Count()).ToList();
+        var groups = all.GroupBy(t => CodeLabel(t, templater)).OrderByDescending(g => g.Count()).ToList();
         var shown = groups.Where(g => g.Count() >= MinimumShown).Take(15).ToList();
         report.AppendLine("bank_transaction_code (code/sub_code description):");
         foreach (var group in shown)
@@ -176,13 +177,13 @@ public static class Analyser
         report.AppendLine(CultureInfo.InvariantCulture, $"  {hidden,6}  other / rare codes");
     }
 
-    private static void AppendKinds(StringBuilder report, List<JsonNode> all, HashSet<string> ownIbans)
+    private static void AppendKinds(StringBuilder report, List<JsonNode> all, HashSet<string> ownIbans, RemittanceTemplater templater)
     {
         report.AppendLine("kinds (keyword heuristics; own-account transfer = counterparty IBAN is one of the dumped accounts):");
         foreach (var group in all.GroupBy(t => TransactionClassifier.Classify(t, ownIbans)).OrderBy(g => g.Key))
         {
             var items = group.ToList();
-            var codes = items.GroupBy(CodeLabel).Where(g => g.Count() >= MinimumShown).OrderByDescending(g => g.Count()).Take(3).Select(g => $"{g.Key} x{g.Count()}");
+            var codes = items.GroupBy(t => CodeLabel(t, templater)).Where(g => g.Count() >= MinimumShown).OrderByDescending(g => g.Count()).Take(3).Select(g => $"{g.Key} x{g.Count()}");
             report.AppendLine(CultureInfo.InvariantCulture,
                 $"  {group.Key,-15}{items.Count,6}   counterparty name {Pct(items.Count(HasCounterpartyName), items.Count)}, counterparty IBAN {Pct(items.Count(t => TransactionClassifier.CounterpartyIbans(t).Any()), items.Count)}, MCC {Pct(items.Count(t => NotEmpty(t["merchant_category_code"])), items.Count)}   top codes: {(codes.Any() ? string.Join("; ", codes) : "-")}");
         }
@@ -203,7 +204,7 @@ public static class Analyser
 
     private static bool HasCounterpartyName(JsonNode t) => NotEmpty(t["creditor"]?["name"]) || NotEmpty(t["debtor"]?["name"]);
 
-    private static string CodeLabel(JsonNode t)
+    private static string CodeLabel(JsonNode t, RemittanceTemplater templater)
     {
         var code = t["bank_transaction_code"];
         if (code is null)
@@ -211,9 +212,10 @@ public static class Analyser
             return "(no bank_transaction_code)";
         }
 
-        var description = (string?)code["description"];
+        // The description is bank text that can carry a name, so it is shown only in its shaped (anonymous) form.
+        var description = templater.TemplateDescription(t);
 
-        return $"{(string?)code["code"] ?? "-"}/{(string?)code["sub_code"] ?? "-"}{(description is null ? "" : " " + description)}";
+        return $"{(string?)code["code"] ?? "-"}/{(string?)code["sub_code"] ?? "-"}{(description.Length == 0 ? "" : " " + description)}";
     }
 
     private static bool NotEmpty(JsonNode? node) => node is not null && !string.IsNullOrWhiteSpace(node.ToString());

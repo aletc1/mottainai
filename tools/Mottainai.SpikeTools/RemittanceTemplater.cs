@@ -11,7 +11,8 @@ namespace Mottainai.SpikeTools;
 /// </summary>
 public sealed partial class RemittanceTemplater
 {
-    private static readonly string[] FreeTextKeywords = ["BIZUM", "TRANSFERENCIA", "TRANSFER", "TRASPASO", "TRF"];
+    // Prefixes, so "TRANSF.", "TRANSFERENCIA", "TRASP." and "TRASPASO" all start the free text that is dropped.
+    public static readonly string[] FreeTextKeywords = ["BIZUM", "TRANSF", "TRASP", "TRF"];
     private static readonly string[] PartyKeys = ["creditor", "debtor"];
 
     private readonly HashSet<string> _commonWords;
@@ -39,7 +40,20 @@ public sealed partial class RemittanceTemplater
             return "<EMPTY>";
         }
 
-        var text = TextNormaliser.Normalise(string.Join(" | ", lines));
+        return Shape(string.Join(" | ", lines), transaction);
+    }
+
+    /// <summary>The bank's own description of the transaction code, shaped like a remittance: some banks put names in it.</summary>
+    public string TemplateDescription(JsonNode transaction)
+    {
+        var description = (string?)transaction["bank_transaction_code"]?["description"];
+
+        return string.IsNullOrWhiteSpace(description) ? "" : Shape(description, transaction);
+    }
+
+    private string Shape(string raw, JsonNode transaction)
+    {
+        var text = TextNormaliser.Normalise(raw);
         var counterparty = CounterpartyWords(transaction);
         var builder = new StringBuilder();
 
@@ -49,12 +63,11 @@ public sealed partial class RemittanceTemplater
             var index = text.IndexOf(keyword, StringComparison.Ordinal);
             if (index >= 0)
             {
-                cut = Math.Min(cut, index + keyword.Length);
+                cut = Math.Min(cut, EndOfWord(text, index));
             }
         }
 
-        var kept = text[..cut];
-        foreach (var token in kept.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var token in text[..cut].Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             Append(builder, MapToken(token, counterparty));
         }
@@ -65,6 +78,18 @@ public sealed partial class RemittanceTemplater
         }
 
         return builder.ToString().Trim();
+    }
+
+    /// <summary>The index just after the word that contains <paramref name="index"/>.</summary>
+    public static int EndOfWord(string text, int index)
+    {
+        var end = index;
+        while (end < text.Length && text[end] is not (' ' or '|'))
+        {
+            end++;
+        }
+
+        return end;
     }
 
     private string MapToken(string token, HashSet<string> counterparty)
@@ -85,7 +110,7 @@ public sealed partial class RemittanceTemplater
             return "<NAME>";
         }
 
-        return _commonWords.Contains(word) || FreeTextKeywords.Contains(word, StringComparer.Ordinal) ? token : "<W>";
+        return _commonWords.Contains(word) || FreeTextKeywords.Any(k => word.StartsWith(k, StringComparison.Ordinal)) ? token : "<W>";
     }
 
     private static string DigitsToHashes(string token) => DigitRun().Replace(token, m => new string('#', Math.Min(m.Length, 6)));

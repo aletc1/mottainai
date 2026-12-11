@@ -40,6 +40,11 @@ internal static class SyntheticDump
         }
 
         transactions.Add(Transaction("ONE", "COMPRA TARJ. PANADERIA SECRETA", "DBIT", "2025-11-01", "3.00", creditor: "PANADERIA SECRETA", code: "CARD2"));
+        for (var i = 0; i < 3; i++)
+        {
+            transactions.Add(Transaction($"TRF{i}", "TRANSF. A FAVOR DE ANA GIL SOLER", "DBIT", $"2026-01-2{i}", "50.00", creditor: "ANA GIL SOLER", creditorIban: ThirdPartyIban, code: "TRF2", description: "TRANSF. DE ANA GIL SOLER"));
+        }
+
         transactions.Add(Transaction("OTHER1", "PAGO ALQUILER", "DBIT", "2026-03-22", "700.00", creditor: LandlordName, code: "OTHER", status: "PDNG", balance: "123.45"));
         transactions.Add(Transaction("PEND", "COMPRA TARJ. MERCADONA MADRID", "DBIT", "2026-03-20", "9.99", code: "CARD", status: "PDNG"));
 
@@ -65,7 +70,7 @@ internal static class SyntheticDump
 
     private static JsonObject Transaction(
         string reference, string remittance, string direction, string date, string amount,
-        string? mcc = null, string? creditor = null, string? creditorIban = null, string? code = null, string status = "BOOK", string? balance = null)
+        string? mcc = null, string? creditor = null, string? creditorIban = null, string? code = null, string status = "BOOK", string? balance = null, string? description = null)
     {
         var transaction = new JsonObject
         {
@@ -75,7 +80,7 @@ internal static class SyntheticDump
             ["status"] = status,
             ["booking_date"] = date,
             ["remittance_information"] = new JsonArray(remittance),
-            ["bank_transaction_code"] = new JsonObject { ["code"] = code, ["description"] = "Operacion " + code },
+            ["bank_transaction_code"] = new JsonObject { ["code"] = code, ["description"] = description ?? "Operacion " + code },
         };
         if (mcc is not null)
         {

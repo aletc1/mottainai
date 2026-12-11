@@ -13,7 +13,7 @@ public class AnalyserTests
         _report.ShouldContain("CACC x1");
         _report.ShouldContain("CARD x1");
         _report.ShouldContain("history depth overall: earliest 2025-11-01, latest 2026-03-21");
-        _report.ShouldContain("BOOK 25");
+        _report.ShouldContain("BOOK 28");
         _report.ShouldContain("explicit PDNG pass returned: 2");
         _report.ShouldContain("merchant_category_code");
         _report.ShouldContain("5411 x12");
@@ -41,10 +41,17 @@ public class AnalyserTests
     public void Report_NeverContainsPersonalOrBankData()
     {
         foreach (var secret in new[] { SyntheticDump.OwnIban, SyntheticDump.OtherOwnIban, SyntheticDump.ThirdPartyIban, SyntheticDump.CardNumber[..15], SyntheticDump.Phone,
-                     "PEREZ", "LOPEZ", SyntheticDump.LandlordName, "23.45", "61.90", "CALLE FALSA", "SECRET TOWN", "sess-abc-123" })
+                     "PEREZ", "LOPEZ", "GIL", "SOLER", SyntheticDump.LandlordName, "23.45", "61.90", "CALLE FALSA", "SECRET TOWN", "sess-abc-123" })
         {
             _report.ShouldNotContain(secret);
         }
+    }
+
+    [Fact]
+    public void Report_ShapesBankDescriptionsInsteadOfPrintingThem()
+    {
+        _report.ShouldContain("TRF2/- TRANSF. <TEXT>");
+        _report.ShouldContain("CARD/- OPERACION CARD");
     }
 
     [Fact]

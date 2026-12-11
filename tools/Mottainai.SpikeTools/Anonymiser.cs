@@ -33,7 +33,6 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
 
     private static readonly string[] PartyKeys = ["creditor", "debtor"];
 
-    private static readonly string[] FreeTextKeywords = ["BIZUM", "TRANSFERENCIA", "TRANSFER", "TRASPASO", "TRF"];
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
@@ -166,6 +165,12 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
                 .ToArray());
         }
 
+        // The bank's own description of the code is text too: some banks put the concept or the counterparty in it.
+        if (root["bank_transaction_code"]?["description"]?.GetValue<string>() is { } description)
+        {
+            root["bank_transaction_code"]!["description"] = MaskNames(RemittanceLine(description, freeText), masked);
+        }
+
         // Every amount in the transaction (not just transaction_amount) moves by the same per-transaction factor.
         PerturbMoney(root, Factor(reference));
 
@@ -177,12 +182,12 @@ public sealed partial class Anonymiser(PrivateTerms terms, IReadOnlySet<string> 
         if (freeText)
         {
             var normalised = TextNormaliser.Normalise(line);
-            foreach (var keyword in FreeTextKeywords)
+            foreach (var keyword in RemittanceTemplater.FreeTextKeywords)
             {
                 var index = normalised.IndexOf(keyword, StringComparison.Ordinal);
                 if (index >= 0)
                 {
-                    var end = index + keyword.Length;
+                    var end = RemittanceTemplater.EndOfWord(normalised, index);
 
                     return normalised.Length > end ? $"{normalised[..end]} {FreeText}" : normalised;
                 }

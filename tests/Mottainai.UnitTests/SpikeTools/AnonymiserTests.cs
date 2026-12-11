@@ -27,7 +27,7 @@ public sealed class AnonymiserTests : IDisposable
         var text = string.Concat(Directory.GetFiles(_out, "*", SearchOption.AllDirectories).Select(File.ReadAllText));
         text.ShouldNotBeEmpty();
         foreach (var real in new[] { SyntheticDump.OwnIban, SyntheticDump.OtherOwnIban, SyntheticDump.ThirdPartyIban, SyntheticDump.CardNumber[..15], SyntheticDump.Phone,
-                     "PEREZ", "LOPEZ", "CALLE FALSA", "SECRET TOWN", "11111111-2222", "abcdef0123456789", "sess-abc-123" })
+                     "PEREZ", "LOPEZ", "SOLER", "CALLE FALSA", "SECRET TOWN", "11111111-2222", "abcdef0123456789", "sess-abc-123" })
         {
             text.ShouldNotContain(real);
         }
@@ -110,6 +110,16 @@ public sealed class AnonymiserTests : IDisposable
         pending["balance_after_transaction"].ShouldBeNull();
         var amount = decimal.Parse(pending["transaction_amount"]!["amount"]!.GetValue<string>(), CultureInfo.InvariantCulture);
         amount.ShouldNotBe(700.00m);
+    }
+
+    [Fact]
+    public void Write_TreatsAbbreviatedTransferWordingAsFreeText()
+    {
+        Anonymise(SyntheticDump.Create());
+
+        var transfer = ReadTransactions().First(t => t["bank_transaction_code"]?["code"]?.GetValue<string>() == "TRF2");
+        transfer["remittance_information"]!.AsArray()[0]!.GetValue<string>().ShouldBe("TRANSF. CONCEPTO DE PRUEBA");
+        transfer["bank_transaction_code"]!["description"]!.GetValue<string>().ShouldNotContain("SOLER");
     }
 
     [Fact]

@@ -38,7 +38,7 @@ public static class TransactionClassifier
             return TransactionClass.SepaDebit;
         }
 
-        if (text.Contains("TRANSFER", StringComparison.Ordinal) || text.Contains("TRASPASO", StringComparison.Ordinal) || text.Contains("TRF", StringComparison.Ordinal))
+        if (text.Contains("TRANSF", StringComparison.Ordinal) || text.Contains("TRASP", StringComparison.Ordinal) || text.Contains("TRF", StringComparison.Ordinal))
         {
             return TransactionClass.Transfer;
         }
