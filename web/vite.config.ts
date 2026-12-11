@@ -9,7 +9,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 const apiTarget = process.env.WEB_HTTPS ?? process.env.WEB_HTTP ?? 'https://localhost:7443';
 
 // Requests the SPA must never answer itself: they belong to the server.
-const serverPaths = ['/api', '/banking'];
+// Keep in sync with ServerPrefixes in Mottainai.Web/Hosting/SpaHostingExtensions.cs.
+const serverPaths = ['/api', '/banking', '/health', '/alive', '/openapi'];
 
 const proxy = Object.fromEntries(
   serverPaths.map((prefix) => [
@@ -49,7 +50,7 @@ export default defineConfig({
         navigateFallback: 'index.html',
         // Navigations to server routes must reach the server (e.g. the bank redirecting to /banking/callback),
         // not be answered with the cached shell.
-        navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/banking(\/|$)/, /^\/health/, /^\/alive/, /^\/openapi/]
+        navigateFallbackDenylist: serverPaths.map((prefix) => new RegExp(`^${prefix}(/|$)`))
       }
     })
   ],

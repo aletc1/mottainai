@@ -24,6 +24,12 @@ async function getJson<T>(path: string, signal: AbortSignal, options: GetOptions
     throw new ApiError(response.status, `GET ${path} failed with status ${response.status}`);
   }
 
+  // A proxy or ingress error page (HTML) can carry an accepted status such as 503. Parsing it would surface a raw
+  // SyntaxError, so anything that is not JSON is reported as an API error with its status.
+  if (!response.headers.get('content-type')?.includes('json')) {
+    throw new ApiError(response.status, `GET ${path} did not return JSON (status ${response.status})`);
+  }
+
   return (await response.json()) as T;
 }
 
