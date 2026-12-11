@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Mottainai.AppHost/Mottainai.AppHost.csproj" />
     <Project Path="src/Mottainai.ServiceDefaults/Mottainai.ServiceDefaults.csproj" />
     <Project Path="src/Mottainai.Web/Mottainai.Web.csproj" />
   </Folder>
