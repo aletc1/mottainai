@@ -1,0 +1,137 @@
+# Mottainai
+
+> **もったいない** (*mottainai*): the feeling of regret when something valuable goes to waste.
+
+Most families have no idea where their money quietly leaks: the home insurance that creeps up every year, the
+subscription nobody uses, the fee that was never questioned. Mottainai pulls the accounts and cards of **everyone in the
+family** into one place, separates real income and spending from transfers between your own accounts, groups spending
+by type, and shows **how each expense evolves over time**, so you can decide where to cut.
+
+It is a self-hosted, multi-tenant **PWA** that runs in your own Azure subscription. The data goes nowhere except to
+your bank (through [Enable Banking](https://enablebanking.com), PSD2 account information) and to your own Azure resources.
+
+## Status
+
+Milestone 1 is under construction. **S1 (local scaffolding) is done.**
+
+| Milestone | Outcome | State |
+|---|---|---|
+| **M1** | Deployed and connected: PWA on Azure, passkey login for two users, N Enable Banking connectors, full history plus daily sync, basic dashboard | In progress (S1 done) |
+| M2 | Complete, clean data: file imports (5 years, cards), rule engine, paired transfers, review inbox | Planned |
+| M3 | Evolution and analysis: multi-year tracking (insurance, property tax), per-category trends, inflation | Planned |
+| M4 | Savings opportunities in €/year, push alerts, AI | Planned |
+
+The session plan is in [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md).
+
+## Quick start
+
+**Prerequisites**
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [Node.js](https://nodejs.org) 22 or newer (and npm)
+- A Docker-compatible runtime: [OrbStack](https://orbstack.dev) (recommended on macOS) or Docker Desktop
+- The .NET HTTPS development certificate, trusted once: `dotnet dev-certs https --trust`
+- Optional: the [Aspire CLI](https://aspire.dev) to use `aspire run`
+
+**Run everything with one command**
+
+```bash
+dotnet run --project src/Mottainai.AppHost
+# or, with the Aspire CLI installed:
+aspire run
+```
+
+This starts PostgreSQL in a container, the API and the React app (with hot reload), and prints a link to the Aspire
+dashboard (logs, traces, metrics). The first run installs the frontend dependencies.
+
+| What | URL |
+|---|---|
+| **The app in development** (Vite, hot reload; proxies `/api` and `/banking` to the API) | http://localhost:5273 |
+| API health check | https://localhost:7443/api/health |
+| Bank redirect placeholder (Development only) | https://localhost:7443/banking/callback |
+| Aspire dashboard | https://localhost:17443 |
+| PostgreSQL | `localhost:5433` (user `postgres`, dev-only password in `src/Mottainai.AppHost/appsettings.json`) |
+
+In development the SPA is served by Vite (5273); the API on 7443 serves the SPA only from a build copied into its
+`wwwroot` (what production does), so `https://localhost:7443/` itself is a 404 under the AppHost. To try the
+production shape locally:
+
+```bash
+(cd web && npm ci && npm run build) && cp -R web/dist/. src/Mottainai.Web/wwwroot/
+ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5099 \
+  ConnectionStrings__mottainaidb="Host=localhost;Port=5433;Username=postgres;Password=<dev password>;Database=mottainaidb" \
+  dotnet run --project src/Mottainai.Web --no-launch-profile
+# remove the copied files afterwards (they are git-ignored): find src/Mottainai.Web/wwwroot -mindepth 1 ! -name .gitkeep -delete
+```
+
+> **The port is part of the contract.** `https://localhost:7443/banking/callback` is registered as an allowed redirect
+> URL in Enable Banking, which matches it exactly. Do not change it.
+
+**Your local data survives.** The PostgreSQL container is persistent (`mottainai-postgres`, volume `mottainai-pgdata`).
+It outlives AppHost restarts, branch switches and git worktrees, and is shared by every checkout, so only one checkout
+can run the AppHost at a time. To start from a clean database:
+
+```bash
+docker rm -f mottainai-postgres && docker volume rm mottainai-pgdata
+```
+
+## Tests and checks
+
+```bash
+dotnet build                                       # warnings are errors
+dotnet test                                        # unit + integration (integration needs Docker)
+dotnet test --filter "Category!=Integration"       # skip the tests that start a database container
+
+cd web
+npm ci
+npm run lint && npm run build && npm run format:check
+```
+
+## How it is built
+
+```
+                 Browser / PWA (React, service worker caches only the app shell)
+                              │ HTTPS, same origin (no CORS, cookie session)
+                              ▼
+   ┌───────────────────── Mottainai.Web (ASP.NET Core, .NET 10) ─────────────────────┐
+   │  /            static SPA            /api/*  controllers ──► IMediator (DispatchR) │
+   │  /banking/callback  bank redirect            │                                    │
+   │                                       Application (use cases)                     │
+   │  Domain · Application · Infrastructure        │                                   │
+   │  (folders, one project)                Infrastructure ──► PostgreSQL              │
+   └───────────────────────────────────────────────────────────────────────────────────┘
+                              │ (later) HTTPS
+                              ▼
+                       Enable Banking ──► your banks (PSD2)
+```
+
+- **Backend**: ASP.NET Core 10, one project with Domain / Application / Infrastructure folders, CQRS with DispatchR.
+- **Frontend**: Vite, React, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, React Router, `vite-plugin-pwa`.
+- **Data**: PostgreSQL (`jsonb` for raw bank payloads), EF Core from S3.
+- **Local orchestration**: .NET Aspire (`src/Mottainai.AppHost`). Azure deployment arrives in S2.
+- **Background sync**: Quartz.NET jobs inside the web app (S7).
+
+More detail: [docs/architecture.md](docs/architecture.md).
+
+## Repository layout
+
+```
+src/
+  Mottainai.AppHost/          Aspire orchestration for local development
+  Mottainai.ServiceDefaults/  OpenTelemetry, health checks, resilience, service discovery
+  Mottainai.Web/              the API and host of the SPA (Domain, Application, Infrastructure folders)
+tests/
+  Mottainai.UnitTests/
+  Mottainai.IntegrationTests/ WebApplicationFactory + Testcontainers
+web/                          the React app
+docs/                         architecture and the session plan
+```
+
+## Contributing
+
+Read [CLAUDE.md](CLAUDE.md) for the conventions (money as `decimal`, tenant isolation, no financial data in logs, one
+class per file). Commits follow Conventional Commits.
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE).

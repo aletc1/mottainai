@@ -424,3 +424,50 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+
+# ---------------------------------------------------------------------------
+# Mottainai
+# ---------------------------------------------------------------------------
+
+# macOS
+.DS_Store
+
+# Node / Vite frontend (web/)
+node_modules/
+web/dist/
+web/dist-ssr/
+web/dev-dist/
+web/.vite/
+*.local
+npm-debug.log*
+.eslintcache
+*.tsbuildinfo
+
+# The built SPA is copied into the Web project's wwwroot at publish time; only the placeholder is tracked
+src/Mottainai.Web/wwwroot/*
+!src/Mottainai.Web/wwwroot/.gitkeep
+
+# Aspire local state
+.aspire/
+
+# Environment files and local overrides (never commit secrets)
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+
+# Enable Banking application keys and any other private key material must never be committed
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Test output and coverage
+TestResults/
+coverage/
+*.trx
+*.coverage
+
+# Claude Code local settings
+.claude/settings.local.json

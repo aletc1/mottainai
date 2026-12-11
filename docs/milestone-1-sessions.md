@@ -1,0 +1,96 @@
+# Milestone 1 sessions
+
+Milestone 1 delivers: PWA deployed to Azure, two users with passkeys, N Enable Banking connectors, full history plus
+daily sync, and a basic dashboard. It is split into sessions; each ends with code on `main` and green tests.
+
+```
+S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 Data+tenancy ─► S4 Auth+family
+                                                                                       │
+       S9 Hardening ◄─ S8 Dashboard+PWA ◄─ S7 Sync ◄─ S6 Connectors+banks ◄─ S5 EB client
+```
+
+| Session | Result |
+|---|---|
+| **S1** | Local solution with HTTPS and the banking callback (**done in this repo**) |
+| S1b | Spike against real accounts: findings in `docs/spike-enable-banking.md` plus anonymised fixtures |
+| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault |
+| S3 | Core schema and per-tenant isolation proven by tests |
+| S4 | Passkey login, a family tenant with two users |
+| S5 | Tested Enable Banking client |
+| S6 | Connectors and connecting banks |
+| S7 | Full history and scheduled sync (Quartz) |
+| S8 | Classification, basic dashboard, installable PWA |
+| S9 | Hardening, alerts, restore test, runbook |
+
+## S1 · Scaffolding
+
+**Goal**: a solution that runs locally with one command, over HTTPS on a fixed port.
+
+Scope delivered:
+
+- .NET 10 solution using Aspire: AppHost (PostgreSQL, Web, Vite), ServiceDefaults, one backend project (`Mottainai.Web`) with Domain/Application/Infrastructure folders, unit and integration tests (Testcontainers).
+- Frontend in `web/`: Vite, React, TypeScript, Tailwind, shadcn/ui, router, TanStack Query, PWA that caches only the app shell.
+- `GET /api/health` including PostgreSQL connectivity.
+- `GET /banking/callback` placeholder (Development only).
+- Fixed HTTPS port 7443 with the .NET dev certificate.
+- Quality gates: `.editorconfig`, analyzers, warnings as errors, central package management, ESLint, Prettier.
+
+Out of scope: authentication, banking, data model, Azure infrastructure.
+
+Done when: `aspire run` (or `dotnet run --project src/Mottainai.AppHost`) starts PostgreSQL, the API and the SPA;
+`https://localhost:7443/api/health` is healthy with the database connected;
+`https://localhost:7443/banking/callback?code=x&state=y` shows the parameters in Development; `dotnet test` and
+`npm run lint && npm run build` in `web/` pass.
+
+## S1b · Enable Banking spike
+
+**Goal**: replace assumptions with data from real banks before designing the client, sync and classification.
+
+Per person: create a Sandbox app first, then a Production app (restricted mode). Register the allowed redirect URLs
+(`https://localhost:7443/banking/callback` and the final production URL). Generate the private key outside the browser
+and import only the public certificate.
+
+Questions the spike must answer, per bank:
+
+1. How many accounts does a connector really allow, and what happens beyond the quota?
+2. Do `CARD` accounts (credit cards) appear?
+3. Is `merchant_category_code` present? What does `bank_transaction_code` contain? How good is `remittance_information`?
+4. How much history does the first download return?
+5. How do Bizum, SEPA direct debits, card purchases, card settlement and transfers between own accounts look?
+6. Does connecting the same bank from two connectors invalidate the earlier session?
+7. `maximum_consent_validity` of each bank.
+8. Can the redirect URLs of a production app be edited afterwards?
+
+Deliverables: the report `docs/spike-enable-banking.md` and anonymised JSON fixtures for S5–S8.
+
+## S2 · Azure infrastructure and CI/CD
+
+Bicep (ACA environment with VNet, Container App with `minReplicas >= 1`, ACR, PostgreSQL Flexible B1ms with private access and Entra auth, Key Vault with RBAC, Log Analytics and Application Insights), custom domain, pipeline with OIDC federation, backups and budget alert. Done when a push to `main` deploys and `/api/health` answers with the database connected.
+
+## S3 · Data model and multi-tenancy
+
+Core entities and EF Core migrations, `ITenantContext` with global filters and `SaveChanges` guards, `Money` and masked IBAN value objects, seed categories, and Testcontainers tests proving tenant isolation.
+
+## S4 · Authentication and family tenant
+
+ASP.NET Core Identity with passkeys, invitation-only registration, `Owner` and `Member` roles, frontend login and protected routes, audit log.
+
+## S5 · Enable Banking client
+
+`IBankDataProvider` and a typed client signing RS256 JWTs (Key Vault `sign`), pagination with `continuation_key`, PSU headers, error mapping and resilience, tested against the S1b fixtures.
+
+## S6 · Connectors and bank connection
+
+Connector management (Key Vault key, public certificate download), bank selector, `state` bound to user, tenant and connector, callback that completes `POST /sessions`, connection status and reconnect. The callback endpoint from S1 is replaced by the real flow.
+
+## S7 · Sync engine
+
+Initial and incremental sync, idempotent upserts, pending-to-booked reconciliation, balance snapshots, **Quartz jobs** scheduled twice a day, "sync now" from the UI, `sync_runs` metrics.
+
+## S8 · Classification, dashboard and PWA
+
+Internal-transfer detection, seed rules and MCC mapping, manual correction, KPI cards, charts, transaction explorer, installable PWA.
+
+## S9 · Hardening and go-live
+
+Security review (CSP, HSTS, rate limiting, no financial data in telemetry), alerts, Playwright E2E, backup restore test, runbook, reconciliation of a real month.

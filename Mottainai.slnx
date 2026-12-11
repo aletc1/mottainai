@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Mottainai.AppHost/Mottainai.AppHost.csproj" />
+    <Project Path="src/Mottainai.ServiceDefaults/Mottainai.ServiceDefaults.csproj" />
+    <Project Path="src/Mottainai.Web/Mottainai.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Mottainai.IntegrationTests/Mottainai.IntegrationTests.csproj" />
+    <Project Path="tests/Mottainai.UnitTests/Mottainai.UnitTests.csproj" />
+  </Folder>
+</Solution>
