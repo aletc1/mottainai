@@ -38,6 +38,25 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
   }
 }
 
+// Azure creates this rule on its own for every Application Insights resource, untagged, and wires it to a shared action
+// group that it keeps in whichever resource group of the subscription got an Application Insights first (here, another
+// project's). Declaring it takes it over: it carries our tags and depends on nothing outside this group. It notifies nobody
+// until S9 adds alert routing; findings still show in the portal.
+resource failureAnomalies 'Microsoft.AlertsManagement/smartDetectorAlertRules@2021-04-01' = {
+  name: 'Failure Anomalies - ${appInsightsName}'
+  location: 'global'
+  tags: tags
+  properties: {
+    description: 'Failure Anomalies notifies you of an unusual rise in the rate of failed HTTP requests or dependency calls.'
+    state: 'Enabled'
+    severity: 'Sev3'
+    frequency: 'PT1M'
+    detector: { id: 'FailureAnomaliesDetector' }
+    scope: [appInsights.id]
+    actionGroups: { groupIds: [] }
+  }
+}
+
 resource appPublishes 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   scope: appInsights
   name: guid(appInsights.id, appIdentityPrincipalId, metricsPublisherRoleId)
