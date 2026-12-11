@@ -9,7 +9,7 @@ data, Enable Banking (PSD2 AIS) for bank data, Azure for hosting. One tenant is 
 tenant's data. See [README.md](README.md) and [docs/architecture.md](docs/architecture.md).
 
 **Session plan**: [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md). Work is done one session at a time
-(S1, S1b, S2…S9). **S1 (scaffolding) is done.** Do only the session you were asked to do; the later ones (auth, data
+(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is in progress.** Do only the session you were asked to do; the later ones (auth, data
 model, banking, Azure infra, sync) must not leak into earlier ones.
 
 ## Core invariants
@@ -114,8 +114,21 @@ Handlers are discovered by scanning the assembly (`AddApplication()`); there is 
 
 - Server routes (`/api/*`, `/banking/*`) are always mapped, so an unknown one is a real 404 and never falls through to
   the SPA. Everything else unmatched is a client route and gets `index.html`.
-- `/banking/callback` exists only in Development for now (404 elsewhere); S6 turns it into the real flow.
+- `/banking/callback` and `/dev/*` exist only in Development (404 elsewhere); S6 turns the callback into the real flow.
 - `/api/health` is available in every environment. `/health` and `/alive` are Development-only (ServiceDefaults).
+
+## Enable Banking spike (S1b)
+
+Throwaway code that downloads real bank data to learn what the banks return. It is deleted in S6; only
+`Infrastructure/EnableBanking` (JWT signer, raw-body client, models) is meant to be reused.
+
+- Apps are configured with `dotnet user-secrets --project src/Mottainai.Web` under `EnableBanking:Apps:N:{Name,AppId,
+  PrivateKeyPath,Environment}`; private keys live in `~/.secrets/enablebanking/`, never in the repo.
+- `src/Mottainai.Web/Spike/EnableBanking`: `/dev/eb/{apps,aspsps,connect,sessions,dump}` and the callback. Raw dumps go to
+  `.spike-data/` (git-ignored, real financial data: never open, print, paste or commit it).
+- `dotnet run --project tools/Mottainai.SpikeTools -- analyse | anonymise | check-fixtures`: `analyse` prints aggregates
+  only; `anonymise` writes commit-safe fixtures to `tests/fixtures/enablebanking/<bank>/`; `check-fixtures` runs in the hooks.
+- The integration-test factory ignores user-secrets, so tests never depend on a machine's Enable Banking apps.
 
 ## Coding conventions
 
