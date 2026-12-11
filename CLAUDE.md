@@ -40,7 +40,7 @@ dotnet run --project src/Mottainai.AppHost        # or: aspire run
 
 dotnet build                                       # warnings are errors
 dotnet test                                        # all tests (integration needs Docker)
-dotnet test --filter "Category!=Integration"       # unit tests and Docker-free host tests only
+dotnet test --filter "Category!=Integration"       # everything that needs no Docker container
 
 cd web
 npm ci
@@ -49,7 +49,8 @@ npm run lint && npm run build                      # must pass
 npm run format                                     # Prettier (120 columns, single quotes, no trailing commas)
 ```
 
-Local ports: Web https://localhost:7443 (http 5080), Vite http://localhost:5273, PostgreSQL localhost:5433, Aspire
+Local ports: Web https://localhost:7443 (http 5080; serves the SPA only from a build in `wwwroot`, so `/` is a 404 under
+the AppHost: use Vite for the UI), Vite http://localhost:5273, PostgreSQL localhost:5433, Aspire
 dashboard https://localhost:17443. Vite is on 5273 because 5173 is used by the Trustalia project, which is often
 running on the same machine.
 

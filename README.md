@@ -46,12 +46,23 @@ dashboard (logs, traces, metrics). The first run installs the frontend dependenc
 
 | What | URL |
 |---|---|
-| App through the API (same origin, as in production) | https://localhost:7443 |
-| Health check | https://localhost:7443/api/health |
+| **The app in development** (Vite, hot reload; proxies `/api` and `/banking` to the API) | http://localhost:5273 |
+| API health check | https://localhost:7443/api/health |
 | Bank redirect placeholder (Development only) | https://localhost:7443/banking/callback |
-| Vite dev server (hot reload) | http://localhost:5273 |
 | Aspire dashboard | https://localhost:17443 |
 | PostgreSQL | `localhost:5433` (user `postgres`, dev-only password in `src/Mottainai.AppHost/appsettings.json`) |
+
+In development the SPA is served by Vite (5273); the API on 7443 serves the SPA only from a build copied into its
+`wwwroot` (what production does), so `https://localhost:7443/` itself is a 404 under the AppHost. To try the
+production shape locally:
+
+```bash
+(cd web && npm ci && npm run build) && cp -R web/dist/. src/Mottainai.Web/wwwroot/
+ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5099 \
+  ConnectionStrings__mottainaidb="Host=localhost;Port=5433;Username=postgres;Password=<dev password>;Database=mottainaidb" \
+  dotnet run --project src/Mottainai.Web --no-launch-profile
+# remove the copied files afterwards (they are git-ignored): find src/Mottainai.Web/wwwroot -mindepth 1 ! -name .gitkeep -delete
+```
 
 > **The port is part of the contract.** `https://localhost:7443/banking/callback` is registered as an allowed redirect
 > URL in Enable Banking, which matches it exactly. Do not change it.
