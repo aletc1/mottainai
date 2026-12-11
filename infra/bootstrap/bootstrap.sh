@@ -96,12 +96,27 @@ if [ -z "$(az identity federated-credential list --identity-name "$CI_IDENTITY" 
     --subject "repo:${GITHUB_REPO}:environment:${ENV_NAME}" --audiences "api://AzureADTokenExchange" --output none
 fi
 
-assign() { # role, optional extra az arguments
-  local role="$1"
-  shift
-  if [ -z "$(az role assignment list --assignee "$CI_PRINCIPAL_ID" --scope "$RG_ID" --role "$role" --query '[0].id' --output tsv)" ]; then
+# Gives the CI identity a role on the resource group. With a condition, an existing assignment whose condition differs is
+# replaced: otherwise running this script again after the condition changed (or after an identity was recreated and has a
+# new object id) would silently keep the old, stale condition.
+assign() { # role [condition]
+  local role="$1" condition="${2:-}" existing_id existing_condition
+  existing_id="$(az role assignment list --assignee "$CI_PRINCIPAL_ID" --scope "$RG_ID" --role "$role" --query '[0].id' --output tsv)"
+  if [ -n "$existing_id" ]; then
+    existing_condition="$(az role assignment list --assignee "$CI_PRINCIPAL_ID" --scope "$RG_ID" --role "$role" --query '[0].condition' --output tsv)"
+    [ "$existing_condition" = "None" ] && existing_condition=""
+    if [ "$existing_condition" = "$condition" ]; then
+      return 0
+    fi
+    echo "Replacing the assignment of '$role' (its condition changed)"
+    az role assignment delete --ids "$existing_id"
+  fi
+  if [ -n "$condition" ]; then
     az role assignment create --assignee-object-id "$CI_PRINCIPAL_ID" --assignee-principal-type ServicePrincipal \
-      --role "$role" --scope "$RG_ID" "$@" --output none
+      --role "$role" --scope "$RG_ID" --condition "$condition" --condition-version "2.0" --output none
+  else
+    az role assignment create --assignee-object-id "$CI_PRINCIPAL_ID" --assignee-principal-type ServicePrincipal \
+      --role "$role" --scope "$RG_ID" --output none
   fi
 }
 
@@ -143,7 +158,7 @@ pairs() { # Request|Resource: the two allowed (roles, principal) pairs
   echo "((@${scope}[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${APP_ROLES}} AND @${scope}[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${APP_PRINCIPAL_ID}}) OR (@${scope}[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${PUSH_ROLE}} AND @${scope}[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${CI_PRINCIPAL_ID}}))"
 }
 CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR $(pairs Request)) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR $(pairs Resource))"
-assign "Role Based Access Control Administrator" --condition "$CONDITION" --condition-version "2.0"
+assign "Role Based Access Control Administrator" "$CONDITION"
 
 # ── 5. GitHub environment "prod" ─────────────────────────────────────────────────────────────────────────────────
 # Deployments only from main. The values below are stored as environment SECRETS although none of them is a credential:
