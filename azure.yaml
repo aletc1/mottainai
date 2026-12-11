@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+# Azure Developer CLI definition. infra/ (Bicep) is the source of truth for Azure; the Aspire AppHost is local-only.
+# Commands and manual steps: docs/infra.md.
+name: mottainai
+
+infra:
+  provider: bicep
+  path: infra
+  module: main
+
+services:
+  # The one deployable: API + built SPA in a single image (root Dockerfile). Found in Azure by the azd-service-name tag.
+  web:
+    project: ./src/Mottainai.Web
+    language: dotnet
+    host: containerapp
+    docker:
+      # Relative to the project folder above: the Dockerfile and its build context are at the repository root.
+      path: ../../Dockerfile
+      context: ../..
+      remoteBuild: false
+
+hooks:
+  # Creates the application's PostgreSQL role by running caj-dbinit (idempotent) inside the VNet.
+  postprovision:
+    posix:
+      shell: sh
+      run: infra/hooks/postprovision.sh
+      continueOnError: false
