@@ -3,7 +3,7 @@
 **Status (2026-12-11): sandbox part done; production bank run deferred.** Everything below marked *sandbox* comes from the
 Mock ASPSP, which serves synthetic Danske Bank data in DKK: it proves the API behaviour and the tooling, not what your banks
 return. The eight questions about real banks are open until the production run, which is deferred until after S3 (real
-database) and S4 (authentication). No real bank data has been downloaded yet.
+database) and S4 (authentication). No real bank data has been downloaded yet. **S3 is now in the repository**: the schema adjusted for these findings is in [architecture.md](architecture.md#what-the-spike-changed-in-the-schema); the database is ready, S4 is not.
 
 Method: `GET /dev/eb/*` endpoints and the callback (Development only) drive the flow; raw responses go to `.spike-data/`
 (git-ignored); `tools/Mottainai.SpikeTools analyse` prints aggregates only. See [CLAUDE.md](../CLAUDE.md).

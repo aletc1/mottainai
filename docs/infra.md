@@ -7,6 +7,7 @@ only: `infra/` and the root `Dockerfile` are the source of truth for Azure.
 > **Status:** deployed once from a developer machine on 2026-12-11 and reachable on its public hostname through the shared
 > Front Door (`/api/health` healthy with PostgreSQL connected). The first pipeline run on `main` is pending. See
 > the [state of the first deployment](#state-of-the-first-deployment) at the end, including what differed from the design.
+> **S3 added** `caj-migrate`, the database group roles and the Key Vault key for IBAN hashing (sections 3, 5, 6 and 10); none of that has run in Azure yet.
 
 ## 1. What is deployed
 
@@ -42,7 +43,8 @@ only: `infra/` and the root `Dockerfile` are the source of truth for Azure.
 | Container Registry | `crmottainaiprod<sfx>` | Basic, admin user off, anonymous pull off |
 | Container Apps environment | `cae-mottainai-prod` | Workload profiles, Consumption profile only, in `snet-aca`, external ingress |
 | Container App | `ca-web` | 0.5 vCPU / 1 GiB, **min 1** / max 2 replicas, port 8080, HTTP redirected to HTTPS |
-| Container Apps Job | `caj-dbinit` | Manual trigger, runs after every provision (see section 5) |
+| Container Apps Job | `caj-dbinit` | Manual trigger, runs after every provision: creates the app's database role and the group roles (section 5) |
+| Container Apps Job | `caj-migrate` | Manual trigger, run by the pipeline with the new image before it is deployed: applies the EF Core migrations (section 5) |
 | PostgreSQL Flexible Server | `psql-mottainai-prod-<sfx>` | Burstable B1ms, PostgreSQL 17, 32 GiB, **private access**, **Entra authentication only**, PITR 14 days, no geo-redundancy, no HA |
 | Key Vault | `kv-mottainai-<sfx>` | RBAC, soft delete 90 days, purge protection |
 | Budget | `budget-mottainai-prod` | Monthly, on the resource group; alerts at 80 % actual and 100 % forecast |
@@ -60,7 +62,7 @@ schedules to fire ([architecture.md](architecture.md)).
 |---|---|
 | Database not reachable from the internet | Flexible Server with VNet integration (delegated subnet + private DNS zone). There is **no public endpoint and no firewall**: the API even refuses to create firewall rules on such a server. The "allow all Azure IPs" rule that Aspire's default provisioning adds does not exist |
 | No database password | `passwordAuth = Disabled`. The app gets an Entra access token for its managed identity and uses it as the password (`Aspire.Azure.Npgsql`) |
-| Least privilege in the database | Entra administrators are the owner (the group `grp-mottainai-pg-admins`, or the owner's user when the tenant does not let you create groups) and the `dbadmin` identity. The app's role is plain: it can only connect to its own database (S3 adds table grants) |
+| Least privilege in the database | Entra administrators are the owner (the group `grp-mottainai-pg-admins`, or the owner's user when the tenant does not let you create groups) and the `dbadmin` identity. The app's role is a member of `mottainai_app` (data rights only, section 5); it owns nothing and cannot create objects |
 | No secrets in the container | `ca-web` has no secrets block. Its environment holds the database host and role name, the identity's client id and the Application Insights connection string, none of which is a credential |
 | Registry | Pull with the app identity (`AcrPull`); push with `AcrPush` for the person running `azd` and for the CI identity |
 | Transport | `allowInsecure = false` (the ingress redirects HTTP to HTTPS), managed certificate, HSTS (1 year, no `includeSubDomains`, no preload) added by the app behind the ingress |
@@ -129,13 +131,27 @@ live in your shell and in the azd and GitHub environments, never in the reposito
    azd up
    ```
 
-   `provision` applies `infra/` and then the `postprovision` hook runs `caj-dbinit`, which creates the app's database role;
-   `deploy` builds the root `Dockerfile`, pushes the image and updates `ca-web`.
+   `provision` applies `infra/` and then the `postprovision` hook runs `caj-dbinit`, which creates the app's database role and the
+   database group roles; `deploy` builds the root `Dockerfile`, pushes the image and updates `ca-web`. **From S3 on, run step 3
+   before the first deployment of an image that includes S3**, and run the migrations by hand (section 5) in a plain `azd up`: it
+   has no step between publish and deploy.
 
-3. **Custom domain** (section 4).
+3. **IBAN hashing key (once, before the first S3 deployment).** The application refuses to start without it. The vault's data
+   plane is closed to laptops and CI, so the script creates the secret through ARM, generated in your shell and never printed; it
+   refuses to overwrite an existing one (a new key changes every IBAN hash: [0003](decisions/0003-iban-hashing.md)).
 
-4. **From now on** every push to `main` runs [`deploy.yml`](../.github/workflows/deploy.yml): the same checks as a pull
-   request, then `azd provision` + `azd deploy` and a smoke test (health with PostgreSQL, the SPA, HSTS, HTTP redirect).
+   ```bash
+   KEY_VAULT_NAME=$(azd env get-value KEY_VAULT_NAME) AZURE_RESOURCE_GROUP=$(azd env get-value AZURE_RESOURCE_GROUP) infra/keyvault/create-iban-key.sh
+   ```
+
+   Needs a role on the vault's control plane (the subscription Owner has it). Without the secret the new revision never becomes
+   ready, so `azd deploy` fails and the previous revision keeps serving.
+
+4. **Custom domain** (section 4).
+
+5. **From now on** every push to `main` runs [`deploy.yml`](../.github/workflows/deploy.yml): the same checks as a pull
+   request, then `azd provision`, publish the image, run `caj-migrate` with it, `azd deploy` the same image, and a smoke test
+   (health with PostgreSQL, the SPA, HSTS, HTTP redirect).
 
 ## 4. Public hostname: through the shared Front Door
 
@@ -179,20 +195,45 @@ name that does not point at the app.
 Register `https://<host>.<zone>/banking/callback` as an allowed redirect URL in Enable Banking when S6 needs it. The local
 `https://localhost:7443/banking/callback` is frozen and unrelated.
 
-## 5. The database role (`caj-dbinit`) and the S3 hook
+## 5. Database roles and migrations
 
-Neither a laptop nor a GitHub runner can reach the private database, so anything that must run **as a database
-administrator** runs inside the VNet. `caj-dbinit` is a manual-trigger Container Apps Job (the `postgres:17-alpine` image,
-pinned by digest, only for `psql`) that signs in as the `dbadmin` identity and, idempotently, creates the app's role
-(`pgaadauth_create_principal_with_oid`, non-admin) and grants it `CONNECT` on `mottainaidb`. Its script is
-[`infra/dbinit/dbinit.sh`](../infra/dbinit/dbinit.sh); the hook that starts it is
-[`infra/hooks/postprovision.sh`](../infra/hooks/postprovision.sh).
+Neither a laptop nor a GitHub runner can reach the private database, so anything that needs it runs inside the VNet as a Container
+Apps Job. Design and reasons: [0004](decisions/0004-migrations-and-database-roles.md).
 
-**S3 (migrations)** will run from the same place, for the same reason: `deploy.yml` has a marked step, between
-`Provision` and `Deploy`, where a job in the VNet applies the EF Core migrations. It is not implemented in S2.
+**`caj-dbinit`** (manual trigger, the `postgres:17-alpine` image pinned by digest, only for `psql`) signs in as the `dbadmin` identity and, idempotently:
+creates the app's login role (`pgaadauth_create_principal_with_oid`, non-admin), revokes `CONNECT` from `PUBLIC` and grants it to the app role, and
+runs [`infra/dbinit/roles.sql`](../infra/dbinit/roles.sql) in the application database. Scripts: [`dbinit.sh`](../infra/dbinit/dbinit.sh), started by
+[`postprovision.sh`](../infra/hooks/postprovision.sh) through [`run-job.sh`](../infra/hooks/run-job.sh).
 
-There is deliberately no way to open a SQL session from outside. To inspect data, add a one-off job; do not open the
-database to the internet.
+**Roles and grants.**
+
+| Role | Members | Rights |
+|---|---|---|
+| `mottainai_owner` (NOLOGIN group) | the `dbadmin` identity | owns every table and `__EFMigrationsHistory`; `CREATE` on schema `public` (revoked from `PUBLIC`). The migrate step does `SET ROLE mottainai_owner` on every connection |
+| `mottainai_app` (NOLOGIN group) | the app identity `id-mottainai-web-<env>` | `SELECT/INSERT/UPDATE/DELETE` on tables the owner creates (default privileges), `USAGE` on sequences. After every migration (`AppRoleGrants`): no access to `__EFMigrationsHistory`, `SELECT` only on `mcc_map`, `INSERT`/`SELECT` only on `audit_log`. No DDL; cannot assume the owner role |
+
+**`caj-migrate`** (manual trigger, 0.5 vCPU / 1 GiB, 10 minutes) runs `dotnet Mottainai.Web.dll migrate` with **the application image**, which the
+pipeline sets just before starting it. It carries two identities and no new Azure role: `dbadmin` for PostgreSQL (`AZURE_CLIENT_ID`) and the app
+identity to pull the image (already `AcrPull`). The `migrate` verb applies the EF Core migrations, runs `AppRoleGrants` and applies the MCC seed; each
+step is idempotent, so a failed or repeated run is safe. It never runs at application start-up.
+
+**Pipeline** (`deploy.yml`): `azd provision` → `azd publish web --to <registry>/mottainai-web:<sha>` → `run-job.sh caj-migrate <image>` →
+`azd deploy web --from-package <image>` → smoke test. The same image is migrated and deployed. Because migrations run **before** the new revision
+while the old one still serves, each one must work for both (expand, then contract).
+
+**Manual steps and caveats**
+
+- The IBAN key (section 3, step 3), once.
+- Deploying from a laptop with a plain `azd up` skips the migrations. After `azd publish`, run them yourself:
+  `AZURE_RESOURCE_GROUP=<group> sh infra/hooks/run-job.sh caj-migrate <image>` and then `azd deploy web --from-package <image>`.
+- **Checklist for the first pipeline run** (what tests cannot prove from a laptop): `caj-dbinit` succeeds with the new `roles.sql` (the Entra administrator
+  must be allowed to `CREATE ROLE`, `GRANT` and `ALTER DEFAULT PRIVILEGES FOR ROLE`); `caj-migrate` ends `Succeeded`
+  (`az containerapp job execution list -g <rg> -n caj-migrate`); `GET /api/health` stays healthy; and the app identity cannot create tables.
+  If `azd deploy --from-package` rejects a registry reference on the azd version CI installs, build and push with `az acr login` + `docker push`
+  and update `ca-web` with `az containerapp update --image`.
+- Database roles are cluster-wide objects: `azd down` removes the server and the roles with it.
+
+There is deliberately no way to open a SQL session from outside. To inspect data, add a one-off job; do not open the database to the internet.
 
 ## 6. Key Vault
 
@@ -203,7 +244,9 @@ Trade-off (chosen to save about 8 USD/month, [section 9](#9-estimated-monthly-co
 
 - The public name still resolves; with a **private endpoint** it would not. Moving to one later needs no app change.
 - *Disabled* would also block the service endpoint, so it is not an option without a private endpoint.
-- Until S6 nothing needs the vault. From your machine the **data plane** (secrets, keys) is refused; the control plane (ARM)
+- Until S6 the vault holds one secret, `Iban--HmacKey` (S3), which the app reads at start-up with its identity (`Secrets User`); the configuration
+  provider only loads secrets with the `Iban--` prefix.
+- Until S6 nothing else needs the vault. From your machine the **data plane** (secrets, keys) is refused; the control plane (ARM)
   is not affected. When you need it, add a temporary rule with
   `az keyvault network-rule add -n <vault> --ip-address <your-ip>/32` and remove it afterwards.
 
@@ -255,11 +298,12 @@ on for Quartz. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 USD; th
 
 ## 10. Manual steps (everything that is not automated)
 
-1. Run the bootstrap (section 3.1). Needs Owner on the subscription, and Entra rights to create a group unless you use `POSTGRES_ADMIN_TYPE=User`; once.
+1. Run the bootstrap (section 3, step 1). Needs Owner on the subscription, and Entra rights to create a group unless you use `POSTGRES_ADMIN_TYPE=User`; once.
 2. Set the values in your shell / azd environment / GitHub environment (owner, alert e-mail, budget, database administrator).
 3. The Front Door attachment and its DNS records, and the `PUBLIC_HOSTNAME` variable (section 4). Needs rights on the shared profile and zone.
 4. Enable Banking redirect URL for the domain (S6).
 5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do.
+6. Create the IBAN hashing key in Key Vault, once, before the first S3 deployment (section 3, step 3). Needs a control-plane role on the vault.
 
 ## 11. Evidence checklist
 
@@ -275,6 +319,7 @@ nc -vz -w 5 <server>.postgres.database.azure.com 5432                           
 # No secrets in the container, no admin user on the registry, tags everywhere
 az containerapp show -g rg-mottainai-prod -n ca-web --query "properties.configuration.secrets"   # [] or null
 az acr show -n <registry> --query adminUserEnabled                                               # false
+az containerapp job execution list -g rg-mottainai-prod -n caj-migrate -o table                  # the latest migration run: Succeeded
 az resource list -g rg-mottainai-prod --query "[?tags.app==null].name"                           # []
 
 # HTTPS only

@@ -12,11 +12,11 @@ your bank (through [Enable Banking](https://enablebanking.com), PSD2 account inf
 
 ## Status
 
-Milestone 1 is under construction. **S1 (local scaffolding) is done; S2 (Azure infrastructure and CI/CD) is deployed and live on its public hostname; the pipeline's first run on `main` is pending.**
+Milestone 1 is under construction. **S1 (local scaffolding) is done; S2 (Azure infrastructure and CI/CD) is deployed and live on its public hostname; S3 (data model and multi-tenancy) is implemented and tested; the pipeline's first run on `main`, which also runs the first migrations, is pending.**
 
 | Milestone | Outcome | State |
 |---|---|---|
-| **M1** | Deployed and connected: PWA on Azure, passkey login for two users, N Enable Banking connectors, full history plus daily sync, basic dashboard | In progress (S1 done, S2 deployed, pipeline run pending) |
+| **M1** | Deployed and connected: PWA on Azure, passkey login for two users, N Enable Banking connectors, full history plus daily sync, basic dashboard | In progress (S1 done, S2 deployed, S3 implemented, pipeline run pending) |
 | M2 | Complete, clean data: file imports (5 years, cards), rule engine, paired transfers, review inbox | Planned |
 | M3 | Evolution and analysis: multi-year tracking (insurance, property tax), per-category trends, inflation | Planned |
 | M4 | Savings opportunities in €/year, push alerts, AI | Planned |
@@ -41,8 +41,9 @@ dotnet run --project src/Mottainai.AppHost
 aspire run
 ```
 
-This starts PostgreSQL in a container, the API and the React app (with hot reload), and prints a link to the Aspire
-dashboard (logs, traces, metrics). The first run installs the frontend dependencies.
+This starts PostgreSQL in a container, applies the database migrations (a one-shot `migrate` step, the same verb the pipeline runs
+in Azure), then the API and the React app (with hot reload), and prints a link to the Aspire dashboard (logs, traces, metrics). The
+first run installs the frontend dependencies. Locally the IBAN hashing key is a throwaway value in `appsettings.Development.json`.
 
 | What | URL |
 |---|---|
@@ -60,6 +61,7 @@ production shape locally:
 (cd web && npm ci && npm run build) && cp -R web/dist/. src/Mottainai.Web/wwwroot/
 ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5099 \
   ConnectionStrings__mottainaidb="Host=localhost;Port=5433;Username=postgres;Password=<dev password>;Database=mottainaidb" \
+  Iban__HmacKey="$(openssl rand -base64 32)" \
   dotnet run --project src/Mottainai.Web --no-launch-profile
 # remove the copied files afterwards (they are git-ignored): find src/Mottainai.Web/wwwroot -mindepth 1 ! -name .gitkeep -delete
 ```
@@ -122,7 +124,7 @@ lefthook install
 
 - **Backend**: ASP.NET Core 10, one project with Domain / Application / Infrastructure folders, CQRS with DispatchR.
 - **Frontend**: Vite, React, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, React Router, `vite-plugin-pwa`.
-- **Data**: PostgreSQL (`jsonb` for raw bank payloads), EF Core from S3.
+- **Data**: PostgreSQL (`jsonb` for raw bank payloads), EF Core; tenant isolation in layers ([docs/decisions/](docs/decisions/)).
 - **Local orchestration**: .NET Aspire (`src/Mottainai.AppHost`).
 - **Azure**: Container Apps, private PostgreSQL and Key Vault, defined as Bicep in `infra/` and deployed with `azd` and GitHub Actions: see [docs/infra.md](docs/infra.md).
 - **Background sync**: Quartz.NET jobs inside the web app (S7).

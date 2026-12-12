@@ -13,7 +13,7 @@ architecture as it is intended to be built; the **Current state** section says w
 | Frontend hosting | Served by the API itself (static files in `wwwroot`, same container) | Same origin: session cookies without CORS or browser-side tokens (BFF pattern) |
 | Local orchestration | **Aspire** AppHost: PostgreSQL container, the Web project and the Vite dev server | One command, one dashboard |
 | Database | PostgreSQL (Azure Database for PostgreSQL Flexible Server in Azure) | `jsonb` for raw bank payloads, good analytical SQL |
-| ORM | EF Core + Npgsql (arrives in S3) | Migrations, global tenant filters |
+| ORM | EF Core + Npgsql, one `MottainaiDbContext` over ASP.NET Identity | Migrations, global tenant filters, `jsonb`. Migrations run in a job, not at start-up ([0004](decisions/0004-migrations-and-database-roles.md)) |
 | Background work | **Quartz.NET jobs inside Web** (arrives in S7) | One deployable instead of Web + a separate Job. Consequence: the Azure Container App must keep `minReplicas >= 1` so the scheduler fires |
 | Azure hosting | Container Apps (workload profiles) in a VNet, private PostgreSQL, Key Vault, deployed from `infra/` (Bicep) with `azd` and GitHub Actions (OIDC) | See [infra.md](infra.md) |
 | Secrets | Azure Key Vault + Managed Identity | One Enable Banking key per connector, preferably non-exportable |
@@ -51,12 +51,216 @@ Browser ──HTTPS──► Mottainai.Web
 - Unknown `/api/*`, `/banking/*` and `/dev/*` paths return 404 and are never answered by the SPA fallback.
 - In development the Vite dev server (port 5273) proxies `/api` and `/banking` to the Web project.
 
-## 4. Data rules (apply from S3)
+## 4. Data model (S3)
 
-- Every business table has `tenant_id`; EF Core applies a global tenant filter. Integration tests prove there is no cross-tenant leakage.
-- Money is `decimal` in C# and `numeric(18,2)` in PostgreSQL, never floating point.
-- IBANs are stored masked for display plus an HMAC hash for matching internal transfers.
-- Raw bank payloads are kept as `jsonb` so history can be re-processed.
+Decisions behind it: [0001 deduplication](decisions/0001-transaction-deduplication.md), [0002 tenancy](decisions/0002-tenancy-model.md),
+[0003 IBAN hashing](decisions/0003-iban-hashing.md), [0004 migrations and database roles](decisions/0004-migrations-and-database-roles.md).
+
+### Rules
+
+- **Every business table has a `NOT NULL tenant_id`** and every reference between them is a composite foreign key `(tenant_id, x_id) → parent(tenant_id, id)`,
+  so PostgreSQL rejects a cross-tenant reference. EF Core adds a global query filter and a `SaveChanges` guard; with no tenant scope a query throws.
+  Only `mcc_map` (shared reference data) and the ASP.NET Identity tables are global. Integration tests prove there is no cross-tenant leakage.
+- Money is `decimal` in C# and `numeric(18,2)` in PostgreSQL with a `char(3)` currency next to it (`Money`), never floating point. Amounts are **signed**.
+- IBANs are stored masked (`ES12 **** **** **** 1234`) plus an HMAC-SHA256 hash for matching; a full IBAN is never persisted.
+- The raw bank payload is kept as `jsonb` on each transaction, with every IBAN masked, so history can be re-classified.
+- snake_case names, UUIDv7 ids (`Guid.CreateVersion7()`), `timestamptz` in UTC, `DateOnly` for booking and value dates. Enums are stored as text.
+- Accounts belong to people through `bank_account_holders` with a `share` (they sum to 1 per account), so a family view (`SUM(amount)`) and a per-person
+  view (`SUM(amount * share)`) add up and a joint account is never counted twice.
+
+### Schema
+
+```mermaid
+erDiagram
+    tenants ||--o{ tenant_members : has
+    AspNetUsers ||--o| tenant_members : "user_id (unique: one family per user)"
+    tenants ||--o{ eb_applications : has
+    tenant_members ||--o{ eb_applications : "owner (tenant_id,owner_user_id)"
+    eb_applications ||--o{ bank_connections : uses
+    tenant_members ||--o{ bank_connections : "owner"
+    bank_connections ||--o{ bank_accounts : grants
+    bank_accounts ||--o{ bank_account_holders : "held by"
+    tenant_members ||--o{ bank_account_holders : "holds (tenant_id,user_id)"
+    bank_accounts ||--o{ balances : snapshots
+    bank_accounts ||--o{ transactions : holds
+    categories |o--o{ transactions : classifies
+    categories |o--o{ categories : "parent (2 levels)"
+    transactions |o--o| transactions : "transfer_pair"
+    bank_connections ||--o{ sync_runs : logs
+    tenants ||--o{ bank_connections : isolates
+    tenants ||--o{ bank_accounts : isolates
+    tenants ||--o{ bank_account_holders : isolates
+    tenants ||--o{ balances : isolates
+    tenants ||--o{ transactions : isolates
+    tenants ||--o{ sync_runs : isolates
+    tenants ||--o{ categories : isolates
+    tenants ||--o{ classification_rules : isolates
+    tenants ||--o{ audit_log : isolates
+
+    tenants { uuid id PK
+        text name
+        timestamptz created_at }
+    tenant_members { uuid tenant_id PK
+        uuid user_id PK
+        text role "Owner|Member"
+        timestamptz created_at }
+    eb_applications { uuid id PK
+        uuid tenant_id FK
+        uuid owner_user_id
+        text eb_app_id
+        text display_name
+        text key_vault_key_name "reference only"
+        int account_capacity
+        text status
+        timestamptz created_at }
+    bank_connections { uuid id PK
+        uuid tenant_id FK
+        uuid eb_application_id
+        uuid owner_user_id
+        text aspsp_name
+        char2 aspsp_country
+        text eb_session_id
+        timestamptz valid_until
+        text status "Active|Expiring|Expired|Revoked|Error"
+        timestamptz last_sync_at
+        text last_error_code "technical code only" }
+    bank_accounts { uuid id PK
+        uuid tenant_id FK
+        uuid bank_connection_id
+        text eb_identification_hash "stable key, unique per tenant"
+        text eb_account_uid "session-scoped, rewritten on reconnect"
+        text iban_masked "nullable"
+        bytea iban_hash "nullable"
+        text cash_account_type "CACC|CARD|SVGS|..."
+        char3 currency
+        text name
+        text product
+        text display_name
+        bool is_active
+        timestamptz created_at
+        timestamptz updated_at }
+    bank_account_holders { uuid tenant_id PK
+        uuid bank_account_id PK
+        uuid user_id PK "family member (identity)"
+        numeric5_4 share "0 < share <= 1; shares of an account sum to 1" }
+    balances { uuid id PK
+        uuid tenant_id FK
+        uuid bank_account_id
+        text balance_type "ITBD|ITAV|OTHR|... free text"
+        numeric18_2 amount
+        char3 currency
+        date reference_date "nullable"
+        timestamptz fetched_at }
+    transactions { uuid id PK
+        uuid tenant_id FK
+        uuid bank_account_id
+        text source "EnableBanking|FileImport|Manual"
+        text entry_reference "nullable"
+        char64 content_hash
+        smallint occurrence
+        text status "Booked|Pending"
+        date booking_date
+        date value_date "nullable"
+        numeric18_2 amount "signed"
+        char3 currency
+        text counterparty_name "nullable"
+        bytea counterparty_iban_hash "nullable, unverified"
+        text description "nullable"
+        char4 mcc "nullable hint"
+        text bank_tx_code "nullable"
+        text bank_tx_sub_code "nullable"
+        jsonb raw "IBANs masked"
+        text movement_type
+        uuid category_id "nullable"
+        uuid merchant_id "nullable, no FK until M2"
+        text classification_source "nullable"
+        uuid transfer_pair_id "nullable"
+        timestamptz created_at
+        timestamptz updated_at }
+    categories { uuid id PK
+        uuid tenant_id FK
+        uuid parent_id "nullable"
+        text key "stable, unique per tenant"
+        text name
+        text kind "Expense|Income|Transfer|Saving|Refund"
+        text nature "Fixed|Essential|Discretionary, nullable"
+        text icon
+        text color
+        int sort_order
+        bool is_active }
+    classification_rules { uuid id PK
+        uuid tenant_id FK
+        int priority
+        jsonb conditions
+        jsonb actions
+        bool is_system
+        bool is_active }
+    mcc_map { smallint mcc_from PK
+        smallint mcc_to PK
+        text category_key "global, not tenant-scoped" }
+    sync_runs { uuid id PK
+        uuid tenant_id FK
+        uuid bank_connection_id
+        text trigger "Callback|Scheduled|Manual"
+        timestamptz started_at
+        timestamptz finished_at
+        text status
+        int tx_new
+        int tx_updated
+        text error_code }
+    audit_log { uuid id PK
+        uuid tenant_id FK
+        uuid user_id "nullable = system"
+        text action
+        text target_type
+        text target_id
+        timestamptz at
+        jsonb details }
+```
+
+Indexes: on `transactions` `(tenant_id, booking_date)`, `(tenant_id, category_id, booking_date)` and `(tenant_id, bank_account_id, booking_date)` (dashboard and
+multi-year evolution); unique partial `(bank_account_id, entry_reference) WHERE entry_reference IS NOT NULL` and
+`(bank_account_id, content_hash, occurrence) WHERE entry_reference IS NULL AND status = 'Booked'` (deduplication). Unique `(tenant_id, key)` on categories,
+`(tenant_id, eb_identification_hash)` and, when present, `(tenant_id, iban_hash)` on `bank_accounts` (one row per real account, whoever connected it). The
+`(tenant_id, merchant_id, booking_date)` index waits for M2, when merchants exist.
+
+### Seeds
+
+- **Categories** (`Domain/Categories/categories.es.json`, embedded): 18 top-level and 61 sub-categories, each with a stable `key`, a `kind` and, for
+  expenses, a `nature`: Vivienda, Suministros, Alimentación, Transporte, Seguros, Salud, Educación, Ocio, Restaurantes, Compras, Suscripciones, Comisiones
+  bancarias, **Impuestos** (IBI, IVTM, tasas municipales, IRPF / AEAT, otros), Ingresos, and the non-expense Transferencias internas, Ahorro e inversión
+  and Reembolsos, plus Sin categorizar. `CreateTenant` copies them into each new tenant, so every family can edit its own.
+- **`mcc_map`** (`Infrastructure/Persistence/Seeds/mcc.es.json`, embedded): ISO 18245 merchant category code ranges to category keys (the narrowest range
+  wins). The code list is the public Visa/Mastercard MCC directory; the mapping to our keys is ours. Applied by the `migrate` step so the table matches
+  the file exactly; running it twice changes nothing.
+
+### What the spike changed in the schema
+
+The spike data is sandbox-only (synthetic Danske data in DKK), so these changes widen what is accepted instead of assuming what real banks return.
+
+| Change against the Ideation design | Why |
+|---|---|
+| `bank_accounts` is keyed by `eb_identification_hash` (unique per tenant); `eb_account_uid` is kept but session-scoped and rewritten on reconnect | The account `uid` is valid only while the session is authorised; the hash is the only stable handle. Whether the hash is the same through two connectors is **unverified** (spike question 6) |
+| `iban_masked` and `iban_hash` nullable | `CARD` accounts may have no IBAN, and the sandbox identifies accounts by BBAN and hash |
+| No `external_id`, and no columns for `transaction_id`, `transaction_date` or `balance_after_transaction` | Absent from every sandbox transaction; they stay in `raw` if a bank sends them |
+| `bank_tx_code` split into `bank_tx_code` and `bank_tx_sub_code`, free text | The sandbox sends a code/sub_code pair of descriptive labels, not numeric codes |
+| `mcc` nullable, documented as a hint | Present on 43.5 % of transactions |
+| `counterparty_iban_hash` nullable, marked unverified | Counterparty IBANs were absent in the sandbox, but internal-transfer detection (B2) needs it |
+| `currency` on every money value, no EUR default | The sandbox is DKK. Multi-currency dashboards are an M3 concern |
+| Amount stored signed; no `credit_debit_indicator` column | The API amount is always positive and the sign comes from `CRDT`/`DBIT`; the S5 mapper applies it |
+| `booking_date` is NOT NULL, mapped booking → value → transaction date | Deduplication, the indexes and the dashboard need a date; the S5 mapper documents the fallback |
+| `balances.balance_type` is free text, `reference_date` nullable | The sandbox returns `ITBD`, `OTHR` and `ITAV`, and a bank may omit the date |
+| `raw` stored with IBANs masked; `counterparty_iban_hash` filled at ingest | "Never store a full IBAN" and "keep the raw payload" conflict ([0003](decisions/0003-iban-hashing.md)) |
+| `last_error` is now `last_error_code` | Bank error text may carry financial data (invariant 7) |
+| `categories.key` and `kind` added | The MCC map and rules refer to keys that survive renaming; `kind` marks transfer, saving and refund categories |
+| `holder_user_id` and `is_joint` replaced by `bank_account_holders` with a `share`; an extra unique `(tenant_id, iban_hash)` | Per-person and per-family views with no double counting; the same account connected by two family members stays one account |
+
+### Changes to apply in the Ideation docs (outside this repo)
+
+- `08-arquitectura.md` §4: replace the data model with the schema above (it supersedes the old sketch), §6 idempotency with
+  [0001](decisions/0001-transaction-deduplication.md), §7 database row with [0004](decisions/0004-migrations-and-database-roles.md), and add the IBAN rule of [0003](decisions/0003-iban-hashing.md).
+- `10-sesiones-milestone-1.md`: S3 is done (`caj-migrate` runs the migrations in the pipeline); its "done" line adds the role split and the manual Key Vault step.
+- `03-funcionalidades.md` B2: internal transfers are matched against the hash of **any** account of the tenant, and `bank_account_holders` splits shared accounts.
 
 ## 5. Security minimums
 
@@ -69,9 +273,12 @@ Browser ──HTTPS──► Mottainai.Web
 | Spike data | Raw bank dumps go to `.spike-data/` (git-ignored). Commits are guarded by Lefthook hooks: gitleaks, semgrep, a forbidden-path check and a fixture scanner for real-looking IBANs, cards, phones, DNI/NIE, emails and names |
 | Secrets | Never in the repository (`*.pem` and `*.key` are git-ignored) |
 | Database network | In Azure, PostgreSQL has no public endpoint and no firewall: VNet integration with a private DNS zone, Microsoft Entra authentication only (no password), the app's role is not an administrator ([infra.md](infra.md)) |
+| Database rights | The application has data rights only (`mottainai_app`): no DDL, no migration history, read-only reference data, append-only audit log. Tables belong to `mottainai_owner`, which only the migration step uses ([0004](decisions/0004-migrations-and-database-roles.md)) |
+| Tenant isolation | `tenant_id` everywhere, composite foreign keys, query filters that throw without a scope, a `SaveChanges` guard, an explicit system scope ([0002](decisions/0002-tenancy-model.md)) |
+| IBAN | Masked form plus HMAC-SHA256 with a key from Key Vault; raw payloads and free text are masked too ([0003](decisions/0003-iban-hashing.md)) |
 | Transport | Azure ingress redirects HTTP to HTTPS; the app adds HSTS behind it (forwarded headers) outside Development |
 
-## 6. Current state (S1b: sandbox done, real banks deferred; S2: Azure definitions in the repository)
+## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository)
 
 What exists:
 
@@ -86,7 +293,9 @@ What exists:
 
 - S2: the root `Dockerfile` (one image with the API and the built SPA), `infra/` (Bicep for the whole Azure environment, the bootstrap script, the database-role job), `azure.yaml`, `.github/workflows` (CI on pull requests, deploy on `main` with OIDC), passwordless PostgreSQL (`Aspire.Azure.Npgsql`), the Azure Monitor exporter and HSTS behind the ingress. Deployed once by hand; see [infra.md](infra.md) for what was verified.
 
-What does not exist yet: authentication, the data model, the real banking flow, Quartz jobs.
+- S3: the data model of section 4 (`MottainaiDbContext`, the initial migration, tenant scopes, seeds, `CreateTenant` and `SetAccountHolders`), the `migrate` verb and `caj-migrate`, the `mottainai_owner`/`mottainai_app` database roles, the IBAN HMAC key from Key Vault, and tests that prove the isolation. Its first pipeline run in Azure is pending; see [infra.md](infra.md#5-database-roles-and-migrations).
+
+What does not exist yet: authentication (S4: the Identity tables exist, nothing signs in and nothing sets the tenant scope from a request), the real banking flow, Quartz jobs, any endpoint that reads or writes tenant data.
 
 ### Local ports (fixed on purpose)
 

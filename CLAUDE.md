@@ -9,7 +9,7 @@ data, Enable Banking (PSD2 AIS) for bank data, Azure for hosting. One tenant is 
 tenant's data. See [README.md](README.md) and [docs/architecture.md](docs/architecture.md).
 
 **Session plan**: [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md). Work is done one session at a time
-(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is deployed once by hand and live on its public hostname through the shared Front Door; the pipeline's first run on `main` is pending** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
+(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is deployed once by hand and live on its public hostname through the shared Front Door; S3 (data model and multi-tenancy) is implemented and tested locally; the pipeline's first run on `main`, which is also the first run of `caj-migrate`, is pending** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
 model, banking, sync) must not leak into earlier ones.
 
 ## Core invariants
@@ -22,14 +22,19 @@ These take precedence over everything else in this file.
 3. **Touch only what you must.** Scope changes tightly; clean up only your own mess.
 4. **Define success criteria and verify them.** Build, test or observe the behaviour before reporting done.
 5. **Money is `decimal`, never `float`/`double`.** In PostgreSQL: `numeric(18,2)`.
-6. **`tenant_id` on every business table** (from S3) and a global EF Core filter. Never query across tenants.
+6. **`tenant_id` on every business table** and a global EF Core filter. Never query across tenants. Tenant data is reached only through a
+   tenant scope (`ITenantScopeFactory.BeginTenantScope`) or the explicit, logged system scope; without either, a query throws. Never use
+   `IgnoreQueryFilters`, `ExecuteUpdate`/`ExecuteDelete` or raw SQL on tenant data (a test enforces it). Every reference between tenant tables is a
+   composite foreign key with `tenant_id`. [docs/decisions/0002](docs/decisions/0002-tenancy-model.md).
 7. **No financial data in logs or telemetry**: no amounts, IBANs, transaction descriptions or counterparty names. Log
    technical IDs only. Health responses report statuses only, never exception text. The bank redirect
    (`/banking/callback`) carries a one-time authorisation code and the `state` in its query string: request logs are
    off (`Microsoft.AspNetCore: Warning` in `appsettings.json`) and the trace tag `url.query` is redacted for that path
    (`ServiceDefaults`). Keep both when S6 turns the callback into the real flow.
 8. **No secrets in the repository.** Enable Banking private keys never touch the repo, the database, logs or the
-   frontend (`*.pem`, `*.key` are git-ignored). Dev-only throwaway values are the only exception.
+   frontend (`*.pem`, `*.key` are git-ignored). Dev-only throwaway values are the only exception (the local `Iban:HmacKey`, allowed in `.gitleaks.toml`).
+   **A full IBAN is never stored or logged**: masked form plus HMAC hash, and `raw` payloads and free text go through `RawPayloadSanitizer`
+   ([0003](docs/decisions/0003-iban-hashing.md)).
 9. **The service worker caches only the app shell.** `/api` responses are never cached, and navigations to server routes
    (`/api`, `/banking`, `/health`, `/alive`) bypass the shell fallback. Do not add `runtimeCaching`.
 10. **Port 7443 is frozen.** `https://localhost:7443/banking/callback` is registered in Enable Banking, which matches it
@@ -49,10 +54,13 @@ dotnet test                                        # all tests (integration need
 dotnet test --filter "Category!=Integration"       # everything that needs no Docker container
 lefthook install                                   # once per machine: secret and bank-data gates (see README)
 
+dotnet run --project src/Mottainai.Web -- migrate   # apply EF migrations + seeds and exit (AppHost does it; the pipeline runs it as caj-migrate)
+dotnet ef migrations add <Name> --project src/Mottainai.Web --output-dir Infrastructure/Persistence/Migrations   # dotnet tool restore first
+
 # Azure (S2): infra/ is Bicep, azd provisions it; details and manual steps in docs/infra.md
 infra/bootstrap/bootstrap.sh                       # once: resource group, identities, Entra group, OIDC, GitHub environment
 azd env new prod --subscription <id> --location spaincentral   # then azd env set ... (docs/infra.md section 3)
-azd up                                             # provision (+ caj-dbinit) and deploy; CI does the same on every push to main
+azd up                                             # provision (+ caj-dbinit) and deploy, NO migrations; CI also runs caj-migrate (docs/infra.md section 5)
 azd provision / azd deploy                         # each half on its own
 az bicep build --file infra/main.bicep && az bicep lint --file infra/main.bicep   # must be clean (CI runs it)
 docker build .                                     # the production image (API + built SPA); CI builds it too
@@ -122,6 +130,17 @@ var status = await mediator.Send(new GetHealthStatus(), cancellationToken);
 
 Handlers are discovered by scanning the assembly (`AddApplication()`); there is nothing to register by hand.
 
+### Persistence and tenancy (S3)
+
+- One `MottainaiDbContext` (Infrastructure/Persistence) over ASP.NET Identity; handlers use the `IAppDbContext` abstraction (EF Core types, no Npgsql).
+  Entities are in `Domain/Entities`, mapped in `Infrastructure/Persistence/Configurations` (one class per entity).
+- A new tenant-scoped entity: implement `ITenantScoped`, give it a `tenant_id`, make every reference to another tenant table a composite key
+  `(TenantId, X)` to `(TenantId, Id)` (an alternate key on the parent), and add a row for it to `TenantTestData.CreateFamilyAsync`.
+- Change the schema with `dotnet ef migrations add`; the migration must work with the previous revision running. Reference data (categories template,
+  MCC map) is JSON embedded with `WithCulture="false"`; the `migrate` verb applies the MCC map.
+- Handlers that act for a tenant run inside `ITenantScopeFactory.BeginTenantScope` (S4 opens it per request). Only provisioning and the sync job's
+  tenant listing use `BeginSystemScope`.
+
 ### Routing rules
 
 - Server routes (`/api/*`, `/banking/*`) are always mapped, so an unknown one is a real 404 and never falls through to
@@ -143,8 +162,12 @@ resources. One environment, `prod`, in one resource group, at resource-group sco
   PostgreSQL, Key Vault and the registry with a managed identity (`Aspire.Azure.Npgsql` turns an Entra token into the
   database password when the connection string has none). Application Insights has local authentication disabled.
 - **Do not add public access to PostgreSQL** (no firewall rules, no `publicNetworkAccess`), and do not reintroduce a
-  password. Anything that must run as a database administrator runs inside the VNet (`caj-dbinit`; S3 migrations go beside it
-  at the marked step in `deploy.yml`), never from a laptop or a runner.
+  password. Anything that must run as a database administrator runs inside the VNet (`caj-dbinit` for the roles, `caj-migrate` for the
+  migrations, run by `deploy.yml` with the image about to be deployed), never from a laptop or a runner.
+- **The application has data rights only** (`mottainai_app`): no DDL, no `__EFMigrationsHistory`, read-only `mcc_map`, append-only `audit_log`.
+  Tables belong to `mottainai_owner`, used only by `migrate` (`SET ROLE`). Migrations and seeds never run at web start-up, and each migration must
+  work with the previous revision still serving. A plain `azd up` skips migrations. [docs/decisions/0004](docs/decisions/0004-migrations-and-database-roles.md).
+- **The IBAN HMAC key is created once by hand** (`infra/keyvault/create-iban-key.sh`) and never rotated casually: the app does not start without it.
 - **Least privilege**: each role is assigned on one resource. The only roles the app has are `AcrPull`, Key Vault
   `Crypto User` and `Secrets User`, and `Monitoring Metrics Publisher`. A new role needs a reason in the PR and an update to
   `docs/infra.md`, the roles table and the conditioned role in `infra/bootstrap/bootstrap.sh`.
@@ -186,8 +209,11 @@ Throwaway code that downloads real bank data to learn what the banks return. It 
 - `tests/Mottainai.UnitTests`: no I/O.
 - `tests/Mottainai.IntegrationTests`: `WebApplicationFactory<Program>` against the real host. Tests that need a
   database use the Testcontainers PostgreSQL fixture and carry `[Trait("Category", "Integration")]`.
-- Connection strings reach the host through `UseSetting("ConnectionStrings:mottainaidb", ...)`.
-- From S3 on, every tenant-scoped feature needs a test proving there is no cross-tenant leakage.
+- Connection strings reach the host through `UseSetting("ConnectionStrings:mottainaidb", ...)`. The host needs `Iban:HmacKey` (the factory sets a throwaway one).
+- Database tests: `TestDatabase.CreateAsync` gives each test class its own migrated database in the shared container; `TwoFamiliesTestBase` seeds two
+  tenants with a row in every table. Write against the real context under `AsTenant`/`AsSystem`.
+- Every tenant-scoped feature needs a test proving there is no cross-tenant leakage (the reflection test in `TenantIsolationTests` covers new entities
+  automatically, and fails for an entity that is neither tenant-scoped nor on its allowlist).
 
 ## Git
 
