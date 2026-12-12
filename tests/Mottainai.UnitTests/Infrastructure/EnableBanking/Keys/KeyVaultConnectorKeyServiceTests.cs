@@ -59,6 +59,8 @@ public sealed class KeyVaultConnectorKeyServiceTests : IDisposable
         var key = await _service.ImportPemAsync(ConnectorId, pem, TestContext.Current.CancellationToken);
 
         _vault.ImportedName.ShouldBe(key.KeyName);
+        _vault.Policy!.ContentType.ShouldBe(CertificateContentType.Pkcs12); // without it the real vault answers 400 BadParameter
+        _vault.Policy.Exportable.ShouldBe(false);
         _vault.Policy!.Exportable.ShouldBe(false);
         _vault.Policy.LifetimeActions.ShouldBeEmpty();
         _vault.Policy.KeySize.ShouldBe(2048);

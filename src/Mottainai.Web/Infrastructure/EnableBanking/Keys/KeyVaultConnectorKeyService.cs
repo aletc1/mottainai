@@ -56,7 +56,10 @@ public sealed class KeyVaultConnectorKeyService(IKeyVaultCertificates vault, Tim
             using var certificate = request.CreateSelfSigned(now.AddMinutes(-5), now.AddMonths(ValidityMonths));
             pkcs12 = certificate.Export(X509ContentType.Pkcs12);
 
-            var cer = await Call("key.import", () => vault.ImportAsync(name, pkcs12, Policy(connectorId, rsa.KeySize), ct));
+            // Key Vault refuses an import whose policy does not say what the bytes are (400 BadParameter, "Property policy has invalid value"), proved against the real vault.
+            var importPolicy = Policy(connectorId, rsa.KeySize);
+            importPolicy.ContentType = CertificateContentType.Pkcs12;
+            var cer = await Call("key.import", () => vault.ImportAsync(name, pkcs12, importPolicy, ct));
 
             return new ConnectorKey(name, ToPem(cer));
         }
