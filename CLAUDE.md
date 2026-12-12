@@ -9,7 +9,7 @@ data, Enable Banking (PSD2 AIS) for bank data, Azure for hosting. One tenant is 
 tenant's data. See [README.md](README.md) and [docs/architecture.md](docs/architecture.md).
 
 **Session plan**: [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md). Work is done one session at a time
-(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is live on its public hostname through the shared Front Door and its pipeline has deployed `main` successfully (2026-12-11); S3 (data model and multi-tenancy) is implemented and tested locally, and its first run in Azure, which is also the first run of `caj-migrate`, is pending; S4 (authentication with Google and Microsoft, family tenant, invitations) is implemented and tested locally, and needs the provider registrations and Key Vault secrets of docs/infra.md section 12 before it can run in Azure** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
+(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is live on its public hostname through the shared Front Door and its pipeline has deployed `main` successfully (2026-12-11); S3 (data model and multi-tenancy) is implemented and tested locally, and its first run in Azure, which is also the first run of `caj-migrate`, is pending; S4 (authentication with Google and Microsoft, family tenant, invitations) is implemented and tested locally, and needs the provider registrations and Key Vault secrets of docs/infra.md section 12 before it can run in Azure; S5 (Enable Banking client) is implemented and tested locally and its proof in Azure is pending; S6 (connectors, bank connection, first import, minimal views) is implemented and tested locally, and is ✅ only once a person has connected a real bank in production and the checklist of docs/guia-conectores.md passes** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
 model, banking, sync) must not leak into earlier ones.
 
 ## Core invariants
@@ -61,7 +61,7 @@ lefthook install                                   # once per machine: secret an
 dotnet run --project src/Mottainai.Web -- migrate   # apply EF migrations + seeds and exit (AppHost does it; the pipeline runs it as caj-migrate)
 dotnet ef migrations add <Name> --project src/Mottainai.Web --output-dir Infrastructure/Persistence/Migrations   # dotnet tool restore first
 
-# Browser tests (S4): Playwright against a mock OIDC provider and an ephemeral PostgreSQL (needs Docker and openssl)
+# Browser tests (S4, S6): Playwright against a mock OIDC provider, a fake Enable Banking and an ephemeral PostgreSQL (needs Docker, openssl and node)
 cd e2e && npm ci && npx playwright install chromium && npx playwright test
 
 # Azure (S2): infra/ is Bicep, azd provisions it; details and manual steps in docs/infra.md
@@ -166,7 +166,7 @@ Handlers are discovered by scanning the assembly (`AddApplication()`); there is 
 
 - Server routes (`/api/*`, `/auth/*`, `/banking/*`) are always mapped, so an unknown one is a real 404 and never falls through to
   the SPA. Everything else unmatched is a client route and gets `index.html`.
-- `/banking/callback` and `/dev/*` exist only in Development (404 elsewhere); S6 turns the callback into the real flow.
+- `/banking/callback` is the real bank redirect in every environment (S6): it answers a 302 to the SPA, never data. `/dev/*` no longer exists. SPA routes must never start with `/banking`; the bank pages are `/banks`, `/connectors`, `/accounts`, `/transactions`.
 - `/api/health` is available in every environment. `/health` and `/alive` are Development-only (ServiceDefaults).
 
 ## Azure deployment (S2)
@@ -214,16 +214,24 @@ Details in [docs/enable-banking-client.md](docs/enable-banking-client.md) and [d
 
 ## Enable Banking spike (S1b)
 
-Throwaway code that downloads real bank data to learn what the banks return. It is deleted in S6; it runs on the S5 client
-(`Infrastructure/EnableBanking`), which is what stays.
+The throwaway spike web code was deleted in S6; the real-bank questions are answered by the S6 import (docs/spike-enable-banking.md section 4). What stays:
 
-- Apps are configured with `dotnet user-secrets --project src/Mottainai.Web` under `EnableBanking:Apps:N:{Name,AppId,
-  PrivateKeyPath,Environment}`; private keys live in `~/.secrets/enablebanking/`, never in the repo.
-- `src/Mottainai.Web/Spike/EnableBanking`: `/dev/eb/{apps,aspsps,connect,sessions,dump}` and the callback. Raw dumps go to
-  `.spike-data/` (git-ignored, real financial data: never open, print, paste or commit it).
-- `dotnet run --project tools/Mottainai.SpikeTools -- analyse | anonymise | check-fixtures`: `analyse` prints aggregates
-  only; `anonymise` writes commit-safe fixtures to `tests/fixtures/enablebanking/<bank>/`; `check-fixtures` runs in the hooks.
+- `tools/Mottainai.SpikeTools -- analyse | anonymise | check-fixtures`: `analyse` prints aggregates only; `anonymise` writes commit-safe fixtures to `tests/fixtures/enablebanking/<bank>/`;
+  `check-fixtures` runs in the hooks. `.spike-data/` is git-ignored and holds real financial data if it exists: never open, print, paste or commit it.
 - The integration-test factory ignores user-secrets, so tests never depend on a machine's Enable Banking apps.
+
+## Connectors, bank connection and import (S6)
+
+Details in [docs/enable-banking-client.md](docs/enable-banking-client.md) ("Connecting a bank"), [docs/decisions/0007](docs/decisions/0007-import-execution-model.md) and the family guide [docs/guia-conectores.md](docs/guia-conectores.md) (Spanish, on purpose).
+
+- **A connection goes only through the connecting person's own connector.** Only a connector's owner sets it up; only its owner or a family Owner deletes it. "Sync now" and revoking are for the connection's owner or a family Owner.
+- **PSU headers only when the acting user owns the connection**, never inferred or persisted (they live in memory in `ImportSignal`). The client address is `X-Azure-ClientIP`, trusted only when `Hosting:FrontDoorId` is unset or matches `X-Azure-FDID`.
+- **The `state` is single use, 15 minutes, stored as a hash, bound to user, tenant, connector and bank**; the callback needs the same user's session (`SameSite=Lax` is what lets the cookie ride the redirect: do not change it) and answers a 302, with the code and state in a URL fragment when there is no session. `POST /sessions` exactly once.
+- **The import runs in `ca-web` from `sync_runs`** (a worker with leases, no `caj-sync`, no new Azure role). Keep it idempotent (ADR 0001 dedup): a resumed or repeated run adds nothing. Known gaps for S7 are listed in ADR 0007.
+- **One `bank_accounts` row per real account**; a second connection that reaches it only adds a `bank_connection_accounts` link. A sync never overwrites the family's alias, kind, holders or `is_active`; an inactive account is not imported.
+- Amounts in the views carry **each row's own currency**; `/api/transactions` never returns the raw payload.
+- Config: `Banking:{CallbackUrl,DefaultConnectorCapacity,AllowSandboxConnectors}`, `Import:{WorkerEnabled,PollInterval,Lease,LeaseRenewal,MaxAttempts}`, `EnableBanking:LocalKeys:Path` (local PEM keys, never with `KeyVault:Uri`), `Hosting:FrontDoorId`.
+- Local development without Key Vault keeps connector keys as PEM files in `~/.secrets/mottainai/connectors` (outside the repository).
 
 ## Coding conventions
 

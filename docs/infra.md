@@ -416,7 +416,7 @@ checked against the live resources.
 | `GET /api/health` on the default `*.azurecontainerapps.io` name | `200`, `Healthy`, with the `PostgreSql` check healthy: the app connects with a managed-identity token, no password |
 | `GET /` | the SPA (`<div id="root">`) |
 | HTTPS | HTTP answers `301` to HTTPS; `strict-transport-security: max-age=31536000` |
-| Dev-only routes in production | `/dev/*`, `/banking/callback`, `/health`, `/alive` answer `404` |
+| Dev-only routes in production | `/health` and `/alive` answer `404` (as checked in S2; since S6 `/banking/callback` is the real redirect and `/dev/*` no longer exists) |
 | PostgreSQL | `publicNetworkAccess: Disabled`, delegated subnet, private DNS zone, `passwordAuth: Disabled`, B1ms v17, 14 backup days, no geo-redundancy |
 | Firewall rules | the API refuses: "not supported for a server without public access enabled" |
 | From a developer machine | the server name resolves only to the private zone ("Name has no usable address"), so a connection with a valid Entra token fails before reaching the network |

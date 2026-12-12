@@ -71,6 +71,29 @@ reason `KEY_UNAVAILABLE`. Decision and consequences: [0006](decisions/0006-jwt-s
 
 Without `KeyVault:Uri` every operation throws `ConnectorMisconfigured` (`KEY_VAULT_NOT_CONFIGURED`).
 
+## Connecting a bank (S6)
+
+The flow around the client; the code is in `Application/Commands/{Connectors,BankConnections}` and `Controllers/BankingCallbackController`.
+
+- **Connector setup**: create (name, capacity) → key (generated in the vault, or an existing PEM imported) → the person uploads the **public** certificate in the Control Panel and registers the
+  redirect URL(s) shown by `GET /api/connectors/setup` → pastes the Application ID → `ValidateConnector` calls `GET /application` signed with the connector's own key. 403 is a wrong
+  application id, 401 a key that is not the uploaded certificate, a missing redirect URL is `redirect-url-not-registered`, a sandbox application is refused unless `Banking:AllowSandboxConnectors`
+  (always allowed in Development). Deleting a connector revokes its sessions (`DELETE /sessions`), deletes the key and asks whether to keep or delete the imported data.
+- **Connections go only through your own connector** (restricted mode reaches only accounts linked in the owner's Control Panel). The same bank for the same person through the same connector is a
+  reconnection (`connection-exists`), never a second connection. Capacity is counted in accounts (`bank_connection_accounts` of the non-revoked connections).
+- **`state`**: 32 random bytes (base64url); only its SHA-256 is stored (`bank_authorisations`), bound to user, tenant, connector and bank, valid 15 minutes, **single use** (`xmin` consume, saved before
+  `POST /sessions`). Reused, expired, unknown or another user's state never reaches Enable Banking; another user's is burned. Exactly one `POST /sessions` per state (it is never retried).
+- **Callback** `GET /banking/callback` is anonymous on purpose but only acts for the signed-in person who started the flow, and it **answers a 302 to the SPA, never data**:
+  success `/banks/{id}`, failure `/banks?error=<code_with_underscores>`. With no session (the bank's app opened another browser) it redirects to `/banks/finish#state=…&code=…`: a **fragment**,
+  which no server or log sees. The SPA keeps it in `sessionStorage` until the person has signed in, then `POST /api/bank-connections/complete` runs the same checks. The query string of the callback
+  is never logged (request logs off, `url.query` redacted, rate limit on the path).
+- **`SameSite=Lax`** is what lets the session cookie travel on that redirect: it is a top-level GET navigation from the bank's site, which Lax allows (and `Strict` would not). It is proven in
+  `e2e/tests/banking.spec.ts` with a real cross-site navigation (the fake bank on `127.0.0.1`, the app on `localhost`, `Sec-Fetch-Site: cross-site`). The GET has effects by necessity; the state is its CSRF defence.
+- **PSU headers** (`Psu-Ip-Address`, user agent, language) are sent only when the person acting owns the connection (they are the one at the bank's door): not for a family Owner acting on somebody else's
+  connection, and never inferred or persisted. The address is `X-Azure-ClientIP` when it is a valid address and, if `Hosting:FrontDoorId` is set, only when `X-Azure-FDID` matches it; otherwise the socket's.
+- **Development and tests** have no Key Vault: `LocalConnectorKeyService` keeps the key as a PEM (mode 0600) in `~/.secrets/mottainai/connectors`, or in `EnableBanking:LocalKeys:Path` (the e2e stack, which
+  runs as Production). It is registered only without `KeyVault:Uri`, and start-up fails if both are set, so it can never run in Azure.
+
 ## Errors
 
 `BankProviderException` carries only `Operation`, `HttpStatus`, `ProviderErrorCode`, `ProviderRequestId` and the bank; its message is built from those and never from the response
