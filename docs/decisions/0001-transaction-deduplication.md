@@ -27,6 +27,8 @@ amount, in the same place, on the same day. A plain content hash would merge the
 
 ### Pending to booked (S7)
 
+> **Amended by [0008](0008-pending-booked-reconciliation.md) (S7):** pending rows are no longer deleted; they are kept, reconciled to booked rows and marked `Superseded` or `Cancelled`. The text below is the original design.
+
 - Same `entry_reference` in both states: a plain upsert.
 - Otherwise pending rows are a **replaceable set**, which is why they are outside the hash index (their text and dates often change on
   booking). In each window S7 upserts the pending rows returned, deletes pending rows the bank no longer returns, and inserts booked rows through

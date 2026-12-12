@@ -35,7 +35,7 @@ Key Vault `Crypto User` and database access, and the permission to start the job
 ## Consequences
 
 - No new Azure resource, role or secret. Start-up latency is nil, and the same path runs locally, in the tests and in Azure.
-- **Known gaps, left for S7** (none loses data, because the import is idempotent):
+- **Known gaps, left for S7** (closed by [0009](0009-sync-concurrency-control.md) and [0008](0008-pending-booked-reconciliation.md)) (none loses data, because the import is idempotent):
   - The run is inserted `Queued` and woken in-process; it is not claimed at insert time. If the *other* replica happens to claim it from the poll first, it runs without the PSU headers.
   - "Sync now" refuses a second press while a run is `Queued` or `Running`, but the check and the insert are not atomic, and the callback (also used to reconnect) does not check at all. Two runs of
     the same connection can therefore exist at once, and two replicas can import the same accounts concurrently; the unique indexes make the loser fail its account (`Partial`) rather than duplicate.
