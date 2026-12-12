@@ -1,0 +1,27 @@
+# The two things the end-to-end tests need next to the application: a throwaway PostgreSQL and a mock OpenID Connect provider.
+# Nothing here is real: no Google or Microsoft, no real data, values that exist only for these tests. The ports are not the AppHost's.
+name: mottainai-e2e
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: e2e-only-throwaway
+      POSTGRES_DB: mottainai
+    ports:
+      - '127.0.0.1:55433:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d mottainai']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  # One server, two issuers: /google and /microsoft. Interactive login: the test types a subject and the claims the real provider would send.
+  oidc:
+    image: ghcr.io/navikt/mock-oauth2-server@sha256:65d4ed47ce094cc3849e41e03499bfb32372d69c726ec22b3d5a19eba9bc787e # 2.1.10
+    environment:
+      JSON_CONFIG: '{"interactiveLogin": true}'
+    ports:
+      - '127.0.0.1:8099:8080'
