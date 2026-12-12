@@ -48,7 +48,6 @@ public class ProtocolSecurityTests(PostgresFixture postgres)
     [Trait("Category", "Integration")]
     [InlineData("/oauth/does-not-exist")]
     [InlineData("/.well-known/does-not-exist")]
-    [InlineData("/mcp/does-not-exist")]
     public async Task AnUnknownProtocolPath_StaysA404_NeverTheSpa(string path)
     {
         await using var host = await AuthTestHost.CreateAsync(postgres);

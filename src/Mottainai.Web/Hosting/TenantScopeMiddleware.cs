@@ -5,6 +5,8 @@ using Mottainai.Web.Application;
 using Mottainai.Web.Application.Accounts;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Infrastructure.Authentication;
+using Mottainai.Web.Infrastructure.OAuth;
+using Mottainai.Web.Mcp;
 
 namespace Mottainai.Web.Hosting;
 
@@ -15,7 +17,7 @@ namespace Mottainai.Web.Hosting;
 /// </summary>
 public sealed class TenantScopeMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, ITenantScopeFactory scopes, IPreTenantLookups lookups, IAppDbContext db)
+    public async Task InvokeAsync(HttpContext context, ITenantScopeFactory scopes, IPreTenantLookups lookups, IAppDbContext db, McpUrls mcpUrls)
     {
         var user = context.User;
         if (user.Identity?.IsAuthenticated != true || !Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
@@ -24,8 +26,10 @@ public sealed class TenantScopeMiddleware(RequestDelegate next)
             return;
         }
 
+        // An MCP connection is bound to its tenant at consent and nothing else may pick one (ADR 0015): no fallback to "the person's family".
+        var isMcp = McpClaims.IsMcpPrincipal(user);
         var hadTenantClaim = Guid.TryParse(user.FindFirstValue(AuthClaims.TenantId), out var tenantId);
-        if (!hadTenantClaim)
+        if (!hadTenantClaim && !isMcp)
         {
             tenantId = (await lookups.FindMembershipAsync(userId, context.RequestAborted))?.TenantId ?? Guid.Empty;
         }
@@ -38,6 +42,12 @@ public sealed class TenantScopeMiddleware(RequestDelegate next)
 
         using var scope = scopes.BeginTenantScope(tenantId);
         var role = await db.TenantMembers.Where(m => m.UserId == userId).Select(m => (Domain.Enums.MemberRole?)m.Role).SingleOrDefaultAsync(context.RequestAborted);
+        if (role is null && isMcp)
+        {
+            await McpChallenge.WriteAsync(context, mcpUrls, StatusCodes.Status401Unauthorized, "invalid_token", "You are no longer a member of this family. Connect again.");
+            return;
+        }
+
         if (role is null)
         {
             // The membership is gone (removed from the family): the session is not valid any more.
