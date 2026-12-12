@@ -60,6 +60,20 @@ public sealed class ListTransactionsHandler(IAppDbContext db) : IRequestHandler<
         {
             query = query.Where(t => t.Status == wanted);
         }
+        else
+        {
+            query = query.Where(t => t.Status == TransactionStatus.Booked || t.Status == TransactionStatus.Pending);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Flag))
+        {
+            if (!string.Equals(request.Flag, "missing", StringComparison.OrdinalIgnoreCase))
+            {
+                return Result.Fail<TransactionPageDto>(ErrorKind.Invalid, "invalid-flag");
+            }
+
+            query = query.Where(t => t.MissingFromSourceAt != null && t.Status == TransactionStatus.Booked);
+        }
 
         if (!string.IsNullOrEmpty(search))
         {
@@ -88,5 +102,5 @@ public sealed class ListTransactionsHandler(IAppDbContext db) : IRequestHandler<
     public static string AccountName(BankAccount account) => account.DisplayName ?? account.Name ?? account.Product ?? account.IbanMasked?.Value ?? "";
 
     public static TransactionDto ToDto(Transaction t, string accountName) =>
-        new(t.Id, t.BankAccountId, accountName, t.BookingDate, t.ValueDate, t.Amount.Amount, t.Amount.Currency.Code, t.Status.ToString(), t.CounterpartyName, t.Description);
+        new(t.Id, t.BankAccountId, accountName, t.BookingDate, t.ValueDate, t.Amount.Amount, t.Amount.Currency.Code, t.Status.ToString(), t.CounterpartyName, t.Description, t.MissingFromSourceAt != null);
 }

@@ -23,6 +23,7 @@ public sealed class GetTransactionHandler(IAppDbContext db) : IRequestHandler<Ge
             row.BankTxSubCode,
             row.EntryReference,
             row.MovementType.ToString(),
+            row.SupersededById,
             row.CreatedAt,
             row.UpdatedAt));
     }

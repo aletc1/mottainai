@@ -7,5 +7,6 @@ public sealed record TransactionDetailDto(
     string? BankTxSubCode,
     string? EntryReference,
     string MovementType,
+    Guid? SupersededById,
     DateTimeOffset ImportedAt,
     DateTimeOffset UpdatedAt);

@@ -59,6 +59,9 @@ public sealed class GetBankConnectionHandler(IAppDbContext db, IMediator mediato
             r.TxNew,
             r.TxUpdated,
             r.TxSkipped,
+            r.TxReconciled,
+            r.TxCancelled,
+            r.TxMissing,
             r.ErrorCode,
             rows.Where(x => x.SyncRunId == r.Id).OrderBy(x => x.StartedAt).Select(x =>
             {
@@ -72,6 +75,9 @@ public sealed class GetBankConnectionHandler(IAppDbContext db, IMediator mediato
                     x.TxNew,
                     x.TxUpdated,
                     x.TxSkipped,
+                    x.TxReconciled,
+                    x.TxCancelled,
+                    x.TxMissing,
                     x.OldestBookingDate,
                     x.NewestBookingDate,
                     x.Strategy,

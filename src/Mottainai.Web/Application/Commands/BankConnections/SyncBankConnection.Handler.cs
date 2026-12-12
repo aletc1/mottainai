@@ -46,6 +46,6 @@ public sealed class SyncBankConnectionHandler(IAppDbContext db, ICurrentUser cur
         // The PSU headers say who is at the bank's door: only the connection's owner is, so a family Owner syncing it for them sends none.
         signal.Enqueue(run.TenantId, run.Id, connection.OwnerUserId == current.UserId ? psu.Current : null);
 
-        return Result.Ok(new SyncRunSummaryDto(run.Id, run.Status.ToString(), run.Trigger.ToString(), run.StartedAt, null, 0, 0, 0, null));
+        return Result.Ok(new SyncRunSummaryDto(run.Id, run.Status.ToString(), run.Trigger.ToString(), run.StartedAt, null, 0, 0, 0, 0, 0, 0, null));
     }
 }

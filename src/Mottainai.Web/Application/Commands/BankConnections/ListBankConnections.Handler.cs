@@ -48,7 +48,7 @@ public sealed class ListBankConnectionsHandler(IAppDbContext db, IUserAccountSto
                     accountCounts.GetValueOrDefault(c.Id),
                     c.OwnerUserId == current.UserId,
                     c.Status != ConnectionStatus.Revoked && (c.OwnerUserId == current.UserId || current.IsOwner),
-                    run is null ? null : new SyncRunSummaryDto(run.Id, run.Status.ToString(), run.Trigger.ToString(), run.StartedAt, run.FinishedAt, run.TxNew, run.TxUpdated, run.TxSkipped, run.ErrorCode));
+                    run is null ? null : new SyncRunSummaryDto(run.Id, run.Status.ToString(), run.Trigger.ToString(), run.StartedAt, run.FinishedAt, run.TxNew, run.TxUpdated, run.TxSkipped, run.TxReconciled, run.TxCancelled, run.TxMissing, run.ErrorCode));
             })
             .ToList();
     }
