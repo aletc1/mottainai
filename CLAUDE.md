@@ -9,7 +9,7 @@ data, Enable Banking (PSD2 AIS) for bank data, Azure for hosting. One tenant is 
 tenant's data. See [README.md](README.md) and [docs/architecture.md](docs/architecture.md).
 
 **Session plan**: [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md). Work is done one session at a time
-(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is live on its public hostname through the shared Front Door and its pipeline has deployed `main` successfully (2026-12-11); S3 (data model and multi-tenancy) is implemented and tested locally, and its first run in Azure, which is also the first run of `caj-migrate`, is pending; S4 (authentication with Google and Microsoft, family tenant, invitations) is implemented and tested locally, and needs the provider registrations and Key Vault secrets of docs/infra.md section 12 before it can run in Azure; S5 (Enable Banking client) is implemented and tested locally and its proof in Azure is pending; S6 (connectors, bank connection, first import, minimal views) is implemented and tested locally, and is ✅ only once a person has connected a real bank in production and the checklist of docs/guia-conectores.md passes** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
+(S1, S1b, S2…S11). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is live on its public hostname through the shared Front Door and its pipeline has deployed `main` successfully (2026-12-11); S3 (data model and multi-tenancy) is implemented and tested locally, and its first run in Azure, which is also the first run of `caj-migrate`, is pending; S4 (authentication with Google and Microsoft, family tenant, invitations) is implemented and tested locally, and needs the provider registrations and Key Vault secrets of docs/infra.md section 12 before it can run in Azure; S5 (Enable Banking client) is implemented and tested locally and its proof in Azure is pending; S6 (connectors, bank connection, first import, minimal views) is implemented and tested locally, and is ✅ only once a person has connected a real bank in production and the checklist of docs/guia-conectores.md passes; S7 (scheduled, robust sync, run inside `ca-web`) is implemented and tested locally, and is ✅ only once production has run two scheduled windows and reconciled a real pending movement (docs/sync.md section 9), and S8 hierarchical classification and rules, S9 MCP server, S10 dashboard and S11 hardening are planned (docs/milestone-1-sessions.md)** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
 model, banking, sync) must not leak into earlier ones.
 
 ## Core invariants
@@ -113,7 +113,7 @@ Dependency rule (enforced by review):
 Other projects: `Mottainai.AppHost` (local orchestration only; Azure uses `infra/` and the root `Dockerfile`) and
 `Mottainai.ServiceDefaults` (OpenTelemetry, health checks, resilience; referenced by Web).
 
-Background work will run as **Quartz.NET jobs inside Web** (S7), not as a separate Job, so the Azure Container App must
+Background work runs as hosted services inside Web (the import worker of S6 and the S7 sync scheduler, which only enqueue and run `sync_runs` rows), not as a separate Job and not with Quartz, so the Azure Container App must
 keep `minReplicas >= 1`.
 
 ### CQRS with DispatchR
@@ -193,7 +193,7 @@ resources. One environment, `prod`, in one resource group, at resource-group sco
   `Crypto User`, `Secrets User` and `Certificates Officer` (S5: the `eb-*` connector certificates), and `Monitoring Metrics Publisher`. A new role needs a reason in the PR and an update to
   `docs/infra.md`, the roles table and the conditioned role in `infra/bootstrap/bootstrap.sh`.
 - **Every resource is tagged** (`app`, `env`, `owner`) and named `<abbreviation>-mottainai-<env>` (see `infra/main.bicep`).
-- `ca-web` keeps `minReplicas >= 1` (Quartz, S7). Probes: start-up and readiness on `/api/health`, liveness on TCP.
+- `ca-web` keeps `minReplicas >= 1` (the import worker and the S7 scheduler). Probes: start-up and readiness on `/api/health`, liveness on TCP.
 - Production is HTTPS only: the ingress redirects, the app adds HSTS behind it (forwarded headers, no
   `UseHttpsRedirection`). Pull-request workflows never sign in to Azure; only `deploy.yml`, in the `prod` environment on
   `main`, does (OIDC, no client secret). Actions are pinned by commit hash.
@@ -227,11 +227,24 @@ Details in [docs/enable-banking-client.md](docs/enable-banking-client.md) ("Conn
 - **A connection goes only through the connecting person's own connector.** Only a connector's owner sets it up; only its owner or a family Owner deletes it. "Sync now" and revoking are for the connection's owner or a family Owner.
 - **PSU headers only when the acting user owns the connection**, never inferred or persisted (they live in memory in `ImportSignal`). The client address is `X-Azure-ClientIP`, trusted only when `Hosting:FrontDoorId` is unset or matches `X-Azure-FDID`.
 - **The `state` is single use, 15 minutes, stored as a hash, bound to user, tenant, connector and bank**; the callback needs the same user's session (`SameSite=Lax` is what lets the cookie ride the redirect: do not change it) and answers a 302, with the code and state in a URL fragment when there is no session. `POST /sessions` exactly once.
-- **The import runs in `ca-web` from `sync_runs`** (a worker with leases, no `caj-sync`, no new Azure role). Keep it idempotent (ADR 0001 dedup): a resumed or repeated run adds nothing. Known gaps for S7 are listed in ADR 0007.
+- **The import runs in `ca-web` from `sync_runs`** (a worker with leases, no `caj-sync`, no new Azure role). Keep it idempotent (ADR 0001 dedup): a resumed or repeated run adds nothing. The gaps ADR 0007 listed are closed by S7 (below).
 - **One `bank_accounts` row per real account**; a second connection that reaches it only adds a `bank_connection_accounts` link. A sync never overwrites the family's alias, kind, holders or `is_active`; an inactive account is not imported.
 - Amounts in the views carry **each row's own currency**; `/api/transactions` never returns the raw payload.
 - Config: `Banking:{CallbackUrl,DefaultConnectorCapacity,AllowSandboxConnectors}`, `Import:{WorkerEnabled,PollInterval,Lease,LeaseRenewal,MaxAttempts}`, `EnableBanking:LocalKeys:Path` (local PEM keys, never with `KeyVault:Uri`), `Hosting:FrontDoorId`.
 - Local development without Key Vault keeps connector keys as PEM files in `~/.secrets/mottainai/connectors` (outside the repository).
+
+## Scheduled synchronisation (S7)
+
+Details in [docs/sync.md](docs/sync.md) and ADRs [0008](docs/decisions/0008-pending-booked-reconciliation.md), [0009](docs/decisions/0009-sync-concurrency-control.md), [0010](docs/decisions/0010-pending-in-totals.md).
+
+- **The scheduler only enqueues** (`SyncScheduler` → `SyncWindowService`, windows from `SyncWindowPlanner`); the S6 worker runs. It opens the explicit system scope only to list tenants and to aggregate `sync_windows`; every connection is its own tenant-scoped unit of work. No advisory locks (raw SQL on tenant data is banned): **mutual exclusion is the `sync_runs` row plus the two filtered unique indexes** of ADR 0009.
+- **A run without a person present is `Unattended` and counts against `Sync:UnattendedDailyLimit`** (default 4 per rolling 24 h). PSU headers only when the acting user owns the connection, as before; a manual "Sync now" by the owner does not count. Backoff is `next_attempt_at`, never a sleep.
+- **Pending rows are never deleted**: they become `Superseded` (→ `superseded_by_id`) or `Cancelled`; a booked row the bank stops returning is flagged `missing_from_source_at`, **never deleted**. Totals count Booked only (ADR 0010). Audit entries for reconciliation carry ids and the rule, no amounts.
+- **Statuses are computed** by `BankConnection.StatusAt`; a new usable status must also be added to `IsUsableAt` and to the `usable` list in `web/src/pages/banks/connection-actions.tsx`.
+- **Classification hook**: add steps to `IPostSyncPipeline` (`IPostSyncStep`), idempotent, never overwriting `ClassificationSource` values set by a person. S8 adds the rules engine there.
+- **Observability**: meter `Mottainai.Sync`; alert events 7001–7004 (`SyncAlerts`); ids and technical codes only, covered by `BankingLogGuardTests`.
+- Config `Sync:{Enabled,TimeZone,Windows,CatchUp,UnattendedDailyLimit,OverlapDays,PendingCancelAfterDays,RunTimeBudget,BackoffBase,BackoffCap}`. Tests and the e2e stack set `Sync:Enabled=false` and drive `SyncWindowService.Tick` by hand.
+- API: `GET /api/attention` (what needs a person: ids, days and codes only); `GET /api/transactions` hides `Superseded` and `Cancelled` unless `status=` asks, and takes `flag=missing`.
 
 ## Coding conventions
 

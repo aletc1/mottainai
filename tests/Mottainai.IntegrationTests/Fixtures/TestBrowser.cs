@@ -18,6 +18,9 @@ public sealed class TestBrowser(HttpClient client)
 
     public bool HasSession => _cookies.ContainsKey(SessionCookie);
 
+    /// <summary>Headers added to every request this browser sends (for example the address Front Door would write, so a request has a PSU context).</summary>
+    public Dictionary<string, string> ExtraHeaders { get; } = [];
+
     public void SetCookie(string name, string value) => _cookies[name] = value;
 
     public void ClearCookie(string name) => _cookies.Remove(name);
@@ -36,6 +39,11 @@ public sealed class TestBrowser(HttpClient client)
         if (_cookies.Count > 0)
         {
             request.Headers.TryAddWithoutValidation("Cookie", string.Join("; ", _cookies.Select(c => $"{c.Key}={c.Value}")));
+        }
+
+        foreach (var (name, value) in ExtraHeaders)
+        {
+            request.Headers.TryAddWithoutValidation(name, value);
         }
 
         var response = await client.SendAsync(request);

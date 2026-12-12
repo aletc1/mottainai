@@ -37,5 +37,27 @@ public sealed class SyncRun : ITenantScoped
 
     public int TxSkipped { get; set; }
 
+    /// <summary>Pending movements this run matched to the booked ones that replaced them (docs/decisions/0008-pending-booked-reconciliation.md).</summary>
+    public int TxReconciled { get; set; }
+
+    /// <summary>Pending movements this run cancelled because they never booked.</summary>
+    public int TxCancelled { get; set; }
+
+    /// <summary>Movements the bank stopped returning that this run flagged for review (never deleted).</summary>
+    public int TxMissing { get; set; }
+
     public string? ErrorCode { get; set; }
+
+    /// <summary>The scheduled window this run belongs to (its instant), or null. With the connection it is unique, so two replicas firing one window queue one run (docs/decisions/0009-sync-concurrency-control.md).</summary>
+    public DateTimeOffset? ScheduledFor { get; set; }
+
+    public Guid? WindowId { get; set; }
+
+    public int? DurationMs { get; set; }
+
+    /// <summary>
+    /// Whether the run called the bank without a person present, which is what the bank's daily limit counts. Set when the run is taken and no PSU context is held (or when the bank
+    /// rejects the headers), before any call, so the count can never fall short.
+    /// </summary>
+    public bool Unattended { get; set; }
 }

@@ -40,5 +40,8 @@ public interface IAppDbContext
 
     DbSet<SyncRunAccount> SyncRunAccounts { get; }
 
+    /// <summary>Global (not tenant-scoped): one row per scheduled window, counts only.</summary>
+    DbSet<SyncWindow> SyncWindows { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

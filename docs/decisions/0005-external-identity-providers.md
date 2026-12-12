@@ -56,7 +56,7 @@ The administrator manages families at `/admin` (metadata only: name, member and 
 **Rate limiting** is a global limiter partitioned by path, placed before authentication, because the OIDC callbacks are handled inside the
 authentication middleware and never reach endpoint-level limiters. The partition key is the client address that Front Door writes (`X-Azure-ClientIP`),
 falling back to the socket address; the origin is also reachable directly, which a client could use to vary the header. Accepted for a two-person app;
-S9 revisits it together with enforcing the Front Door id.
+S11 revisits it together with enforcing the Front Door id.
 
 **MFA.** We cannot enforce multi-factor on consumer Google or Microsoft accounts (no reliable `amr`/`acr`). The Account page recommends enabling
 2-step verification or passkeys at the provider. This is the honest limit of delegating authentication.

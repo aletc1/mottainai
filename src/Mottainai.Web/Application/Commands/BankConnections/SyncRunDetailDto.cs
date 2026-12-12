@@ -10,5 +10,8 @@ public sealed record SyncRunDetailDto(
     int TxNew,
     int TxUpdated,
     int TxSkipped,
+    int TxReconciled,
+    int TxCancelled,
+    int TxMissing,
     string? ErrorCode,
     IReadOnlyList<SyncRunAccountDto> Accounts);

@@ -291,7 +291,7 @@ public class ImportTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task APendingMovement_IsStoredAsPending_AndReplacedWhenTheBankNoLongerReturnsIt()
+    public async Task APendingMovement_IsStoredAsPending_AndKeptAndFlaggedWhenTheBankNoLongerReturnsIt()
     {
         var (host, _, owner, connector) = await StartAsync();
         await using var disposable = host;
@@ -300,7 +300,7 @@ public class ImportTests(PostgresFixture postgres)
         await host.Processor.ProcessDueAsync(Ct);
         (await host.Database.ScalarAsync<string>("SELECT status || '/' || amount::text FROM transactions WHERE description = 'Reserva'")).ShouldBe("Pending/-9.99");
 
-        // Same pending movement again: nothing new. Then the bank drops it (it was booked under another text, or cancelled): the pending row goes.
+        // Same pending movement again: nothing new. Then the bank drops it (it was booked under another text, or cancelled): the row stays, flagged, and is never deleted (0008).
         await owner.PostAsync($"/api/bank-connections/{connectionId}/sync");
         await host.Processor.ProcessDueAsync(Ct);
         (await CountAsync(host, "SELECT count(*) FROM transactions WHERE status = 'Pending'")).ShouldBe(1);
@@ -308,8 +308,8 @@ public class ImportTests(PostgresFixture postgres)
         await owner.PostAsync($"/api/bank-connections/{connectionId}/sync");
         await host.Processor.ProcessDueAsync(Ct);
 
-        (await CountAsync(host, "SELECT count(*) FROM transactions WHERE status = 'Pending'")).ShouldBe(0);
-        (await CountAsync(host, $"SELECT count(*) FROM transactions WHERE bank_account_id IN {Mine(connectionId)}")).ShouldBe(55);
+        (await CountAsync(host, "SELECT count(*) FROM transactions WHERE status = 'Pending' AND missing_from_source_at IS NOT NULL")).ShouldBe(1);
+        (await CountAsync(host, $"SELECT count(*) FROM transactions WHERE bank_account_id IN {Mine(connectionId)}")).ShouldBe(56);
     }
 
     [Fact]

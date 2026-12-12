@@ -18,7 +18,8 @@ const pages = Array.from({ length: 6 }, (_, i) =>
 );
 const nextPage = new Map(pages.slice(0, -1).map((page, i) => [page.continuation_key, pages[i + 1]]));
 let sessions = 0;
-const state = { authorisations: [] };
+// A switch the specs flip over HTTP (POST /__mode?m=ok|rate-limit|expired) to make the "bank" refuse data calls, like a real one does.
+const state = { authorisations: [], mode: 'ok' };
 
 function send(response, status, body, type = 'application/json') {
   response.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
@@ -86,6 +87,16 @@ createServer(async (request, response) => {
     return send(response, 200, session);
   }
   if (request.method === 'DELETE' && path.startsWith('/sessions/')) return send(response, 200, {});
+  if (request.method === 'POST' && path === '/__mode') {
+    state.mode = url.searchParams.get('m') ?? 'ok';
+    return send(response, 200, { mode: state.mode });
+  }
+  if (request.method === 'GET' && /\/accounts\//.test(path) && state.mode === 'rate-limit') {
+    response.setHeader('retry-after', '7200');
+    return send(response, 429, { code: 429, message: 'rate limit', error: 'ASPSP_RATE_LIMIT_EXCEEDED' });
+  }
+  if (request.method === 'GET' && /\/accounts\//.test(path) && state.mode === 'expired')
+    return send(response, 401, { code: 401, message: 'expired', error: 'EXPIRED_SESSION' });
   if (request.method === 'GET' && path.endsWith('/details'))
     return send(response, 200, read('mock-aspsp', 'acc01', 'details.json'));
   if (request.method === 'GET' && path.endsWith('/balances'))

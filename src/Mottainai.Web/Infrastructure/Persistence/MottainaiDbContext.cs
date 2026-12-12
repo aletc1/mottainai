@@ -59,6 +59,8 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<SyncRunAccount> SyncRunAccounts => Set<SyncRunAccount>();
 
+    public DbSet<SyncWindow> SyncWindows => Set<SyncWindow>();
+
     // Global tables of S4 (read before a tenant is known; ADR 0005): sessions, platform admins and the Data Protection key ring.
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
 

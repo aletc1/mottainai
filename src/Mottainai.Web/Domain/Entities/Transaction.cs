@@ -61,6 +61,14 @@ public sealed class Transaction : ITenantScoped, ITimestamped
 
     public Guid? TransferPairId { get; set; }
 
+    /// <summary>For a <c>Superseded</c> pending row: the booked row that replaced it (docs/decisions/0008-pending-booked-reconciliation.md).</summary>
+    public Guid? SupersededById { get; set; }
+
+    /// <summary>
+    /// When the bank first stopped returning this row. A pending row stays so flagged until it books elsewhere or is cancelled; a booked row stays flagged for review and is never deleted. Cleared when the bank returns it again.
+    /// </summary>
+    public DateTimeOffset? MissingFromSourceAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

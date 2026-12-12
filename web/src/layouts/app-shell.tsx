@@ -12,6 +12,7 @@ import {
   type LucideIcon
 } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
+import { AttentionBanner } from '@/components/attention-banner';
 import { LegalLinks } from '@/components/legal-links';
 import { Button } from '@/components/ui/button';
 import { useLogout, useSession } from '@/hooks/data/session';
@@ -72,7 +73,7 @@ export function AppShell() {
           </p>
 
           <div className="ml-auto flex items-center gap-3">
-            {/* Placeholder: the dashboards of S8 will drive this. */}
+            {/* Placeholder: the dashboards of S10 will drive this. */}
             <label className="flex items-center gap-2 text-sm text-muted-foreground">
               <CalendarRange className="size-4" aria-hidden="true" />
               <span className="sr-only">Period</span>
@@ -103,6 +104,7 @@ export function AppShell() {
           </nav>
         </header>
 
+        <AttentionBanner />
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
           <Outlet />
         </main>

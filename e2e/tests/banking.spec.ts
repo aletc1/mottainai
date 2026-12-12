@@ -148,3 +148,33 @@ test('a redirect that reaches a browser with no session is finished after signin
   await expect(stranger.getByRole('heading', { name: 'Mock ASPSP' })).toBeVisible();
   await other.close();
 });
+
+// The fake bank can be told to refuse, which is how a real one behaves when a limit is hit or the consent has run out (S7).
+const setBankMode = (mode: 'ok' | 'rate-limit' | 'expired') => page.request.post(`${BANK_ORIGIN}/__mode?m=${mode}`);
+
+test('a bank that says "too many requests" shows the connection as rate-limited, and nothing needs attention yet', async () => {
+  await setBankMode('rate-limit');
+  await page.goto('/banks');
+  const accepted = page.waitForResponse((response) => response.url().endsWith('/sync'));
+  await page.getByRole('button', { name: 'Sync now' }).click();
+  expect((await accepted).status()).toBe(202);
+
+  await page.goto(connectionPath);
+  await expect(page.getByText(/Rate-limited, retry/).first()).toBeVisible({ timeout: 60_000 });
+  // One failure is a wait, not a problem: the banner stays empty.
+  await expect(page.getByLabel('Needs attention')).toHaveCount(0);
+});
+
+test('an expired consent shows the attention banner on every page and offers to reconnect', async () => {
+  await setBankMode('expired');
+  await page.goto(connectionPath);
+  await page.getByRole('button', { name: 'Sync now' }).click();
+
+  await expect(page.getByText('Expired').first()).toBeVisible({ timeout: 60_000 });
+  await page.goto('/transactions');
+  const banner = page.getByLabel('Needs attention');
+  await expect(banner).toContainText('needs to be reconnected');
+  await banner.getByRole('link', { name: 'Reconnect' }).click();
+  await expect(page).toHaveURL(new RegExp(`${connectionPath}$`));
+  await setBankMode('ok');
+});

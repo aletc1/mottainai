@@ -38,6 +38,8 @@ export interface AccountSummary {
   month: string;
   bookedCount: number;
   pendingCount: number;
+  /** Net of the pending movements, shown apart: totals count booked movements only. */
+  pendingNet: number;
   firstDate: string | null;
   lastDate: string | null;
   credits: number;

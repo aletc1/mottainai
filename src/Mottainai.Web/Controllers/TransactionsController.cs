@@ -17,11 +17,12 @@ public sealed class TransactionsController(IMediator mediator) : ControllerBase
         [FromQuery] DateOnly? to,
         [FromQuery] string? q,
         [FromQuery] string? status,
+        [FromQuery] string? flag,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50,
         CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new ListTransactions(accountId, holderId, from, to, q, status, page, pageSize), cancellationToken);
+        var result = await mediator.Send(new ListTransactions(accountId, holderId, from, to, q, status, page, pageSize, flag), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }

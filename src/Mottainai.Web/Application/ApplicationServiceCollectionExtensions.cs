@@ -1,5 +1,6 @@
 using DispatchR.Extensions;
 using Mottainai.Web.Application.Banking.Import;
+using Mottainai.Web.Application.Banking.Sync;
 using Mottainai.Web.Application.Commands.BankConnections;
 
 namespace Mottainai.Web.Application;
@@ -17,6 +18,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<AuthorisationStarter>();
         services.AddScoped<AccountImporter>();
         services.AddScoped<ConnectionImporter>();
+        services.AddScoped<UnattendedBudget>();
+        services.AddScoped<IPostSyncPipeline, PostSyncPipeline>();
+        services.AddScoped<IPostSyncStep, MovementTypeStep>();
 
         return services;
     }

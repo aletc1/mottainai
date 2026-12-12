@@ -48,7 +48,24 @@ export function TransactionDrawer({ id, onClose }: { id: string; onClose: () => 
         {data && t && (
           <>
             <p className="text-2xl font-semibold">{formatMoney(t.amount, t.currency)}</p>
-            <Badge variant={t.status === 'Booked' ? 'default' : 'outline'}>{t.status}</Badge>
+            <div className="space-x-1">
+              <Badge variant={t.status === 'Booked' ? 'default' : 'outline'}>{t.status}</Badge>
+              {t.missingFromSource && <Badge variant="destructive">Review</Badge>}
+            </div>
+            {t.status === 'Superseded' && (
+              <p className="text-sm text-muted-foreground">
+                This pending movement was replaced by a booked one; the booked movement is the one that counts.
+              </p>
+            )}
+            {t.status === 'Cancelled' && (
+              <p className="text-sm text-muted-foreground">The bank never booked this pending movement.</p>
+            )}
+            {t.missingFromSource && (
+              <p className="text-sm text-muted-foreground">
+                The bank no longer reports this booked movement. It is kept and still counts: check it against the bank
+                app (it may be a reversal).
+              </p>
+            )}
             <dl className="space-y-3">
               <Row label="Account" value={t.accountName} />
               <Row label="Booking date" value={formatDate(t.bookingDate)} />

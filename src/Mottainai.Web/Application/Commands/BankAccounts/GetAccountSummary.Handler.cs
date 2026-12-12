@@ -33,18 +33,20 @@ public sealed class GetAccountSummaryHandler(IAppDbContext db, TimeProvider cloc
 
         var bookedCount = await booked.CountAsync(cancellationToken);
         var pendingCount = await month.CountAsync(t => t.Status == TransactionStatus.Pending, cancellationToken);
+        var pendingNet = await month.Where(t => t.Status == TransactionStatus.Pending).SumAsync(t => (decimal?)t.Amount.Amount, cancellationToken) ?? 0m;
         var firstDate = await booked.MinAsync(t => (DateOnly?)t.BookingDate, cancellationToken);
         var lastDate = await booked.MaxAsync(t => (DateOnly?)t.BookingDate, cancellationToken);
         var credits = await booked.Where(t => t.Amount.Amount > 0).SumAsync(t => (decimal?)t.Amount.Amount, cancellationToken) ?? 0m;
         var debits = await booked.Where(t => t.Amount.Amount < 0).SumAsync(t => (decimal?)t.Amount.Amount, cancellationToken) ?? 0m;
 
-        var all = db.Transactions.Where(t => t.BankAccountId == account.Id);
+        // Superseded and cancelled rows are history of a pending movement, not movements: they must not stretch "how far back the import reached".
+        var all = db.Transactions.Where(t => t.BankAccountId == account.Id && (t.Status == TransactionStatus.Booked || t.Status == TransactionStatus.Pending));
         var overall = new AccountOverallDto(
             await all.CountAsync(t => t.Status == TransactionStatus.Booked, cancellationToken),
             await all.CountAsync(t => t.Status == TransactionStatus.Pending, cancellationToken),
             await all.MinAsync(t => (DateOnly?)t.BookingDate, cancellationToken),
             await all.MaxAsync(t => (DateOnly?)t.BookingDate, cancellationToken));
 
-        return Result.Ok(new AccountSummaryDto(account.Id, account.Currency.Code, first.ToString("yyyy-MM", CultureInfo.InvariantCulture), bookedCount, pendingCount, firstDate, lastDate, credits, debits, credits + debits, overall));
+        return Result.Ok(new AccountSummaryDto(account.Id, account.Currency.Code, first.ToString("yyyy-MM", CultureInfo.InvariantCulture), bookedCount, pendingCount, firstDate, lastDate, credits, debits, credits + debits, pendingNet, overall));
     }
 }

@@ -33,11 +33,13 @@ public class TransactionUpsertTests
             reference,
             null);
 
-    /// <summary>What the database holds after a plan was applied: the rows that were there plus the inserted ones, minus the deleted ones.</summary>
-    private static List<Transaction> Apply(List<Transaction> existing, TransactionUpsertPlan plan) => [.. existing.Except(plan.Delete), .. plan.Insert];
+    private static readonly DateTimeOffset Now = new(2026, 12, 20, 8, 0, 0, TimeSpan.Zero);
+
+    /// <summary>What the database holds after a plan was applied: the rows that were there plus the inserted ones. Nothing is ever deleted.</summary>
+    private static List<Transaction> Apply(List<Transaction> existing, TransactionUpsertPlan plan) => [.. existing, .. plan.Insert];
 
     private static TransactionUpsertPlan Plan(List<Transaction> existing, params NormalizedTransaction[] fetched) =>
-        TransactionUpsert.Plan(Account, fetched, existing, pendingFrom: new DateOnly(2000, 1, 1));
+        TransactionUpsert.Plan(Account, fetched, existing, new ReconcileSettings(Now, new DateOnly(2000, 1, 1)));
 
     [Fact]
     public void ImportingTheSameDataTwice_AddsNothingTheSecondTime()
@@ -61,7 +63,7 @@ public class TransactionUpsertTests
         second.New.ShouldBe(0);
         second.Updated.ShouldBe(0);
         second.Insert.ShouldBeEmpty();
-        second.Delete.ShouldBeEmpty();
+        second.Reconciled.ShouldBe(0);
     }
 
     [Fact]
@@ -84,7 +86,7 @@ public class TransactionUpsertTests
         // Returning fewer than the database has never deletes a booked row (a reversal is a discrepancy to report, not a row to drop).
         var fewer = Plan(Apply(database, third), coffee);
         fewer.New.ShouldBe(0);
-        fewer.Delete.ShouldBeEmpty();
+        fewer.New.ShouldBe(0);
     }
 
     [Fact]
@@ -117,7 +119,7 @@ public class TransactionUpsertTests
 
         plan.Updated.ShouldBe(1);
         plan.New.ShouldBe(0);
-        plan.Delete.ShouldBeEmpty();
+        plan.Reconciled.ShouldBe(1);
         database.Single().Status.ShouldBe(TransactionStatus.Booked);
     }
 
@@ -148,23 +150,28 @@ public class TransactionUpsertTests
     }
 
     [Fact]
-    public void PendingMovements_AreAReplaceableSet_ThatIsOnlyPrunedWhenThePendingRequestSucceeded()
+    public void APendingMovementTheBankStopsReturning_IsKept_AndFlagged_NeverDeleted()
     {
         var stays = Item(null, -9m, "2026-12-05", "Reserva", TransactionStatus.Pending);
         var goes = Item(null, -4m, "2026-12-05", "Parking", TransactionStatus.Pending);
         var database = Apply([], Plan([], stays, goes));
         var parking = database.Single(t => t.Description == "Parking");
 
-        // The bank no longer returns the parking one: it is deleted, and a new pending one arrives.
         var plan = Plan(database, stays, Item(null, -2m, "2026-12-06", "Peaje", TransactionStatus.Pending));
-        plan.Delete.ShouldBe([parking]);
+
         plan.New.ShouldBe(1);
+        parking.Status.ShouldBe(TransactionStatus.Pending);
+        parking.MissingFromSourceAt.ShouldBe(Now);
 
-        // With no pending answer at all (the request failed) nothing is pruned.
-        TransactionUpsert.Plan(Account, [], database, pendingFrom: null).Delete.ShouldBeEmpty();
+        // With no pending answer at all (the request failed) nothing is flagged.
+        var untouched = Apply([], Plan([], goes));
+        TransactionUpsert.Plan(Account, [], untouched, new ReconcileSettings(Now, PendingFrom: null));
+        untouched.Single().MissingFromSourceAt.ShouldBeNull();
 
-        // Pending rows before the pending window are not the bank's to prune.
-        TransactionUpsert.Plan(Account, [], database, pendingFrom: new DateOnly(2026, 12, 6)).Delete.ShouldBeEmpty();
+        // Pending rows before the pending window are not the bank's to judge.
+        var older = Apply([], Plan([], goes));
+        TransactionUpsert.Plan(Account, [], older, new ReconcileSettings(Now, new DateOnly(2026, 12, 6)));
+        older.Single().MissingFromSourceAt.ShouldBeNull();
     }
 
     [Fact]
@@ -174,7 +181,7 @@ public class TransactionUpsertTests
 
         var plan = Plan(database);
 
-        plan.Delete.ShouldBeEmpty();
+        plan.Missing.ShouldBe(0); // no flag without a booked window (bookedFrom null)
         plan.New.ShouldBe(0);
     }
 
@@ -188,7 +195,7 @@ public class TransactionUpsertTests
 
         stored.Raw.ShouldNotContain("ES9121000418450200051332");
         stored.Description!.Length.ShouldBe(2000);
-        stored.MovementType.ShouldBe(MovementType.Expense);
+        stored.MovementType.ShouldBe(MovementType.Unknown); // the post-sync step decides
         stored.Source.ShouldBe(TransactionSource.EnableBanking);
     }
 

@@ -9,7 +9,7 @@ namespace Mottainai.Web.Hosting;
 /// Rate limits for sign-in. It is a global limiter partitioned by path, placed before authentication, because the OIDC callbacks are answered inside
 /// the authentication middleware and never reach an endpoint-level limiter. The partition is the client address Front Door writes
 /// (<c>X-Azure-ClientIP</c>), falling back to the socket address; the origin is also reachable directly, so this slows guessing and floods but does not stop a
-/// determined client (S9 enforces the Front Door id).
+/// determined client (S11 enforces the Front Door id).
 /// </summary>
 public static class RateLimitingExtensions
 {

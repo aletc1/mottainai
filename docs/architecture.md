@@ -14,10 +14,11 @@ architecture as it is intended to be built; the **Current state** section says w
 | Local orchestration | **Aspire** AppHost: PostgreSQL container, the Web project and the Vite dev server | One command, one dashboard |
 | Database | PostgreSQL (Azure Database for PostgreSQL Flexible Server in Azure) | `jsonb` for raw bank payloads, good analytical SQL |
 | ORM | EF Core + Npgsql, one `MottainaiDbContext` over ASP.NET Identity | Migrations, global tenant filters, `jsonb`. Migrations run in a job, not at start-up ([0004](decisions/0004-migrations-and-database-roles.md)) |
-| Background work | **Quartz.NET jobs inside Web** (arrives in S7) | One deployable instead of Web + a separate Job. Consequence: the Azure Container App must keep `minReplicas >= 1` so the scheduler fires |
+| Background work | **Hosted services inside Web**: the import worker (S6, [0007](decisions/0007-import-execution-model.md)) and the twice-a-day sync scheduler (S7), which only enqueue and run `sync_runs` rows. No `caj-sync` job and no Quartz (decided 2026-12-12: two fixed times do not need it, and an in-process scheduler can follow Madrid time across DST) | One deployable instead of Web + a separate Job. Consequence: the Azure Container App must keep `minReplicas >= 1` so the scheduler fires |
 | Azure hosting | Container Apps (workload profiles) in a VNet, private PostgreSQL, Key Vault, deployed from `infra/` (Bicep) with `azd` and GitHub Actions (OIDC) | See [infra.md](infra.md) |
 | Secrets | Azure Key Vault + Managed Identity | One Enable Banking key per connector, preferably non-exportable |
 | Observability | OpenTelemetry (ServiceDefaults) → Application Insights in Azure | |
+| Classification and MCP (**planned**, S8–S9) | Hierarchical categories and tags (N levels, `ltree`), a rules engine and undoable change sets (S8); a remote MCP server at `/mcp` with the official C# SDK and an OpenIddict authorisation server used only for MCP clients (S9). Design: [mcp.md](mcp.md) | Lets Claude explore and reclassify the family's data through the same application services as the UI |
 | Authentication | **Google and Microsoft through OpenID Connect, BFF** (S4): ASP.NET Core is the confidential client, server-side sessions, one `__Host-` cookie, no token in the browser. ASP.NET Core Identity only stores users and external logins; no passwords | We run no credentials of our own ([0005](decisions/0005-external-identity-providers.md)) |
 
 ## 2. Backend layout (`src/Mottainai.Web`)
@@ -84,7 +85,7 @@ erDiagram
     bank_accounts ||--o{ balances : snapshots
     bank_accounts ||--o{ transactions : holds
     categories |o--o{ transactions : classifies
-    categories |o--o{ categories : "parent (2 levels)"
+    categories |o--o{ categories : "parent (N levels from S8)"
     transactions |o--o| transactions : "transfer_pair"
     bank_connections ||--o{ sync_runs : logs
     tenants ||--o{ bank_connections : isolates
@@ -272,6 +273,19 @@ allowlist of the tenant-isolation test because they are reached before a tenant 
   booking date, the history depth reached (`longest`, `10y`…`90d`, `incremental`) and a failure code.
 - All three new tables are tenant-scoped with composite foreign keys, and have a row in `TenantTestData`.
 
+### Synchronisation (S7)
+
+[sync.md](sync.md), [0008](decisions/0008-pending-booked-reconciliation.md), [0009](decisions/0009-sync-concurrency-control.md), [0010](decisions/0010-pending-in-totals.md). Migration `S7Sync`, additive.
+This replaces the "ACA Job `caj-sync`" of the Ideation design: the scheduler is a hosted service in `ca-web` that only enqueues `sync_runs`.
+
+- `transactions`: statuses `Superseded` and `Cancelled` appended to the text enum; `superseded_by_id` (composite foreign key to `transactions`) and `missing_from_source_at`. Pending rows are no longer deleted.
+- `bank_connections`: `consecutive_failures`, `next_attempt_at` (the backoff). `last_sync_at` is the last **successful** sync and `last_error_code` a technical code. Expiring, Expiring soon, Rate-limited and
+  Error-after-failures are computed (`StatusAt`), not stored.
+- `sync_runs`: `scheduled_for`, `window_id`, `duration_ms`, `unattended`, `tx_reconciled`, `tx_cancelled`, `tx_missing`; trigger `Retry` appended. Two filtered unique indexes:
+  `ux_sync_runs_running (bank_connection_id) WHERE status = 'Running'` and `ux_sync_runs_window (bank_connection_id, scheduled_for) WHERE scheduled_for IS NOT NULL`. `sync_run_accounts` gains the three counters.
+- **`sync_windows`** (global, no `tenant_id`, on the allowlist of the tenant-isolation test): one row per scheduled window, unique `window_at`, with counts only (connections, succeeded, failed,
+  skipped by reason, transaction counters, budget used). It is written in the explicit system scope.
+
 ### Seeds
 
 - **Categories** (`Domain/Categories/categories.es.json`, embedded): 18 top-level and 61 sub-categories, each with a stable `key`, a `kind` and, for
@@ -309,6 +323,9 @@ The spike data is sandbox-only (synthetic Danske data in DKK), so these changes 
 - `08-arquitectura.md` §4: replace the data model with the schema above (it supersedes the old sketch), §6 idempotency with
   [0001](decisions/0001-transaction-deduplication.md), §7 database row with [0004](decisions/0004-migrations-and-database-roles.md), and add the IBAN rule of [0003](decisions/0003-iban-hashing.md).
 - `10-sesiones-milestone-1.md`: S3 is done (`caj-migrate` runs the migrations in the pipeline); its "done" line adds the role split and the manual Key Vault step.
+- `08-arquitectura.md` §1, §2, §6 and `10-sesiones-milestone-1.md` S2 and S7: sync is **not** an ACA Job (`caj-sync`); the repository decided on 2026-12-12 to schedule it inside `ca-web` (Europe/Madrid, DST-exact) and run it through the S6 queue. §6's upsert key also lacks `occurrence` ([0001](decisions/0001-transaction-deduplication.md)).
+- `10-sesiones-milestone-1.md`: the S1b to S6 ticks are ahead of the repository, which only marks what has run (see the status notes in [milestone-1-sessions.md](milestone-1-sessions.md)).
+- `11-mcp.md`: the tenant claim `tid` collides with Microsoft's `tid` in the `tid:oid` identity key (use another name); "importes en EUR" must be "each row's own currency"; CIMD plus DCR (§3) contradicts S9's pre-registered client in `10-sesiones-milestone-1.md`. Taken to [mcp.md](mcp.md) as an open question.
 - `03-funcionalidades.md` B2: internal transfers are matched against the hash of **any** account of the tenant, and `bank_account_holders` splits shared accounts.
 
 ## 5. Security minimums
@@ -331,7 +348,7 @@ The spike data is sandbox-only (synthetic Danske data in DKK), so these changes 
 | IBAN | Masked form plus HMAC-SHA256 with a key from Key Vault; raw payloads and free text are masked too ([0003](decisions/0003-iban-hashing.md)) |
 | Transport | Azure ingress redirects HTTP to HTTPS; the app adds HSTS behind it (forwarded headers) outside Development |
 
-## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository; S5: Enable Banking client in the repository; S6: connectors, bank connection and import in the repository)
+## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository; S5: Enable Banking client in the repository; S6: connectors, bank connection and import in the repository; S7: scheduled sync in the repository)
 
 What exists:
 
@@ -357,7 +374,9 @@ What exists:
   `/connectors/new`, `/banks`, `/banks/connect`, `/banks/{id}`, `/banks/finish`, `/accounts`, `/transactions`. Tested with integration tests (WireMock Enable Banking, Testcontainers) and with
   Playwright against a fake Enable Banking. **Not yet run in Azure or against a real bank**: it needs everything S3, S4 and S5 are waiting for, and the real-world checklist of [guia-conectores.md](guia-conectores.md).
 
-What does not exist yet: scheduled sync and pending-to-booked reconciliation (S7), classification and the dashboard (S8).
+- S7: the scheduler (06:30 and 18:30 Europe/Madrid, in `ca-web`), one run per connection at a time, the unattended bank budget and backoff, pending-to-booked reconciliation, the connection statuses, `GET /api/attention` and the banner, the post-sync hook, `Mottainai.Sync` metrics and alert log events ([sync.md](sync.md)). Tested with unit, integration (WireMock, Testcontainers) and Playwright tests. **Not yet proven in production**: it needs two real scheduled windows and one real pending-to-booked reconciliation (evidence queries in [sync.md](sync.md#9-evidence-for-done-when-no-personal-data)).
+
+What does not exist yet: classification and the rules engine (S8), the MCP server (S9), the dashboard (S10).
 
 ### Local ports (fixed on purpose)
 

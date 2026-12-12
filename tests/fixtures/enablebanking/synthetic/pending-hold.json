@@ -1,0 +1,22 @@
+{
+  "transactions": [
+    {
+      "entry_reference": null,
+      "merchant_category_code": "7011",
+      "transaction_amount": { "currency": "DKK", "amount": "9.99" },
+      "creditor": { "name": "HOTEL FICTICIO MIRAMAR" },
+      "creditor_account": null,
+      "debtor": null,
+      "debtor_account": null,
+      "bank_transaction_code": { "description": null, "code": null, "sub_code": null },
+      "credit_debit_indicator": "DBIT",
+      "status": "PDNG",
+      "booking_date": "2021-09-15",
+      "value_date": null,
+      "transaction_date": "2021-09-15",
+      "remittance_information": [ "Reserva Hotel Miramar" ],
+      "transaction_id": null
+    }
+  ],
+  "continuation_key": null
+}

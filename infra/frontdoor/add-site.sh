@@ -7,7 +7,7 @@
 # What it creates in the profile: an endpoint, an origin group (HEAD / health probe over HTTPS), the origin (the ca-web
 # address, same host header, certificate name check on), the custom domain with a managed certificate, the route (HTTP is
 # redirected to HTTPS, HTTPS only to the origin, NO caching: /api must never be cached), a WAF policy (Detection, no rules,
-# a place for S9 rate limiting) and the security policy that attaches it. In the DNS zone: the CNAME and the validation TXT.
+# a place for S11 rate limiting) and the security policy that attaches it. In the DNS zone: the CNAME and the validation TXT.
 #
 # Do NOT add WAF rules that match /banking/callback and do NOT enable the Front Door access log on this profile: both would
 # record the one-time authorisation code and the state that the bank puts in that URL's query string.

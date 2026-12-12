@@ -27,5 +27,5 @@ database, logs or telemetry. The raw bank payload is also kept (as `jsonb`) so h
 - **Creating the key is a one-time manual step** (`infra/keyvault/create-iban-key.sh`, through ARM, never overwriting). The vault's data plane is closed to
   laptops and CI, and Bicep would generate a new value on every deployment. Run it before the first deployment that includes S3.
 - **Never rotate casually.** A new key changes every hash, so every account and transaction would have to be re-hashed from the original IBANs, which
-  are not stored. If rotation is ever needed, it is an S9 runbook item with a re-ingest plan.
+  are not stored. If rotation is ever needed, it is an S11 runbook item with a re-ingest plan.
 - The sanitiser is deliberately aggressive: over-masking free text is harmless, missing an IBAN is not.

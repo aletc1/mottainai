@@ -8,7 +8,9 @@ export interface Transaction {
   valueDate: string | null;
   amount: number;
   currency: string;
-  status: 'Booked' | 'Pending';
+  status: 'Booked' | 'Pending' | 'Superseded' | 'Cancelled';
+  /** The bank stopped reporting a booked movement: kept, never deleted, and worth a look. */
+  missingFromSource: boolean;
   counterpartyName: string | null;
   description: string | null;
 }
@@ -27,6 +29,7 @@ export interface TransactionDetail {
   bankTxSubCode: string | null;
   entryReference: string | null;
   movementType: string;
+  supersededById: string | null;
   importedAt: string;
   updatedAt: string;
 }
@@ -38,6 +41,7 @@ export interface TransactionFilters {
   to: string;
   q: string;
   status: string;
+  flag: string;
   page: number;
 }
 
@@ -45,7 +49,7 @@ export const pageSize = 50;
 
 export function useTransactions(filters: TransactionFilters) {
   const params = new URLSearchParams();
-  for (const key of ['accountId', 'holderId', 'from', 'to', 'q', 'status'] as const) {
+  for (const key of ['accountId', 'holderId', 'from', 'to', 'q', 'status', 'flag'] as const) {
     if (filters[key]) params.set(key, filters[key]);
   }
   params.set('page', String(filters.page));

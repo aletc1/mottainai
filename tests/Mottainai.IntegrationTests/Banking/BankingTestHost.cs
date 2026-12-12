@@ -31,7 +31,7 @@ internal sealed class BankingTestHost : IAsyncDisposable
 
     public static async Task<BankingTestHost> CreateAsync(
         PostgresFixture postgres, bool allowSandbox = true, Action<FakeEnableBankingServer>? configure = null, Microsoft.Extensions.Logging.ILoggerProvider? loggerProvider = null,
-        IReadOnlyDictionary<string, string?>? settings = null)
+        IReadOnlyDictionary<string, string?>? settings = null, Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? configureServices = null)
     {
         var bank = new FakeEnableBankingServer();
         var keyDirectory = Path.Combine(Path.GetTempPath(), $"mottainai-keys-{Guid.NewGuid():N}");
@@ -47,7 +47,7 @@ internal sealed class BankingTestHost : IAsyncDisposable
             all[key] = value;
         }
 
-        var auth = await AuthTestHost.CreateAsync(postgres, all, loggerProvider);
+        var auth = await AuthTestHost.CreateAsync(postgres, all, loggerProvider, configureServices);
         var host = new BankingTestHost(auth, bank, keyDirectory);
         bank.Route = host.StandardRoute;
         configure?.Invoke(bank);
@@ -103,6 +103,9 @@ internal sealed class BankingTestHost : IAsyncDisposable
 
     public Mottainai.Web.Infrastructure.Banking.Import.ImportQueueProcessor Processor =>
         Auth.Factory.Services.GetRequiredService<Mottainai.Web.Infrastructure.Banking.Import.ImportQueueProcessor>();
+
+    public Mottainai.Web.Infrastructure.Banking.Sync.SyncWindowService Windows =>
+        Auth.Factory.Services.GetRequiredService<Mottainai.Web.Infrastructure.Banking.Sync.SyncWindowService>();
 
     /// <summary>Pending movements the fake bank returns for <c>transaction_status=PDNG</c>.</summary>
     public string PendingPage { get; set; } = """{"transactions":[]}""";

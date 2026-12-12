@@ -2,7 +2,7 @@ using Mottainai.Web.Domain.Enums;
 
 namespace Mottainai.Web.Domain.Entities;
 
-/// <summary>A category of the tenant, copied from the template when the tenant is created. Two levels: top-level (no parent) and sub-category.</summary>
+/// <summary>A category of the tenant, copied from the template when the tenant is created. Two levels today (top-level and sub-category); S8 turns it into an N-level tree.</summary>
 public sealed class Category : ITenantScoped
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
