@@ -1,0 +1,22 @@
+{
+  "transactions": [
+    {
+      "entry_reference": "SYN0000002",
+      "merchant_category_code": null,
+      "transaction_amount": { "currency": "EUR", "amount": "1200.00" },
+      "creditor": null,
+      "creditor_account": null,
+      "debtor": { "name": "EMPRESA FICTICIA SL" },
+      "debtor_account": { "iban": "ES0099990000000000000001" },
+      "bank_transaction_code": { "description": "Transferencia recibida", "code": "RCDT", "sub_code": "ESCT" },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-02-27",
+      "value_date": "2026-02-27",
+      "transaction_date": null,
+      "remittance_information": [ "NOMINA FEBRERO" ],
+      "transaction_id": null
+    }
+  ],
+  "continuation_key": null
+}
