@@ -203,8 +203,12 @@ The hostname is also what the sign-in providers redirect back to: the pipeline p
 (`https://<PUBLIC_HOSTNAME>`, from the azd environment variable `PUBLIC_HOSTNAME`, section 12). Behind the Front Door the app sees the `ca-web` host,
 so it does not trust a forwarded host for the `redirect_uri`.
 
-Register `https://<host>.<zone>/banking/callback` as an allowed redirect URL in Enable Banking when S6 needs it. The local
+Register `https://<host>.<zone>/banking/callback` as the redirect URL of each connector in the Enable Banking Control Panel (the connector wizard shows it, S6). The local
 `https://localhost:7443/banking/callback` is frozen and unrelated.
+
+**Pending (security follow-up of S6):** the app reads the client address from `X-Azure-ClientIP` (rate limiting, and the PSU headers sent to the banks). The origin is also reachable without the Front Door,
+where anybody can send that header. Setting `Hosting__FrontDoorId` (the id of the shared Front Door profile, not a secret) makes the app trust the header only on requests that carry the same
+`X-Azure-FDID`; it is **not set yet**, so today the header is trusted as sent. Set it on `ca-web` or enforce the Front Door id at the ingress in S9.
 
 ## 5. Database roles and migrations
 

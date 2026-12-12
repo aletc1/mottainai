@@ -59,6 +59,41 @@ public class BankingLogGuardTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task ASearchText_NeverReachesLogsOrTraces()
+    {
+        // The movements' search text travels in the query string. The OpenTelemetry instrumentation records url.query with every value redacted ("?q=Redacted") by default; this keeps it that way
+        // (turning that off, or logging requests, would fail here).
+        const string search = "SENTINEL-SEARCH-Q9-ACME";
+        var logs = new CapturingLoggerProvider();
+        var tags = new ConcurrentQueue<string>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = _ => true,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity =>
+            {
+                foreach (var tag in activity.Tags)
+                {
+                    tags.Enqueue($"{tag.Key}={tag.Value}");
+                }
+            },
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        await using var host = await BankingTestHost.CreateAsync(postgres, loggerProvider: logs);
+        var family = await TenantTestData.CreateFamilyAsync(host.Database, "fam");
+        var browser = await host.SignInAsync(family.OwnerUserId, family.TenantId);
+
+        (await browser.GetAsync($"/api/transactions?q={search}")).EnsureSuccessStatusCode();
+        await browser.GetAsync($"/transactions?q={search}");
+
+        var everything = logs.Entries.Concat(tags).ToList();
+        everything.ShouldContain(entry => entry.StartsWith("url.path=/api/transactions", StringComparison.Ordinal), "the request was not traced, so the test proves nothing");
+        everything.ShouldAllBe(entry => !entry.Contains(search, StringComparison.Ordinal), "the search text is in a log line or a trace tag");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task WhatAnImportStores_AndWhatFailsInIt_NeverReachesLogsOrTraces()
     {
         var logs = new CapturingLoggerProvider();
