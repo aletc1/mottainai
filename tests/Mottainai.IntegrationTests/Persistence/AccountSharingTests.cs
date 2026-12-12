@@ -131,7 +131,7 @@ public class AccountSharingTests(PostgresFixture postgres) : TwoFamiliesTestBase
     [Trait("Category", "Integration")]
     public async Task SetAccountHolders_RejectsAHolderWhoIsNotAMemberOfTheTenant()
     {
-        await ShouldFailInDatabaseAsync(() => Handle(A.PersonalAccountId, (B.OwnerUserId, 1m)), "23503");
+        await Should.ThrowAsync<ArgumentException>(() => Handle(A.PersonalAccountId, (B.OwnerUserId, 1m)));
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class AccountSharingTests(PostgresFixture postgres) : TwoFamiliesTestBase
     {
         using var scope = Database.AsTenant(A.TenantId);
         await using var db = Database.NewContext();
-        var handler = new SetAccountHolderHandler(db);
+        var handler = new SetAccountHoldersHandler(db);
 
         await handler.Handle(new SetAccountHolders(accountId, holders.Select(h => new HolderShare(h.UserId, h.Share)).ToList()), TestContext.Current.CancellationToken);
     }

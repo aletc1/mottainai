@@ -19,7 +19,8 @@ public readonly struct IbanHash : IEquatable<IbanHash>
 
     public ReadOnlySpan<byte> AsSpan() => _bytes;
 
-    public byte[] ToArray() => _bytes?.ToArray() ?? [];
+    /// <summary>Throws for <c>default(IbanHash)</c>: persisting an empty hash would write a row that can never be read back.</summary>
+    public byte[] ToArray() => _bytes?.ToArray() ?? throw new InvalidOperationException("An IBAN hash was not initialised.");
 
     public bool Equals(IbanHash other) => AsSpan().SequenceEqual(other.AsSpan());
 

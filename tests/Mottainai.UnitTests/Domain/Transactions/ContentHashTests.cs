@@ -31,6 +31,15 @@ public class ContentHashTests
     }
 
     [Fact]
+    public void Compute_DoesNotConfuseDifferentSplitsOfTheFields_WhenATextContainsTheSeparator()
+    {
+        var one = ContentHash.Compute(new DateOnly(2026, 12, 1), -1m, "EUR", "A|B", "C", null, null);
+        var other = ContentHash.Compute(new DateOnly(2026, 12, 1), -1m, "EUR", "A", "B|C", null, null);
+
+        one.ShouldNotBe(other);
+    }
+
+    [Fact]
     public void Compute_TreatsNullAndEmptyTextTheSame()
     {
         Hash(null).ShouldBe(Hash(""));

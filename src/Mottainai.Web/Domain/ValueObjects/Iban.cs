@@ -16,7 +16,7 @@ public static partial class Iban
 
     /// <summary>
     /// Finds IBAN-shaped text inside free text: any letter case, optional space, hyphen, dot or no-break space between groups, no
-    /// reliance on word boundaries. It over-matches on purpose (it may take a short word that follows): masking too much is harmless,
+    /// word boundaries (an IBAN glued to letters or digits before or after is still found). It over-matches on purpose (it may take the text that follows): masking too much is harmless,
     /// missing one would store a full IBAN.
     /// </summary>
     public static MatchCollection FindInText(string text) => EmbeddedPattern().Matches(text);
@@ -24,6 +24,6 @@ public static partial class Iban
     [GeneratedRegex("^[A-Z]{2}[0-9]{2}[A-Z0-9]{8,30}$")]
     private static partial Regex WellFormedPattern();
 
-    [GeneratedRegex(@"(?<![A-Za-z0-9])[A-Za-z]{2}[0-9]{2}(?:[ .\-\u00A0]?[A-Za-z0-9]{4}){2,7}(?:[ .\-\u00A0]?[A-Za-z0-9]{1,3})?(?![A-Za-z0-9])")]
+    [GeneratedRegex(@"[A-Za-z]{2}[0-9]{2}(?:[ .\-\u00A0]?[A-Za-z0-9]{4}){2,7}(?:[ .\-\u00A0]?[A-Za-z0-9]{1,3})?")]
     private static partial Regex EmbeddedPattern();
 }

@@ -43,6 +43,10 @@ public class RawPayloadSanitizerTests
     [InlineData("pago a ES9121000418450200051332")]
     [InlineData("(ES9121000418450200051332)")]
     [InlineData("IBAN:ES9121000418450200051332;")]
+    [InlineData("TRASPASOES9121000418450200051332")]
+    [InlineData("12ES9121000418450200051332")]
+    [InlineData("ES9121000418450200051332CONCEPTOPAGOXX")]
+    [InlineData("PAGO-ES91-2100-0418-4502-0005-1332REF")]
     public void Sanitise_MasksIbansWhateverTheCaseOrSeparator(string text)
     {
         var result = RawPayloadSanitizer.Sanitise($$"""{"remittance_information":["{{text}}"]}""");

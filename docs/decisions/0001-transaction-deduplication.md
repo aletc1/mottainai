@@ -12,8 +12,9 @@ amount, in the same place, on the same day. A plain content hash would merge the
 ## Decision
 
 1. **The bank gives `entry_reference`**: unique partial index `(bank_account_id, entry_reference) WHERE entry_reference IS NOT NULL`. Sync upserts on it.
-2. **It does not**: `content_hash` = SHA-256 of `v1|booking date|signed amount|currency|description|counterparty|bank code|bank sub-code`, the text
-   normalised (Unicode NFKD, no diacritics, upper-case, single spaces). A plain hash, not an HMAC: it only hashes what the row stores.
+2. **It does not**: `content_hash` = SHA-256 of `v1|booking date|signed amount|currency|description|counterparty|bank code|bank sub-code`, each text field
+   normalised (Unicode NFKD, no diacritics, upper-case, single spaces) and length-prefixed (`<length>:<text>`), so a `|` inside a text cannot make two
+   different splits of the fields collide. A plain hash, not an HMAC: it only hashes what the row stores.
    The date is part of it, so the occurrence counter below is per day.
 3. **Identical rows** are told apart by `occurrence` (0, 1, 2, …): unique partial index
    `(bank_account_id, content_hash, occurrence) WHERE entry_reference IS NULL AND status = 'Booked'`.

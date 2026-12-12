@@ -10,11 +10,11 @@ public class TenantFilterBypassTests
     // "ExecuteSql" also covers ExecuteSqlRaw, ExecuteSqlInterpolated and ExecuteSqlAsync; "SqlQuery" returns rows with no filter. FromSql composes with the filters.
     private static readonly string[] Banned = ["IgnoreQueryFilters", "ExecuteUpdate", "ExecuteDelete", "ExecuteSql", "SqlQuery"];
 
-    // file name -> reason
+    // path relative to src/Mottainai.Web -> reason
     private static readonly Dictionary<string, string> Allowed = new()
     {
-        ["MigrationRunner.cs"] = "migrate runs as the owner role and only applies migrations and the global MCC seed",
-        ["AppRoleGrants.cs"] = "narrows the application role's rights after a migration, as the owner",
+        ["Infrastructure/Persistence/MigrationRunner.cs"] = "migrate runs as the owner role and only applies migrations and the global MCC seed",
+        ["Infrastructure/Persistence/AppRoleGrants.cs"] = "narrows the application role's rights after a migration, as the owner",
     };
 
     [Fact]
@@ -22,17 +22,22 @@ public class TenantFilterBypassTests
     {
         var source = Path.Combine(RepositoryRoot(), "src", "Mottainai.Web");
         var offenders = Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                        && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                        && !Allowed.ContainsKey(Path.GetFileName(f)))
-            .SelectMany(f => Banned.Where(b => CodeWithoutComments(f).Contains(b, StringComparison.Ordinal)).Select(b => $"{Path.GetFileName(f)}: {b}"))
+            .Select(f => (Full: f, Relative: Path.GetRelativePath(source, f).Replace(Path.DirectorySeparatorChar, '/')))
+            .Where(f => !f.Relative.StartsWith("Infrastructure/Persistence/Migrations/", StringComparison.Ordinal)
+                        && !f.Relative.StartsWith("obj/", StringComparison.Ordinal)
+                        && !Allowed.ContainsKey(f.Relative))
+            .SelectMany(f => Banned.Where(b => CodeWithoutComments(f.Full).Contains(b, StringComparison.Ordinal)).Select(b => $"{f.Relative}: {b}"))
             .ToList();
 
         offenders.ShouldBeEmpty();
     }
 
+    // Block comments, then everything after a "//" (a string literal with "//" in it would hide the rest of its line, which is acceptable here).
     private static string CodeWithoutComments(string file) =>
-        string.Join('\n', File.ReadLines(file).Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+        System.Text.RegularExpressions.Regex.Replace(
+            System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(file), @"/\*.*?\*/", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline),
+            @"//[^\n]*",
+            string.Empty);
 
     private static string RepositoryRoot()
     {

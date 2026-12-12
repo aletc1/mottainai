@@ -144,8 +144,8 @@ live in your shell and in the azd and GitHub environments, never in the reposito
    KEY_VAULT_NAME=$(azd env get-value KEY_VAULT_NAME) AZURE_RESOURCE_GROUP=$(azd env get-value AZURE_RESOURCE_GROUP) infra/keyvault/create-iban-key.sh
    ```
 
-   Needs a role on the vault's control plane (the subscription Owner has it). **Unverified:** creating a secret through ARM when the vault's network ACL
-   denies everything (`bypass: None`). If ARM refuses it, add a temporary IP rule as section 6 describes, run
+   Needs a role on the vault's control plane (the subscription Owner has it). **Verified (2026-12-12, `kv-mottainai-<sfx>`):** ARM creates the secret even though the vault's network ACL
+   denies everything (`bypass: None`), and a second run refuses to overwrite it. If ARM ever refuses, add a temporary IP rule as section 6 describes, run
    `az keyvault secret set --vault-name <vault> --name Iban--HmacKey --value "$(openssl rand -base64 32)"`, and remove the rule. Without the secret the new revision never becomes
    ready, so `azd deploy` fails and the previous revision keeps serving.
 
@@ -225,7 +225,7 @@ while the old one still serves, each one must work for both (expand, then contra
 
 **Manual steps and caveats**
 
-- The IBAN key (section 3, step 3), once.
+- The IBAN key (section 3, step 3), once. **Done for `prod` on 2026-12-12.**
 - Deploying from a laptop with a plain `azd up` skips the migrations. After `azd publish`, run them yourself:
   `AZURE_RESOURCE_GROUP=<group> sh infra/hooks/run-job.sh caj-migrate <image>` and then `azd deploy web --from-package <image>`.
 - **Checklist for the first run with S3** (what tests cannot prove from a laptop): `caj-dbinit` succeeds with the new `roles.sql` (the Entra administrator

@@ -28,12 +28,19 @@ public static class ContentHash
             bookingDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             signedAmount.ToString("F2", CultureInfo.InvariantCulture),
             currency,
-            Normalise(description),
-            Normalise(counterpartyName),
-            Normalise(bankTransactionCode),
-            Normalise(bankTransactionSubCode));
+            Field(description),
+            Field(counterpartyName),
+            Field(bankTransactionCode),
+            Field(bankTransactionSubCode));
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
+    }
+
+    // Length-prefixed, so a "|" inside a text cannot make two different splits of the fields produce the same string.
+    private static string Field(string? text)
+    {
+        var normalised = Normalise(text);
+        return $"{normalised.Length.ToString(CultureInfo.InvariantCulture)}:{normalised}";
     }
 
     /// <summary>Unicode NFKD, no diacritics, upper-case, single spaces.</summary>
