@@ -20,6 +20,22 @@ public static class OAuthServerExtensions
         var mcp = builder.Configuration.GetSection(McpOptions.SectionName).Get<McpOptions>() ?? new McpOptions();
 
         services.AddSingleton<McpUrls>();
+        services.AddSingleton<McpClientBudgets>();
+        services.AddSingleton<ClientIdMetadataDocumentResolver>();
+        services.AddSingleton<DynamicClientRegistrar>();
+        services.AddHostedService<McpClientPruneService>();
+#pragma warning disable EXTEXP0001 // RemoveAllResilienceHandlers is experimental: the only way to opt one client out of ServiceDefaults' standard retry handler.
+        services.AddHttpClient(ClientIdMetadataDocumentResolver.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseProxy = false,
+                ConnectTimeout = TimeSpan.FromSeconds(5),
+                ConnectCallback = GuardedHttpConnect.ConnectAsync,
+            })
+            // One attempt: a retry would be a second fetch of a URL a stranger chose.
+            .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
         services.AddSingleton<ConsentTicketCookie>();
         services.AddSingleton<IConsentTickets, ConsentTickets>();
         services.AddSingleton<IMcpMembership, McpMembership>();
@@ -62,10 +78,12 @@ public static class OAuthServerExtensions
                 server.RemoveEventHandler(OpenIddictServerHandlers.Authentication.ValidateClientRedirectUri.Descriptor);
                 server.AddEventHandler<OpenIddictServerEvents.ValidateAuthorizationRequestContext>(handler =>
                     handler.UseScopedHandler<LoopbackRedirectUriHandler>().SetOrder(OpenIddictServerHandlers.Authentication.ValidateClientRedirectUri.Descriptor.Order));
+                server.AddEventHandler<OpenIddictServerEvents.ValidateAuthorizationRequestContext>(handler =>
+                    handler.UseScopedHandler<ClientIdMetadataDocumentHandler>().SetOrder(OpenIddictServerHandlers.Authentication.ValidateClientIdParameter.Descriptor.Order + 1));
                 server.AddEventHandler<OpenIddictServerEvents.HandleRevocationRequestContext>(handler =>
                     handler.UseScopedHandler<RevokeWholeAuthorizationHandler>().SetOrder(OpenIddictServerHandlers.Revocation.RevokeToken.Descriptor.Order + 1));
                 server.AddEventHandler<OpenIddictServerEvents.HandleConfigurationRequestContext>(handler =>
-                    handler.UseSingletonHandler<DiscoveryMetadataHandler>().SetOrder(OpenIddictServerHandlers.Discovery.AttachEndpoints.Descriptor.Order + 1));
+                    handler.UseScopedHandler<DiscoveryMetadataHandler>().SetOrder(OpenIddictServerHandlers.Discovery.AttachEndpoints.Descriptor.Order + 1));
 
                 var vault = builder.Configuration["KeyVault:Uri"];
                 if (!string.IsNullOrWhiteSpace(vault))

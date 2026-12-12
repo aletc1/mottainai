@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json;
 using System.Security.Claims;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
@@ -24,14 +25,88 @@ public static class OAuthEndpoints
 
     private static readonly string[] BearerMethods = ["header"];
 
+    private static readonly string[] CodeGrants = ["authorization_code"];
+
+    private static readonly string[] RefreshGrants = ["authorization_code", "refresh_token"];
+
+    private static readonly string[] CodeResponse = ["code"];
+
     public static WebApplication MapOAuthEndpoints(this WebApplication app)
     {
         app.MapGet("/oauth/authorize", AuthorizeAsync).AllowAnonymous();
         app.MapPost("/oauth/token", TokenAsync).AllowAnonymous();
+        app.MapPost("/oauth/register", RegisterAsync).AllowAnonymous();
         app.MapGet("/.well-known/oauth-protected-resource", ProtectedResourceMetadata).AllowAnonymous();
         app.MapGet("/.well-known/oauth-protected-resource/mcp", ProtectedResourceMetadata).AllowAnonymous();
         return app;
     }
+
+    private static async Task<IResult> RegisterAsync(HttpContext context, IOptions<McpOptions> options, DynamicClientRegistrar registrar)
+    {
+        if (!options.Value.Enabled)
+        {
+            return Results.NotFound();
+        }
+
+        context.Response.Headers.CacheControl = "no-store";
+        if (!context.Request.HasJsonContentType() || context.Request.ContentLength > DynamicClientRegistrar.MaxBodyBytes)
+        {
+            return RegistrationError("invalid_client_metadata", "request-not-acceptable");
+        }
+
+        JsonDocument json;
+        try
+        {
+            using var buffer = new MemoryStream();
+            var chunk = new byte[4096];
+            int read;
+            while ((read = await context.Request.Body.ReadAsync(chunk, context.RequestAborted)) > 0)
+            {
+                if (buffer.Length + read > DynamicClientRegistrar.MaxBodyBytes)
+                {
+                    return RegistrationError("invalid_client_metadata", "request-too-large");
+                }
+
+                buffer.Write(chunk, 0, read);
+            }
+
+            json = JsonDocument.Parse(buffer.ToArray());
+        }
+        catch (JsonException)
+        {
+            return RegistrationError("invalid_client_metadata", "invalid-json");
+        }
+
+        using (json)
+        {
+            var result = await registrar.RegisterAsync(json.RootElement, context.RequestAborted);
+            if (result.RateLimited)
+            {
+                context.Response.Headers.RetryAfter = "3600";
+                return Results.Json(new { error = result.Error, error_description = result.Description }, statusCode: StatusCodes.Status429TooManyRequests);
+            }
+
+            if (result.Document is not { } document)
+            {
+                return RegistrationError(result.Error!, result.Description!);
+            }
+
+            return Results.Json(new
+            {
+                client_id = result.ClientId,
+                client_id_issued_at = result.IssuedAt.ToUnixTimeSeconds(),
+                client_name = document.Name,
+                redirect_uris = document.RedirectUris.Select(u => u.OriginalString),
+                grant_types = document.RefreshToken ? RefreshGrants : CodeGrants,
+                response_types = CodeResponse,
+                token_endpoint_auth_method = "none",
+                scope = string.Join(' ', document.Scopes),
+            }, statusCode: StatusCodes.Status201Created);
+        }
+    }
+
+    private static IResult RegistrationError(string error, string description) =>
+        Results.Json(new { error, error_description = description }, statusCode: StatusCodes.Status400BadRequest);
 
     private static IResult ProtectedResourceMetadata(IOptions<McpOptions> options, McpUrls urls)
     {

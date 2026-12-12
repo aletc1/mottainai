@@ -14,6 +14,9 @@ public sealed class McpOptions
     /// </summary>
     public TimeSpan RefreshReuseLeeway { get; set; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>Dynamic clients with no connection are deleted after this many days.</summary>
+    public int DynamicClientRetentionDays { get; set; } = 30;
+
     /// <summary>Hosts whose Client ID Metadata Documents the server will fetch. Anything else must register through <c>/oauth/register</c>.</summary>
     public List<string> AllowedMetadataHosts { get; set; } = ["claude.ai", "claude.com"];
 }
