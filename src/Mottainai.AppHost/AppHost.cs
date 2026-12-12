@@ -60,6 +60,8 @@ var web = builder.AddDotnetProject("web", "../Mottainai.Web/Mottainai.Web.csproj
     .WaitForCompletion(migrate)
     // The browser only ever sees the Vite address (it proxies /auth and /api), so that is the origin the redirect_uri and the CSRF check use.
     .WithEnvironment("Auth__PublicOrigin", "http://localhost:5273")
+    // The URL registered in Enable Banking, matched exactly: the SPA is on the Vite port, but the bank sends people back to the frozen HTTPS one.
+    .WithEnvironment("Banking__CallbackUrl", "https://localhost:7443/banking/callback")
     .WithEnvironment("Auth__AllowInsecureProviders", "true")
     .WithEnvironment("Auth__Google__ClientId", "mottainai-dev")
     .WithEnvironment("Auth__Google__ClientSecret", "dev-only-throwaway")

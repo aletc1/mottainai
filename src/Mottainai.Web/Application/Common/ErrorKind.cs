@@ -8,4 +8,7 @@ public enum ErrorKind
     Conflict,
     Invalid,
     Forbidden,
+
+    /// <summary>A dependency (the bank provider, Key Vault) failed or is unreachable; the person can retry later.</summary>
+    Unavailable,
 }

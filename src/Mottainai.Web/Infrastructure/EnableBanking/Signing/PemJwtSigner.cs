@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 using Mottainai.Web.Application.Banking.Errors;
+using Mottainai.Web.Infrastructure.EnableBanking.Keys;
 
 namespace Mottainai.Web.Infrastructure.EnableBanking.Signing;
 
@@ -50,12 +51,22 @@ public sealed class PemJwtSigner(IOptions<EnableBankingOptions> options) : IJwtS
 
     private RSA Load(string keyReference)
     {
-        var app = options.Value.Find(keyReference)
-            ?? throw Unavailable("UNKNOWN_APP");
-
-        var path = app.PrivateKeyPath.StartsWith("~/", StringComparison.Ordinal)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), app.PrivateKeyPath[2..])
-            : app.PrivateKeyPath;
+        string path;
+        if (options.Value.Find(keyReference) is { } app)
+        {
+            path = app.PrivateKeyPath.StartsWith("~/", StringComparison.Ordinal)
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), app.PrivateKeyPath[2..])
+                : app.PrivateKeyPath;
+        }
+        else if (ConnectorKeyNames.IsConnectorKey(keyReference))
+        {
+            // A connector created through the app without Key Vault (development, end-to-end tests): LocalConnectorKeyService wrote the file.
+            path = LocalConnectorKeys.FileFor(options.Value, keyReference);
+        }
+        else
+        {
+            throw Unavailable("UNKNOWN_APP");
+        }
 
         var rsa = RSA.Create();
         try

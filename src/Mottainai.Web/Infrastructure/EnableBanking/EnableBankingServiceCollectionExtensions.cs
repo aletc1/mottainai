@@ -94,9 +94,24 @@ public static class EnableBankingServiceCollectionExtensions
     private static void AddConnectorKeys(this IHostApplicationBuilder builder)
     {
         var vaultUri = builder.Configuration["KeyVault:Uri"];
+        var localKeysPath = builder.Configuration[$"{EnableBankingOptions.SectionName}:LocalKeys:Path"];
+        if (!string.IsNullOrWhiteSpace(vaultUri) && !string.IsNullOrWhiteSpace(localKeysPath))
+        {
+            // Local PEM files hold readable private keys: with a vault configured (Azure) that must never be possible.
+            throw new InvalidOperationException("EnableBanking:LocalKeys:Path cannot be used together with KeyVault:Uri.");
+        }
+
         if (string.IsNullOrWhiteSpace(vaultUri))
         {
-            builder.Services.AddSingleton<IConnectorKeyService, UnconfiguredConnectorKeyService>();
+            // Development gets local keys by default; anything else (the end-to-end tests run as Production) must ask for them with a path.
+            if (builder.Environment.IsDevelopment() || !string.IsNullOrWhiteSpace(localKeysPath))
+            {
+                builder.Services.AddSingleton<IConnectorKeyService, LocalConnectorKeyService>();
+            }
+            else
+            {
+                builder.Services.AddSingleton<IConnectorKeyService, UnconfiguredConnectorKeyService>();
+            }
 
             return;
         }

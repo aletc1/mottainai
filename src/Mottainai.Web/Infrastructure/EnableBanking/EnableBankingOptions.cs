@@ -16,6 +16,8 @@ public sealed class EnableBankingOptions
     /// <summary>Where connector keys are used. Unset: Key Vault when <c>KeyVault:Uri</c> is configured, otherwise local PEM files.</summary>
     public Signing.EnableBankingSignerMode? Signer { get; set; }
 
+    public EnableBankingLocalKeysOptions LocalKeys { get; set; } = new();
+
     public EnableBankingAppOptions? Find(string? name) =>
         Apps.Find(app => string.Equals(app.Name, name, StringComparison.Ordinal));
 }

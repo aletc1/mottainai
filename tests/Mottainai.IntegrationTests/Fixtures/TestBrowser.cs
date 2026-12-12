@@ -71,18 +71,25 @@ public sealed class TestBrowser(HttpClient client)
         }
     }
 
-    private async Task<HttpResponseMessage> SendUnsafeAsync(HttpMethod method, string path, object? body)
+    /// <summary>A file upload (multipart), with the same protections as every other state-changing request.</summary>
+    public async Task<HttpResponseMessage> PostFileAsync(string path, string field, string fileName, byte[] content)
+    {
+        using var form = new MultipartFormDataContent { { new ByteArrayContent(content), field, fileName } };
+
+        return await SendUnsafeAsync(HttpMethod.Post, path, form);
+    }
+
+    private async Task<HttpResponseMessage> SendUnsafeAsync(HttpMethod method, string path, object? body) =>
+        await SendUnsafeAsync(method, path, body is null ? null : JsonContent.Create(body));
+
+    private async Task<HttpResponseMessage> SendUnsafeAsync(HttpMethod method, string path, HttpContent? content)
     {
         var token = await FetchCsrfTokenAsync();
-        var request = new HttpRequestMessage(method, path);
+        var request = new HttpRequestMessage(method, path) { Content = content };
         request.Headers.TryAddWithoutValidation("Origin", AuthTestHost.Origin);
         request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "same-origin");
         request.Headers.TryAddWithoutValidation("X-Mottainai-Request", "1");
         request.Headers.TryAddWithoutValidation("X-XSRF-TOKEN", token);
-        if (body is not null)
-        {
-            request.Content = JsonContent.Create(body);
-        }
 
         return await SendAsync(request);
     }
