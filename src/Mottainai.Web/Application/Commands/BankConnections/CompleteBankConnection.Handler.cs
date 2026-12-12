@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Mottainai.Web.Application.Accounts;
 using Mottainai.Web.Application.Banking;
 using Mottainai.Web.Application.Banking.Errors;
+using Mottainai.Web.Application.Banking.Import;
 using Mottainai.Web.Application.Commands.Connectors;
 using Mottainai.Web.Application.Common;
 using Mottainai.Web.Domain.Banking;
@@ -17,6 +18,7 @@ public sealed class CompleteBankConnectionHandler(
     ICurrentUser current,
     ICurrentPsu psu,
     IBankDataProvider provider,
+    IImportSignal signal,
     TimeProvider clock) : IRequestHandler<CompleteBankConnection, ValueTask<Result<CompletedConnectionDto>>>
 {
     public const string StateInvalid = "state-invalid";
@@ -133,11 +135,14 @@ public sealed class CompleteBankConnectionHandler(
 
         var (accounts, duplicates, skipped) = await LinkAccountsAsync(connection, session, userId, connector.TenantId, now, cancellationToken);
 
-        db.SyncRuns.Add(new SyncRun { BankConnectionId = connection.Id, Trigger = SyncTrigger.Callback, RequestedByUserId = userId, StartedAt = now, Status = SyncRunStatus.Queued });
+        // The full history is usually available for about an hour after authorising, so the import starts now, with this person's PSU headers (in memory only).
+        var run = new SyncRun { BankConnectionId = connection.Id, Trigger = SyncTrigger.Callback, RequestedByUserId = userId, StartedAt = now, Status = SyncRunStatus.Queued };
+        db.SyncRuns.Add(run);
         authorisation.OutcomeCode = "connected";
         db.AuditLog.Add(AuditEntries.Create(
             userId, reconnected ? "bank.reconnected" : "bank.connected", now, nameof(BankConnection), connection.Id.ToString(), new { accounts, duplicates, skipped }));
         await db.SaveChangesAsync(cancellationToken);
+        signal.Enqueue(run.TenantId, run.Id, psu.Current);
 
         return new CompletedConnectionDto(connection.Id, reconnected, accounts, duplicates, skipped);
     }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
 using Mottainai.IntegrationTests.EnableBanking;
 using Mottainai.IntegrationTests.Fixtures;
 
@@ -29,17 +30,24 @@ internal sealed class BankingTestHost : IAsyncDisposable
     public TestDatabase Database => Auth.Database;
 
     public static async Task<BankingTestHost> CreateAsync(
-        PostgresFixture postgres, bool allowSandbox = true, Action<FakeEnableBankingServer>? configure = null, Microsoft.Extensions.Logging.ILoggerProvider? loggerProvider = null)
+        PostgresFixture postgres, bool allowSandbox = true, Action<FakeEnableBankingServer>? configure = null, Microsoft.Extensions.Logging.ILoggerProvider? loggerProvider = null,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         var bank = new FakeEnableBankingServer();
         var keyDirectory = Path.Combine(Path.GetTempPath(), $"mottainai-keys-{Guid.NewGuid():N}");
-        var auth = await AuthTestHost.CreateAsync(postgres, new Dictionary<string, string?>
+        var all = new Dictionary<string, string?>
         {
             ["EnableBanking:BaseUrl"] = bank.Url + "/",
             ["EnableBanking:RetryDelay"] = "00:00:00.010",
             ["EnableBanking:LocalKeys:Path"] = keyDirectory,
             ["Banking:AllowSandboxConnectors"] = allowSandbox ? "true" : "false",
-        }, loggerProvider);
+        };
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+        {
+            all[key] = value;
+        }
+
+        var auth = await AuthTestHost.CreateAsync(postgres, all, loggerProvider);
         var host = new BankingTestHost(auth, bank, keyDirectory);
         bank.Route = host.StandardRoute;
         configure?.Invoke(bank);
@@ -91,6 +99,95 @@ internal sealed class BankingTestHost : IAsyncDisposable
         session["accounts"] = accounts;
 
         return session.ToJsonString();
+    }
+
+    public Mottainai.Web.Infrastructure.Banking.Import.ImportQueueProcessor Processor =>
+        Auth.Factory.Services.GetRequiredService<Mottainai.Web.Infrastructure.Banking.Import.ImportQueueProcessor>();
+
+    /// <summary>Pending movements the fake bank returns for <c>transaction_status=PDNG</c>.</summary>
+    public string PendingPage { get; set; } = """{"transactions":[]}""";
+
+    /// <summary>The captured account has one IBAN. By default every account gets its own (derived from its uid); a test of the same account reached twice turns this on.</summary>
+    public bool EveryAccountHasTheSameIban { get; set; }
+
+    /// <summary>Booked movements the fake bank returns in addition to the captured ones (on the first page).</summary>
+    public List<string> ExtraBookedItems { get; } = [];
+
+    /// <summary>
+    /// Serves the captured Mock ASPSP account (details, balances, six pages of 55 movements between 2021-01-13 and 2021-09-14, in DKK) for every account of every session, and nothing pending.
+    /// <paramref name="special"/> answers first; return null to let the captured data through.
+    /// </summary>
+    public void ServeMockAspsp(Func<FakeRequest, FakeResponse?>? special = null)
+    {
+        var pages = FixturePaths.MockAspspPages();
+        var next = pages.Select((json, index) => (Key: JsonDocument.Parse(json).RootElement.GetProperty("continuation_key").GetString(), Index: index))
+            .Where(p => p.Key is not null)
+            .ToDictionary(p => p.Key!, p => pages[p.Index + 1]);
+        Intercept(request =>
+        {
+            if (special?.Invoke(request) is { } custom)
+            {
+                return custom;
+            }
+
+            if (request.Method != "GET")
+            {
+                return null;
+            }
+
+            if (request.Path.EndsWith("/details", StringComparison.Ordinal))
+            {
+                var details = FixturePaths.Read("mock-aspsp", "acc01", "details.json");
+
+                return FakeResponse.Ok(EveryAccountHasTheSameIban ? details : details.Replace("DK7799990000000001", "DK77" + OwnDigits(request.Path), StringComparison.Ordinal));
+            }
+
+            if (request.Path.EndsWith("/balances", StringComparison.Ordinal))
+            {
+                return FakeResponse.Ok(FixturePaths.Read("mock-aspsp", "acc01", "balances.json"));
+            }
+
+            if (!request.Path.EndsWith("/transactions", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            if (request.Parameter("transaction_status") == "PDNG")
+            {
+                return FakeResponse.Ok(PendingPage);
+            }
+
+            if (request.Parameter("continuation_key") is { } key)
+            {
+                return FakeResponse.Ok(next[key]);
+            }
+
+            var first = JsonNode.Parse(pages[0])!.AsObject();
+            foreach (var extra in ExtraBookedItems)
+            {
+                first["transactions"]!.AsArray().Add(JsonNode.Parse(extra));
+            }
+
+            return FakeResponse.Ok(first.ToJsonString());
+        });
+    }
+
+    // 14 digits that depend only on the account's uid, so two accounts differ and one account is always the same.
+    private static string OwnDigits(string path) => path.Aggregate(7L, (hash, c) => ((hash * 31) + c) % 100_000_000_000_000L).ToString("D14", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Connects a bank through the whole flow (start, the bank's redirect) and returns the connection.</summary>
+    public async Task<Guid> ConnectBankAsync(TestBrowser browser, Guid connectorId, string bank = "Mock ASPSP")
+    {
+        var started = await browser.PostAsync("/api/bank-connections", new { connectorId, aspspName = bank, country = "ES", psuType = "personal" });
+        started.StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/banking/callback?code=code-{Guid.NewGuid():N}&state={SentState()}");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "cross-site");
+        var callback = await browser.SendAsync(request);
+        callback.StatusCode.ShouldBe(System.Net.HttpStatusCode.Found);
+        var location = callback.Headers.Location!.ToString();
+        location.ShouldStartWith(AuthTestHost.Origin + "/banks/");
+
+        return Guid.Parse(location[(location.LastIndexOf('/') + 1)..]);
     }
 
     /// <summary>A connector that has been through the whole wizard, owned by the person behind the browser.</summary>

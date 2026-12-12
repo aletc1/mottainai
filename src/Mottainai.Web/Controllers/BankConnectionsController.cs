@@ -20,6 +20,23 @@ public sealed class BankConnectionsController(IMediator mediator) : ControllerBa
     [HttpGet("api/bank-connections")]
     public async Task<IActionResult> List(CancellationToken cancellationToken) => Ok(await mediator.Send(new ListBankConnections(), cancellationToken));
 
+    [HttpGet("api/bank-connections/{id:guid}")]
+    public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetBankConnection(id), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>"Sync now". Accepted, not done: the import runs in the background and the page polls <c>GET /api/bank-connections/{id}</c>.</summary>
+    [HttpPost("api/bank-connections/{id:guid}/sync")]
+    public async Task<IActionResult> Sync(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new SyncBankConnection(id), cancellationToken);
+
+        return result.IsSuccess ? Accepted(result.Value) : this.ToProblem(result);
+    }
+
     [HttpPost("api/bank-connections")]
     public async Task<IActionResult> Start([FromBody] StartBankConnectionRequest request, CancellationToken cancellationToken)
     {

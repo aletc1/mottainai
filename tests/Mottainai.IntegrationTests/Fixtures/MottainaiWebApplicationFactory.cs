@@ -42,6 +42,9 @@ public sealed class MottainaiWebApplicationFactory(
         // The IBAN key is required at start-up. A throwaway value that only exists in tests (32 bytes, base64).
         builder.UseSetting("Iban:HmacKey", ibanHmacKey ?? TestIbanHmacKey);
 
+        // The import worker is off unless a test asks for it: tests drive the processor by hand, so what ran and when is not a matter of timing.
+        builder.UseSetting("Import:WorkerEnabled", "false");
+
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);
