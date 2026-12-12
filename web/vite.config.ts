@@ -1,7 +1,7 @@
 import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // Aspire injects the address of the Web project (resource "web") as WEB_HTTPS / WEB_HTTP through WithReference.
@@ -58,6 +58,12 @@ export default defineConfig({
     alias: {
       '@': path.resolve(import.meta.dirname, './src')
     }
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    css: false
   },
   server: {
     port: 5273,
