@@ -29,7 +29,7 @@ Ideation plan ticks S1b to S6 once the code exists). Where the code exists but t
 | S7 | 🔄 Scheduled and robust sync: twice a day, bank limits, pending-to-booked reconciliation, connection statuses, an attention area |
 | S8 | Classification: hierarchical categories and tags, rules engine with preview, undoable change sets (**done in the repository; not ✅ until the Housekeeping scenario has run on the real history in production**, [classification.md](classification.md)) |
 | S9 | 🔄 MCP server for Claude (own OAuth 2.1 server): next; the S8 handlers it calls exist (mapping in [mcp.md](mcp.md)) |
-| S10 | ⏳ Dashboard with hierarchical totals and basic evolution, installable PWA |
+| S10 | 🔄 Dashboard with hierarchical totals, comparisons and the evolution of any node, installable PWA (**done in the repository; not ✅ until both of you have installed it on a phone in production and read the Housekeeping evolution there**, [dashboard.md](dashboard.md)) |
 | S11 | ⏳ Hardening (including the MCP security review), observability and go-live |
 
 ## S1 · Scaffolding
@@ -232,6 +232,8 @@ the hierarchy and the rules, apply them, and see the yearly evolution of *Housek
 - PWA: manifest, icons, install; the service worker still caches only the shell.
 
 Done when: both of you can install the app on a phone and see the month and the evolution of any category with its breakdown.
+
+> **Status**: implemented and tested locally (integration tests of every metric rule, component tests, Playwright with axe at 375 px and at desktop width). Definitions, views, endpoints and the PWA: [dashboard.md](dashboard.md). Not yet proven in production.
 
 ## S11 · Hardening, observability and go-live
 
