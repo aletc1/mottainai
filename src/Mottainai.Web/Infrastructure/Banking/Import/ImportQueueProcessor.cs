@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Mottainai.Web.Application;
 using Mottainai.Web.Application.Banking.Import;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
+using Mottainai.Web.Infrastructure.Banking.Sync;
 
 namespace Mottainai.Web.Infrastructure.Banking.Import;
 
@@ -20,6 +22,7 @@ public sealed partial class ImportQueueProcessor(
     ITenantScopeFactory tenants,
     ImportSignal signal,
     IOptions<ImportOptions> options,
+    IOptions<SyncOptions> sync,
     TimeProvider clock,
     ILogger<ImportQueueProcessor> logger)
 {
@@ -32,8 +35,11 @@ public sealed partial class ImportQueueProcessor(
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
             var now = clock.GetUtcNow();
+            // A queued run whose connection already has a live run waits: only one run per connection executes at a time (docs/decisions/0009-sync-concurrency-control.md).
             due = (await db.SyncRuns
-                    .Where(r => r.Status == SyncRunStatus.Queued || (r.Status == SyncRunStatus.Running && r.LeaseUntil != null && r.LeaseUntil < now))
+                    .Where(r => (r.Status == SyncRunStatus.Queued
+                                    && !db.SyncRuns.Any(x => x.BankConnectionId == r.BankConnectionId && x.Status == SyncRunStatus.Running && x.LeaseUntil != null && x.LeaseUntil >= now))
+                                || (r.Status == SyncRunStatus.Running && r.LeaseUntil != null && r.LeaseUntil < now))
                     .OrderBy(r => r.StartedAt)
                     .Take(50)
                     .Select(r => new { r.TenantId, r.Id })
@@ -65,13 +71,27 @@ public sealed partial class ImportQueueProcessor(
             return false;
         }
 
-        var psu = claimed == 1 ? signal.TakePsu(runId) : null;
+        var psu = claimed.Attempt == 1 ? signal.TakePsu(runId) : null;
         using var renewal = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var renewing = RenewLeaseAsync(tenantId, runId, renewal.Token);
+
+        // An incremental run has a time budget; the first import of a connection (the callback) is the one long job and has none.
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (claimed.Trigger != SyncTrigger.Callback)
+        {
+            budget.CancelAfter(sync.Value.RunTimeBudget);
+        }
+
         try
         {
             await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<ConnectionImporter>().RunAsync(runId, psu, cancellationToken);
+            await scope.ServiceProvider.GetRequiredService<ConnectionImporter>().RunAsync(runId, psu, budget.Token);
+        }
+        catch (OperationCanceledException) when (budget.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            // Not requeued: a run that cannot finish in its budget would only exceed it again. The connection backs off and the next window tries.
+            LogBudgetExceeded(logger, runId);
+            await FailAsync(runId, "time-budget");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -94,8 +114,11 @@ public sealed partial class ImportQueueProcessor(
         return true;
     }
 
-    /// <summary>Moves a due run to <c>Running</c> under a new lease. Returns its attempt number, or null when it is not due any more or another worker took it first.</summary>
-    private async Task<int?> ClaimAsync(Guid runId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Moves a due run to <c>Running</c> under a new lease. Returns its attempt number and trigger, or null when it is not due any more, another worker took it first, or another run of the same
+    /// connection is executing (the unique index <c>ux_sync_runs_running</c> refuses a second one; the run stays queued and is taken once the other ends).
+    /// </summary>
+    private async Task<(int Attempt, SyncTrigger Trigger)?> ClaimAsync(Guid runId, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
@@ -129,8 +152,13 @@ public sealed partial class ImportQueueProcessor(
             // Another replica took it between the read and the save.
             return null;
         }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Another run of this connection is executing.
+            return null;
+        }
 
-        return run.Status == SyncRunStatus.Running ? run.Attempt : null;
+        return run.Status == SyncRunStatus.Running ? (run.Attempt, run.Trigger) : null;
     }
 
     private static bool IsDue(SyncRun run, DateTimeOffset now) =>
@@ -183,8 +211,9 @@ public sealed partial class ImportQueueProcessor(
             }
         });
 
-    private Task FailAsync(Guid runId, string code) =>
-        UpdateAsync(runId, run =>
+    private async Task FailAsync(Guid runId, string code)
+    {
+        await UpdateAsync(runId, run =>
         {
             if (run.Status == SyncRunStatus.Running)
             {
@@ -194,6 +223,19 @@ public sealed partial class ImportQueueProcessor(
                 run.LeaseUntil = null;
             }
         });
+
+        // The account the run was on when it stopped must not stay "Running" for ever.
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        foreach (var row in await db.SyncRunAccounts.Where(r => r.SyncRunId == runId && r.Status == SyncRunStatus.Running).ToListAsync(CancellationToken.None))
+        {
+            row.Status = SyncRunStatus.Failed;
+            row.ErrorCode = code;
+            row.FinishedAt = clock.GetUtcNow();
+        }
+
+        await db.SaveChangesAsync(CancellationToken.None);
+    }
 
     /// <summary>Not cancellable: it runs while the application is shutting down.</summary>
     private async Task UpdateAsync(Guid runId, Action<SyncRun> change)
@@ -224,6 +266,9 @@ public sealed partial class ImportQueueProcessor(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Import run {RunId} given back to the queue: the application is stopping")]
     private static partial void LogRequeued(ILogger logger, Guid runId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Import run {RunId} exceeded its time budget")]
+    private static partial void LogBudgetExceeded(ILogger logger, Guid runId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Import run {RunId} failed unexpectedly ({ExceptionType})")]
     private static partial void LogRunFailed(ILogger logger, Guid runId, string exceptionType);
