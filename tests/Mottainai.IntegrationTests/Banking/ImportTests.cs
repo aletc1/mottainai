@@ -405,4 +405,29 @@ public class ImportTests(PostgresFixture postgres)
         finished.ShouldBeTrue("the worker did not import within 30 seconds");
         (await CountAsync(host, $"SELECT count(*) FROM transactions WHERE bank_account_id IN {Mine(connectionId)}")).ShouldBe(55);
     }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task SyncNow_IsForTheConnectionsOwnerOrAFamilyOwner_NotForAnyMember()
+    {
+        var (host, family, owner, connector) = await StartAsync();
+        await using var disposable = host;
+        var member = await host.SignInAsync(family.MemberUserId, family.TenantId);
+        var ownersConnection = await host.ConnectBankAsync(owner, connector);
+        await host.Processor.ProcessDueAsync(Ct);
+        var membersConnector = await host.ActivateConnectorAsync(member, "De ella");
+        host.ServeMockAspsp(r => r.Method == "POST" && r.Path == "/sessions" ? FakeResponse.Ok(BankingTestHost.SessionJson("sess-hers", ["HERS"])) : null);
+        var membersConnection = await host.ConnectBankAsync(member, membersConnector);
+        await host.Processor.ProcessDueAsync(Ct);
+
+        // A member who does not own the connection cannot spend somebody else's calls to the bank (and would send their own address as the PSU).
+        var refused = await member.PostAsync($"/api/bank-connections/{ownersConnection}/sync");
+        refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await TestBrowser.ReadJsonAsync(refused)).GetProperty("title").GetString().ShouldBe("not-allowed");
+        (await CountAsync(host, $"SELECT count(*) FROM sync_runs WHERE bank_connection_id = '{ownersConnection}' AND trigger = 'Manual'")).ShouldBe(0);
+
+        (await member.PostAsync($"/api/bank-connections/{membersConnection}/sync")).StatusCode.ShouldBe(HttpStatusCode.Accepted); // their own
+        await host.Processor.ProcessDueAsync(Ct);
+        (await owner.PostAsync($"/api/bank-connections/{membersConnection}/sync")).StatusCode.ShouldBe(HttpStatusCode.Accepted); // a family Owner may
+    }
 }

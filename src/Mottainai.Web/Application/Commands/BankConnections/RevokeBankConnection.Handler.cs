@@ -35,7 +35,7 @@ public sealed class RevokeBankConnectionHandler(IAppDbContext db, ICurrentUser c
         {
             try
             {
-                var call = new BankCall(AspspCatalog.ToBankConnector(connector), new AspspRef(connection.AspspName, connection.AspspCountry), psu.Current);
+                var call = new BankCall(AspspCatalog.ToBankConnector(connector), new AspspRef(connection.AspspName, connection.AspspCountry), connection.OwnerUserId == current.UserId ? psu.Current : null);
                 await provider.RevokeSessionAsync(call, sessionId, cancellationToken);
             }
             catch (Exception exception) when (exception is SessionExpiredException or SessionRevokedException or ConsentInvalidException)

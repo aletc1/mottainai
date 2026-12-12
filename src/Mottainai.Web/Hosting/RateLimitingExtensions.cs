@@ -55,9 +55,5 @@ public static class RateLimitingExtensions
     private static FixedWindowRateLimiterOptions Window(int permitLimit) =>
         new() { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true };
 
-    private static string ClientKey(HttpContext context)
-    {
-        var header = context.Request.Headers["X-Azure-ClientIP"].ToString();
-        return header.Length > 0 ? header : context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-    }
+    private static string ClientKey(HttpContext context) => ClientAddress.Of(context)?.ToString() ?? "unknown";
 }

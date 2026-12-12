@@ -20,6 +20,12 @@ public sealed class SyncBankConnectionHandler(IAppDbContext db, ICurrentUser cur
             return Result.Fail<SyncRunSummaryDto>(ErrorKind.NotFound, "connection-not-found");
         }
 
+        // Like revoking: the connection's owner or a family Owner. Everyone sees the data; not everyone spends somebody else's calls to the bank.
+        if (connection.OwnerUserId != current.UserId && !current.IsOwner)
+        {
+            return Result.Fail<SyncRunSummaryDto>(ErrorKind.Forbidden, "not-allowed");
+        }
+
         var now = clock.GetUtcNow();
         if (!connection.IsUsableAt(now))
         {
@@ -36,7 +42,9 @@ public sealed class SyncBankConnectionHandler(IAppDbContext db, ICurrentUser cur
         db.SyncRuns.Add(run);
         db.AuditLog.Add(AuditEntries.Create(current.UserId, "sync.manual", now, nameof(BankConnection), connection.Id.ToString(), new { runId = run.Id }));
         await db.SaveChangesAsync(cancellationToken);
-        signal.Enqueue(run.TenantId, run.Id, psu.Current);
+
+        // The PSU headers say who is at the bank's door: only the connection's owner is, so a family Owner syncing it for them sends none.
+        signal.Enqueue(run.TenantId, run.Id, connection.OwnerUserId == current.UserId ? psu.Current : null);
 
         return Result.Ok(new SyncRunSummaryDto(run.Id, run.Status.ToString(), run.Trigger.ToString(), run.StartedAt, null, 0, 0, 0, null));
     }

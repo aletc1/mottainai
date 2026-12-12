@@ -83,7 +83,7 @@ public sealed class DeleteConnectorHandler(
             {
                 try
                 {
-                    var call = new BankCall(new BankConnector(applicationId, keyName), new AspspRef(connection.AspspName, connection.AspspCountry), psu.Current);
+                    var call = new BankCall(new BankConnector(applicationId, keyName), new AspspRef(connection.AspspName, connection.AspspCountry), connection.OwnerUserId == current.UserId ? psu.Current : null);
                     await provider.RevokeSessionAsync(call, sessionId, cancellationToken);
                     revoked++;
                 }
