@@ -13,6 +13,7 @@ public class TenantFilterBypassTests
     private static readonly Dictionary<string, string> Allowed = new()
     {
         ["MigrationRunner.cs"] = "migrate runs as the owner role and only applies migrations and the global MCC seed",
+        ["AppRoleGrants.cs"] = "narrows the application role's rights after a migration, as the owner",
     };
 
     [Fact]

@@ -37,6 +37,7 @@ public static partial class MigrationRunner
             var db = scope.ServiceProvider.GetRequiredService<MottainaiDbContext>();
 
             await db.Database.MigrateAsync();
+            await AppRoleGrants.ApplyAsync(db);
             var mccRanges = await MccSeeder.ApplyAsync(db);
 
             LogDone(logger, mccRanges);
