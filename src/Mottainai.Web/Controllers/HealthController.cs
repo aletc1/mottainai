@@ -1,10 +1,12 @@
 using DispatchR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mottainai.Web.Application.Commands.Health;
 
 namespace Mottainai.Web.Controllers;
 
 [ApiController]
+[AllowAnonymous]
 [Route("api/health")]
 public sealed class HealthController(IMediator mediator) : ControllerBase
 {

@@ -69,7 +69,7 @@ public static class InfrastructureHostBuilderExtensions
             builder.Configuration.AddAzureKeyVault(
                 new Uri(vaultUri),
                 new DefaultAzureCredential(),
-                new Azure.Extensions.AspNetCore.Configuration.Secrets.AzureKeyVaultConfigurationOptions { Manager = new IbanKeyVaultSecretManager() });
+                new Azure.Extensions.AspNetCore.Configuration.Secrets.AzureKeyVaultConfigurationOptions { Manager = new AppKeyVaultSecretManager() });
         }
 
         builder.Services.AddOptions<IbanHashOptions>()
