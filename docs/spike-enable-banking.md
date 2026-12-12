@@ -57,17 +57,11 @@ Already decided from the sandbox run:
 - `10-sesiones-milestone-1.md`, S1b: mark the sandbox part done and move the production questions to after S4.
 - `08-arquitectura.md`: S5 section gets the pagination, `longest` and error-code rules above (they are implemented and written down in [enable-banking-client.md](enable-banking-client.md)).
 
-## 4. Deferred: the production bank run
+## 4. The production bank run, now through S6
 
-Planned for after S3 and S4, in this order (details to be re-confirmed then):
+The spike code (`Spike/EnableBanking`, `/dev/eb/*`) was deleted in S6; `tools/Mottainai.SpikeTools` stays for the fixtures. The real-bank questions (Q1 account linking, Q6 the same bank through a second
+application, Q8 in the Control Panel) are now answered by connecting the banks through the real flow and comparing the import with each bank's own app, with the checklist in
+[guia-conectores.md](guia-conectores.md). The per-account history depth the bank really gives is recorded by every first import (`sync_run_accounts.strategy`, oldest and newest booking date), so
+the Q on "how far back" no longer needs a dump. Raw payloads are stored only after `RawPayloadSanitizer`; nothing is written to `.spike-data/` any more.
 
-1. Create the Production app(s) and upload their certificates; link the accounts in the Control Panel for all apps first (Q1: try one more than expected and note what the panel says).
-2. Connect one bank at a time through `/dev/eb/connect`; run `analyse` after each; use `/dev/eb/dump?dateFrom=` if a download is short.
-3. Q6 last, per bank: connect the same bank through a second app and compare `/dev/eb/sessions`.
-4. Q8 in the Control Panel.
-
-Before it:
-
-- Fill `own_names` in `.spike-data/private-terms.json` and set `EnableBanking:Spike:PsuIpAddress`.
-- **Open point:** the spike code is slated for deletion in S6, and raw dumps go to disk. If the run happens after S3/S4 to land real data in the database, decide whether it uses the spike endpoints (before S6) or the S6 flow, and where raw responses are stored.
-- `.spike-data` lives inside this worktree: point `EnableBanking:Spike:DataPath` at a durable folder first, or a deleted worktree loses the dumps.
+Still open: the run itself (it needs S3 and S4 in Azure first), Q6 per bank, and Q8.

@@ -1,3 +1,4 @@
+using Mottainai.Web.Domain.Enums;
 using Mottainai.Web.Domain.ValueObjects;
 
 namespace Mottainai.Web.Domain.Entities;
@@ -30,6 +31,8 @@ public sealed class BankAccount : ITenantScoped, ITimestamped
     public string? Name { get; set; }
 
     public string? Product { get; set; }
+
+    public AccountKind Kind { get; set; }
 
     public string? DisplayName { get; set; }
 

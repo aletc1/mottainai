@@ -203,8 +203,12 @@ The hostname is also what the sign-in providers redirect back to: the pipeline p
 (`https://<PUBLIC_HOSTNAME>`, from the azd environment variable `PUBLIC_HOSTNAME`, section 12). Behind the Front Door the app sees the `ca-web` host,
 so it does not trust a forwarded host for the `redirect_uri`.
 
-Register `https://<host>.<zone>/banking/callback` as an allowed redirect URL in Enable Banking when S6 needs it. The local
+Register `https://<host>.<zone>/banking/callback` as the redirect URL of each connector in the Enable Banking Control Panel (the connector wizard shows it, S6). The local
 `https://localhost:7443/banking/callback` is frozen and unrelated.
+
+**Pending (security follow-up of S6):** the app reads the client address from `X-Azure-ClientIP` (rate limiting, and the PSU headers sent to the banks). The origin is also reachable without the Front Door,
+where anybody can send that header. Setting `Hosting__FrontDoorId` (the id of the shared Front Door profile, not a secret) makes the app trust the header only on requests that carry the same
+`X-Azure-FDID`; it is **not set yet**, so today the header is trusted as sent. Set it on `ca-web` or enforce the Front Door id at the ingress in S9.
 
 ## 5. Database roles and migrations
 
@@ -416,7 +420,7 @@ checked against the live resources.
 | `GET /api/health` on the default `*.azurecontainerapps.io` name | `200`, `Healthy`, with the `PostgreSql` check healthy: the app connects with a managed-identity token, no password |
 | `GET /` | the SPA (`<div id="root">`) |
 | HTTPS | HTTP answers `301` to HTTPS; `strict-transport-security: max-age=31536000` |
-| Dev-only routes in production | `/dev/*`, `/banking/callback`, `/health`, `/alive` answer `404` |
+| Dev-only routes in production | `/health` and `/alive` answer `404` (as checked in S2; since S6 `/banking/callback` is the real redirect and `/dev/*` no longer exists) |
 | PostgreSQL | `publicNetworkAccess: Disabled`, delegated subnet, private DNS zone, `passwordAuth: Disabled`, B1ms v17, 14 backup days, no geo-redundancy |
 | Firewall rules | the API refuses: "not supported for a server without public access enabled" |
 | From a developer machine | the server name resolves only to the private zone ("Name has no usable address"), so a connection with a valid Entra token fails before reaching the network |

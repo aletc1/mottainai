@@ -15,7 +15,9 @@ public sealed class EbApplicationConfiguration : IEntityTypeConfiguration<EbAppl
         builder.Property(a => a.EbAppId).HasMaxLength(100);
         builder.Property(a => a.DisplayName).HasMaxLength(200);
         builder.Property(a => a.KeyVaultKeyName).HasMaxLength(200);
-        builder.HasIndex(a => new { a.TenantId, a.EbAppId }).IsUnique();
+        builder.Property(a => a.PublicCertificatePem).HasMaxLength(8000);
+        // A connector has no application id until its owner has pasted it, so only the ones that have one must be unique.
+        builder.HasIndex(a => new { a.TenantId, a.EbAppId }).IsUnique().HasFilter("eb_app_id IS NOT NULL");
 
         builder.HasOne<TenantMember>().WithMany().HasForeignKey(a => new { a.TenantId, a.OwnerUserId });
     }

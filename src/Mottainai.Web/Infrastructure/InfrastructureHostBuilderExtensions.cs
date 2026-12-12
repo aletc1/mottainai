@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Mottainai.Web.Application;
 using Mottainai.Web.Application.Abstractions;
 using Mottainai.Web.Application.Tenancy;
+using Mottainai.Web.Infrastructure.Banking;
 using Mottainai.Web.Infrastructure.EnableBanking;
 using Mottainai.Web.Infrastructure.Persistence;
 using Mottainai.Web.Infrastructure.Security;
@@ -31,6 +32,7 @@ public static class InfrastructureHostBuilderExtensions
         builder.AddPersistence();
         builder.AddIbanHashing();
         builder.AddEnableBanking();
+        builder.AddBankingSettings();
 
         return builder;
     }

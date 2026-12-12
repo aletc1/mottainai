@@ -17,7 +17,7 @@ S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 D
 | S3 | Core schema and per-tenant isolation proven by tests (**done in the repository; the pipeline's first migration run in Azure is pending**) |
 | S4 | Google and Microsoft login (OIDC, BFF), a family tenant with two users, invitations |
 | S5 | Tested Enable Banking client (**done in the repository; its proof in Azure is pending**: re-run the bootstrap, deploy, call the diagnostic) |
-| S6 | Connectors and connecting banks (**next**) |
+| S6 | Connectors, connecting banks, first import and minimal views (**done in the repository; not ✅ until a person has connected a real bank in production and checked the import**) |
 | S7 | Full history and scheduled sync (Quartz) |
 | S8 | Classification, basic dashboard, installable PWA |
 | S9 | Hardening, alerts, restore test, runbook |
@@ -150,7 +150,18 @@ Done when: the contract, mapping and signer tests pass against the fixtures; the
 
 ## S6 · Connectors and bank connection
 
-Connector management (Key Vault key, public certificate download), bank selector, `state` bound to user, tenant and connector, callback that completes `POST /sessions`, connection status and reconnect. The callback endpoint from S1 is replaced by the real flow.
+**Goal**: both family members can connect their real banks in production and check the first import against their banking apps.
+
+Delivered in the repository: connector management (Key Vault key or imported PEM, public certificate download, Control Panel instructions, Application ID validation, delete with revocation and keep/delete data);
+connecting a bank with a single-use `state` bound to user, tenant, connector and bank; the real `/banking/callback` (302 to the SPA, a fragment hand-off when there is no session); reconnect, revoke, joint-account
+detection; the **first import of the whole history** through a database-backed queue inside `ca-web` ([0007](decisions/0007-import-execution-model.md)); "Sync now" (incremental, from the last booked date minus 7 days, with
+PSU headers); and minimal views (accounts with balance, transactions with filters and search, monthly summary per account). The S1b spike web code is gone. The family guide and the real-world acceptance
+checklist are in [guia-conectores.md](guia-conectores.md).
+
+**Done (✅) when**: a person has connected a real bank in production and the checklist passes. Needs first: S3's first `caj-migrate` run in Azure, S4's provider registrations and secrets, the S5 proof in Azure
+(`bootstrap.sh` re-run for Certificates Officer, then the diagnostic; the diagnostic endpoint stays until it has passed).
+
+Not in S6: scheduled sync, pending-to-booked reconciliation and the rate-limit scheduling (S7), classification and the dashboard (S8).
 
 ## S7 · Sync engine
 

@@ -364,6 +364,12 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
                     b.Property<string>("Name")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -434,6 +440,102 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.BankAuthorisation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AspspCountry")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .HasColumnName("aspsp_country")
+                        .IsFixedLength();
+
+                    b.Property<string>("AspspName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("aspsp_name");
+
+                    b.Property<Guid?>("BankConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_connection_id");
+
+                    b.Property<DateTimeOffset?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EbApplicationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("eb_application_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("OutcomeCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("outcome_code");
+
+                    b.Property<string>("PsuType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("psu_type");
+
+                    b.Property<byte[]>("StateHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("state_hash");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("ValidUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_until");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bank_authorisations");
+
+                    b.HasIndex("StateHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bank_authorisations_state_hash");
+
+                    b.HasIndex("TenantId", "BankConnectionId")
+                        .HasDatabaseName("ix_bank_authorisations_tenant_id_bank_connection_id");
+
+                    b.HasIndex("TenantId", "CreatedAt")
+                        .HasDatabaseName("ix_bank_authorisations_tenant_id_created_at");
+
+                    b.HasIndex("TenantId", "EbApplicationId")
+                        .HasDatabaseName("ix_bank_authorisations_tenant_id_eb_application_id");
+
+                    b.HasIndex("TenantId", "UserId")
+                        .HasDatabaseName("ix_bank_authorisations_tenant_id_user_id");
+
+                    b.ToTable("bank_authorisations", (string)null);
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.BankConnection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -452,6 +554,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("aspsp_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
 
                     b.Property<Guid>("EbApplicationId")
                         .HasColumnType("uuid")
@@ -474,6 +580,11 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("owner_user_id");
+
+                    b.Property<string>("PsuType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("psu_type");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -502,6 +613,39 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_bank_connections_tenant_id_owner_user_id");
 
                     b.ToTable("bank_connections", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.BankConnectionAccount", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("BankConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_connection_id");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EbAccountUid")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("eb_account_uid");
+
+                    b.HasKey("TenantId", "BankConnectionId", "BankAccountId")
+                        .HasName("pk_bank_connection_accounts");
+
+                    b.HasIndex("TenantId", "BankAccountId")
+                        .HasDatabaseName("ix_bank_connection_accounts_tenant_id_bank_account_id");
+
+                    b.ToTable("bank_connection_accounts", (string)null);
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.Category", b =>
@@ -630,6 +774,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -637,7 +785,6 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnName("display_name");
 
                     b.Property<string>("EbAppId")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("eb_app_id");
@@ -651,6 +798,11 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("owner_user_id");
 
+                    b.Property<string>("PublicCertificatePem")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("public_certificate_pem");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -661,6 +813,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<DateTimeOffset?>("ValidatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("validated_at");
+
                     b.HasKey("Id")
                         .HasName("pk_eb_applications");
 
@@ -669,7 +825,8 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "EbAppId")
                         .IsUnique()
-                        .HasDatabaseName("ix_eb_applications_tenant_id_eb_app_id");
+                        .HasDatabaseName("ix_eb_applications_tenant_id_eb_app_id")
+                        .HasFilter("eb_app_id IS NOT NULL");
 
                     b.HasIndex("TenantId", "OwnerUserId")
                         .HasDatabaseName("ix_eb_applications_tenant_id_owner_user_id");
@@ -778,6 +935,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("Attempt")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt");
+
                     b.Property<Guid>("BankConnectionId")
                         .HasColumnType("uuid")
                         .HasColumnName("bank_connection_id");
@@ -790,6 +951,14 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("FinishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_until");
+
+                    b.Property<Guid?>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
 
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone")
@@ -815,17 +984,107 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("tx_new");
 
+                    b.Property<int>("TxSkipped")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_skipped");
+
                     b.Property<int>("TxUpdated")
                         .HasColumnType("integer")
                         .HasColumnName("tx_updated");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_sync_runs");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_sync_runs_tenant_id_id");
+
+                    b.HasIndex("Status", "LeaseUntil")
+                        .HasDatabaseName("ix_sync_runs_status_lease_until");
 
                     b.HasIndex("TenantId", "BankConnectionId", "StartedAt")
                         .HasDatabaseName("ix_sync_runs_tenant_id_bank_connection_id_started_at");
 
                     b.ToTable("sync_runs", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.SyncRunAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("error_code");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<DateOnly?>("NewestBookingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("newest_booking_date");
+
+                    b.Property<DateOnly?>("OldestBookingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("oldest_booking_date");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Strategy")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("strategy");
+
+                    b.Property<Guid>("SyncRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sync_run_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("TxNew")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_new");
+
+                    b.Property<int>("TxSkipped")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_skipped");
+
+                    b.Property<int>("TxUpdated")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_updated");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sync_run_accounts");
+
+                    b.HasIndex("TenantId", "SyncRunId")
+                        .HasDatabaseName("ix_sync_run_accounts_tenant_id_sync_run_id");
+
+                    b.HasIndex("TenantId", "BankAccountId", "StartedAt")
+                        .HasDatabaseName("ix_sync_run_accounts_tenant_id_bank_account_id_started_at");
+
+                    b.ToTable("sync_run_accounts", (string)null);
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.Tenant", b =>
@@ -1316,6 +1575,38 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_bank_account_holders_tenant_members_tenant_id_user_id");
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.BankAuthorisation", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_authorisations_tenants_tenant_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.BankConnection", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BankConnectionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_bank_authorisations_bank_connections_tenant_id_bank_connect");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.EbApplication", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EbApplicationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_authorisations_eb_applications_tenant_id_eb_applicatio");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.TenantMember", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_authorisations_tenant_members_tenant_id_user_id");
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.BankConnection", b =>
                 {
                     b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
@@ -1339,6 +1630,32 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_bank_connections_tenant_members_tenant_id_owner_user_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.BankConnectionAccount", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_connection_accounts_tenants_tenant_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BankAccountId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_connection_accounts_bank_accounts_tenant_id_bank_accou");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.BankConnection", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BankConnectionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_connection_accounts_bank_connections_tenant_id_bank_co");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.Category", b =>
@@ -1411,6 +1728,32 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_sync_runs_bank_connections_tenant_id_bank_connection_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.SyncRunAccount", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sync_run_accounts_tenants_tenant_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BankAccountId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sync_run_accounts_bank_accounts_tenant_id_bank_account_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.SyncRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SyncRunId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sync_run_accounts_sync_runs_tenant_id_sync_run_id");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.TenantMember", b =>

@@ -57,6 +57,27 @@ public class MembersTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task RemovingAMember_WhoLeftAnAbandonedBankAuthorisation_StillWorks_AndTakesItWithThem()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        var family = await TenantTestData.CreateFamilyAsync(host.Database, "fam");
+        var owner = host.NewBrowser();
+        await host.OpenSessionAsync(owner, family.OwnerUserId, family.TenantId);
+        var token = TokenOf(await TestBrowser.ReadJsonAsync(await owner.PostAsync("/api/invitations", new { role = "Member", emailHint = (string?)null })));
+        var wife = host.NewBrowser();
+        await host.ReceiveAsync("google", AuthTestHost.GoogleClaims("g-wife"), wife, "invite|" + token);
+        var wifeId = await host.Database.ScalarAsync<Guid>("SELECT user_id FROM \"AspNetUserLogins\" WHERE provider_key = 'g-wife'");
+
+        // She started connecting a bank and never came back: a consumed one-time authorisation of hers is all that is left.
+        await host.Database.ExecuteAsync($"INSERT INTO bank_authorisations (id, tenant_id, user_id, eb_application_id, aspsp_name, aspsp_country, psu_type, valid_until, state_hash, created_at, expires_at) SELECT gen_random_uuid(), tenant_id, '{wifeId}', id, 'Mock ASPSP', 'ES', 'personal', now() + interval '1 day', decode(md5(random()::text), 'hex'), now(), now() + interval '15 minutes' FROM eb_applications WHERE tenant_id = '{family.TenantId}' LIMIT 1");
+
+        (await owner.DeleteAsync($"/api/members/{wifeId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await host.Database.ScalarAsync<long>($"SELECT count(*) FROM bank_authorisations WHERE user_id = '{wifeId}'")).ShouldBe(0);
+        (await host.Database.ScalarAsync<long>($"SELECT count(*) FROM tenant_members WHERE user_id = '{wifeId}'")).ShouldBe(0);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task RemovingAMemberWhoStillHoldsAnAccountShare_Is409_ButTheirAccessIsRevokedAnyway()
     {
         await using var host = await AuthTestHost.CreateAsync(postgres);

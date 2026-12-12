@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.WebUtilities;
@@ -16,15 +18,16 @@ namespace Mottainai.IntegrationTests.EnableBanking;
 internal sealed class FakeEnableBankingServer : IDisposable
 {
     private readonly WireMockServer _server = WireMockServer.Start();
-    private readonly string _registeredApplicationId;
-    private readonly byte[] _registeredPublicKey;
+    private readonly ConcurrentDictionary<string, byte[]> _registered = new(StringComparer.Ordinal);
     private readonly object _gate = new();
     private readonly List<FakeRequest> _requests = [];
 
     public FakeEnableBankingServer(string registeredApplicationId, RSA registeredKey)
+        : this() => _registered[registeredApplicationId] = registeredKey.ExportSubjectPublicKeyInfo();
+
+    /// <summary>A server with no application registered: tests register the ones their connectors create (<see cref="Register"/>).</summary>
+    public FakeEnableBankingServer()
     {
-        _registeredApplicationId = registeredApplicationId;
-        _registeredPublicKey = registeredKey.ExportSubjectPublicKeyInfo();
         _server.Given(Request.Create().WithPath("/*").UsingAnyMethod())
             .RespondWith(Response.Create().WithCallback(message =>
             {
@@ -57,6 +60,14 @@ internal sealed class FakeEnableBankingServer : IDisposable
 
     public string Url => _server.Url!;
 
+    /// <summary>What a person does in the Enable Banking Control Panel: upload the public certificate and get an application id.</summary>
+    public void Register(string applicationId, string certificatePem)
+    {
+        using var certificate = X509Certificate2.CreateFromPem(certificatePem);
+        using var rsa = certificate.GetRSAPublicKey()!;
+        _registered[applicationId] = rsa.ExportSubjectPublicKeyInfo();
+    }
+
     /// <summary>Decides the answer once the JWT has been accepted. By default everything is a 404.</summary>
     public Func<FakeRequest, FakeResponse> Route { get; set; } = _ => FakeResponse.Error(404, "NOT_FOUND");
 
@@ -84,13 +95,13 @@ internal sealed class FakeEnableBankingServer : IDisposable
 
         using var header = JsonDocument.Parse(WebEncoders.Base64UrlDecode(parts[0]));
         using var claims = JsonDocument.Parse(WebEncoders.Base64UrlDecode(parts[1]));
-        if (header.RootElement.GetProperty("kid").GetString() != _registeredApplicationId || header.RootElement.GetProperty("alg").GetString() != "RS256")
+        if (header.RootElement.GetProperty("kid").GetString() is not { } kid || !_registered.TryGetValue(kid, out var registeredPublicKey) || header.RootElement.GetProperty("alg").GetString() != "RS256")
         {
             return new FakeResponse(403, """{"code":403,"message":"Forbidden"}"""); // the spike: an unknown application id is a bare 403
         }
 
         using var rsa = RSA.Create();
-        rsa.ImportSubjectPublicKeyInfo(_registeredPublicKey, out _);
+        rsa.ImportSubjectPublicKeyInfo(registeredPublicKey, out _);
         var signed = Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}");
         if (!rsa.VerifyData(signed, WebEncoders.Base64UrlDecode(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
         {

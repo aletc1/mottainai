@@ -34,5 +34,11 @@ public interface IAppDbContext
 
     DbSet<Invitation> Invitations { get; }
 
+    DbSet<BankConnectionAccount> BankConnectionAccounts { get; }
+
+    DbSet<BankAuthorisation> BankAuthorisations { get; }
+
+    DbSet<SyncRunAccount> SyncRunAccounts { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

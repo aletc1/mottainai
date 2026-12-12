@@ -28,6 +28,11 @@ public static class RateLimitingExtensions
                     context.Request.Path.StartsWithSegments("/auth")
                         ? RateLimitPartition.GetFixedWindowLimiter("auth:" + ClientKey(context), _ => Window(authPerMinute))
                         : RateLimitPartition.GetNoLimiter("none")),
+                // The bank's redirect: it consumes a single-use code and state, so it is limited like the sign-in callbacks.
+                PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    context.Request.Path.StartsWithSegments("/banking/callback")
+                        ? RateLimitPartition.GetFixedWindowLimiter("banking:" + ClientKey(context), _ => Window(authPerMinute))
+                        : RateLimitPartition.GetNoLimiter("none")),
                 // Creating and previewing invitations is tighter: a token must not be guessable by trying.
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     IsInvitationEndpoint(context)
@@ -50,9 +55,5 @@ public static class RateLimitingExtensions
     private static FixedWindowRateLimiterOptions Window(int permitLimit) =>
         new() { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true };
 
-    private static string ClientKey(HttpContext context)
-    {
-        var header = context.Request.Headers["X-Azure-ClientIP"].ToString();
-        return header.Length > 0 ? header : context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-    }
+    private static string ClientKey(HttpContext context) => ClientAddress.Of(context)?.ToString() ?? "unknown";
 }

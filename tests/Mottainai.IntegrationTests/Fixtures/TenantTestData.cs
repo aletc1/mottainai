@@ -17,13 +17,14 @@ public sealed record Family(
     Guid PersonalAccountId,
     Guid JointAccountId,
     Guid CategoryId,
-    Guid TransactionId);
+    Guid TransactionId,
+    Guid SyncRunId);
 
 public static class TenantTestData
 {
     public static readonly Currency Eur = Currency.Of("EUR");
 
-    /// <summary>One row in every tenant-scoped table: two members, a connector, a connection, two accounts (one joint), holders, a balance, a transaction, categories, a rule, a sync run and an audit entry.</summary>
+    /// <summary>One row in every tenant-scoped table: two members, a connector, a connection, two accounts (one joint), holders, a balance, a transaction, categories, a rule, a sync run with its per-account row, connection-account links, a bank authorisation and an audit entry.</summary>
     public static async Task<Family> CreateFamilyAsync(TestDatabase database, string name)
     {
         var tenant = new Tenant { Name = name };
@@ -49,7 +50,7 @@ public static class TenantTestData
         tenantDb.EbApplications.Add(application);
         await tenantDb.SaveChangesAsync();
 
-        var connection = new BankConnection { EbApplicationId = application.Id, OwnerUserId = owner.Id, AspspName = "Mock ASPSP", AspspCountry = "ES", Status = ConnectionStatus.Active };
+        var connection = new BankConnection { EbApplicationId = application.Id, OwnerUserId = owner.Id, AspspName = "Fixture Bank", AspspCountry = "ES", Status = ConnectionStatus.Active };
         tenantDb.BankConnections.Add(connection);
         await tenantDb.SaveChangesAsync();
 
@@ -74,12 +75,31 @@ public static class TenantTestData
         transaction.CategoryId = child.Id;
         tenantDb.Transactions.Add(transaction);
         tenantDb.ClassificationRules.Add(new ClassificationRule { Priority = 10, Conditions = "{}", Actions = "{}", IsSystem = true });
-        tenantDb.SyncRuns.Add(new SyncRun { BankConnectionId = connection.Id, Trigger = SyncTrigger.Manual, StartedAt = DateTimeOffset.UtcNow, Status = SyncRunStatus.Succeeded });
+        var syncRun = new SyncRun { BankConnectionId = connection.Id, Trigger = SyncTrigger.Manual, StartedAt = DateTimeOffset.UtcNow, Status = SyncRunStatus.Succeeded };
+        tenantDb.SyncRuns.Add(syncRun);
         tenantDb.AuditLog.Add(new AuditEntry { UserId = owner.Id, Action = "test", At = DateTimeOffset.UtcNow });
         tenantDb.Invitations.Add(new Invitation { TokenHash = Mottainai.Web.Domain.Invitations.InvitationToken.Generate().Hash, Role = MemberRole.Member, CreatedByUserId = owner.Id, CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddHours(72) });
         await tenantDb.SaveChangesAsync();
 
-        return new Family(tenant.Id, owner.Id, member.Id, application.Id, connection.Id, personal.Id, joint.Id, child.Id, transaction.Id);
+        tenantDb.SyncRunAccounts.Add(new SyncRunAccount { SyncRunId = syncRun.Id, BankAccountId = personal.Id, Status = SyncRunStatus.Succeeded, StartedAt = DateTimeOffset.UtcNow, Strategy = "longest" });
+        tenantDb.BankConnectionAccounts.AddRange(
+            new BankConnectionAccount { BankConnectionId = connection.Id, BankAccountId = personal.Id, EbAccountUid = $"uid-personal-{name}" },
+            new BankConnectionAccount { BankConnectionId = connection.Id, BankAccountId = joint.Id, EbAccountUid = $"uid-joint-{name}" });
+        tenantDb.BankAuthorisations.Add(new BankAuthorisation
+        {
+            UserId = owner.Id,
+            EbApplicationId = application.Id,
+            AspspName = "Mock ASPSP",
+            AspspCountry = "ES",
+            PsuType = "personal",
+            ValidUntil = DateTimeOffset.UtcNow.AddDays(179),
+            StateHash = System.Security.Cryptography.SHA256.HashData(Guid.NewGuid().ToByteArray()),
+            CreatedAt = DateTimeOffset.UtcNow,
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(15),
+        });
+        await tenantDb.SaveChangesAsync();
+
+        return new Family(tenant.Id, owner.Id, member.Id, application.Id, connection.Id, personal.Id, joint.Id, child.Id, transaction.Id, syncRun.Id);
     }
 
     public static ApplicationUser NewUser(string name) => new() { UserName = name, NormalizedUserName = name.ToUpperInvariant() };

@@ -45,11 +45,10 @@ Browser ──HTTPS──► Mottainai.Web
                     ├─ /            static SPA (wwwroot), index.html fallback for client routes
                     ├─ /api/*       controllers → IMediator → handler → Infrastructure
                     ├─ /auth/*      sign-in: login, OIDC callbacks (/auth/callback/{google|microsoft}), logout, me, csrf, invitation
-                    ├─ /banking/callback   redirect target of Enable Banking
-                    └─ /dev/*       Development-only spike endpoints (S1b)
+                    └─ /banking/callback   redirect target of Enable Banking: answers a 302 to the SPA (S6)
 ```
 
-- Unknown `/api/*`, `/auth/*`, `/banking/*` and `/dev/*` paths return 404 and are never answered by the SPA fallback.
+- Unknown `/api/*`, `/auth/*` and `/banking/*` paths return 404 and are never answered by the SPA fallback.
 - In development the Vite dev server (port 5273) proxies `/api`, `/auth` and `/banking` to the Web project.
 
 ## 4. Data model (S3)
@@ -258,6 +257,21 @@ devices, member removal). `platform_admins` (global) names who may create famili
 allowlist of the tenant-isolation test because they are reached before a tenant exists, through the explicit system scope in `IPreTenantLookups` and
 `IPlatformAdminQueries`, each on its own short-lived `DbContext`.
 
+### Connectors, bank connections and the import (S6)
+
+[0007](decisions/0007-import-execution-model.md). Additive migration `S6ConnectorsAndImport`, which works with S5 still serving.
+
+- `eb_applications` (the connector): `eb_app_id` is nullable until the person pastes it (unique where not null), plus `public_certificate_pem`, `validated_at`, `deleted_at`; the status gains `PendingKey`,
+  `PendingValidation`, `Deleted`.
+- `bank_connections`: `psu_type`, `created_at`. `Expiring` (≤ 14 days) is computed at read time, not stored.
+- **`bank_authorisations`**: the one-time `state` (hash only), user, connector, bank, optional connection (reconnect), `expires_at` (+15 min), `consumed_at`, `outcome_code`; `xmin` guards single use.
+- **`bank_connection_accounts`**: every account each connection grants, with its session-scoped uid. `bank_accounts` stays one row per real account (unique identification hash and IBAN hash);
+  `bank_accounts.bank_connection_id` is the connection that **imports** it. A joint account reached by a second connection gets a link row only and is not imported twice.
+- `bank_accounts.kind` (`Current|Card|Savings|Other`, defaulted from `cash_account_type`, edited by the family, never overwritten by a sync).
+- `sync_runs` is the import queue: `Queued`, `requested_by_user_id`, `lease_until`, `attempt`, `tx_skipped`, `xmin`. **`sync_run_accounts`** records, per account, status, new/updated/skipped, oldest and newest
+  booking date, the history depth reached (`longest`, `10y`…`90d`, `incremental`) and a failure code.
+- All three new tables are tenant-scoped with composite foreign keys, and have a row in `TenantTestData`.
+
 ### Seeds
 
 - **Categories** (`Domain/Categories/categories.es.json`, embedded): 18 top-level and 61 sub-categories, each with a stable `key`, a `kind` and, for
@@ -317,15 +331,14 @@ The spike data is sandbox-only (synthetic Danske data in DKK), so these changes 
 | IBAN | Masked form plus HMAC-SHA256 with a key from Key Vault; raw payloads and free text are masked too ([0003](decisions/0003-iban-hashing.md)) |
 | Transport | Azure ingress redirects HTTP to HTTPS; the app adds HSTS behind it (forwarded headers) outside Development |
 
-## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository; S5: Enable Banking client in the repository)
+## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository; S5: Enable Banking client in the repository; S6: connectors, bank connection and import in the repository)
 
 What exists:
 
 - Solution with `Mottainai.AppHost`, `Mottainai.ServiceDefaults`, `Mottainai.Web`, and the unit and integration test projects.
 - `GET /api/health`: runs the registered health checks (including PostgreSQL) and returns JSON; 503 when unhealthy.
-- `GET /banking/callback`: Development only (404 elsewhere); validates the signed state, exchanges the code for a session, saves it and downloads everything (spike).
-- `Infrastructure/EnableBanking`: the S5 client (see below). The S1b models stay for the spike.
-- `Spike/EnableBanking` (throwaway, deleted in S6, now on the S5 client) and `GET /dev/eb/{apps,aspsps,connect,sessions,dump}`, Development only.
+- `GET /banking/callback`: the real redirect target (S6, see below); `/dev/*` no longer exists.
+- `Infrastructure/EnableBanking`: the S5 client (see below).
 - `tools/Mottainai.SpikeTools`: aggregated analysis of the dumps, fixture anonymiser and fixture scanner.
 - React SPA with a home page that calls `/api/health` and renders it with shadcn components.
 - Public `/privacy` and `/terms` pages (English and Spanish) in the SPA: the bank-connection provider asks for their URLs before it registers an application. They describe what the application does, so they change with it.
@@ -339,7 +352,12 @@ What exists:
 
 - S5: the Enable Banking client ([enable-banking-client.md](enable-banking-client.md), [0006](decisions/0006-jwt-signing-in-key-vault.md)): `IBankDataProvider` and its normalised model, JWTs signed in Key Vault with non-exportable keys (or from a local PEM in development), error mapping, GET-only retries, mappers that mask and hash IBANs, `IConnectorKeyService`, a per-bank adapter seam (Mock ASPSP only) and a temporary admin diagnostic to prove the Azure path. Tested with unit tests, WireMock contract tests and a log guard; **not yet run in Azure**: it needs the `Key Vault Certificates Officer` role ([infra.md](infra.md#10-manual-steps-everything-that-is-not-automated), step 8) and one call to the diagnostic.
 
-What does not exist yet: the real banking flow, Quartz jobs, any endpoint that reads or writes banking data (S6, S7).
+- S6: connectors (`/api/connectors`), connecting, reconnecting and revoking banks (`/api/bank-connections`, `/api/banks/aspsps`, `/banking/callback`), the importer and its in-process queue worker
+  ([0007](decisions/0007-import-execution-model.md)), "Sync now", and the minimal data views (`/api/accounts`, `/api/accounts/{id}/summary`, `/api/transactions`), with the SPA pages `/connectors`,
+  `/connectors/new`, `/banks`, `/banks/connect`, `/banks/{id}`, `/banks/finish`, `/accounts`, `/transactions`. Tested with integration tests (WireMock Enable Banking, Testcontainers) and with
+  Playwright against a fake Enable Banking. **Not yet run in Azure or against a real bank**: it needs everything S3, S4 and S5 are waiting for, and the real-world checklist of [guia-conectores.md](guia-conectores.md).
+
+What does not exist yet: scheduled sync and pending-to-booked reconciliation (S7), classification and the dashboard (S8).
 
 ### Local ports (fixed on purpose)
 

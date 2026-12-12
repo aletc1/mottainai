@@ -161,7 +161,7 @@ test('no token ever reaches the browser: not in responses, not in storage, not i
 });
 
 test('she links Google as a second way in, and the last method cannot be unlinked', async () => {
-  await wife.getByRole('link', { name: 'Account' }).first().click();
+  await wife.getByRole('link', { name: 'Account', exact: true }).first().click();
   await expect(wife.getByText('The only method cannot be unlinked.')).toBeVisible();
 
   await wife.getByRole('button', { name: 'Link Google' }).click();

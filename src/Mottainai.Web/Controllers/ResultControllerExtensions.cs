@@ -14,6 +14,7 @@ public static class ResultControllerExtensions
             ErrorKind.Conflict => StatusCodes.Status409Conflict,
             ErrorKind.Invalid => StatusCodes.Status400BadRequest,
             ErrorKind.Forbidden => StatusCodes.Status403Forbidden,
+            ErrorKind.Unavailable => StatusCodes.Status502BadGateway,
             _ => StatusCodes.Status500InternalServerError,
         };
 

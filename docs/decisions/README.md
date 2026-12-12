@@ -10,3 +10,4 @@ Short records of decisions that are hard to see from the code. One file each: co
 | [0004](0004-migrations-and-database-roles.md) | Who applies migrations in Azure, as which database role, and what the application may do |
 | [0005](0005-external-identity-providers.md) | Sign-in only through Google and Microsoft (OIDC, BFF): sessions, CSRF, issuer validation, invitations, platform admin |
 | [0006](0006-jwt-signing-in-key-vault.md) | Enable Banking JWTs signed inside Key Vault with non-exportable keys: certificate per connector, no auto-renew, Certificates Officer |
+| [0007](0007-import-execution-model.md) | The bank import runs inside `ca-web` from a queue in the database (leases, no `caj-sync`), and what is left for S7 |

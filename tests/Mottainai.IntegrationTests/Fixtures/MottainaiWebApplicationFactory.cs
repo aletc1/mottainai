@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration.Json;
 
@@ -10,7 +11,8 @@ public sealed class MottainaiWebApplicationFactory(
     string connectionString,
     string? applicationInsightsConnectionString = null,
     string? ibanHmacKey = null,
-    IReadOnlyDictionary<string, string?>? settings = null)
+    IReadOnlyDictionary<string, string?>? settings = null,
+    ILoggerProvider? loggerProvider = null)
     : WebApplicationFactory<Program>
 {
     /// <summary>A connection string nobody listens on, for tests that must not depend on a database.</summary>
@@ -40,9 +42,17 @@ public sealed class MottainaiWebApplicationFactory(
         // The IBAN key is required at start-up. A throwaway value that only exists in tests (32 bytes, base64).
         builder.UseSetting("Iban:HmacKey", ibanHmacKey ?? TestIbanHmacKey);
 
+        // The import worker is off unless a test asks for it: tests drive the processor by hand, so what ran and when is not a matter of timing.
+        builder.UseSetting("Import:WorkerEnabled", "false");
+
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);
+        }
+
+        if (loggerProvider is not null)
+        {
+            builder.ConfigureLogging(logging => logging.AddProvider(loggerProvider));
         }
 
         if (applicationInsightsConnectionString is not null)
