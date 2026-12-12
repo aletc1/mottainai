@@ -123,7 +123,8 @@ public class SeedAndMigrationTests(PostgresFixture postgres) : TwoFamiliesTestBa
         await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
         (await reader.ReadAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
         reader.GetInt64(0).ShouldBeGreaterThan(100);
-        reader.GetInt64(1).ShouldBe(1);
+        // One history row per migration; running twice must not add any.
+        reader.GetInt64(1).ShouldBe(typeof(Mottainai.Web.Infrastructure.Persistence.MottainaiDbContext).Assembly.GetTypes().Count(t => t.IsDefined(typeof(Microsoft.EntityFrameworkCore.Migrations.MigrationAttribute), false)));
     }
 
     [Fact]

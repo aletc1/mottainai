@@ -11,7 +11,9 @@ public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBas
 {
     // Global reference data and the ASP.NET Identity tables are the only entities without a tenant. Anything else must be tenant-scoped.
     private static bool IsAllowlistedGlobal(Type type) =>
-        type == typeof(MccRange) || type == typeof(ApplicationUser) || type.Namespace?.StartsWith("Microsoft.AspNetCore.Identity", StringComparison.Ordinal) == true;
+        type == typeof(MccRange) || type == typeof(ApplicationUser) || type == typeof(AuthSession) || type == typeof(PlatformAdmin)
+        || type.Namespace?.StartsWith("Microsoft.AspNetCore.Identity", StringComparison.Ordinal) == true
+        || type.Namespace?.StartsWith("Microsoft.AspNetCore.DataProtection", StringComparison.Ordinal) == true;
 
     private static IEnumerable<Type> TenantScopedTypes(MottainaiDbContext db) =>
         db.Model.GetEntityTypes().Select(t => t.ClrType).Where(t => typeof(ITenantScoped).IsAssignableFrom(t));
@@ -28,7 +30,7 @@ public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBas
             .ToList();
 
         unclassified.ShouldBeEmpty();
-        TenantScopedTypes(db).Count().ShouldBe(11);
+        TenantScopedTypes(db).Count().ShouldBe(12);
     }
 
     [Fact]
@@ -44,7 +46,7 @@ public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBas
             """);
 
         // tenants is the tenant itself; mcc_map is global reference data; the rest belongs to EF Core and ASP.NET Identity.
-        tablesWithoutTenantId.Where(t => !t.StartsWith("AspNet", StringComparison.Ordinal)).ShouldBe(["__EFMigrationsHistory", "mcc_map", "tenants"]);
+        tablesWithoutTenantId.Where(t => !t.StartsWith("AspNet", StringComparison.Ordinal)).ShouldBe(["__EFMigrationsHistory", "auth_sessions", "data_protection_keys", "mcc_map", "platform_admins", "tenants"]);
     }
 
     [Fact]

@@ -19,6 +19,8 @@ public static class AppRoleGrants
             REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE mcc_map FROM mottainai_app;
             -- The audit trail can be appended to and read, never altered.
             REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_log FROM mottainai_app;
+            -- The key ring that protects the session cookies is only ever read and appended to.
+            REVOKE UPDATE, DELETE, TRUNCATE ON TABLE data_protection_keys FROM mottainai_app;
           END IF;
         END
         $$;
