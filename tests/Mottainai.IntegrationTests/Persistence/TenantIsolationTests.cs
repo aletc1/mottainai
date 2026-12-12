@@ -1,0 +1,160 @@
+using Microsoft.EntityFrameworkCore;
+using Mottainai.IntegrationTests.Fixtures;
+using Mottainai.Web.Domain.Entities;
+using Mottainai.Web.Infrastructure.Identity;
+using Mottainai.Web.Infrastructure.Persistence;
+
+namespace Mottainai.IntegrationTests.Persistence;
+
+[Collection(PostgresCollectionDefinition.Name)]
+public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
+{
+    // Global reference data and the ASP.NET Identity tables are the only entities without a tenant. Anything else must be tenant-scoped.
+    private static bool IsAllowlistedGlobal(Type type) =>
+        type == typeof(MccRange) || type == typeof(ApplicationUser) || type.Namespace?.StartsWith("Microsoft.AspNetCore.Identity", StringComparison.Ordinal) == true;
+
+    private static IEnumerable<Type> TenantScopedTypes(MottainaiDbContext db) =>
+        db.Model.GetEntityTypes().Select(t => t.ClrType).Where(t => typeof(ITenantScoped).IsAssignableFrom(t));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void EveryEntityIsEitherTenantScoped_OrOnTheExplicitAllowlist()
+    {
+        using var db = Database.NewContext();
+
+        var unclassified = db.Model.GetEntityTypes().Select(t => t.ClrType)
+            .Where(t => !typeof(ITenantScoped).IsAssignableFrom(t) && t != typeof(Tenant) && !IsAllowlistedGlobal(t))
+            .Select(t => t.Name)
+            .ToList();
+
+        unclassified.ShouldBeEmpty();
+        TenantScopedTypes(db).Count().ShouldBe(11);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task EveryBusinessTableInTheDatabaseHasAnonNullTenantId()
+    {
+        var tablesWithoutTenantId = await TablesAsync("""
+            SELECT table_name FROM information_schema.tables t
+            WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+              AND NOT EXISTS (SELECT 1 FROM information_schema.columns c
+                              WHERE c.table_schema = 'public' AND c.table_name = t.table_name AND c.column_name = 'tenant_id' AND c.is_nullable = 'NO')
+            ORDER BY table_name
+            """);
+
+        // tenants is the tenant itself; mcc_map is global reference data; the rest belongs to EF Core and ASP.NET Identity.
+        tablesWithoutTenantId.Where(t => !t.StartsWith("AspNet", StringComparison.Ordinal)).ShouldBe(["__EFMigrationsHistory", "mcc_map", "tenants"]);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task UnderTenantA_EveryTenantScopedEntity_ReturnsOnlyTenantARows()
+    {
+        await AssertOnlyTenantRowsAsync(A.TenantId, B.TenantId);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task UnderTenantB_EveryTenantScopedEntity_ReturnsOnlyTenantBRows()
+    {
+        await AssertOnlyTenantRowsAsync(B.TenantId, A.TenantId);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task SystemScope_SeesBothTenants_ForEveryTenantScopedEntity()
+    {
+        using var scope = Database.AsSystem();
+        await using var db = Database.NewContext();
+
+        foreach (var type in TenantScopedTypes(db))
+        {
+            var ids = await DistinctTenantIdsAsync(db, type);
+
+            ids.ShouldBe([A.TenantId, B.TenantId], ignoreOrder: true, customMessage: type.Name);
+        }
+
+        (await db.Tenants.CountAsync(TestContext.Current.CancellationToken)).ShouldBe(2);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TenantRow_IsFilteredByItsOwnId()
+    {
+        using var scope = Database.AsTenant(A.TenantId);
+        await using var db = Database.NewContext();
+
+        (await db.Tenants.Select(t => t.Id).ToListAsync(TestContext.Current.CancellationToken)).ShouldBe([A.TenantId]);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task OneContextInstanceFollowsTheScope_NotTheFirstTenantItSaw()
+    {
+        // EF caches the model once; the filter must be re-evaluated per query on the current scope.
+        await using var db = Database.NewContext();
+
+        using (Database.AsTenant(A.TenantId))
+        {
+            (await db.Categories.Select(c => c.TenantId).Distinct().ToListAsync(TestContext.Current.CancellationToken)).ShouldBe([A.TenantId]);
+        }
+
+        using (Database.AsTenant(B.TenantId))
+        {
+            (await db.Categories.Select(c => c.TenantId).Distinct().ToListAsync(TestContext.Current.CancellationToken)).ShouldBe([B.TenantId]);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task FindingAnotherTenantsRowByItsId_ReturnsNothing()
+    {
+        using var scope = Database.AsTenant(A.TenantId);
+        await using var db = Database.NewContext();
+
+        (await db.Transactions.AnyAsync(t => t.Id == B.TransactionId, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await db.BankAccounts.FindAsync([B.PersonalAccountId], TestContext.Current.CancellationToken)).ShouldBeNull();
+    }
+
+    private async Task AssertOnlyTenantRowsAsync(Guid current, Guid other)
+    {
+        using var scope = Database.AsTenant(current);
+        await using var db = Database.NewContext();
+
+        foreach (var type in TenantScopedTypes(db))
+        {
+            var ids = await DistinctTenantIdsAsync(db, type);
+
+            ids.ShouldBe([current], customMessage: $"{type.Name} must only return rows of the current tenant");
+            ids.ShouldNotContain(other);
+        }
+    }
+
+    private static async Task<List<Guid>> DistinctTenantIdsAsync(MottainaiDbContext db, Type type)
+    {
+        var method = typeof(TenantIsolationTests).GetMethod(nameof(DistinctTenantIds), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        return await (Task<List<Guid>>)method.MakeGenericMethod(type).Invoke(null, [db])!;
+    }
+
+    private static Task<List<Guid>> DistinctTenantIds<T>(MottainaiDbContext db)
+        where T : class =>
+        db.Set<T>().Select(e => EF.Property<Guid>(e, "TenantId")).Distinct().ToListAsync(TestContext.Current.CancellationToken);
+
+    private async Task<List<string>> TablesAsync(string sql)
+    {
+        var tables = new List<string>();
+        await using var db = Database.NewContext();
+        var connection = db.Database.GetDbConnection();
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            tables.Add(reader.GetString(0));
+        }
+
+        return tables;
+    }
+}
