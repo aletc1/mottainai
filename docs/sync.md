@@ -15,7 +15,7 @@ The import engine itself (S6) is described in [enable-banking-client.md](enable-
 - **Two replicas plan a window once**: `sync_windows.window_at` is unique, so the loser of the insert stops, and `ux_sync_runs_window (bank_connection_id, scheduled_for)` is the second net.
 - **Units of work**: the tenants with connections are listed in the explicit, logged system scope; then each tenant is processed in its own tenant scope with its own `DbContext`, and each
   run is its own unit. One failing connection never stops the others.
-- Time zone: `Europe/Madrid` from the system database; if the image has no tzdata, `SyncTimeZone` falls back to the EU rule (last Sunday of March and of October at 01:00 UTC), which gives the same instants.
+- Time zone: `Europe/Madrid` from the system database. **The production image (`aspnet:10.0-noble-chiseled`) has no tzdata** (checked 2026-12-12: no `/usr/share/zoneinfo`), so in Azure `SyncTimeZone` uses the built-in EU rule (daylight saving from the last Sunday of March to the last Sunday of October, both at 01:00 UTC), which gives the same instants as the real zone; a unit test compares the two for every hour of a year. Another `Sync:TimeZone` value needs tzdata in the image.
 - When a window's runs have all ended, the window is closed: `sync_windows` gets its counts (connections, succeeded, failed, skipped by reason, new/updated/reconciled/cancelled/missing,
   budget used) and `finished_at`. **Counts only, never movement data.**
 
