@@ -66,8 +66,14 @@ public sealed class CompleteBankConnectionHandler(
         {
             await db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException exception)
         {
+            // Another callback with the same state won the race. The row this one changed is stale and would make the next save fail the same way: forget it before recording the rejection.
+            foreach (var entry in exception.Entries)
+            {
+                entry.State = EntityState.Detached;
+            }
+
             return await RejectAsync(userId, null, "reused", now, cancellationToken);
         }
 

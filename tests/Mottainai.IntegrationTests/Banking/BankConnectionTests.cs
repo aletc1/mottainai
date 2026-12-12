@@ -413,4 +413,28 @@ public class BankConnectionTests(PostgresFixture postgres)
         // The other family's own fixture connection is all they see.
         (await TestBrowser.ReadJsonAsync(await outsider.GetAsync("/api/bank-connections"))).EnumerateArray().Select(c => c.GetProperty("id").GetGuid()).ShouldNotContain(connectionId);
     }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task EightSimultaneousCallbacksWithTheSameState_ConnectOnce_AndNoneAnswersWithAnError()
+    {
+        await using var host = await BankingTestHost.CreateAsync(postgres);
+        var family = await TenantTestData.CreateFamilyAsync(host.Database, "fam");
+        var browser = await host.SignInAsync(family.OwnerUserId, family.TenantId);
+        var state = await StartAsync(host, browser, await host.ActivateConnectorAsync(browser));
+        // A bank page that fires its redirect several times: each arrives with its own copy of the person's session.
+        var tabs = new List<TestBrowser>();
+        for (var tab = 0; tab < 8; tab++)
+        {
+            tabs.Add(await host.SignInAsync(family.OwnerUserId, family.TenantId));
+        }
+
+        var responses = await Task.WhenAll(tabs.Select(tab => FollowBankRedirectAsync(tab, CallbackPath(state))));
+
+        responses.ShouldAllBe(r => r.StatusCode == HttpStatusCode.Found, "a callback that lost the race must still end in a redirect, not an error page");
+        responses.Count(r => LocationOf(r).StartsWith($"{Origin}/banks/", StringComparison.Ordinal) && !LocationOf(r).Contains("error=", StringComparison.Ordinal)).ShouldBe(1);
+        responses.Count(r => LocationOf(r) == $"{Origin}/banks?error=state_invalid").ShouldBe(7);
+        host.Calls("POST", "/sessions").ShouldBe(1);
+        (await host.Database.ScalarAsync<long>("SELECT count(*) FROM bank_connections WHERE aspsp_name <> 'Fixture Bank'")).ShouldBe(1);
+    }
 }
