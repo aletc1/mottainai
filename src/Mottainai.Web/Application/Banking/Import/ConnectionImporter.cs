@@ -81,7 +81,7 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
         row.Status = SyncRunStatus.Running;
         row.StartedAt = clock.GetUtcNow();
         row.FinishedAt = null;
-        row.TxNew = row.TxUpdated = row.TxSkipped = 0;
+        row.TxNew = row.TxUpdated = row.TxSkipped = row.TxReconciled = row.TxCancelled = row.TxMissing = 0;
         row.OldestBookingDate = row.NewestBookingDate = null;
         row.Strategy = row.ErrorCode = null;
         await db.SaveChangesAsync(cancellationToken);
@@ -103,6 +103,9 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
             row.TxNew = result.New;
             row.TxUpdated = result.Updated;
             row.TxSkipped = result.Skipped;
+            row.TxReconciled = result.Reconciled;
+            row.TxCancelled = result.Cancelled;
+            row.TxMissing = result.Missing;
             row.OldestBookingDate = result.Oldest;
             row.NewestBookingDate = result.Newest;
             row.Strategy = result.Strategy;
@@ -219,7 +222,7 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
             now,
             nameof(SyncRun),
             run.Id.ToString(),
-            new { status = status.ToString(), @new = rows.Sum(r => r.TxNew), updated = rows.Sum(r => r.TxUpdated), skipped = rows.Sum(r => r.TxSkipped), accounts = rows.Count, failed = failures.Count, code }));
+            new { status = status.ToString(), @new = rows.Sum(r => r.TxNew), updated = rows.Sum(r => r.TxUpdated), skipped = rows.Sum(r => r.TxSkipped), reconciled = rows.Sum(r => r.TxReconciled), cancelled = rows.Sum(r => r.TxCancelled), missing = rows.Sum(r => r.TxMissing), accounts = rows.Count, failed = failures.Count, code }));
         await db.SaveChangesAsync(cancellationToken);
 
         await UpdateRunAsync(
@@ -232,6 +235,9 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
                 tracked.TxNew = rows.Sum(r => r.TxNew);
                 tracked.TxUpdated = rows.Sum(r => r.TxUpdated);
                 tracked.TxSkipped = rows.Sum(r => r.TxSkipped);
+                tracked.TxReconciled = rows.Sum(r => r.TxReconciled);
+                tracked.TxCancelled = rows.Sum(r => r.TxCancelled);
+                tracked.TxMissing = rows.Sum(r => r.TxMissing);
                 tracked.ErrorCode = code;
             },
             cancellationToken);

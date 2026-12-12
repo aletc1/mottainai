@@ -1,5 +1,6 @@
 using Mottainai.Web.Application.Banking;
 using Mottainai.Web.Application.Banking.Import;
+using Mottainai.Web.Application.Banking.Sync;
 using Mottainai.Web.Infrastructure.Banking.Import;
 using Mottainai.Web.Infrastructure.Banking.Sync;
 
@@ -17,6 +18,7 @@ public static class BankingServiceCollectionExtensions
 
         builder.Services.AddOptions<ImportOptions>().Bind(builder.Configuration.GetSection(ImportOptions.SectionName));
         builder.Services.AddOptions<SyncOptions>().Bind(builder.Configuration.GetSection(SyncOptions.SectionName));
+        builder.Services.AddSingleton<ISyncSettings, SyncSettings>();
         builder.Services.AddSingleton<ImportSignal>();
         builder.Services.AddSingleton<IImportSignal>(sp => sp.GetRequiredService<ImportSignal>());
         builder.Services.AddSingleton<ImportQueueProcessor>();

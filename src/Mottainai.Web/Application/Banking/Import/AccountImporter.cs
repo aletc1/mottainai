@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Mottainai.Web.Application.Accounts;
 using Mottainai.Web.Application.Banking.Errors;
+using Mottainai.Web.Application.Banking.Sync;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
 using Mottainai.Web.Domain.ValueObjects;
@@ -11,11 +13,8 @@ namespace Mottainai.Web.Application.Banking.Import;
 /// one). It runs on its own <see cref="IAppDbContext"/> (one per account), so a failure leaves nothing half-tracked for the next account. Idempotent: what <see cref="TransactionUpsert"/>
 /// finds already stored is not stored again.
 /// </summary>
-public sealed class AccountImporter(IAppDbContext db, IBankDataProvider provider, TimeProvider clock)
+public sealed class AccountImporter(IAppDbContext db, IBankDataProvider provider, ISyncSettings settings, TimeProvider clock)
 {
-    /// <summary>A week of overlap, so a movement the bank booked late or changed is picked up again.</summary>
-    public static readonly TimeSpan Overlap = TimeSpan.FromDays(7);
-
     private const int SaveEvery = 1000;
     private const int PendingWindowDays = 90;
     private const int MaxBalanceType = 20;
@@ -64,10 +63,12 @@ public sealed class AccountImporter(IAppDbContext db, IBankDataProvider provider
         List<NormalizedTransaction> fetched;
         int skipped;
         string strategy;
+        DateOnly? bookedFrom = null;
         if (incremental)
         {
-            var from = lastBooked!.Value.AddDays(-(int)Overlap.TotalDays);
-            (fetched, skipped) = await FetchAsync(request, uid, new TransactionsRequest(DateFrom: from), cancellationToken);
+            // A week of overlap (Sync:OverlapDays), so a movement the bank booked late or changed is read again.
+            bookedFrom = lastBooked!.Value.AddDays(-settings.OverlapDays);
+            (fetched, skipped) = await FetchAsync(request, uid, new TransactionsRequest(DateFrom: bookedFrom), cancellationToken);
             strategy = HistoryLadder.IncrementalLabel;
         }
         else
@@ -76,7 +77,17 @@ public sealed class AccountImporter(IAppDbContext db, IBankDataProvider provider
         }
 
         // The pending movements are a separate request, and a bank that cannot answer it must not cost the booked ones: then no pending row is pruned either.
-        DateOnly? pendingFrom = incremental ? lastBooked!.Value.AddDays(-(int)Overlap.TotalDays) : today.AddDays(-PendingWindowDays);
+        // From the earlier of the overlap and the oldest pending row still open, so a hold that is old by now is read again and can be reconciled or cancelled; never further back than the cap.
+        var pendingFloor = today.AddDays(-PendingWindowDays);
+        DateOnly? pendingFrom = pendingFloor;
+        if (incremental)
+        {
+            var oldestOpen = await db.Transactions.Where(t => t.BankAccountId == account.Id && t.Status == TransactionStatus.Pending).MinAsync(t => (DateOnly?)t.BookingDate, cancellationToken);
+            var overlapStart = bookedFrom!.Value;
+            var reach = oldestOpen is { } open && open > pendingFloor ? open : oldestOpen is null ? overlapStart : pendingFloor;
+            pendingFrom = reach < overlapStart ? reach : overlapStart;
+        }
+
         try
         {
             var (pending, pendingSkipped) = await FetchAsync(request, uid, new TransactionsRequest(DateFrom: pendingFrom, Status: BankTransactionStatusFilter.Pending), cancellationToken);
@@ -96,12 +107,17 @@ public sealed class AccountImporter(IAppDbContext db, IBankDataProvider provider
             windowStart = pendingStart;
         }
 
+        if (bookedFrom is { } bookedStart && (windowStart is null || bookedStart < windowStart))
+        {
+            windowStart = bookedStart;
+        }
+
         // A hold stored as pending under its transaction date can come back booked under a later date, with the same reference: it must be found even if it is older than the window.
         var references = incremental ? fetched.Select(t => t.EntryReference).Where(r => !string.IsNullOrEmpty(r)).Distinct().ToList() : [];
         var existing = windowStart is { } start
             ? await db.Transactions.Where(t => t.BankAccountId == account.Id && (t.BookingDate >= start || (t.EntryReference != null && references.Contains(t.EntryReference)))).ToListAsync(cancellationToken)
             : [];
-        var plan = TransactionUpsert.Plan(account.Id, fetched, existing, pendingFrom);
+        var plan = TransactionUpsert.Plan(account.Id, fetched, existing, new ReconcileSettings(now, pendingFrom, bookedFrom, settings.PendingCancelAfterDays));
 
         for (var offset = 0; offset < plan.Insert.Count; offset += SaveEvery)
         {
@@ -109,12 +125,19 @@ public sealed class AccountImporter(IAppDbContext db, IBankDataProvider provider
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        db.Transactions.RemoveRange(plan.Delete);
+        foreach (var match in plan.Reconciliations)
+        {
+            // Ids and the rule only: never an amount or a text.
+            db.AuditLog.Add(AuditEntries.Create(null, "transaction.reconciled", now, nameof(Transaction), match.Booked.Id.ToString(), new { pendingId = match.Pending.Id, bookedId = match.Booked.Id, rule = match.Rule, dayDelta = match.DayDelta }));
+        }
+
         await db.SaveChangesAsync(cancellationToken);
 
         var dates = fetched.Select(t => t.BookingDate).ToList();
 
-        return new AccountImportResult(plan.New, plan.Updated, skipped, dates.Count == 0 ? null : dates.Min(), dates.Count == 0 ? null : dates.Max(), strategy, soft);
+        return new AccountImportResult(
+            plan.New, plan.Updated, skipped, dates.Count == 0 ? null : dates.Min(), dates.Count == 0 ? null : dates.Max(), strategy, soft,
+            Reconciled: plan.Reconciled, Cancelled: plan.Cancelled, Missing: plan.Missing, ChangedBooked: [.. plan.ChangedBooked.Select(t => t.Id)]);
     }
 
     /// <summary>
