@@ -20,6 +20,8 @@ public static class OAuthServerExtensions
         var mcp = builder.Configuration.GetSection(McpOptions.SectionName).Get<McpOptions>() ?? new McpOptions();
 
         services.AddSingleton<McpUrls>();
+        services.AddSingleton<IMcpSettings, McpSettings>();
+        services.AddScoped<IMcpClientDirectory, McpClientDirectory>();
         services.AddSingleton<McpClientBudgets>();
         services.AddSingleton<ClientIdMetadataDocumentResolver>();
         services.AddSingleton<DynamicClientRegistrar>();

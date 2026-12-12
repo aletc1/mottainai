@@ -18,6 +18,7 @@ import { InvitePage } from '@/pages/invite/invite-page';
 import { PrivacyPage } from '@/pages/legal/privacy-page';
 import { TermsPage } from '@/pages/legal/terms-page';
 import { LoginPage } from '@/pages/login/login-page';
+import { ConsentPage } from '@/pages/mcp/consent-page';
 import { MembersPage } from '@/pages/members/members-page';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
 import { RuleEditorPage } from '@/pages/rules/rule-editor-page';
@@ -44,6 +45,11 @@ export const router = createBrowserRouter([
       { path: '/privacy', element: <PrivacyPage /> },
       { path: '/terms', element: <TermsPage /> }
     ]
+  },
+  {
+    // The consent screen of an application that asks to connect (MCP, S9): it needs a session, but it is a page of its own and not part of the app shell.
+    element: <RequireAuth />,
+    children: [{ element: <PublicLayout />, children: [{ path: '/consent', element: <ConsentPage /> }] }]
   },
   {
     // Everything else needs a session; later sessions add their pages here.
