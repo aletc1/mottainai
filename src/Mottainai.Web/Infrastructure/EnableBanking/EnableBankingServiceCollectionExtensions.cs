@@ -1,10 +1,12 @@
 using System.Net;
 using Azure.Identity;
+using Azure.Security.KeyVault.Certificates;
 using Azure.Security.KeyVault.Keys.Cryptography;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Mottainai.Web.Application.Banking;
 using Mottainai.Web.Infrastructure.EnableBanking.Adapters;
+using Mottainai.Web.Infrastructure.EnableBanking.Keys;
 using Mottainai.Web.Infrastructure.EnableBanking.Signing;
 using Polly;
 using Polly.Timeout;
@@ -28,6 +30,7 @@ public static class EnableBankingServiceCollectionExtensions
 
         builder.Services.AddSingleton(TimeProvider.System);
         builder.AddJwtSigner();
+        builder.AddConnectorKeys();
         builder.Services.AddSingleton<EnableBankingJwtProvider>();
         builder.Services.AddTransient<EnableBankingTelemetryHandler>();
         builder.Services.AddSingleton<IAspspAdapter, MockAspspAdapter>();
@@ -66,6 +69,7 @@ public static class EnableBankingServiceCollectionExtensions
     private static void AddJwtSigner(this IHostApplicationBuilder builder)
     {
         var vaultUri = builder.Configuration["KeyVault:Uri"];
+        var credential = new DefaultAzureCredential();
         var mode = builder.Configuration.GetValue<EnableBankingSignerMode?>($"{EnableBankingOptions.SectionName}:Signer")
             ?? (string.IsNullOrWhiteSpace(vaultUri) ? EnableBankingSignerMode.Pem : EnableBankingSignerMode.KeyVault);
 
@@ -81,9 +85,23 @@ public static class EnableBankingServiceCollectionExtensions
             throw new InvalidOperationException("EnableBanking:Signer is KeyVault but KeyVault:Uri is not configured.");
         }
 
-        var credential = new DefaultAzureCredential();
         builder.Services.AddSingleton<IJwtSigner>(_ => new KeyVaultJwtSigner(
             name => new CryptographyClient(new Uri($"{vaultUri.TrimEnd('/')}/keys/{Uri.EscapeDataString(name)}"), credential)));
+    }
+
+    /// <summary>The vault is reached with the managed identity of the app, as for the IBAN key; without <c>KeyVault:Uri</c> creating keys is not possible and says so.</summary>
+    private static void AddConnectorKeys(this IHostApplicationBuilder builder)
+    {
+        var vaultUri = builder.Configuration["KeyVault:Uri"];
+        if (string.IsNullOrWhiteSpace(vaultUri))
+        {
+            builder.Services.AddSingleton<IConnectorKeyService, UnconfiguredConnectorKeyService>();
+
+            return;
+        }
+
+        builder.Services.AddSingleton<IKeyVaultCertificates>(_ => new AzureKeyVaultCertificates(new CertificateClient(new Uri(vaultUri), new DefaultAzureCredential())));
+        builder.Services.AddSingleton<IConnectorKeyService, KeyVaultConnectorKeyService>();
     }
 
     /// <summary>

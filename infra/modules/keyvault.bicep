@@ -14,8 +14,10 @@ param tenantId string
 param appIdentityPrincipalId string
 
 // Built-in role definition ids. These are the only roles the app needs in S5/S6: sign JWTs with a key
-// (Crypto User), wrap the Data Protection key ring (Crypto User) and read secrets (Secrets User). Creating keys is not included; see docs/infra.md.
+// (Crypto User), wrap the Data Protection key ring (Crypto User), read secrets (Secrets User) and create, import and delete the
+// connector certificates `eb-*` whose non-exportable keys sign (Certificates Officer); see docs/infra.md.
 var cryptoUserRoleId = '12338af0-0e69-4776-bea7-57ae8d297424'
+var certificatesOfficerRoleId = 'a4417e6f-fecd-4de8-b567-7b0420556985'
 // Public id of a built-in role definition, not a secret (gitleaks reads it as an API key because of the variable name).
 var secretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6' // gitleaks:allow
 
@@ -60,6 +62,18 @@ resource secretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(keyVault.id, appIdentityPrincipalId, secretsUserRoleId)
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', secretsUserRoleId)
+    principalId: appIdentityPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// S5: the app creates one certificate (and its non-exportable key) per connector, and deletes it with the connector. Certificates Officer covers certificates
+// only: it cannot read, create or delete keys or secrets on its own, and purge protection means a deleted certificate cannot be purged for 90 days.
+resource certificatesOfficer 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: keyVault
+  name: guid(keyVault.id, appIdentityPrincipalId, certificatesOfficerRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', certificatesOfficerRoleId)
     principalId: appIdentityPrincipalId
     principalType: 'ServicePrincipal'
   }
