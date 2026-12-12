@@ -21,11 +21,14 @@ export function KpiGrid({ overview, inProgress }: { overview: CurrencyOverview; 
       average:
         inProgress && showProgress && ratio !== null && typical !== null
           ? { kind: 'progress', ratio, typical: money(typical) }
-          : {
-              kind: 'change',
-              ratio: changeRatio(current, typical),
-              label: average ? `vs the ${average.monthsUsed}-month average` : 'vs the average'
-            }
+          : inProgress && !showProgress
+            ? // To-date net against a whole typical period would always read as a fall.
+              { kind: 'none' }
+            : {
+                kind: 'change',
+                ratio: changeRatio(current, typical),
+                label: average ? `vs the ${average.monthsUsed}-month average` : 'vs the average'
+              }
     };
   }
 

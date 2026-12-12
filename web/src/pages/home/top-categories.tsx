@@ -3,18 +3,21 @@ import { ChangeBadge } from '@/components/dashboard/change-badge';
 import type { TopCategory } from '@/hooks/data/dashboard';
 import { NEUTRAL_COLOR } from '@/lib/colors';
 import { changeRatio } from '@/lib/cashflow';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, formatPercent } from '@/lib/format';
 
 /** The biggest spending categories of the period, each against what it usually is, with a bar for scale. Every row opens that category in the explorer. */
 export function TopCategories({
   categories,
   currency,
   colors,
+  inProgress,
   linkTo
 }: {
   categories: TopCategory[];
   currency: string;
   colors: Map<string, string>;
+  /** The period is still running: spending to date is read as a share of what is usual for the whole period, not as a change. */
+  inProgress: boolean;
   /** The explorer address for a node, with the period and holder carried over. */
   linkTo: (nodeId: string | null) => string;
 }) {
@@ -45,7 +48,17 @@ export function TopCategories({
                 style={{ width: `${(category.spending / max) * 100}%`, backgroundColor: color }}
               />
             </div>
-            {category.average !== null && <ChangeBadge ratio={change} label="vs usual" />}
+            {category.average !== null &&
+              (inProgress ? (
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">
+                    {category.average > 0 ? formatPercent(category.spending / category.average) : '—'}
+                  </span>{' '}
+                  of what is usual ({formatMoney(category.average, currency)})
+                </p>
+              ) : (
+                <ChangeBadge ratio={change} label="vs usual" />
+              ))}
           </li>
         );
       })}

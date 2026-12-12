@@ -74,6 +74,31 @@ describe('KpiGrid', () => {
   });
 });
 
+describe('a period that is still running', () => {
+  it('does not set a to-date net against a whole typical period', () => {
+    render(<KpiGrid overview={overview()} inProgress />);
+    const net = screen.getByText('Net savings').closest('[data-slot="card"]') as HTMLElement;
+    expect(within(net).queryByText(/average/)).not.toBeInTheDocument();
+    expect(within(net).queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('reads the top categories as a share of what is usual, not as a fall', () => {
+    render(
+      <MemoryRouter>
+        <TopCategories
+          currency="EUR"
+          colors={new Map()}
+          inProgress
+          linkTo={() => '/explore'}
+          categories={[{ nodeId: 'a', name: 'Vivienda', color: null, spending: 400, average: 1000, count: 2 }]}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText(/of what is usual/)).toHaveTextContent('40 % of what is usual (1.000,00 €)');
+    expect(screen.queryByText(/−60/)).not.toBeInTheDocument();
+  });
+});
+
 describe('MonthlyChart', () => {
   const series = [
     { month: '2026-01', income: 1000, spending: 600, net: 400, partial: false },
@@ -104,6 +129,7 @@ describe('TopCategories', () => {
         <TopCategories
           currency="EUR"
           colors={new Map([['a', '#8b5cf6']])}
+          inProgress={false}
           linkTo={(id) => `/explore?node=${id ?? 'uncategorised'}`}
           categories={[
             { nodeId: 'a', name: 'Vivienda', color: null, spending: 900, average: 857.14, count: 3 },

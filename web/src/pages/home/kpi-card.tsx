@@ -10,12 +10,16 @@ export interface KpiProps {
   lastYearLabel: string;
   /** Change against the typical period, or (while the period runs) how much of a typical one is behind us. */
   average:
-    { kind: 'change'; ratio: number | null; label: string } | { kind: 'progress'; ratio: number; typical: string };
+    | { kind: 'change'; ratio: number | null; label: string }
+    | { kind: 'progress'; ratio: number; typical: string }
+    /** A to-date figure with no fair reference in a whole typical period (a net is a difference of two to-date figures). */
+    | { kind: 'none' };
 }
 
 /** One of the four figures of the home page, with how it stands against last year and against what is usual for the family. */
 export function KpiCard({ label, value, lastYear, lastYearLabel, average }: KpiProps) {
-  const nothingToCompare = lastYear === null && average.kind === 'change' && average.ratio === null;
+  const nothingToCompare =
+    lastYear === null && (average.kind === 'none' || (average.kind === 'change' && average.ratio === null));
   return (
     <Card size="sm" role="group" aria-label={label}>
       <CardContent className="space-y-1.5">
@@ -27,7 +31,7 @@ export function KpiCard({ label, value, lastYear, lastYearLabel, average }: KpiP
           ) : (
             <ChangeBadge ratio={lastYear} label={lastYearLabel} />
           )}
-          {nothingToCompare ? null : average.kind === 'change' ? (
+          {nothingToCompare || average.kind === 'none' ? null : average.kind === 'change' ? (
             <ChangeBadge ratio={average.ratio} label={average.label} />
           ) : (
             <div className="space-y-1">

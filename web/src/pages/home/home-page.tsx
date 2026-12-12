@@ -152,6 +152,7 @@ export function HomePage() {
                     categories={block.topCategories}
                     currency={currency}
                     colors={colors}
+                    inProgress={overview.data.inProgress}
                     linkTo={exploreLink}
                   />
                 </CardContent>
