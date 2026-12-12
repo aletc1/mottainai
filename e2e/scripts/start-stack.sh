@@ -10,6 +10,10 @@ root="$(cd .. && pwd)"
 
 docker compose -f compose.yaml up -d --wait postgres oidc
 
+# The fake Enable Banking (and its bank page): killed when this script, which becomes the web application, ends.
+node scripts/fake-enable-banking.mjs &
+echo $! > .fake-enable-banking.pid
+
 until curl -fsS http://localhost:8099/google/.well-known/openid-configuration >/dev/null 2>&1; do sleep 1; done
 
 export ConnectionStrings__mottainaidb="Host=localhost;Port=55433;Username=postgres;Password=e2e-only-throwaway;Database=mottainai"
@@ -32,4 +36,9 @@ export Auth__Microsoft__ClientId=mottainai-e2e
 export Auth__Microsoft__ClientSecret=e2e-only-throwaway
 export Auth__Microsoft__Authority="http://localhost:8099/microsoft"
 export Auth__PlatformAdminEmails__0="admin@e2e.test"
+# S6: connectors use a key in a throwaway folder (never Key Vault) and talk to the fake Enable Banking; the sandbox application it describes is allowed.
+EnableBanking__LocalKeys__Path="$(mktemp -d)"
+export EnableBanking__LocalKeys__Path
+export EnableBanking__BaseUrl="http://127.0.0.1:5382/"
+export Banking__AllowSandboxConnectors=true
 exec dotnet run --project "$root/src/Mottainai.Web" --no-launch-profile --no-build
