@@ -67,6 +67,7 @@ jobs:
           POSTGRES_ADMIN_TYPE: ${{ vars.POSTGRES_ADMIN_TYPE }}
           BUDGET_AMOUNT: ${{ vars.BUDGET_AMOUNT }}
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+          PUBLIC_HOSTNAME: ${{ vars.PUBLIC_HOSTNAME }}
         run: |
           azd env new "$AZURE_ENV_NAME" --subscription "$AZURE_SUBSCRIPTION_ID" --location "$AZURE_LOCATION" --no-prompt
           azd env set AZURE_RESOURCE_GROUP "$AZURE_RESOURCE_GROUP"
@@ -78,6 +79,7 @@ jobs:
           azd env set POSTGRES_ADMIN_TYPE "${POSTGRES_ADMIN_TYPE:-Group}"
           azd env set BUDGET_AMOUNT "${BUDGET_AMOUNT:-60}"
           azd env set CUSTOM_DOMAIN "${CUSTOM_DOMAIN:-}"
+          azd env set PUBLIC_HOSTNAME "${PUBLIC_HOSTNAME:-}"
 
       # Every run starts from a fresh azd environment, so azd cannot remember that the app was deployed. Without this, the
       # provision below would put the placeholder image and no probes back on ca-web until `azd deploy` restores the image
@@ -138,4 +140,10 @@ jobs:
             # HTTPS only: HSTS on, and plain HTTP is redirected.
             curl -fsSI "https://$host/" | grep -qi '^strict-transport-security:'
             curl -sI "http://$host/" | head -1 | grep -Eq ' 30[1278] '
+            # Sign-in: without a session the API answers 401 as JSON, never a redirect to a login page (the SPA handles it).
+            code="$(curl -s -o /dev/null -D auth-headers.txt -w '%{http_code}' "https://$host/auth/me")"
+            test "$code" = "401"
+            grep -qi '^content-type: application/problem+json' auth-headers.txt
+            ! grep -qi '^location:' auth-headers.txt
+            test "$(curl -s -o /dev/null -w '%{http_code}' "https://$host/api/members")" = "401"
           done

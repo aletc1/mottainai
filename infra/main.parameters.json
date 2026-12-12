@@ -13,6 +13,7 @@
     "budgetAmount": { "value": "${BUDGET_AMOUNT=60}" },
     "budgetAlertEmail": { "value": "${BUDGET_ALERT_EMAIL}" },
     "customDomain": { "value": "${CUSTOM_DOMAIN=}" },
+    "publicHostname": { "value": "${PUBLIC_HOSTNAME=}" },
     "webAppExists": { "value": "${SERVICE_WEB_RESOURCE_EXISTS=false}" }
   }
 }

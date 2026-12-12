@@ -14,7 +14,7 @@ param tenantId string
 param appIdentityPrincipalId string
 
 // Built-in role definition ids. These are the only roles the app needs in S5/S6: sign JWTs with a key
-// (Crypto User) and read secrets (Secrets User). Creating keys is not included; see docs/infra.md.
+// (Crypto User), wrap the Data Protection key ring (Crypto User) and read secrets (Secrets User). Creating keys is not included; see docs/infra.md.
 var cryptoUserRoleId = '12338af0-0e69-4776-bea7-57ae8d297424'
 // Public id of a built-in role definition, not a secret (gitleaks reads it as an API key because of the variable name).
 var secretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6' // gitleaks:allow
@@ -39,6 +39,20 @@ resource keyVault 'Microsoft.KeyVault/vaults@2024-11-01' = {
         { id: acaSubnetId }
       ]
     }
+  }
+}
+
+// The key that wraps the ASP.NET Data Protection key ring (S4). The key ring is stored in PostgreSQL, where it encrypts the session cookies; wrapped with this
+// key, a copy of the database alone cannot unprotect anything. ARM creates the key only when it does not exist and never adds a version to an existing one,
+// so re-provisioning cannot change the key under the stored key ring. The app only wraps and unwraps (Crypto User); it cannot create or delete keys.
+resource dataProtectionKey 'Microsoft.KeyVault/vaults/keys@2024-11-01' = {
+  parent: keyVault
+  name: 'dataprotection'
+  properties: {
+    kty: 'RSA'
+    keySize: 2048
+    keyOps: ['wrapKey', 'unwrapKey']
+    attributes: { enabled: true }
   }
 }
 

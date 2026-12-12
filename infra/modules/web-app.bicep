@@ -2,7 +2,7 @@
 //
 // No secrets: the container app has no secrets block. Everything that reaches the container is configuration that is
 // harmless on its own: the database host and role name (the password is an Entra token acquired at run time through the
-// managed identity), the identity's client id, the Key Vault address, and the Application Insights connection string (the resource
+// managed identity), the identity's client id, the Key Vault address, the public origin, and the Application Insights connection string (the resource
 // has local authentication disabled, so the key in it cannot ingest anything).
 
 param location string
@@ -18,8 +18,11 @@ param postgresFqdn string
 param databaseName string
 param appInsightsConnectionString string
 
-@description('Key Vault address; the app reads the IBAN HMAC key from it with its managed identity.')
+@description('Key Vault address; the app reads the IBAN HMAC key and the sign-in settings (Auth--*) from it, and wraps its Data Protection keys with a key in it, with its managed identity.')
 param keyVaultUri string
+
+@description('The public origin users reach, e.g. https://mottainai.example.org (from the azd environment, never committed). The OIDC redirect_uri and the CSRF origin check use it instead of a forwarded host. Empty until the hostname exists.')
+param publicOrigin string = ''
 
 @description('azd sets this to true once the app has been deployed at least once, so that re-provisioning keeps the image.')
 param exists bool
@@ -116,13 +119,17 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
             cpu: json('0.5')
             memory: '1Gi'
           }
-          env: [
-            { name: 'ConnectionStrings__mottainaidb', value: 'Host=${postgresFqdn};Database=${databaseName};Username=${identityName};SSL Mode=VerifyFull' }
-            { name: 'AZURE_CLIENT_ID', value: identityClientId }
-            { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
-            // An address, not a secret. The secret Iban--HmacKey is created once by infra/keyvault/create-iban-key.sh.
-            { name: 'KeyVault__Uri', value: keyVaultUri }
-          ]
+          env: concat(
+            [
+              { name: 'ConnectionStrings__mottainaidb', value: 'Host=${postgresFqdn};Database=${databaseName};Username=${identityName};SSL Mode=VerifyFull' }
+              { name: 'AZURE_CLIENT_ID', value: identityClientId }
+              { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
+              // An address, not a secret. The secret Iban--HmacKey is created once by infra/keyvault/create-iban-key.sh; the sign-in secrets (Auth--*) by infra/keyvault/set-secret.sh.
+              { name: 'KeyVault__Uri', value: keyVaultUri }
+            ],
+            // An address, not a secret.
+            empty(publicOrigin) ? [] : [{ name: 'Auth__PublicOrigin', value: publicOrigin }]
+          )
           probes: probes
         }
       ]
