@@ -337,6 +337,37 @@ test('the accounts show the total per currency and each account with its connect
   await expectAccessible(desktop);
 });
 
+test('in dark mode, which the app follows from the device, the views stay legible: axe finds nothing serious', async ({
+  browser
+}) => {
+  const context = await browser.newContext({ viewport: DESKTOP, colorScheme: 'dark' });
+  const page = await context.newPage();
+  await page.goto('/login');
+  await signInThroughMock(page, 'Continue with Google', OWNER.subject, OWNER.claims);
+  await expect(page.getByRole('link', { name: 'Explore' }).first()).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+
+  const views: [string, string][] = [
+    [`/?p=${YEAR}`, 'home'],
+    [`/explore?p=${YEAR}&node=${housekeepingId}`, 'explore'],
+    [`/categories/${housekeepingId}?p=${YEAR}`, 'evolution'],
+    [`/transactions?from=${YEAR}-01-01&to=${YEAR}-12-31&status=Booked`, 'transactions'],
+    ['/accounts', 'accounts'],
+    ['/banks', 'banks'],
+    ['/rules', 'rules'],
+    ['/categories', 'categories']
+  ];
+  for (const [address, name] of views) {
+    await page.goto(address);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    // The charts and tables have drawn before the scan.
+    await page.waitForLoadState('networkidle');
+    await expectAccessible(page);
+    if (name === 'home' || name === 'evolution') await shot(page, `${name}-dark`);
+  }
+  await context.close();
+});
+
 test('the app can be installed and never keeps a response of the API on the device', async () => {
   await desktop.goto('/');
   const manifestHref = await desktop.locator('link[rel=manifest]').getAttribute('href');

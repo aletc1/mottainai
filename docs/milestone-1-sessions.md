@@ -233,8 +233,6 @@ the hierarchy and the rules, apply them, and see the yearly evolution of *Housek
 
 Done when: both of you can install the app on a phone and see the month and the evolution of any category with its breakdown.
 
-> **Status**: implemented and tested locally (integration tests of every metric rule, component tests, Playwright with axe at 375 px and at desktop width). Definitions, views, endpoints and the PWA: [dashboard.md](dashboard.md). Not yet proven in production.
-
 ## S11 · Hardening, observability and go-live
 
 **Goal**: close M1 with something that can be trusted.
