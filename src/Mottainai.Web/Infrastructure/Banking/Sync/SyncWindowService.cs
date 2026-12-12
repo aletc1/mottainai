@@ -25,6 +25,9 @@ public sealed partial class SyncWindowService(
     TimeProvider clock,
     ILogger<SyncWindowService> logger)
 {
+    /// <summary>How long a window may stay half planned before another tick takes it over. Planning a few hundred connections takes seconds.</summary>
+    private static readonly TimeSpan ResumeAfter = TimeSpan.FromMinutes(5);
+
     private readonly SyncWindowPlanner _planner = new(
         SyncTimeZone.Resolve(options.Value.TimeZone),
         [.. options.Value.EffectiveWindows.Select(w => TimeOnly.ParseExact(w, "HH:mm", CultureInfo.InvariantCulture))],
@@ -49,28 +52,44 @@ public sealed partial class SyncWindowService(
 
         Guid windowId;
         List<(Guid TenantId, Guid ConnectionId)> connections;
+        var alreadyQueued = 0;
         using (tenants.BeginSystemScope("sync-window-plan"))
         {
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
-            if (await db.SyncWindows.AnyAsync(w => w.WindowAt == due, cancellationToken))
+            var existing = await db.SyncWindows.SingleOrDefaultAsync(w => w.WindowAt == due, cancellationToken);
+            HashSet<Guid> hasRun = [];
+            if (existing is null)
             {
-                return null;
+                var window = new SyncWindow { WindowAt = due, CreatedAt = now };
+                db.SyncWindows.Add(window);
+                try
+                {
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+                {
+                    return null; // The other replica planned it first.
+                }
+
+                windowId = window.Id;
+            }
+            else if (existing.PlannedAt is null && now - existing.CreatedAt >= ResumeAfter)
+            {
+                // The process that planned this window stopped before it finished (a deployment, a crash): the connections with no run yet are planned now. The unique index on
+                // (connection, window) keeps this safe even if the first planner is still alive.
+                windowId = existing.Id;
+                var planned = await db.SyncRuns.Where(r => r.WindowId == windowId).Select(r => r.BankConnectionId).ToListAsync(cancellationToken);
+                hasRun = [.. planned];
+                alreadyQueued = hasRun.Count;
+            }
+            else
+            {
+                return null; // Planned, or another replica is planning it right now.
             }
 
-            var window = new SyncWindow { WindowAt = due, CreatedAt = now };
-            db.SyncWindows.Add(window);
-            try
-            {
-                await db.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException exception) when (exception.IsUniqueViolation())
-            {
-                return null; // The other replica planned it first.
-            }
-
-            windowId = window.Id;
             connections = (await db.BankConnections.Where(c => c.Status != ConnectionStatus.Revoked).Select(c => new { c.TenantId, c.Id }).ToListAsync(cancellationToken))
+                .Where(c => !hasRun.Contains(c.Id))
                 .Select(c => (c.TenantId, c.Id))
                 .ToList();
         }
@@ -96,7 +115,8 @@ public sealed partial class SyncWindowService(
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
             recorded = await db.SyncWindows.SingleAsync(w => w.Id == windowId, cancellationToken);
-            recorded.Connections = queued.Count;
+            recorded.Connections = alreadyQueued + queued.Count;
+            recorded.PlannedAt = now;
             recorded.SkippedNotUsable = outcomes.GetValueOrDefault(Reasons.NotUsable);
             recorded.SkippedBackoff = outcomes.GetValueOrDefault(Reasons.Backoff);
             recorded.SkippedBudget = outcomes.GetValueOrDefault(Reasons.Budget);
@@ -122,7 +142,7 @@ public sealed partial class SyncWindowService(
         {
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
-            due = (await db.BankConnections.Where(c => c.Status == ConnectionStatus.Active && c.NextAttemptAt != null && c.NextAttemptAt <= now).Select(c => new { c.TenantId, c.Id }).ToListAsync(cancellationToken))
+            due = (await db.BankConnections.Where(c => c.Status == ConnectionStatus.Active && c.NextAttemptAt != null && c.NextAttemptAt <= now && (c.ValidUntil == null || c.ValidUntil > now)).Select(c => new { c.TenantId, c.Id }).ToListAsync(cancellationToken))
                 .Select(c => (c.TenantId, c.Id))
                 .ToList();
         }
@@ -148,7 +168,9 @@ public sealed partial class SyncWindowService(
         using var system = tenants.BeginSystemScope("sync-window-close");
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
-        foreach (var window in await db.SyncWindows.Where(w => w.FinishedAt == null).ToListAsync(cancellationToken))
+        // A window still being planned has no runs yet and would look finished. One whose planner never came back (it is no longer due, so nobody resumes it) is closed after the catch-up time.
+        var abandoned = now - options.Value.CatchUp;
+        foreach (var window in await db.SyncWindows.Where(w => w.FinishedAt == null && (w.PlannedAt != null || w.CreatedAt < abandoned)).ToListAsync(cancellationToken))
         {
             if (await db.SyncRuns.AnyAsync(r => r.WindowId == window.Id && (r.Status == SyncRunStatus.Queued || r.Status == SyncRunStatus.Running), cancellationToken))
             {

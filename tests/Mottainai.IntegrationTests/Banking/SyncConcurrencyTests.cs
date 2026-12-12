@@ -23,8 +23,8 @@ public class SyncConcurrencyTests(PostgresFixture postgres)
 
     private static Task AddRunAsync(BankingTestHost host, Guid connectionId, string trigger, string status, string lease = "NULL") =>
         host.Database.ExecuteAsync($"""
-            INSERT INTO sync_runs (id, tenant_id, bank_connection_id, trigger, started_at, status, lease_until, attempt, tx_new, tx_updated, tx_skipped, tx_reconciled, tx_cancelled, tx_missing, unattended, bank_calls)
-            SELECT gen_random_uuid(), tenant_id, id, '{trigger}', now(), '{status}', {lease}, 1, 0, 0, 0, 0, 0, 0, false, 0 FROM bank_connections WHERE id = '{connectionId}'
+            INSERT INTO sync_runs (id, tenant_id, bank_connection_id, trigger, started_at, status, lease_until, attempt, tx_new, tx_updated, tx_skipped, tx_reconciled, tx_cancelled, tx_missing, unattended)
+            SELECT gen_random_uuid(), tenant_id, id, '{trigger}', now(), '{status}', {lease}, 1, 0, 0, 0, 0, 0, 0, false FROM bank_connections WHERE id = '{connectionId}'
             """);
 
     [Fact]

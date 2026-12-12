@@ -112,15 +112,15 @@ public class SyncSchedulerTests(PostgresFixture postgres)
         await host.Database.ExecuteAsync($"UPDATE bank_connections SET consecutive_failures = 1, next_attempt_at = now() + interval '2 hours' WHERE id = '{waiting}'");
         await host.Database.ExecuteAsync($"UPDATE sync_runs SET status = 'Running', lease_until = now() + interval '5 minutes' WHERE bank_connection_id = '{busy}' AND false");
         await host.Database.ExecuteAsync($"""
-            INSERT INTO sync_runs (id, tenant_id, bank_connection_id, trigger, started_at, status, lease_until, attempt, tx_new, tx_updated, tx_skipped, tx_reconciled, tx_cancelled, tx_missing, unattended, bank_calls)
-            SELECT gen_random_uuid(), tenant_id, id, 'Manual', now(), 'Running', now() + interval '5 minutes', 1, 0, 0, 0, 0, 0, 0, true, 0 FROM bank_connections WHERE id = '{busy}'
+            INSERT INTO sync_runs (id, tenant_id, bank_connection_id, trigger, started_at, status, lease_until, attempt, tx_new, tx_updated, tx_skipped, tx_reconciled, tx_cancelled, tx_missing, unattended)
+            SELECT gen_random_uuid(), tenant_id, id, 'Manual', now(), 'Running', now() + interval '5 minutes', 1, 0, 0, 0, 0, 0, 0, true FROM bank_connections WHERE id = '{busy}'
             """);
         // Four runs in the last day already used the connection's unattended budget (the initial import counted as one).
         for (var i = 0; i < 3; i++)
         {
             await host.Database.ExecuteAsync($"""
-                INSERT INTO sync_runs (id, tenant_id, bank_connection_id, trigger, started_at, finished_at, status, attempt, tx_new, tx_updated, tx_skipped, tx_reconciled, tx_cancelled, tx_missing, unattended, bank_calls)
-                SELECT gen_random_uuid(), tenant_id, id, 'Scheduled', now() - interval '1 hour', now() - interval '1 hour', 'Succeeded', 1, 0, 0, 0, 0, 0, 0, true, 0 FROM bank_connections WHERE id = '{spent}'
+                INSERT INTO sync_runs (id, tenant_id, bank_connection_id, trigger, started_at, finished_at, status, attempt, tx_new, tx_updated, tx_skipped, tx_reconciled, tx_cancelled, tx_missing, unattended)
+                SELECT gen_random_uuid(), tenant_id, id, 'Scheduled', now() - interval '1 hour', now() - interval '1 hour', 'Succeeded', 1, 0, 0, 0, 0, 0, 0, true FROM bank_connections WHERE id = '{spent}'
                 """);
         }
 
@@ -144,6 +144,34 @@ public class SyncSchedulerTests(PostgresFixture postgres)
         planned.Count(w => w is not null).ShouldBe(1);
         (await host.Database.ScalarAsync<long>("SELECT count(*) FROM sync_windows")).ShouldBe(1);
         (await host.Database.ScalarAsync<long>("SELECT count(*) FROM sync_runs WHERE trigger = 'Scheduled'")).ShouldBe(2);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AWindowThatWasBeingPlanned_IsNotClosed_AndOnceItsPlannerIsGone_IsResumedForTheConnectionsWithNoRun()
+    {
+        var (host, families) = await StartAsync(2);
+        await using var disposable = host;
+        var now = DateTimeOffset.UtcNow;
+        (await host.Windows.PlanDueWindowAsync(now, Ct)).ShouldNotBeNull();
+
+        // The process stopped after queueing the first connection only: no "planned" mark, and the second connection has no run.
+        await host.Database.ExecuteAsync($"DELETE FROM sync_runs WHERE trigger = 'Scheduled' AND bank_connection_id = '{families[1].ConnectionId}'");
+        await host.Database.ExecuteAsync("UPDATE sync_windows SET planned_at = NULL");
+
+        // Still being planned as far as anyone can tell: it is not closed, and nobody else plans it yet.
+        (await host.Windows.CloseFinishedWindowsAsync(now.AddMinutes(1), Ct)).ShouldBe(0);
+        (await host.Windows.PlanDueWindowAsync(now.AddMinutes(1), Ct)).ShouldBeNull();
+
+        // The planner never came back: the next tick takes the window over, queues only the missing run, and marks it planned.
+        var resumed = await host.Windows.PlanDueWindowAsync(now.AddMinutes(6), Ct);
+
+        resumed.ShouldNotBeNull();
+        resumed.Connections.ShouldBe(2);
+        resumed.PlannedAt.ShouldNotBeNull();
+        (await host.Database.ScalarAsync<long>("SELECT count(*) FROM sync_runs WHERE trigger = 'Scheduled'")).ShouldBe(2);
+        (await host.Database.ScalarAsync<long>("SELECT count(*) FROM sync_windows")).ShouldBe(1);
+        (await host.Windows.PlanDueWindowAsync(now.AddMinutes(7), Ct)).ShouldBeNull();
     }
 
     [Fact]

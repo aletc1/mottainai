@@ -94,8 +94,8 @@ public class SyncBudgetAndBackoffTests(PostgresFixture postgres)
         var before = await UsedAsync(host, family.TenantId, connectionId);
 
         await host.Database.ExecuteAsync($"""
-            INSERT INTO sync_runs (id, tenant_id, bank_connection_id, trigger, started_at, status, attempt, tx_new, tx_updated, tx_skipped, tx_reconciled, tx_cancelled, tx_missing, unattended, bank_calls)
-            SELECT gen_random_uuid(), tenant_id, id, 'Scheduled', now(), 'Queued', 0, 0, 0, 0, 0, 0, 0, false, 0 FROM bank_connections WHERE id = '{connectionId}'
+            INSERT INTO sync_runs (id, tenant_id, bank_connection_id, trigger, started_at, status, attempt, tx_new, tx_updated, tx_skipped, tx_reconciled, tx_cancelled, tx_missing, unattended)
+            SELECT gen_random_uuid(), tenant_id, id, 'Scheduled', now(), 'Queued', 0, 0, 0, 0, 0, 0, 0, false FROM bank_connections WHERE id = '{connectionId}'
             """);
         (await UsedAsync(host, family.TenantId, connectionId)).ShouldBe(before + 1);
 

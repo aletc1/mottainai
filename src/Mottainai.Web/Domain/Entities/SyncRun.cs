@@ -60,7 +60,4 @@ public sealed class SyncRun : ITenantScoped
     /// rejects the headers), before any call, so the count can never fall short.
     /// </summary>
     public bool Unattended { get; set; }
-
-    /// <summary>Calls made to the bank, as evidence of how a run used the budget.</summary>
-    public int BankCalls { get; set; }
 }

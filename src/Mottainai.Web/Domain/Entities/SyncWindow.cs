@@ -12,6 +12,9 @@ public sealed class SyncWindow
 
     public DateTimeOffset CreatedAt { get; set; }
 
+    /// <summary>Set when every connection has been looked at and its run queued or its skip counted. Without it the window is still being planned, or the process that planned it stopped half way.</summary>
+    public DateTimeOffset? PlannedAt { get; set; }
+
     /// <summary>Set when every run of the window has ended.</summary>
     public DateTimeOffset? FinishedAt { get; set; }
 

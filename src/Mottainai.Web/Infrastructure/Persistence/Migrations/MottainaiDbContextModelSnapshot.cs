@@ -947,10 +947,6 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("attempt");
 
-                    b.Property<int>("BankCalls")
-                        .HasColumnType("integer")
-                        .HasColumnName("bank_calls");
-
                     b.Property<Guid>("BankConnectionId")
                         .HasColumnType("uuid")
                         .HasColumnName("bank_connection_id");
@@ -1181,6 +1177,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("FinishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
+
+                    b.Property<DateTimeOffset?>("PlannedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("planned_at");
 
                     b.Property<int>("SkippedBackoff")
                         .HasColumnType("integer")
