@@ -273,6 +273,19 @@ allowlist of the tenant-isolation test because they are reached before a tenant 
   booking date, the history depth reached (`longest`, `10y`…`90d`, `incremental`) and a failure code.
 - All three new tables are tenant-scoped with composite foreign keys, and have a row in `TenantTestData`.
 
+### Synchronisation (S7)
+
+[sync.md](sync.md), [0008](decisions/0008-pending-booked-reconciliation.md), [0009](decisions/0009-sync-concurrency-control.md), [0010](decisions/0010-pending-in-totals.md). Migration `S7Sync`, additive.
+This replaces the "ACA Job `caj-sync`" of the Ideation design: the scheduler is a hosted service in `ca-web` that only enqueues `sync_runs`.
+
+- `transactions`: statuses `Superseded` and `Cancelled` appended to the text enum; `superseded_by_id` (composite foreign key to `transactions`) and `missing_from_source_at`. Pending rows are no longer deleted.
+- `bank_connections`: `consecutive_failures`, `next_attempt_at` (the backoff). `last_sync_at` is the last **successful** sync and `last_error_code` a technical code. Expiring, Expiring soon, Rate-limited and
+  Error-after-failures are computed (`StatusAt`), not stored.
+- `sync_runs`: `scheduled_for`, `window_id`, `duration_ms`, `unattended`, `bank_calls`, `tx_reconciled`, `tx_cancelled`, `tx_missing`; trigger `Retry` appended. Two filtered unique indexes:
+  `ux_sync_runs_running (bank_connection_id) WHERE status = 'Running'` and `ux_sync_runs_window (bank_connection_id, scheduled_for) WHERE scheduled_for IS NOT NULL`. `sync_run_accounts` gains the three counters.
+- **`sync_windows`** (global, no `tenant_id`, on the allowlist of the tenant-isolation test): one row per scheduled window, unique `window_at`, with counts only (connections, succeeded, failed,
+  skipped by reason, transaction counters, budget used). It is written in the explicit system scope.
+
 ### Seeds
 
 - **Categories** (`Domain/Categories/categories.es.json`, embedded): 18 top-level and 61 sub-categories, each with a stable `key`, a `kind` and, for
@@ -335,7 +348,7 @@ The spike data is sandbox-only (synthetic Danske data in DKK), so these changes 
 | IBAN | Masked form plus HMAC-SHA256 with a key from Key Vault; raw payloads and free text are masked too ([0003](decisions/0003-iban-hashing.md)) |
 | Transport | Azure ingress redirects HTTP to HTTPS; the app adds HSTS behind it (forwarded headers) outside Development |
 
-## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository; S5: Enable Banking client in the repository; S6: connectors, bank connection and import in the repository)
+## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository; S5: Enable Banking client in the repository; S6: connectors, bank connection and import in the repository; S7: scheduled sync in the repository)
 
 What exists:
 
@@ -361,7 +374,9 @@ What exists:
   `/connectors/new`, `/banks`, `/banks/connect`, `/banks/{id}`, `/banks/finish`, `/accounts`, `/transactions`. Tested with integration tests (WireMock Enable Banking, Testcontainers) and with
   Playwright against a fake Enable Banking. **Not yet run in Azure or against a real bank**: it needs everything S3, S4 and S5 are waiting for, and the real-world checklist of [guia-conectores.md](guia-conectores.md).
 
-What does not exist yet: scheduled sync and pending-to-booked reconciliation (S7), classification and the rules engine (S8), the dashboard (S10).
+- S7: the scheduler (06:30 and 18:30 Europe/Madrid, in `ca-web`), one run per connection at a time, the unattended bank budget and backoff, pending-to-booked reconciliation, the connection statuses, `GET /api/attention` and the banner, the post-sync hook, `Mottainai.Sync` metrics and alert log events ([sync.md](sync.md)). Tested with unit, integration (WireMock, Testcontainers) and Playwright tests. **Not yet proven in production**: it needs two real scheduled windows and one real pending-to-booked reconciliation (evidence queries in [sync.md](sync.md#9-evidence-for-done-when-no-personal-data)).
+
+What does not exist yet: classification and the rules engine (S8), the MCP server (S9), the dashboard (S10).
 
 ### Local ports (fixed on purpose)
 

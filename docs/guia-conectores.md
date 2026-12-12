@@ -53,6 +53,15 @@ ya la importa la conexión de la otra persona, se avisa y no se importa dos vece
 
 **Sync now** (en *Banks*) trae solo lo nuevo, desde el último movimiento contabilizado menos 7 días. Solo la persona que conectó el banco o un Propietario puede usarlo.
 
+**Sincronización automática (S7).** Además, Mottainai sincroniza solo cada conexión dos veces al día, a las **06:30 y las 18:30 (hora de Madrid)**, sin que nadie haga nada. Cada conexión muestra su estado:
+
+- **Active**: todo bien. **Expiring** (quedan ≤ 14 días) y **Expiring soon** (≤ 3 días): sigue funcionando, pero hay que pulsar *Reconnect* antes de que caduque; un aviso en la parte superior de la app lo recuerda.
+- **Rate-limited**: el banco ha pedido esperar; Mottainai reintenta solo más tarde. No hay que hacer nada.
+- **Error**: ha fallado varias veces seguidas; la conexión muestra el código técnico del último fallo.
+- **Expired** / **Revoked**: hay que reconectar con *Reconnect*; lo ya importado se conserva.
+
+Un movimiento **Pending** se sustituye por el contabilizado cuando el banco lo confirma (el pendiente se conserva, marcado como *Replaced*, y solo cuenta el contabilizado); si el banco nunca lo contabiliza pasa a *Cancelled*. Si el banco deja de devolver un movimiento ya contabilizado, no se borra: aparece con la marca *Review* y el filtro *Needs review*. Los totales cuentan solo lo contabilizado. Detalles en [sync.md](sync.md).
+
 ## 4. Datos que ves
 
 - **Accounts:** último saldo (el que el banco informa), titular, tipo, estado de la conexión y última importación; resumen mensual por cuenta.
@@ -70,7 +79,8 @@ Hazla por **cada banco** y **cada cuenta** importada, con la app o la web del ba
 - [ ] **Historial**: la fecha del movimiento **más antiguo** importado coincide con lo que el banco permite consultar (anótala junto a la profundidad `strategy` que muestra la importación).
 - [ ] **Sin duplicados**: pulsa *Sync now* dos veces (una tras otra, esperando) y comprueba que el segundo no añade movimientos nuevos ni cambia los totales del mes de muestra.
 - [ ] **Cuenta conjunta**: si ambos conectáis el mismo banco, la cuenta aparece **una sola vez** y los dos veis el mismo saldo.
-- [ ] **Pendientes**: un movimiento pendiente aparece como *Pending*; cuando el banco lo contabiliza pasa a contabilizado sin duplicarse.
+- [ ] **Pendientes**: un movimiento pendiente aparece como *Pending*; cuando el banco lo contabiliza, el pendiente pasa a *Replaced* y el contabilizado aparece una sola vez (el detalle de la ejecución en la conexión muestra *Reconciled* ≥ 1).
+- [ ] **Sincronización automática**: tras dos ventanas (06:30 y 18:30) la conexión muestra una importación *Scheduled* correcta en cada una y la segunda no cambia nada.
 - [ ] **Reconectar** (cuando falten pocos días, o a propósito): *Reconnect* mantiene las cuentas, el nombre y los titulares, y no duplica movimientos.
 - [ ] **Revocar** una conexión de prueba: el banco deja de mostrarla como autorizada y Mottainai la marca *Revoked*; lo importado sigue ahí.
 - [ ] No aparece ningún IBAN completo en pantalla (solo `ES12 **** **** **** 1234`).

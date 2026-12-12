@@ -104,13 +104,13 @@ The flow around the client; the code is in `Application/Commands/{Connectors,Ban
 | `EXPIRED_SESSION` | `SessionExpired` | documented code |
 | `REVOKED_SESSION`, `CLOSED_SESSION` | `SessionRevoked` | documented codes |
 | `SESSION_DOES_NOT_EXIST`, `WRONG_SESSION_STATUS`, `ACCESS_DENIED`, `ASPSP_ACCOUNT_NOT_ACCESSIBLE`, `ACCOUNT_DOES_NOT_EXIST`, `INVALID_ACCOUNT_ID`, `ASPSP_PSU_ACTION_REQUIRED`, `NO_ACCOUNTS_ADDED`, `EXPIRED_AUTHORIZATION_CODE`, `WRONG_AUTHORIZATION_CODE`, `ALREADY_AUTHORIZED` | `ConsentInvalid` (the code is kept) | documented codes; the grouping is ours |
-| `ASPSP_RATE_LIMIT_EXCEEDED`; any 429 | `AspspRateLimited` with `RetryAfter` | documented code; the header is not documented |
+| `ASPSP_RATE_LIMIT_EXCEEDED`; any 429 | `AspspRateLimited` with `RetryAfter` | documented code; the header is not documented. S7 turns it into the `rate-limited` code and a backoff of at least `Retry-After` ([sync.md](sync.md)) |
 | `ASPSP_ERROR`, `ASPSP_TIMEOUT`; no code and 408 or 5xx; network error or timeout | `AspspUnavailable` | documented codes and generic |
 | no code and 401 (`Wrong signature`) or 403 (wrong application id) | `ConnectorMisconfigured` | **observed in the spike** |
 | `UNAUTHORIZED_ACCESS`, `UNAUTHORIZED_IP`, `REDIRECT_URI_NOT_ALLOWED`, `INVALID_HOST`, `AUTHORIZATION_NOT_PROVIDED` | `ConnectorMisconfigured` | documented codes; that `UNAUTHORIZED_ACCESS` means this is **unverified** |
 | Key unusable, Key Vault refuses | `ConnectorMisconfigured` (`KEY_UNAVAILABLE`, `KEY_VAULT_FORBIDDEN`, `KEY_VAULT_NOT_CONFIGURED`) | ours |
-| `PSU_HEADER_NOT_PROVIDED`, `PSU_HEADER_INVALID` | `PsuHeadersRejected` (a `ProviderError`) | documented; S7 stops sending the headers for the run |
-| `WRONG_TRANSACTIONS_PERIOD`, `WRONG_DATE_INTERVAL`, `DATE_FROM_IN_FUTURE` | `TransactionsPeriodRejected` (a `ProviderError`) | documented; S7 tries a shorter window |
+| `PSU_HEADER_NOT_PROVIDED`, `PSU_HEADER_INVALID` | `PsuHeadersRejected` (a `ProviderError`) | documented; an S7 run stops sending the headers for the rest of the run and, being unattended from then on, counts against the daily budget ([sync.md](sync.md)) |
+| `WRONG_TRANSACTIONS_PERIOD`, `WRONG_DATE_INTERVAL`, `DATE_FROM_IN_FUTURE` | `TransactionsPeriodRejected` (a `ProviderError`) | documented; the importer tries a shorter window |
 | any other code, any other status | `ProviderError` | generic |
 | 2xx whose body cannot be read | `ProviderError` (`MALFORMED_RESPONSE`) | ours |
 | `TransactionPaging`: a key that comes back, more than 500 pages | `ProviderError` (`REPEATED_CONTINUATION_KEY`, `TOO_MANY_PAGES`) | ours |

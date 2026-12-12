@@ -188,7 +188,7 @@ when something needs attention.
 - A post-sync hook (`IPostSyncPipeline`) that S8 will extend with the rules engine; metrics and the log events S11 will alert on.
 
 Done when: in production the scheduler has run at least two windows, every connection shows the right status, a second consecutive run changes nothing, and one real pending-to-booked
-transition has been reconciled correctly. See [sync.md](sync.md) once written.
+transition has been reconciled correctly. How it works and how to check it: [sync.md](sync.md).
 
 ## S8 · Classification: hierarchical categories and tags, rules, reclassification
 
