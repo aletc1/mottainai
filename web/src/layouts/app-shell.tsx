@@ -1,4 +1,16 @@
-import { Building2, CalendarRange, Home, LogOut, UserCog, Users, type LucideIcon } from 'lucide-react';
+import {
+  Building2,
+  CalendarRange,
+  Home,
+  KeyRound,
+  Landmark,
+  LogOut,
+  ReceiptText,
+  UserCog,
+  Users,
+  Wallet,
+  type LucideIcon
+} from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { LegalLinks } from '@/components/legal-links';
 import { Button } from '@/components/ui/button';
@@ -22,6 +34,10 @@ export function AppShell() {
 
   const items: NavItem[] = [
     { to: '/', label: 'Home', icon: Home, show: true },
+    { to: '/accounts', label: 'Accounts', icon: Wallet, show: true },
+    { to: '/transactions', label: 'Transactions', icon: ReceiptText, show: true },
+    { to: '/banks', label: 'Banks', icon: Landmark, show: true },
+    { to: '/connectors', label: 'Connectors', icon: KeyRound, show: true },
     { to: '/members', label: 'Members', icon: Users, show: session?.role === 'Owner' },
     { to: '/account', label: 'Account', icon: UserCog, show: true },
     { to: '/admin', label: 'Administration', icon: Building2, show: session?.platformAdmin === true }

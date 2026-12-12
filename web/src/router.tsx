@@ -4,7 +4,14 @@ import { AppShell } from '@/layouts/app-shell';
 import { LegalLayout } from '@/layouts/legal-layout';
 import { PublicLayout } from '@/layouts/public-layout';
 import { AccountPage } from '@/pages/account/account-page';
+import { AccountsPage } from '@/pages/accounts/accounts-page';
 import { AdminPage } from '@/pages/admin/admin-page';
+import { BanksPage } from '@/pages/banks/banks-page';
+import { ConnectionPage } from '@/pages/banks/connection-page';
+import { ConnectPage } from '@/pages/banks/connect-page';
+import { FinishPage } from '@/pages/banks/finish-page';
+import { ConnectorWizard } from '@/pages/connectors/connector-wizard';
+import { ConnectorsPage } from '@/pages/connectors/connectors-page';
 import { HomePage } from '@/pages/home/home-page';
 import { InvitePage } from '@/pages/invite/invite-page';
 import { PrivacyPage } from '@/pages/legal/privacy-page';
@@ -12,6 +19,7 @@ import { TermsPage } from '@/pages/legal/terms-page';
 import { LoginPage } from '@/pages/login/login-page';
 import { MembersPage } from '@/pages/members/members-page';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
+import { TransactionsPage } from '@/pages/transactions/transactions-page';
 
 export const router = createBrowserRouter([
   {
@@ -19,7 +27,9 @@ export const router = createBrowserRouter([
     element: <PublicLayout />,
     children: [
       { path: '/login', element: <LoginPage /> },
-      { path: '/invite', element: <InvitePage /> }
+      { path: '/invite', element: <InvitePage /> },
+      // The bank redirect that arrived with no session lands here with the code in the fragment; the page signs the person in first, so it cannot sit behind the guard.
+      { path: '/banks/finish', element: <FinishPage /> }
     ]
   },
   {
@@ -38,6 +48,13 @@ export const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { index: true, element: <HomePage /> },
+          { path: '/connectors', element: <ConnectorsPage /> },
+          { path: '/connectors/new', element: <ConnectorWizard /> },
+          { path: '/banks', element: <BanksPage /> },
+          { path: '/banks/connect', element: <ConnectPage /> },
+          { path: '/banks/:id', element: <ConnectionPage /> },
+          { path: '/accounts', element: <AccountsPage /> },
+          { path: '/transactions', element: <TransactionsPage /> },
           { path: '/account', element: <AccountPage /> },
           { element: <RequireOwner />, children: [{ path: '/members', element: <MembersPage /> }] },
           { element: <RequirePlatformAdmin />, children: [{ path: '/admin', element: <AdminPage /> }] },
