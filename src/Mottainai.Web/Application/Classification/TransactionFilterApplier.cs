@@ -67,6 +67,12 @@ public static class TransactionFilterApplier
             query = query.Where(t => held.Contains(t.BankAccountId));
         }
 
+        if (f.JointOnly)
+        {
+            var joint = db.BankAccountHolders.GroupBy(h => h.BankAccountId).Where(g => g.Count() > 1).Select(g => g.Key);
+            query = query.Where(t => joint.Contains(t.BankAccountId));
+        }
+
         if (f.From is { } from)
         {
             query = query.Where(t => t.BookingDate >= from);

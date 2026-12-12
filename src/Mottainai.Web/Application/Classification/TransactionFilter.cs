@@ -20,4 +20,8 @@ public sealed record TransactionFilter(
     string? Sign = null,
     MovementType? MovementType = null,
     TransactionStatus? Status = null,
-    bool MissingFromSource = false);
+    bool MissingFromSource = false)
+{
+    /// <summary>Only the movements of accounts that have more than one holder (S10's "joint" view); not combined with a holder.</summary>
+    public bool JointOnly { get; init; }
+}

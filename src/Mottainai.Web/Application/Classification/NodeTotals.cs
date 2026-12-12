@@ -33,8 +33,8 @@ public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
             return Result.Fail<NodeSummaryDto>(ErrorKind.NotFound, "node-not-found");
         }
 
-        var booked = TotalsQuery.Rows(db, TransactionStatus.Booked, scope.From, scope.To, scope.AccountId, scope.HolderUserId, plan.KeepTransfers);
-        var pending = TotalsQuery.Rows(db, TransactionStatus.Pending, scope.From, scope.To, scope.AccountId, scope.HolderUserId, plan.KeepTransfers);
+        var booked = TotalsQuery.Rows(db, TransactionStatus.Booked, scope.From, scope.To, scope.AccountId, scope.HolderUserId, plan.KeepTransfers, scope.JointOnly);
+        var pending = TotalsQuery.Rows(db, TransactionStatus.Pending, scope.From, scope.To, scope.AccountId, scope.HolderUserId, plan.KeepTransfers, scope.JointOnly);
 
         var whole = await GroupAsync(plan.Whole.Select(booked), byMonth: false, cancellationToken);
         var breakdown = new List<BreakdownItemDto>();
@@ -68,7 +68,7 @@ public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
         }
 
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        var all = TotalsQuery.Rows(db, TransactionStatus.Booked, null, null, scope.AccountId, scope.HolderUserId, plan.KeepTransfers);
+        var all = TotalsQuery.Rows(db, TransactionStatus.Booked, null, null, scope.AccountId, scope.HolderUserId, plan.KeepTransfers, scope.JointOnly);
 
         // The history covers [first booking, today]; a period outside it, or a range that cuts it, is flagged partial.
         var earliest = await all.MinAsync(r => (DateOnly?)r.BookingDate, cancellationToken);
@@ -85,7 +85,7 @@ public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
             return Result.Fail<NodeEvolutionDto>(ErrorKind.Invalid, "range-too-long");
         }
 
-        var rows = TotalsQuery.Rows(db, TransactionStatus.Booked, first, last, scope.AccountId, scope.HolderUserId, plan.KeepTransfers);
+        var rows = TotalsQuery.Rows(db, TransactionStatus.Booked, first, last, scope.AccountId, scope.HolderUserId, plan.KeepTransfers, scope.JointOnly);
         var whole = await GroupAsync(plan.Whole.Select(rows), byMonth: true, cancellationToken);
         var partGroups = new List<(Part Part, List<Group> Groups)>();
         if (withBreakdown)

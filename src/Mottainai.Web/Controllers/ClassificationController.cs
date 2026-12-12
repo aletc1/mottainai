@@ -20,6 +20,7 @@ public sealed class ClassificationController(IMediator mediator) : ControllerBas
         [FromQuery] DateOnly? to,
         [FromQuery] Guid? holderId,
         [FromQuery] Guid? accountId,
+        [FromQuery] bool joint,
         CancellationToken cancellationToken)
     {
         if (!TryKind(tree, out var kind))
@@ -27,7 +28,7 @@ public sealed class ClassificationController(IMediator mediator) : ControllerBas
             return this.ToProblem(Result.Fail(ErrorKind.Invalid, "invalid-tree"));
         }
 
-        var result = await mediator.Send(new GetNodeSummary(new TotalsScope(kind, nodeId, from, to, holderId, accountId)), cancellationToken);
+        var result = await mediator.Send(new GetNodeSummary(new TotalsScope(kind, nodeId, from, to, holderId, accountId) { JointOnly = joint }), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
@@ -42,6 +43,7 @@ public sealed class ClassificationController(IMediator mediator) : ControllerBas
         [FromQuery] bool breakdown,
         [FromQuery] Guid? holderId,
         [FromQuery] Guid? accountId,
+        [FromQuery] bool joint,
         CancellationToken cancellationToken)
     {
         if (!TryKind(tree, out var kind))
@@ -49,7 +51,7 @@ public sealed class ClassificationController(IMediator mediator) : ControllerBas
             return this.ToProblem(Result.Fail(ErrorKind.Invalid, "invalid-tree"));
         }
 
-        var result = await mediator.Send(new GetNodeEvolution(new TotalsScope(kind, nodeId, from, to, holderId, accountId), granularity, breakdown), cancellationToken);
+        var result = await mediator.Send(new GetNodeEvolution(new TotalsScope(kind, nodeId, from, to, holderId, accountId) { JointOnly = joint }, granularity, breakdown), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }

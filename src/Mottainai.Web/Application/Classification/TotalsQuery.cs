@@ -4,11 +4,11 @@ namespace Mottainai.Web.Application.Classification;
 
 /// <summary>
 /// The movements the totals count, as one query: booked (or pending, for the separate subtotal), in the period, of the account or holder asked for, without internal transfers (unless asked
-/// to keep them). With a holder, each amount is multiplied by that person's share of the account, so a joint account is never counted twice across the family and a person sees their part.
+/// to keep them). With the joint flag, only the accounts that have more than one holder (their full amounts). With a holder, each amount is multiplied by that person's share of the account, so a joint account is never counted twice across the family and a person sees their part.
 /// </summary>
 public static class TotalsQuery
 {
-    public static IQueryable<AmountRow> Rows(IAppDbContext db, TransactionStatus status, DateOnly? from, DateOnly? to, Guid? accountId, Guid? holderUserId, bool keepTransfers)
+    public static IQueryable<AmountRow> Rows(IAppDbContext db, TransactionStatus status, DateOnly? from, DateOnly? to, Guid? accountId, Guid? holderUserId, bool keepTransfers, bool jointOnly = false)
     {
         var query = db.Transactions.Where(t => t.Status == status);
         if (from is { } start)
@@ -24,6 +24,13 @@ public static class TotalsQuery
         if (accountId is { } account)
         {
             query = query.Where(t => t.BankAccountId == account);
+        }
+
+        if (jointOnly)
+        {
+            // Accounts with more than one holder, in full: a subset of the family's money, not somebody's share of it.
+            var joint = db.BankAccountHolders.GroupBy(h => h.BankAccountId).Where(g => g.Count() > 1).Select(g => g.Key);
+            query = query.Where(t => joint.Contains(t.BankAccountId));
         }
 
         if (!keepTransfers)

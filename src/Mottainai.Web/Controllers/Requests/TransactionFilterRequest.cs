@@ -17,7 +17,8 @@ public sealed record TransactionFilterRequest(
     string? Sign,
     string? MovementType,
     string? Status,
-    bool MissingFromSource = false)
+    bool MissingFromSource = false,
+    bool Joint = false)
 {
     /// <summary>Null when the movement type or the status is not a name of its enum.</summary>
     public TransactionFilter? ToFilter()
@@ -44,6 +45,6 @@ public sealed record TransactionFilterRequest(
             status = s;
         }
 
-        return new TransactionFilter(Text, From, To, AccountId, HolderId, CategoryId, Uncategorised, TagId, MinAmount, MaxAmount, Sign, type, status, MissingFromSource);
+        return new TransactionFilter(Text, From, To, AccountId, HolderId, CategoryId, Uncategorised, TagId, MinAmount, MaxAmount, Sign, type, status, MissingFromSource) { JointOnly = Joint };
     }
 }
