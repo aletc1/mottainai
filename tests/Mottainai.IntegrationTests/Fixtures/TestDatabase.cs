@@ -46,7 +46,7 @@ public sealed class TestDatabase : IAsyncDisposable
     {
         await using var connection = await _dataSource.OpenConnectionAsync();
         await using var command = connection.CreateCommand();
-        command.CommandText = sql;
+        command.CommandText = sql; // nosemgrep: csharp.lang.security.sqli.csharp-sqli.csharp-sqli (test helper: the SQL is written in the test source, never user input)
         return (T)(await command.ExecuteScalarAsync())!;
     }
 
@@ -54,7 +54,7 @@ public sealed class TestDatabase : IAsyncDisposable
     {
         await using var connection = await _dataSource.OpenConnectionAsync();
         await using var command = connection.CreateCommand();
-        command.CommandText = sql;
+        command.CommandText = sql; // nosemgrep: csharp.lang.security.sqli.csharp-sqli.csharp-sqli (test helper: the SQL is written in the test source, never user input)
         await command.ExecuteNonQueryAsync();
     }
 

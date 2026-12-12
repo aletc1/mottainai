@@ -10,19 +10,20 @@ namespace Mottainai.Web.Infrastructure.Persistence;
 /// </summary>
 public sealed class SetRoleConnectionInterceptor(string role) : DbConnectionInterceptor
 {
+    // The only variable part is the role name from operator configuration (Migrations:Role), quoted as an identifier: SET ROLE takes no parameters.
     private readonly string _statement = $"SET ROLE {new NpgsqlCommandBuilder().QuoteIdentifier(role)}";
 
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
         using var command = connection.CreateCommand();
-        command.CommandText = _statement;
+        command.CommandText = _statement; // nosemgrep: csharp.lang.security.sqli.csharp-sqli.csharp-sqli
         command.ExecuteNonQuery();
     }
 
     public override async Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData, CancellationToken cancellationToken = default)
     {
         await using var command = connection.CreateCommand();
-        command.CommandText = _statement;
+        command.CommandText = _statement; // nosemgrep: csharp.lang.security.sqli.csharp-sqli.csharp-sqli
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 }

@@ -117,6 +117,27 @@ public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBas
         (await db.BankAccounts.FindAsync([B.PersonalAccountId], TestContext.Current.CancellationToken)).ShouldBeNull();
     }
 
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Find_ReturnsAnAlreadyTrackedEntity_EvenAfterTheScopeChanged_SoAContextIsNeverReusedAcrossScopes()
+    {
+        // A documented limit (docs/decisions/0002-tenancy-model.md): the change tracker is not scoped, and Find does not apply the filter to
+        // what it already tracks. Hence one DbContext per tenant unit of work.
+        await using var db = Database.NewContext();
+        using (Database.AsSystem())
+        {
+            await db.BankAccounts.SingleAsync(a => a.Id == B.PersonalAccountId, TestContext.Current.CancellationToken);
+        }
+
+        using (Database.AsTenant(A.TenantId))
+        {
+            (await db.BankAccounts.FindAsync([B.PersonalAccountId], TestContext.Current.CancellationToken)).ShouldNotBeNull();
+
+            await using var fresh = Database.NewContext();
+            (await fresh.BankAccounts.FindAsync([B.PersonalAccountId], TestContext.Current.CancellationToken)).ShouldBeNull();
+        }
+    }
+
     private async Task AssertOnlyTenantRowsAsync(Guid current, Guid other)
     {
         using var scope = Database.AsTenant(current);
@@ -148,7 +169,7 @@ public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBas
         var connection = db.Database.GetDbConnection();
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var command = connection.CreateCommand();
-        command.CommandText = sql;
+        command.CommandText = sql; // nosemgrep: csharp.lang.security.sqli.csharp-sqli.csharp-sqli (test helper: the SQL is written in the test source, never user input)
         await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
         while (await reader.ReadAsync(TestContext.Current.CancellationToken))
         {

@@ -7,7 +7,8 @@ namespace Mottainai.UnitTests.Architecture;
 /// </summary>
 public class TenantFilterBypassTests
 {
-    private static readonly string[] Banned = ["IgnoreQueryFilters", "ExecuteUpdate", "ExecuteDelete", "FromSqlRaw", "ExecuteSqlRaw", "ExecuteSqlInterpolated"];
+    // "ExecuteSql" also covers ExecuteSqlRaw, ExecuteSqlInterpolated and ExecuteSqlAsync; "SqlQuery" returns rows with no filter. FromSql composes with the filters.
+    private static readonly string[] Banned = ["IgnoreQueryFilters", "ExecuteUpdate", "ExecuteDelete", "ExecuteSql", "SqlQuery"];
 
     // file name -> reason
     private static readonly Dictionary<string, string> Allowed = new()
