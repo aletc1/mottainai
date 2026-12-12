@@ -55,7 +55,7 @@ only: `infra/` and the root `Dockerfile` are the source of truth for Azure.
 and reproducible. Every resource has the tags `app=mottainai`, `env=prod`, `owner=<person>` (and `azd-env-name`). The
 Container Apps platform also creates a managed resource group `ME_…` for the environment's load balancer and public IPs.
 
-Why `minReplicas = 1` and no `caj-sync`: Quartz.NET (S7) runs inside `ca-web`, so the app must stay alive for its
+Why `minReplicas = 1` and no `caj-sync`: the S6 import worker and the S7 sync scheduler run inside `ca-web`, so the app must stay alive for its
 schedules to fire ([architecture.md](architecture.md)).
 
 ## 2. Security model
@@ -189,7 +189,7 @@ one-time authorisation code and the `state` in their query string):
 
 Through the Front Door the app still sees HTTPS (`X-Forwarded-Proto`), so HSTS is passed through. The `ca-web` address on
 `*.azurecontainerapps.io` keeps answering directly (the ingress is public); the Front Door id header is not enforced. Hardening
-that (an `X-Azure-FDID` check in the app, or a WAF rule) is a candidate for S9.
+that (an `X-Azure-FDID` check in the app, or a WAF rule) is a candidate for S11.
 
 Roll back by deleting the route, origin, origin group, custom domain, endpoint, security policy and WAF policy it created, and
 the two DNS records.
@@ -208,7 +208,7 @@ Register `https://<host>.<zone>/banking/callback` as the redirect URL of each co
 
 **Pending (security follow-up of S6):** the app reads the client address from `X-Azure-ClientIP` (rate limiting, and the PSU headers sent to the banks). The origin is also reachable without the Front Door,
 where anybody can send that header. Setting `Hosting__FrontDoorId` (the id of the shared Front Door profile, not a secret) makes the app trust the header only on requests that carry the same
-`X-Azure-FDID`; it is **not set yet**, so today the header is trusted as sent. Set it on `ca-web` or enforce the Front Door id at the ingress in S9.
+`X-Azure-FDID`; it is **not set yet**, so today the header is trusted as sent. Set it on `ca-web` or enforce the Front Door id at the ingress in S11.
 
 ## 5. Database roles and migrations
 
@@ -278,7 +278,7 @@ Trade-off (chosen to save about 8 USD/month, [section 9](#9-estimated-monthly-co
 
 Automatic backups with point-in-time restore for **14 days**, locally redundant (no geo-redundancy, by decision). The
 backup storage up to the size of the provisioned storage is free. A restore creates a new server and, because this one is
-private, must be given the delegated subnet and the private DNS zone. The S9 session tests and documents a restore.
+private, must be given the delegated subnet and the private DNS zone. The S11 session tests and documents a restore.
 
 ## 8. Tear down
 
@@ -317,7 +317,7 @@ analysis** after the first week; the `ME_…` group is the part most worth looki
 
 Why it is not lower: the virtual network that keeps PostgreSQL private makes the Container Apps environment carry a load
 balancer and two static IPs (about 25 USD, a third of the bill). The compute meters count only because `ca-web` is always
-on for Quartz. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 USD; the budget amount is a parameter
+on for the scheduler. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 USD; the budget amount is a parameter
 (`BUDGET_AMOUNT`) and should sit above the estimate.
 
 ## 10. Manual steps (everything that is not automated)
@@ -404,7 +404,7 @@ pipeline) becomes `Auth__PublicOrigin`. The pipeline smoke test checks that `/au
 redirect.
 
 **Rate limiting** keys on `X-Azure-ClientIP` (set by the Front Door) and falls back to the remote address; since the origin is also reachable directly, the
-limit can be sidestepped by sending that header to the `ca-web` address. Accepted for now; the `X-Azure-FDID` hardening of section 4 closes it (S9).
+limit can be sidestepped by sending that header to the `ca-web` address. Accepted for now; the `X-Azure-FDID` hardening of section 4 closes it (S11).
 
 **Evidence (S4, after the first sign-in):** DevTools, *Network*: no response contains an `id_token`, `access_token` or JWT; *Application*: only the
 `__Host-mottainai` cookie (HttpOnly, Secure, SameSite=Lax, path `/`), empty local and session storage and no `/api` or `/auth` entry in the service worker

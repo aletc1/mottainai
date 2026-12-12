@@ -1,26 +1,36 @@
 # Milestone 1 sessions
 
 Milestone 1 delivers: PWA deployed to Azure, two users signing in with Google or Microsoft, N Enable Banking connectors, full history plus
-daily sync, and a basic dashboard. It is split into sessions; each ends with code on `main` and green tests.
+twice-daily sync, hierarchical categories and tags with a rules engine, an MCP server so Claude can explore and reclassify the data, and a
+basic dashboard. It is split into 12 sessions; each ends with code on `main` and green tests.
 
 ```
-S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 Data+tenancy ─► S4 Auth+family
-                                                                                       │
-       S9 Hardening ◄─ S8 Dashboard+PWA ◄─ S7 Sync ◄─ S6 Connectors+banks ◄─ S5 EB client
+S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 Data+tenancy ─► S4 Auth+family ─► S5 EB client
+                                                                                                        │
+S11 Hardening ◄─ S10 Dashboard+PWA ◄─ S9 MCP server ◄─ S8 Hierarchical classification ◄─ S7 Sync ◄─ S6 Connectors+import
 ```
+
+> **Plan change (2026-12-12):** an MCP server joins M1 (S9) so Claude can search, reclassify, create rules and analyse; categories and tags become hierarchical
+> (for example *Housekeeping › Salary* and *Housekeeping › Taxes*); and the rules engine moves from M2 to M1 (S8), because the MCP needs it. M1 grows from 10 to 12 sessions.
+> The design of the MCP is in [mcp.md](mcp.md). The planning documents live outside this repository (Ideation); this one records what was built and what is proven.
+
+Status legend: ✅ done · 🔄 in progress · ⏳ pending. **The ticks here are stricter than the Ideation plan's**: a session is ✅ only when what it says has run where it was meant to (the
+Ideation plan ticks S1b to S6 once the code exists). Where the code exists but the proof does not, the row says so.
 
 | Session | Result |
 |---|---|
-| **S1** | Local solution with HTTPS and the banking callback (**done in this repo**) |
+| **S1** | Local solution with HTTPS and the banking callback (✅ **done in this repo**) |
 | S1b | Spike: sandbox done (findings in `docs/spike-enable-banking.md`, anonymised sandbox fixtures); **the real-bank run is deferred until after S3 (real database) and S4 (authentication)** |
-| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (**done: deployed, live, and the pipeline has deployed `main`**) |
+| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (✅ **done: deployed, live, and the pipeline has deployed `main`**) |
 | S3 | Core schema and per-tenant isolation proven by tests (**done in the repository; the pipeline's first migration run in Azure is pending**) |
-| S4 | Google and Microsoft login (OIDC, BFF), a family tenant with two users, invitations |
+| S4 | Google and Microsoft login (OIDC, BFF), a family tenant with two users, invitations (**done in the repository; needs the provider registrations before it can run in Azure**) |
 | S5 | Tested Enable Banking client (**done in the repository; its proof in Azure is pending**: re-run the bootstrap, deploy, call the diagnostic) |
 | S6 | Connectors, connecting banks, first import and minimal views (**done in the repository; not ✅ until a person has connected a real bank in production and checked the import**) |
-| S7 | Full history and scheduled sync (Quartz) |
-| S8 | Classification, basic dashboard, installable PWA |
-| S9 | Hardening, alerts, restore test, runbook |
+| S7 | 🔄 Scheduled and robust sync: twice a day, bank limits, pending-to-booked reconciliation, connection statuses, an attention area |
+| S8 | ⏳ Classification: hierarchical categories and tags, rules engine with preview, undoable change sets |
+| S9 | ⏳ MCP server for Claude (own OAuth 2.1 server) |
+| S10 | ⏳ Dashboard with hierarchical totals and basic evolution, installable PWA |
+| S11 | ⏳ Hardening (including the MCP security review), observability and go-live |
 
 ## S1 · Scaffolding
 
@@ -80,7 +90,7 @@ Delivered in the repository:
 - GitHub Actions: CI on pull requests; deploy on `main` (OIDC, environment `prod`) with a smoke test (S3 filled the step for the migrations).
 - Custom domain with a managed certificate, bound once its DNS records exist.
 
-Not in S2: `caj-sync` (sync is Quartz inside `ca-web`, S7), migrations (S3), authentication (S4), banking (S5, S6).
+Not in S2: `caj-sync` (sync runs inside `ca-web`, S7), migrations (S3), authentication (S4), banking (S5, S6).
 
 Done when: a push to `main` deploys; `https://<domain>/api/health` is healthy with PostgreSQL connected; the database is not reachable from the internet.
 
@@ -100,7 +110,7 @@ Delivered:
 - Seeds: the Spanish category template (18 + 61, with Impuestos) copied per tenant by `CreateTenant`, and `mcc_map`.
 - Migrations in the pipeline ([0004](decisions/0004-migrations-and-database-roles.md)): `caj-migrate` with the application image, owner and application database roles.
 
-Not in S3: authentication and any endpoint (S4), the Enable Banking client (S5), connecting banks (S6), sync and the use of the dedup scheme (S7), classification and the dashboard (S8).
+Not in S3: authentication and any endpoint (S4), the Enable Banking client (S5), connecting banks (S6), sync and the use of the dedup scheme (S7), classification and the rules engine (S8), the dashboard (S10).
 
 Done when: the pipeline applies the migrations in Azure, the app is still healthy and the tests are green. The last two are verified on the first run.
 
@@ -122,7 +132,7 @@ Done when: the pipeline applies the migrations in Azure, the app is still health
 - Frontend: login page, app shell, invitation acceptance, platform admin, members (Owner), account (providers, link/unlink, sign out everywhere).
 - Tests: unit, integration (Testcontainers) and Playwright against a mock OIDC provider.
 
-Not in S4: banking (S5+), CSP (S9). MFA cannot be enforced on consumer accounts: the account page recommends it at the provider.
+Not in S4: banking (S5+), CSP (S11). MFA cannot be enforced on consumer accounts: the account page recommends it at the provider.
 
 Done when: in production the platform admin signs in with Google or Microsoft, creates the family, invites a second person who accepts with their own
 provider, both see the same (still empty) app, an uninvited account is rejected, and no token reaches the browser.
@@ -161,16 +171,71 @@ checklist are in [guia-conectores.md](guia-conectores.md).
 **Done (✅) when**: a person has connected a real bank in production and the checklist passes. Needs first: S3's first `caj-migrate` run in Azure, S4's provider registrations and secrets, the S5 proof in Azure
 (`bootstrap.sh` re-run for Certificates Officer, then the diagnostic; the diagnostic endpoint stays until it has passed).
 
-Not in S6: scheduled sync, pending-to-booked reconciliation and the rate-limit scheduling (S7), classification and the dashboard (S8).
+Not in S6: scheduled sync, pending-to-booked reconciliation and the rate-limit scheduling (S7), classification and the rules engine (S8), the dashboard (S10).
 
-## S7 · Sync engine
+## S7 · Robust synchronisation
 
-Initial and incremental sync, idempotent upserts, pending-to-booked reconciliation, balance snapshots, **Quartz jobs** scheduled twice a day, "sync now" from the UI, `sync_runs` metrics.
+> **Status**: in progress. Decisions (2026-12-12): the schedule runs **inside `ca-web`** (no `caj-sync`, no Quartz), reusing the S6 queue; the post-sync classification hook applies the movement type only.
+> The reasoning is in [0008](decisions/0008-pending-booked-reconciliation.md), [0009](decisions/0009-sync-concurrency-control.md) and [0010](decisions/0010-pending-in-totals.md).
 
-## S8 · Classification, dashboard and PWA
+**Goal**: every active connection of every tenant stays up to date twice a day without intervention, with no duplicates, pending movements correctly reconciled, and clear statuses
+when something needs attention.
 
-Internal-transfer detection, seed rules and MCC mapping, manual correction, KPI cards, charts, transaction explorer, installable PWA.
+- A scheduler in `ca-web` (06:30 and 18:30, Europe/Madrid, exact across daylight-saving changes) enqueues one `Scheduled` run per usable connection into `sync_runs`; the S6 worker runs it.
+- One run per connection at a time (a unique index), whatever started it; the unattended bank budget (4 per rolling 24 h by default) and per-connection exponential backoff.
+- Incremental fetch with a 7-day overlap; pending movements reconciled to booked ones and kept for audit, pending that never books is cancelled, a booked movement that vanishes is flagged and never deleted.
+- Connection statuses (Active, Expiring, Expiring soon, Expired, Revoked, Rate-limited, Error), an attention banner in the app, a balance snapshot when a balance changes, run metrics.
+- A post-sync hook (`IPostSyncPipeline`) that S8 will extend with the rules engine; metrics and the log events S11 will alert on.
 
-## S9 · Hardening and go-live
+Done when: in production the scheduler has run at least two windows, every connection shows the right status, a second consecutive run changes nothing, and one real pending-to-booked
+transition has been reconciled correctly. See [sync.md](sync.md) once written.
 
-Security review (CSP, HSTS, rate limiting, no financial data in telemetry), alerts, Playwright E2E, backup restore test, runbook, reconciliation of a real month.
+## S8 · Classification: hierarchical categories and tags, rules, reclassification
+
+**Goal**: classify any transaction as you wish, with hierarchies and rolled-up totals, reusable from the UI and from the MCP (S9).
+
+- **Categories**: an N-level tree per tenant (`ltree`); each transaction has **one** category, so totals never double count (*Housekeeping › Salary*, *Housekeeping › Taxes*).
+- **Tags**: also a tree, and a transaction can have **several**; cross-cutting views (for example *Taxes › Social security*) whose totals can overlap, and the UI says so.
+- **Rollup**: a node's total is the sum of its subtree, with the breakdown by children. Tree operations: create, rename, move, merge, archive, keeping history.
+- **Rules engine** (moved up from M2): conditions on description (contains or regex), counterparty, counterparty IBAN hash, amount, account, holder, MCC, bank code, day of month; actions set
+  the movement type, category, tags and merchant alias. Priority and order; **dry-run preview**; apply to the whole history or only to new rows. A manual correction beats rules and can become one.
+- **Change sets**: every bulk change (a rule applied, a batch reclassification) is recorded with author and origin (UI, MCP, system) and can be **undone**.
+- Starting classification: internal transfers by own-IBAN hash, card settlements, seed rules (supermarkets, utilities, telecoms, insurers, tax office, council, traffic authority,
+  social security, payroll) and the MCC map where present. The S7 hook plugs the engine in.
+- All logic lives in application handlers with their own authorisation and audit; the UI and the MCP are adapters.
+
+Done when: you can create *Housekeeping › Salary / Taxes*, create the two rules, preview them, apply them to the whole history, see *Housekeeping*'s total with its breakdown, and undo it.
+
+## S9 · MCP server for Claude
+
+**Goal**: from Claude, explore and update the data: search, reclassify, create categories, tags and rules, and analyse totals and evolution. Design and open questions: [mcp.md](mcp.md).
+
+- A remote MCP endpoint (Streamable HTTP) in the app with the official C# SDK; an own OAuth 2.1 authorisation server (OpenIddict) in front of the S4 sign-in; audience-bound short-lived tokens; scopes `finance.read` and `finance.write`.
+- Read and write tools over the S8 handlers; writes in two steps (preview, then confirm), size limits, everything audited with origin "MCP" and undoable.
+- Prompt-injection defence: bank descriptions are returned as untrusted data and no write happens without an explicit confirmation.
+
+Done when: you add the connector in Claude, sign in with Google or Microsoft, and from a conversation find the household-employee payments and the social-security contributions, create
+the hierarchy and the rules, apply them, and see the yearly evolution of *Housekeeping* split into Salary and Taxes.
+
+## S10 · Dashboard and PWA
+
+**Goal**: the first visible value in the app.
+
+- Month KPIs (income, expenses, net saving, saving rate, without internal transfers); last 12 months income versus expenses; spending by category with drill-down through the tree down to the transactions.
+- Basic evolution of a node (category or tag) with the breakdown by children (the full version, with CAGR and inflation, stays in M3). Totals count booked movements only ([0010](decisions/0010-pending-in-totals.md)).
+- Balances per account and connection status; a transaction explorer filtered by tree node.
+- PWA: manifest, icons, install; the service worker still caches only the shell.
+
+Done when: both of you can install the app on a phone and see the month and the evolution of any category with its breakdown.
+
+## S11 · Hardening, observability and go-live
+
+**Goal**: close M1 with something that can be trusted.
+
+- Security review: CSP, HSTS, headers, rate limiting, no financial data in telemetry, least privilege, dependency and image scanning, and the **MCP-specific review** (scopes, audience, revocation, limits, injection attempts).
+- Alerts on what S7 already emits: a failed sync window, a connection expired or expiring, consecutive failures, 5xx errors.
+- Playwright E2E (sign-in against the mock OIDC provider, dashboard, explorer) and MCP integration tests.
+- A documented **backup restore test** and runbooks (rotate a connector key, reconnect a bank, add a member, revoke Claude's access, restore).
+- Reconciliation of one real month against the bank statements.
+
+Done when: 7 days of sync without intervention, totals match the statements and the MCP has been reviewed.

@@ -18,7 +18,7 @@ container's environment (invariants 8 and 12), and a compromised application sho
 - **An existing key is imported, not stored as a secret** (`ImportPemAsync`): the PEM becomes a non-exportable certificate key and is wiped from memory. The alternative, a secret,
   would keep the key readable by `Secrets User` and would need `Secrets Officer`. A connector registered with a local key therefore needs no new registration in Enable Banking.
 - **No lifetime action on the certificate.** An automatic renewal would create a new key version; Enable Banking only knows the certificate that was uploaded and would reject
-  the JWTs. Renewal, if ever needed, is a deliberate re-upload (S9 runbook).
+  the JWTs. Renewal, if ever needed, is a deliberate re-upload (S11 runbook).
 - **One certificate per connector, never reused.** Purge protection keeps a deleted name for 90 days, and names are `eb-` plus the connector id.
 - **Two signers behind `IJwtSigner`**: `KeyVaultJwtSigner` in Azure and `PemJwtSigner` for development and the sandbox (a local PEM from user-secrets). The default follows
   `KeyVault:Uri`. The JWT lives one hour and is cached until five minutes before it expires, so the vault is called about once an hour per connector.

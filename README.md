@@ -12,12 +12,12 @@ your bank (through [Enable Banking](https://enablebanking.com), PSD2 account inf
 
 ## Status
 
-Milestone 1 is under construction. **S1 (local scaffolding) is done; S2 (Azure infrastructure and CI/CD) is live on its public hostname and its pipeline deploys `main`; S3 (data model and multi-tenancy) is implemented and tested, and its first run in Azure, which is also the first run of the migrations, is pending; S4 (sign-in with Google and Microsoft, family tenant and invitations) is implemented and tested locally, and needs the provider registrations of [docs/infra.md](docs/infra.md#12-sign-in-providers-s4) before it can run in Azure.**
+Milestone 1 is under construction, in 12 sessions. **S1 (local scaffolding) is done; S2 (Azure infrastructure and CI/CD) is live on its public hostname and its pipeline deploys `main`; S3 (data model and multi-tenancy), S4 (sign-in with Google and Microsoft, family tenant, invitations), S5 (Enable Banking client) and S6 (connectors, bank connection, first import) are implemented and tested locally, and none has run in Azure or against a real bank yet (see [docs/infra.md](docs/infra.md) and [docs/guia-conectores.md](docs/guia-conectores.md)); S7 (scheduled, robust sync) is in progress.**
 
 | Milestone | Outcome | State |
 |---|---|---|
-| **M1** | Deployed and connected: PWA on Azure, passkey login for two users, N Enable Banking connectors, full history plus daily sync, basic dashboard | In progress (S1, S2 done; S3 implemented, first migration run in Azure pending) |
-| M2 | Complete, clean data: file imports (5 years, cards), rule engine, paired transfers, review inbox | Planned |
+| **M1** | Deployed and operable from Claude: PWA on Azure, Google and Microsoft sign-in for two users, N Enable Banking connectors, full history plus twice-daily sync, hierarchical categories and tags with a rules engine, an MCP server for Claude, basic dashboard | In progress (S1, S2 done; S3 to S6 implemented locally; S7 in progress; S8 to S11 planned) |
+| M2 | Complete, clean data: file imports (5 years, cards), paired transfers, review inbox (the rules engine moved to M1) | Planned |
 | M3 | Evolution and analysis: multi-year tracking (insurance, property tax), per-category trends, inflation | Planned |
 | M4 | Savings opportunities in €/year, push alerts, AI | Planned |
 
@@ -141,7 +141,7 @@ lefthook install
 - **Data**: PostgreSQL (`jsonb` for raw bank payloads), EF Core; tenant isolation in layers ([docs/decisions/](docs/decisions/)).
 - **Local orchestration**: .NET Aspire (`src/Mottainai.AppHost`).
 - **Azure**: Container Apps, private PostgreSQL and Key Vault, defined as Bicep in `infra/` and deployed with `azd` and GitHub Actions: see [docs/infra.md](docs/infra.md).
-- **Background sync**: Quartz.NET jobs inside the web app (S7).
+- **Background sync**: hosted services inside the web app: the import worker (S6) and the sync scheduler (S7).
 
 More detail: [docs/architecture.md](docs/architecture.md).
 

@@ -9,7 +9,7 @@ data, Enable Banking (PSD2 AIS) for bank data, Azure for hosting. One tenant is 
 tenant's data. See [README.md](README.md) and [docs/architecture.md](docs/architecture.md).
 
 **Session plan**: [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md). Work is done one session at a time
-(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is live on its public hostname through the shared Front Door and its pipeline has deployed `main` successfully (2026-12-11); S3 (data model and multi-tenancy) is implemented and tested locally, and its first run in Azure, which is also the first run of `caj-migrate`, is pending; S4 (authentication with Google and Microsoft, family tenant, invitations) is implemented and tested locally, and needs the provider registrations and Key Vault secrets of docs/infra.md section 12 before it can run in Azure; S5 (Enable Banking client) is implemented and tested locally and its proof in Azure is pending; S6 (connectors, bank connection, first import, minimal views) is implemented and tested locally, and is ✅ only once a person has connected a real bank in production and the checklist of docs/guia-conectores.md passes** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
+(S1, S1b, S2…S11). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is live on its public hostname through the shared Front Door and its pipeline has deployed `main` successfully (2026-12-11); S3 (data model and multi-tenancy) is implemented and tested locally, and its first run in Azure, which is also the first run of `caj-migrate`, is pending; S4 (authentication with Google and Microsoft, family tenant, invitations) is implemented and tested locally, and needs the provider registrations and Key Vault secrets of docs/infra.md section 12 before it can run in Azure; S5 (Enable Banking client) is implemented and tested locally and its proof in Azure is pending; S6 (connectors, bank connection, first import, minimal views) is implemented and tested locally, and is ✅ only once a person has connected a real bank in production and the checklist of docs/guia-conectores.md passes; S7 (scheduled, robust sync, run inside `ca-web`) is in progress, and S8 hierarchical classification and rules, S9 MCP server, S10 dashboard and S11 hardening are planned (docs/milestone-1-sessions.md)** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
 model, banking, sync) must not leak into earlier ones.
 
 ## Core invariants
@@ -113,7 +113,7 @@ Dependency rule (enforced by review):
 Other projects: `Mottainai.AppHost` (local orchestration only; Azure uses `infra/` and the root `Dockerfile`) and
 `Mottainai.ServiceDefaults` (OpenTelemetry, health checks, resilience; referenced by Web).
 
-Background work will run as **Quartz.NET jobs inside Web** (S7), not as a separate Job, so the Azure Container App must
+Background work runs as hosted services inside Web (the import worker of S6 and the S7 sync scheduler, which only enqueue and run `sync_runs` rows), not as a separate Job and not with Quartz, so the Azure Container App must
 keep `minReplicas >= 1`.
 
 ### CQRS with DispatchR
@@ -193,7 +193,7 @@ resources. One environment, `prod`, in one resource group, at resource-group sco
   `Crypto User`, `Secrets User` and `Certificates Officer` (S5: the `eb-*` connector certificates), and `Monitoring Metrics Publisher`. A new role needs a reason in the PR and an update to
   `docs/infra.md`, the roles table and the conditioned role in `infra/bootstrap/bootstrap.sh`.
 - **Every resource is tagged** (`app`, `env`, `owner`) and named `<abbreviation>-mottainai-<env>` (see `infra/main.bicep`).
-- `ca-web` keeps `minReplicas >= 1` (Quartz, S7). Probes: start-up and readiness on `/api/health`, liveness on TCP.
+- `ca-web` keeps `minReplicas >= 1` (the import worker and the S7 scheduler). Probes: start-up and readiness on `/api/health`, liveness on TCP.
 - Production is HTTPS only: the ingress redirects, the app adds HSTS behind it (forwarded headers, no
   `UseHttpsRedirection`). Pull-request workflows never sign in to Azure; only `deploy.yml`, in the `prod` environment on
   `main`, does (OIDC, no client secret). Actions are pinned by commit hash.
