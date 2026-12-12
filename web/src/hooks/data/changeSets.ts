@@ -88,6 +88,8 @@ export interface TransactionFilterBody {
   sign?: string;
   movementType?: string;
   status?: string;
+  /** Booked movements the bank stopped returning (the "needs review" filter). */
+  missingFromSource?: boolean;
 }
 
 export function useChangeSets(page: number) {

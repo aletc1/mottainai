@@ -17,8 +17,9 @@ public sealed class RuleNormalizer(IAppDbContext db, IIbanHasher hasher)
     public async Task<NormalizedRule> NormalizeAsync(JsonElement conditions, JsonElement actions, CancellationToken cancellationToken)
     {
         var errors = new List<RuleError>();
-        var conditionsNode = JsonNode.Parse(conditions.GetRawText());
-        var actionsNode = JsonNode.Parse(actions.GetRawText());
+        // A body that leaves one out binds to a default (undefined) element: that is an invalid rule, not a failure.
+        var conditionsNode = conditions.ValueKind == JsonValueKind.Undefined ? null : JsonNode.Parse(conditions.GetRawText());
+        var actionsNode = actions.ValueKind == JsonValueKind.Undefined ? null : JsonNode.Parse(actions.GetRawText());
 
         if (conditionsNode is not null)
         {

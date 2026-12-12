@@ -93,6 +93,38 @@ public class SyncReconciliationTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task AHoldThatBooksUnderTheSameReference_KeepsItsTagsOnceAndTheImportSucceeds()
+    {
+        var host = await BankingTestHost.CreateAsync(postgres);
+        await using var disposable = host;
+        var family = await TenantTestData.CreateFamilyAsync(host.Database, "fam");
+        var owner = await host.SignInAsync(family.OwnerUserId, family.TenantId);
+        var connector = await host.ActivateConnectorAsync(owner);
+        host.ServeMockAspsp();
+        // The hold has a reference this time, and the bank later books the same reference: the row converts in place, it is not replaced by a new one.
+        var hold = JsonNode.Parse(HoldPage)!;
+        hold["transactions"]![0]!["entry_reference"] = "H-9";
+        host.PendingPage = hold.ToJsonString();
+        var connectionId = await host.ConnectBankAsync(owner, connector);
+        await host.Processor.ProcessDueAsync(Ct);
+
+        await host.Database.ExecuteAsync($"""
+            INSERT INTO transaction_tags (tenant_id, transaction_id, tag_id, source, created_at)
+            SELECT tenant_id, id, '{family.TagId}', 'Manual', now() FROM transactions WHERE entry_reference = 'H-9' AND status = 'Pending';
+            """);
+        host.PendingPage = """{"transactions":[]}""";
+        var booked = JsonNode.Parse(Booked)!;
+        booked["entry_reference"] = "H-9";
+        host.ExtraBookedItems.Add(booked.ToJsonString());
+        await SyncAsync(host, owner, connectionId);
+
+        (await host.Database.ScalarAsync<string>($"SELECT status FROM sync_runs WHERE trigger = 'Manual' AND bank_connection_id = '{connectionId}' ORDER BY started_at DESC LIMIT 1")).ShouldBe("Succeeded");
+        (await host.Database.ScalarAsync<string>("SELECT status FROM transactions WHERE entry_reference = 'H-9'")).ShouldBe("Booked");
+        (await host.Database.ScalarAsync<long>("SELECT count(*) FROM transaction_tags WHERE transaction_id = (SELECT id FROM transactions WHERE entry_reference = 'H-9')")).ShouldBe(1);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task ABookedMovementTheBankStopsReturning_IsFlaggedForReview_NotDeleted_AndStillCounts()
     {
         var host = await BankingTestHost.CreateAsync(postgres);

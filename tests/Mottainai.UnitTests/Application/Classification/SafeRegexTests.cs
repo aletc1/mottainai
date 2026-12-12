@@ -40,6 +40,19 @@ public class SafeRegexTests
         watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(2));
     }
 
+    [Theory]
+    [InlineData("^\\D+$", "sin numeros", true)]
+    [InlineData("^\\D+$", "con 1 numero", false)]
+    [InlineData("^\\S+$", "sinespacios", true)]
+    [InlineData("^\\S+$", "con espacio", false)]
+    [InlineData("^\\P{L}+$", "123 456", true)]
+    public void UppercaseEscapes_KeepTheirMeaning_BecauseThePatternIsNotLowerCased(string pattern, string text, bool expected)
+    {
+        SafeRegex.TryCreate(pattern, out var regex, out _).ShouldBeTrue();
+
+        SafeRegex.IsMatch(regex!, text).ShouldBe(expected);
+    }
+
     [Fact]
     public void ThePatternIsMatchedIgnoringCaseAndAccents()
     {

@@ -13,6 +13,18 @@ public class RuleTests(PostgresFixture postgres) : ClassificationTestBase(postgr
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task ARuleWithNoConditionsOrNoActions_IsAnInvalidRule_NotAFailure()
+    {
+        var result = await H.AskAsync(m => m.Send(new SaveRule(null, "x", 1, true, default, default, Ui), Ct));
+        var preview = await H.AskAsync(m => m.Send(new PreviewRule(null, "x", 1, true, default, default, Ui), Ct));
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Code.ShouldBe("invalid-rule");
+        preview.Value!.Errors.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task EverySave_IsANewVersion_AndTheOldOnesStayReadable()
     {
         var housing = await CategoryIdAsync("housing");

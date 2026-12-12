@@ -25,7 +25,7 @@ public static class SafeRegex
 
         try
         {
-            regex = new Regex(TextNormalizer.Normalize(pattern), RegexOptions.NonBacktracking | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, Timeout);
+            regex = new Regex(TextNormalizer.StripAccents(pattern), RegexOptions.NonBacktracking | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, Timeout);
             return true;
         }
         catch (NotSupportedException)

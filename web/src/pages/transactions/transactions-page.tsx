@@ -78,7 +78,8 @@ export function TransactionsPage() {
     maxAmount: filters.maxAmount === '' ? undefined : Number(filters.maxAmount),
     sign: filters.sign || undefined,
     movementType: filters.movementType || undefined,
-    status: filters.status || undefined
+    status: filters.status || undefined,
+    missingFromSource: filters.flag === 'missing' || undefined
   };
   const rows = data?.items ?? [];
   const allOnPage = rows.length > 0 && rows.every((t) => selected.has(t.id));

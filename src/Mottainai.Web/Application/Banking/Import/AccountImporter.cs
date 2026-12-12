@@ -160,13 +160,27 @@ public sealed partial class AccountImporter(IAppDbContext db, IBankDataProvider 
             return;
         }
 
-        var pendingIds = matches.Select(m => m.Pending.Id).ToList();
+        // A pending row that turned booked in place is the same row: it already has its tags.
+        var moved = matches.Where(m => m.Pending.Id != m.Booked.Id).ToList();
+        if (moved.Count == 0)
+        {
+            return;
+        }
+
+        var pendingIds = moved.Select(m => m.Pending.Id).ToList();
+        var bookedIds = moved.Select(m => m.Booked.Id).Distinct().ToList();
         var carried = (await db.TransactionTags.Where(t => pendingIds.Contains(t.TransactionId) && t.Source == TagSource.Manual).ToListAsync(cancellationToken)).ToLookup(t => t.TransactionId);
-        foreach (var match in matches)
+        // The booked row may already carry the tag (and two holds can end on one booked row): the key (movement, tag) is unique.
+        var present = (await db.TransactionTags.Where(t => bookedIds.Contains(t.TransactionId)).Select(t => new { t.TransactionId, t.TagId }).ToListAsync(cancellationToken))
+            .Select(t => (t.TransactionId, t.TagId)).ToHashSet();
+        foreach (var match in moved)
         {
             foreach (var tag in carried[match.Pending.Id])
             {
-                db.TransactionTags.Add(new TransactionTag { TransactionId = match.Booked.Id, TagId = tag.TagId, Source = TagSource.Manual, ChangeSetId = tag.ChangeSetId, CreatedAt = now });
+                if (present.Add((match.Booked.Id, tag.TagId)))
+                {
+                    db.TransactionTags.Add(new TransactionTag { TransactionId = match.Booked.Id, TagId = tag.TagId, Source = TagSource.Manual, ChangeSetId = tag.ChangeSetId, CreatedAt = now });
+                }
             }
         }
     }
