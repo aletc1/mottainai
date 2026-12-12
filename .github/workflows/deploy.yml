@@ -126,10 +126,12 @@ jobs:
           fqdn="$(azd env get-value WEB_FQDN)"
           for host in "$fqdn" ${PUBLIC_HOSTNAME:+"$PUBLIC_HOSTNAME"}; do
             echo "Checking https://$host"
-            # A new revision needs a moment to take traffic.
+            # A new revision needs a moment to take traffic, and the previous one also answers /api/health, so wait for something only this one does:
+            # /auth/me answering 401 (the previous revision serves the SPA page there).
             for attempt in $(seq 1 30); do
               code="$(curl -s -o health.json -w '%{http_code}' "https://$host/api/health" || true)"
-              [ "$code" = "200" ] && break
+              me="$(curl -s -o /dev/null -w '%{http_code}' "https://$host/auth/me" || true)"
+              [ "$code" = "200" ] && [ "$me" = "401" ] && break
               sleep 10
             done
             test "$code" = "200"
