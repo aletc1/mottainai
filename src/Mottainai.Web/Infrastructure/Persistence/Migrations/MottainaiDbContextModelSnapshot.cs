@@ -555,6 +555,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("aspsp_name");
 
+                    b.Property<int>("ConsecutiveFailures")
+                        .HasColumnType("integer")
+                        .HasColumnName("consecutive_failures");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -576,6 +580,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("LastSyncAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_sync_at");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
 
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("uuid")
@@ -939,9 +947,17 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("attempt");
 
+                    b.Property<int>("BankCalls")
+                        .HasColumnType("integer")
+                        .HasColumnName("bank_calls");
+
                     b.Property<Guid>("BankConnectionId")
                         .HasColumnType("uuid")
                         .HasColumnName("bank_connection_id");
+
+                    b.Property<int?>("DurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
 
                     b.Property<string>("ErrorCode")
                         .HasMaxLength(100)
@@ -959,6 +975,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("RequestedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("requested_by_user_id");
+
+                    b.Property<DateTimeOffset?>("ScheduledFor")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_for");
 
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone")
@@ -980,9 +1000,21 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("trigger");
 
+                    b.Property<int>("TxCancelled")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_cancelled");
+
+                    b.Property<int>("TxMissing")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_missing");
+
                     b.Property<int>("TxNew")
                         .HasColumnType("integer")
                         .HasColumnName("tx_new");
+
+                    b.Property<int>("TxReconciled")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_reconciled");
 
                     b.Property<int>("TxSkipped")
                         .HasColumnType("integer")
@@ -991,6 +1023,14 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.Property<int>("TxUpdated")
                         .HasColumnType("integer")
                         .HasColumnName("tx_updated");
+
+                    b.Property<bool>("Unattended")
+                        .HasColumnType("boolean")
+                        .HasColumnName("unattended");
+
+                    b.Property<Guid?>("WindowId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("window_id");
 
                     b.Property<uint>("xmin")
                         .IsConcurrencyToken()
@@ -1003,6 +1043,19 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
 
                     b.HasAlternateKey("TenantId", "Id")
                         .HasName("ak_sync_runs_tenant_id_id");
+
+                    b.HasIndex("BankConnectionId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_sync_runs_running")
+                        .HasFilter("status = 'Running'");
+
+                    b.HasIndex("WindowId")
+                        .HasDatabaseName("ix_sync_runs_window_id");
+
+                    b.HasIndex("BankConnectionId", "ScheduledFor")
+                        .IsUnique()
+                        .HasDatabaseName("ux_sync_runs_window")
+                        .HasFilter("scheduled_for IS NOT NULL");
 
                     b.HasIndex("Status", "LeaseUntil")
                         .HasDatabaseName("ix_sync_runs_status_lease_until");
@@ -1063,9 +1116,21 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<int>("TxCancelled")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_cancelled");
+
+                    b.Property<int>("TxMissing")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_missing");
+
                     b.Property<int>("TxNew")
                         .HasColumnType("integer")
                         .HasColumnName("tx_new");
+
+                    b.Property<int>("TxReconciled")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_reconciled");
 
                     b.Property<int>("TxSkipped")
                         .HasColumnType("integer")
@@ -1085,6 +1150,90 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_sync_run_accounts_tenant_id_bank_account_id_started_at");
 
                     b.ToTable("sync_run_accounts", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.SyncWindow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("BudgetUsed")
+                        .HasColumnType("integer")
+                        .HasColumnName("budget_used");
+
+                    b.Property<int>("Connections")
+                        .HasColumnType("integer")
+                        .HasColumnName("connections");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("DurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<int>("Failed")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<int>("SkippedBackoff")
+                        .HasColumnType("integer")
+                        .HasColumnName("skipped_backoff");
+
+                    b.Property<int>("SkippedBudget")
+                        .HasColumnType("integer")
+                        .HasColumnName("skipped_budget");
+
+                    b.Property<int>("SkippedInProgress")
+                        .HasColumnType("integer")
+                        .HasColumnName("skipped_in_progress");
+
+                    b.Property<int>("SkippedNotUsable")
+                        .HasColumnType("integer")
+                        .HasColumnName("skipped_not_usable");
+
+                    b.Property<int>("Succeeded")
+                        .HasColumnType("integer")
+                        .HasColumnName("succeeded");
+
+                    b.Property<int>("TxCancelled")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_cancelled");
+
+                    b.Property<int>("TxMissing")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_missing");
+
+                    b.Property<int>("TxNew")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_new");
+
+                    b.Property<int>("TxReconciled")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_reconciled");
+
+                    b.Property<int>("TxUpdated")
+                        .HasColumnType("integer")
+                        .HasColumnName("tx_updated");
+
+                    b.Property<DateTimeOffset>("WindowAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sync_windows");
+
+                    b.HasIndex("WindowAt")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sync_windows_window_at");
+
+                    b.ToTable("sync_windows", (string)null);
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.Tenant", b =>
@@ -1212,6 +1361,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("merchant_id");
 
+                    b.Property<DateTimeOffset?>("MissingFromSourceAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("missing_from_source_at");
+
                     b.Property<string>("MovementType")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1238,6 +1391,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
+
+                    b.Property<Guid?>("SupersededById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("superseded_by_id");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -1285,6 +1442,13 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "BookingDate")
                         .HasDatabaseName("ix_transactions_tenant_id_booking_date");
+
+                    b.HasIndex("TenantId", "MissingFromSourceAt")
+                        .HasDatabaseName("ix_transactions_tenant_id_missing_from_source_at")
+                        .HasFilter("missing_from_source_at IS NOT NULL");
+
+                    b.HasIndex("TenantId", "SupersededById")
+                        .HasDatabaseName("ix_transactions_tenant_id_superseded_by_id");
 
                     b.HasIndex("TenantId", "TransferPairId")
                         .HasDatabaseName("ix_transactions_tenant_id_transfer_pair_id");
@@ -1721,6 +1885,12 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_sync_runs_tenants_tenant_id");
 
+                    b.HasOne("Mottainai.Web.Domain.Entities.SyncWindow", null)
+                        .WithMany()
+                        .HasForeignKey("WindowId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sync_runs_sync_windows_window_id");
+
                     b.HasOne("Mottainai.Web.Domain.Entities.BankConnection", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "BankConnectionId")
@@ -1796,6 +1966,13 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_transactions_categories_tenant_id_category_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SupersededById")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_transactions_transactions_tenant_id_superseded_by_id");
 
                     b.HasOne("Mottainai.Web.Domain.Entities.Transaction", null)
                         .WithMany()

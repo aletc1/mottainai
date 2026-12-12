@@ -37,5 +37,9 @@ public sealed class TransactionConfiguration : IEntityTypeConfiguration<Transact
         // Optional composite keys, without navigation properties: EF then never tries to null tenant_id when it clears the optional half.
         builder.HasOne<Category>().WithMany().HasForeignKey(t => new { t.TenantId, t.CategoryId }).HasPrincipalKey(c => new { c.TenantId, c.Id }).IsRequired(false);
         builder.HasOne<Transaction>().WithMany().HasForeignKey(t => new { t.TenantId, t.TransferPairId }).HasPrincipalKey(t => new { t.TenantId, t.Id }).IsRequired(false);
+        builder.HasOne<Transaction>().WithMany().HasForeignKey(t => new { t.TenantId, t.SupersededById }).HasPrincipalKey(t => new { t.TenantId, t.Id }).IsRequired(false);
+
+        // The review list and the attention count: only the few rows the bank stopped returning.
+        builder.HasIndex(t => new { t.TenantId, t.MissingFromSourceAt }).HasFilter("missing_from_source_at IS NOT NULL");
     }
 }

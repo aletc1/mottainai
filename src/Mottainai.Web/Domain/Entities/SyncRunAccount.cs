@@ -21,6 +21,12 @@ public sealed class SyncRunAccount : ITenantScoped
 
     public int TxSkipped { get; set; }
 
+    public int TxReconciled { get; set; }
+
+    public int TxCancelled { get; set; }
+
+    public int TxMissing { get; set; }
+
     public DateOnly? OldestBookingDate { get; set; }
 
     public DateOnly? NewestBookingDate { get; set; }
