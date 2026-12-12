@@ -17,6 +17,12 @@ public sealed class McpOptions
     /// <summary>Dynamic clients with no connection are deleted after this many days.</summary>
     public int DynamicClientRetentionDays { get; set; } = 30;
 
+    /// <summary>
+    /// Metadata-document client ids that are exempt from the fetch and new-client budgets (they are still fetched and fully validated). The budgets protect the server
+    /// from strangers; they must never be what stops Claude itself from connecting.
+    /// </summary>
+    public List<string> TrustedMetadataClientIds { get; set; } = ["https://claude.ai/oauth/mcp-oauth-client-metadata"];
+
     /// <summary>Hosts whose Client ID Metadata Documents the server will fetch. Anything else must register through <c>/oauth/register</c>.</summary>
     public List<string> AllowedMetadataHosts { get; set; } = ["claude.ai", "claude.com"];
 }

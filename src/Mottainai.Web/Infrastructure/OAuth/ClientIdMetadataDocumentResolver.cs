@@ -6,11 +6,14 @@ using OpenIddict.Abstractions;
 namespace Mottainai.Web.Infrastructure.OAuth;
 
 /// <summary>The outcome of resolving a client id. A failure carries a fixed technical reason (never input), which becomes the error description of the OAuth response.</summary>
-public sealed record MetadataResolution(bool Ok, string? Reason = null)
+public sealed record MetadataResolution(bool Ok, string? Reason = null, bool Transient = false)
 {
     public static MetadataResolution Success { get; } = new(true);
 
     public static MetadataResolution Fail(string reason) => new(false, reason);
+
+    /// <summary>A refusal that says nothing about the client (a budget ran out): it must not be remembered against it.</summary>
+    public static MetadataResolution Busy(string reason) => new(false, reason, true);
 }
 
 /// <summary>
@@ -69,13 +72,15 @@ public sealed class ClientIdMetadataDocumentResolver(
         try
         {
             var result = await ResolveLockedAsync(clientId, cancellationToken);
-            if (!result.Ok)
-            {
-                Remember(clientId, result.Reason!);
-            }
-            else
+            if (result.Ok)
             {
                 _failures.TryRemove(clientId, out _);
+            }
+            else if (!result.Transient)
+            {
+                // Only what is wrong with the CLIENT is remembered. A budget that ran out says nothing about it, and remembering it would keep Claude out for 5 minutes
+                // after anyone else's flood.
+                Remember(clientId, result.Reason!);
             }
 
             return result;
@@ -105,14 +110,10 @@ public sealed class ClientIdMetadataDocumentResolver(
             }
         }
 
-        if (!budgets.Fetches.TryTake())
+        var trusted = options.Value.TrustedMetadataClientIds.Contains(clientId, StringComparer.Ordinal);
+        if (!trusted && !budgets.Fetches.TryTake())
         {
-            return MetadataResolution.Fail("metadata-fetch-budget-exceeded");
-        }
-
-        if (existing is null && !budgets.NewClients.TryTake())
-        {
-            return MetadataResolution.Fail("new-client-budget-exceeded");
+            return MetadataResolution.Busy("metadata-fetch-budget-exceeded");
         }
 
         var fetched = await FetchAsync(clientId, cancellationToken);
@@ -125,6 +126,12 @@ public sealed class ClientIdMetadataDocumentResolver(
         var descriptor = McpDynamicClients.Describe(clientId, fetched.Document!, "cimd", urls, now, now + fetched.CacheFor);
         if (existing is null)
         {
+            // Spent only now that the document was fetched and found valid: junk URLs on an allowed host cost a fetch, never a place in the new-client budget.
+            if (!trusted && !budgets.NewDocumentClients.TryTake())
+            {
+                return MetadataResolution.Busy("new-client-budget-exceeded");
+            }
+
             await applications.CreateAsync(descriptor, cancellationToken);
         }
         else

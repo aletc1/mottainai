@@ -16,7 +16,7 @@ public sealed class DynamicClientRegistrar(IServiceScopeFactory scopes, McpUrls 
             return RegistrationResult.Invalid(error.Contains("redirect", StringComparison.Ordinal) ? "invalid_redirect_uri" : "invalid_client_metadata", error);
         }
 
-        if (!budgets.NewClients.TryTake())
+        if (!budgets.NewRegisteredClients.TryTake())
         {
             return RegistrationResult.TooMany();
         }
