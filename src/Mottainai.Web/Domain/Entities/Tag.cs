@@ -4,7 +4,7 @@ namespace Mottainai.Web.Domain.Entities;
 /// A node of the tenant's tag tree: same structure as <see cref="Category"/>, but a transaction can carry several tags, so the totals of two tags can overlap and the
 /// application says so (docs/classification.md).
 /// </summary>
-public sealed class Tag : ITenantScoped, ITimestamped
+public sealed class Tag : ITreeNode, ITimestamped
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
 

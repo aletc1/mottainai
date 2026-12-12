@@ -6,7 +6,7 @@ namespace Mottainai.Web.Domain.Entities;
 /// A node of the tenant's category tree (N levels, docs/decisions/0011-ltree-hierarchies.md). A transaction has exactly one category, so totals never double count.
 /// The nodes of the template are copied when the tenant is created; the family adds, renames, moves, merges and archives them.
 /// </summary>
-public sealed class Category : ITenantScoped
+public sealed class Category : ITreeNode
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
