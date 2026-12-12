@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using Mottainai.Web.Application.Banking;
+using Mottainai.Web.Application.Banking.Errors;
 using Mottainai.Web.Infrastructure.EnableBanking;
 using Mottainai.Web.Infrastructure.EnableBanking.Models;
 
@@ -17,7 +19,7 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
     private static readonly JsonSerializerOptions ManifestJson = new() { WriteIndented = true };
 
     public async Task<SpikeDumpResult> DumpAsync(
-        EnableBankingAppOptions app, string sessionDirectory, SessionResponse session, PsuHeaders? psu, CancellationToken ct, DateOnly? dateFrom = null)
+        EnableBankingAppOptions app, string sessionDirectory, SessionResponse session, PsuContext? psu, CancellationToken ct, DateOnly? dateFrom = null)
     {
         var directory = Path.Combine(sessionDirectory, $"dump-{DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}");
         Directory.CreateDirectory(directory);
@@ -51,9 +53,9 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
     {
         var accountDirectory = Path.Combine(run.Directory, label);
 
-        var details = await CallAsync(run, label, "details", 0, null, psu => client.GetAccountDetailsAsync(run.App, uid, psu, ct), ct);
+        var details = await CallAsync(run, label, "details", 0, null, psu => client.GetAccountDetailsAsync(run.Call(psu), uid, ct), ct);
         await WriteAsync(accountDirectory, "details.json", details, ct);
-        var balances = await CallAsync(run, label, "balances", 0, null, psu => client.GetBalancesAsync(run.App, uid, psu, ct), ct);
+        var balances = await CallAsync(run, label, "balances", 0, null, psu => client.GetBalancesAsync(run.Call(psu), uid, ct), ct);
         await WriteAsync(accountDirectory, "balances.json", balances, ct);
 
         // "longest" asks the API for the deepest history the bank allows, but the Mock ASPSP returned nothing for it while
@@ -64,7 +66,7 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
         var main = (Pages: 0, Transactions: 0);
         if (dateFrom is null)
         {
-            main = await DumpTransactionsAsync(run, label, uid, "longest", new TransactionsQuery(Strategy: "longest"), ct);
+            main = await DumpTransactionsAsync(run, label, uid, "longest", new TransactionsRequest(Strategy: TransactionsStrategy.Longest), ct);
             usedFallback = main.Transactions == 0;
         }
 
@@ -74,7 +76,7 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
             DateOnly[] windows = dateFrom is { } given ? [given] : [today.AddYears(-10), today.AddYears(-5), today.AddYears(-2), today.AddYears(-1), today.AddDays(-90)];
             foreach (var from in windows)
             {
-                var fallback = await DumpTransactionsAsync(run, label, uid, "default", new TransactionsQuery(DateFrom: from, Strategy: "default"), ct);
+                var fallback = await DumpTransactionsAsync(run, label, uid, "default", new TransactionsRequest(DateFrom: from), ct);
                 main = (main.Pages + fallback.Pages, main.Transactions + fallback.Transactions);
                 if (fallback.Transactions > 0)
                 {
@@ -84,13 +86,13 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
         }
 
         // Whether pending items come back by default is itself a finding, so ask for them explicitly as well.
-        var pending = await DumpTransactionsAsync(run, label, uid, "pdng", new TransactionsQuery(Status: "PDNG"), ct);
+        var pending = await DumpTransactionsAsync(run, label, uid, "pdng", new TransactionsRequest(Status: BankTransactionStatusFilter.Pending), ct);
 
         return new SpikeAccountDump(label, main.Pages + pending.Pages, main.Transactions + pending.Transactions, usedFallback);
     }
 
     private async Task<(int Pages, int Transactions)> DumpTransactionsAsync(
-        DumpRun run, string label, string uid, string pass, TransactionsQuery baseQuery, CancellationToken ct)
+        DumpRun run, string label, string uid, string pass, TransactionsRequest baseQuery, CancellationToken ct)
     {
         var pages = 0;
         var transactions = 0;
@@ -100,7 +102,7 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
         while (pages < MaxPages)
         {
             var query = baseQuery with { ContinuationKey = key };
-            var body = await CallAsync(run, label, $"transactions-{pass}", pages + 1, null, psu => client.GetTransactionsAsync(run.App, uid, query, psu, ct), ct);
+            var body = await CallAsync(run, label, $"transactions-{pass}", pages + 1, null, psu => client.GetTransactionsAsync(run.Call(psu), uid, query, ct), ct);
             if (body is null)
             {
                 break;
@@ -137,7 +139,7 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
     /// and returned as <c>null</c>: one failing call must not stop the rest of the dump.
     /// </summary>
     private static async Task<byte[]?> CallAsync(
-        DumpRun run, string label, string call, int page, string? note, Func<PsuHeaders?, Task<byte[]>> action, CancellationToken ct)
+        DumpRun run, string label, string call, int page, string? note, Func<PsuContext?, Task<byte[]>> action, CancellationToken ct)
     {
         for (var attempt = 0; ; attempt++)
         {
@@ -150,16 +152,16 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
 
                 return body;
             }
-            catch (EnableBankingException exception) when (attempt == 0 && psu is not null && exception.ErrorCode is "PSU_HEADER_INVALID" or "PSU_HEADER_NOT_PROVIDED")
+            catch (PsuHeadersRejectedException exception) when (attempt == 0 && psu is not null)
             {
-                Record(run, label, call, page, (int)exception.StatusCode, exception.ErrorCode, stopwatch.ElapsedMilliseconds, "retried without PSU headers");
+                Record(run, label, call, page, exception.Details.HttpStatus ?? 0, Code(exception), stopwatch.ElapsedMilliseconds, "retried without PSU headers");
 
                 // The bank does not accept them: stop sending them for the rest of the run instead of failing every call twice.
                 run.Psu = null;
             }
-            catch (EnableBankingException exception)
+            catch (BankProviderException exception)
             {
-                Record(run, label, call, page, (int)exception.StatusCode, exception.ErrorCode, stopwatch.ElapsedMilliseconds, note);
+                Record(run, label, call, page, exception.Details.HttpStatus ?? 0, Code(exception), stopwatch.ElapsedMilliseconds, note);
 
                 return null;
             }
@@ -172,6 +174,8 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
             }
         }
     }
+
+    private static string? Code(BankProviderException exception) => exception.Details.ProviderErrorCode ?? exception.Reason;
 
     private static void Record(DumpRun run, string label, string call, int page, int httpStatus, string? errorCode, long elapsedMs, string? note)
     {
@@ -196,13 +200,15 @@ public sealed partial class SpikeDumper(EnableBankingClient client, ILogger<Spik
     [LoggerMessage(Level = LogLevel.Information, Message = "Spike dump finished. session={SessionId} accounts={Accounts} transactionPages={Pages} errors={Errors}")]
     private static partial void LogDumpFinished(ILogger logger, string sessionId, int accounts, int pages, int errors);
 
-    private sealed class DumpRun(EnableBankingAppOptions app, string directory, PsuHeaders? psu)
+    private sealed class DumpRun(EnableBankingAppOptions app, string directory, PsuContext? psu)
     {
         public EnableBankingAppOptions App { get; } = app;
 
+        public BankCall Call(PsuContext? psu) => new(App.ToConnector(), null, psu);
+
         public string Directory { get; } = directory;
 
-        public PsuHeaders? Psu { get; set; } = psu;
+        public PsuContext? Psu { get; set; } = psu;
 
         public List<SpikeManifestEntry> Manifest { get; } = [];
 

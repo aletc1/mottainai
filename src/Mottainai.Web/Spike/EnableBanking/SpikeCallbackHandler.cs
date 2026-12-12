@@ -1,5 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Options;
+using Mottainai.Web.Application.Banking;
+using Mottainai.Web.Application.Banking.Errors;
 using Mottainai.Web.Infrastructure.EnableBanking;
 using Mottainai.Web.Infrastructure.EnableBanking.Models;
 
@@ -47,13 +49,13 @@ public sealed partial class SpikeCallbackHandler(
         try
         {
             // Not request.HttpContext.RequestAborted: the single-use code must not be wasted if the tab is closed.
-            sessionJson = await client.CreateSessionAsync(app, code, CancellationToken.None);
+            sessionJson = await client.CreateSessionAsync(new BankCall(app.ToConnector()), code, CancellationToken.None);
         }
-        catch (EnableBankingException exception)
+        catch (BankProviderException exception)
         {
             rows.Add(new("result", "POST /sessions failed"));
-            rows.Add(new("http status", ((int)exception.StatusCode).ToString(CultureInfo.InvariantCulture)));
-            rows.Add(new("error code", exception.ErrorCode ?? "(none)"));
+            rows.Add(new("http status", exception.Details.HttpStatus?.ToString(CultureInfo.InvariantCulture) ?? "(none)"));
+            rows.Add(new("error code", exception.Details.ProviderErrorCode ?? exception.Reason ?? "(none)"));
 
             return new SpikeCallbackResult(StatusCodes.Status502BadGateway, rows);
         }
@@ -81,12 +83,12 @@ public sealed partial class SpikeCallbackHandler(
     }
 
     /// <summary>The user is present at the callback, so their request headers are sent (that also lifts background limits).</summary>
-    public PsuHeaders BuildPsuHeaders(HttpRequest request)
+    public PsuContext BuildPsuHeaders(HttpRequest request)
     {
         var remote = request.HttpContext.Connection.RemoteIpAddress;
         var ip = spikeOptions.Value.PsuIpAddress ?? (remote is null || System.Net.IPAddress.IsLoopback(remote) ? "127.0.0.1" : remote.ToString());
 
-        return new PsuHeaders(ip, request.Headers.UserAgent.ToString(), request.Headers.AcceptLanguage.ToString());
+        return new PsuContext(ip, request.Headers.UserAgent.ToString(), AcceptLanguage: request.Headers.AcceptLanguage.ToString());
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Spike session saved. session={SessionId} accounts={Accounts}")]

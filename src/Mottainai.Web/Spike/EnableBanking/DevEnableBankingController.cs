@@ -2,6 +2,8 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Mottainai.Web.Application.Banking;
+using Mottainai.Web.Application.Banking.Errors;
 using Mottainai.Web.Infrastructure.EnableBanking;
 using Mottainai.Web.Infrastructure.EnableBanking.Models;
 
@@ -37,10 +39,10 @@ public sealed class DevEnableBankingController(
         {
             try
             {
-                var application = JsonNode.Parse(await client.GetApplicationAsync(app, ct));
+                var application = JsonNode.Parse(await client.GetApplicationAsync(app.ToConnector(), ct));
                 result.Add(new { app.Name, app.AppId, Environment = app.Environment.ToString(), application });
             }
-            catch (EnableBankingException exception)
+            catch (BankProviderException exception)
             {
                 result.Add(new { app.Name, app.AppId, Environment = app.Environment.ToString(), error = Describe(exception) });
             }
@@ -61,7 +63,7 @@ public sealed class DevEnableBankingController(
         try
         {
             var banks = new JsonArray();
-            var root = JsonNode.Parse(await client.GetAspspsAsync(selected, country, ct));
+            var root = JsonNode.Parse(await client.GetAspspsAsync(selected.ToConnector(), country, ct));
             foreach (var bank in root?["aspsps"]?.AsArray() ?? [])
             {
                 var seconds = bank?["maximum_consent_validity"]?.GetValue<int>();
@@ -82,7 +84,7 @@ public sealed class DevEnableBankingController(
 
             return Ok(banks);
         }
-        catch (EnableBankingException exception)
+        catch (BankProviderException exception)
         {
             return StatusCode(StatusCodes.Status502BadGateway, Describe(exception));
         }
@@ -100,7 +102,7 @@ public sealed class DevEnableBankingController(
 
         try
         {
-            var banks = EnableBankingJson.Deserialize<AspspsResponse>(await client.GetAspspsAsync(selected, country, ct));
+            var banks = EnableBankingJson.Deserialize<AspspsResponse>(await client.GetAspspsAsync(selected.ToConnector(), country, ct));
             var bank = banks.Aspsps.FirstOrDefault(b => string.Equals(b.Name, aspsp, StringComparison.Ordinal));
             if (bank is null)
             {
@@ -112,11 +114,11 @@ public sealed class DevEnableBankingController(
             var state = stateProtector.Protect(app, bank.Name, bank.Country);
             var request = new AuthRequest(
                 new AuthAccess(DateTimeOffset.UtcNow + validity), new AuthAspsp(bank.Name, bank.Country), state, spikeOptions.Value.RedirectUrl, psuType);
-            var auth = EnableBankingJson.Deserialize<AuthResponse>(await client.StartAuthorisationAsync(selected, request, ct));
+            var auth = EnableBankingJson.Deserialize<AuthResponse>(await client.StartAuthorisationAsync(new BankCall(selected.ToConnector()), request, ct));
 
             return Redirect(auth.Url);
         }
-        catch (EnableBankingException exception)
+        catch (BankProviderException exception)
         {
             return StatusCode(StatusCodes.Status502BadGateway, Describe(exception));
         }
@@ -138,12 +140,12 @@ public sealed class DevEnableBankingController(
                 continue;
             }
 
-            var status = await Attempt(async () => EnableBankingJson.Deserialize<SessionStatusResponse>(await client.GetSessionAsync(app, entry.SessionId, ct)).Status);
+            var status = await Attempt(async () => EnableBankingJson.Deserialize<SessionStatusResponse>(await client.GetSessionAsync(new BankCall(app.ToConnector()), entry.SessionId, ct)).Status);
             var probe = entry.AccountUids.Count == 0
                 ? "no accounts"
                 : await Attempt(async () =>
                 {
-                    await client.GetBalancesAsync(app, entry.AccountUids[0], callbackHandler.BuildPsuHeaders(Request), ct);
+                    await client.GetBalancesAsync(new BankCall(app.ToConnector(), null, callbackHandler.BuildPsuHeaders(Request)), entry.AccountUids[0], ct);
 
                     return "200";
                 });
@@ -186,7 +188,7 @@ public sealed class DevEnableBankingController(
         {
             return await action();
         }
-        catch (EnableBankingException exception)
+        catch (BankProviderException exception)
         {
             return Describe(exception);
         }
@@ -197,8 +199,8 @@ public sealed class DevEnableBankingController(
         }
     }
 
-    private static string Describe(EnableBankingException exception) =>
-        $"{(int)exception.StatusCode} {exception.ErrorCode ?? "(no error code)"}";
+    private static string Describe(BankProviderException exception) =>
+        $"{exception.Details.HttpStatus} {exception.Details.ProviderErrorCode ?? exception.Reason ?? "(no error code)"}";
 
     private NotFoundObjectResult UnknownApp(string app) =>
         NotFound(new { error = $"Unknown app '{app}'. Configured: {string.Join(", ", appOptions.Value.Apps.Select(a => a.Name))}" });
