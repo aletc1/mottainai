@@ -18,7 +18,8 @@ export function ChartFigure({
   title: string;
   summary: string;
   legend?: ReactNode;
-  table: ReactNode;
+  /** Omit it when the page shows the table itself next to the chart: there is nothing to swap in. */
+  table?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -36,19 +37,21 @@ export function ChartFigure({
             {summary}
           </p>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-expanded={showTable}
-          aria-controls={`${id}-table`}
-          onClick={() => setShowTable((value) => !value)}
-        >
-          <Table2 />
-          {showTable ? 'Show chart' : 'Show table'}
-        </Button>
+        {table && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={showTable}
+            aria-controls={`${id}-table`}
+            onClick={() => setShowTable((value) => !value)}
+          >
+            <Table2 />
+            {showTable ? 'Show chart' : 'Show table'}
+          </Button>
+        )}
       </figcaption>
       {legend && <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">{legend}</div>}
-      <div id={`${id}-table`}>{showTable ? table : children}</div>
+      <div id={`${id}-table`}>{showTable && table ? table : children}</div>
     </figure>
   );
 }
