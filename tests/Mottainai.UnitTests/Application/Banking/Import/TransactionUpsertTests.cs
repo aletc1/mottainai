@@ -195,7 +195,7 @@ public class TransactionUpsertTests
 
         stored.Raw.ShouldNotContain("ES9121000418450200051332");
         stored.Description!.Length.ShouldBe(2000);
-        stored.MovementType.ShouldBe(MovementType.Expense);
+        stored.MovementType.ShouldBe(MovementType.Unknown); // the post-sync step decides
         stored.Source.ShouldBe(TransactionSource.EnableBanking);
     }
 

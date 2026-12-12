@@ -19,6 +19,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<AccountImporter>();
         services.AddScoped<ConnectionImporter>();
         services.AddScoped<UnattendedBudget>();
+        services.AddScoped<IPostSyncPipeline, PostSyncPipeline>();
+        services.AddScoped<IPostSyncStep, MovementTypeStep>();
 
         return services;
     }

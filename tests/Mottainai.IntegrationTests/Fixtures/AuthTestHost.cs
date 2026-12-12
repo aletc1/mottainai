@@ -31,7 +31,8 @@ public sealed class AuthTestHost : IAsyncDisposable
 
     public MottainaiWebApplicationFactory Factory { get; }
 
-    public static async Task<AuthTestHost> CreateAsync(PostgresFixture postgres, IReadOnlyDictionary<string, string?>? settings = null, Microsoft.Extensions.Logging.ILoggerProvider? loggerProvider = null)
+    public static async Task<AuthTestHost> CreateAsync(PostgresFixture postgres, IReadOnlyDictionary<string, string?>? settings = null, Microsoft.Extensions.Logging.ILoggerProvider? loggerProvider = null,
+        Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? configureServices = null)
     {
         var database = await TestDatabase.CreateAsync(postgres);
         var all = new Dictionary<string, string?>
@@ -46,7 +47,7 @@ public sealed class AuthTestHost : IAsyncDisposable
             all[key] = value;
         }
 
-        return new AuthTestHost(database, new MottainaiWebApplicationFactory("Production", database.ConnectionString, settings: all, loggerProvider: loggerProvider));
+        return new AuthTestHost(database, new MottainaiWebApplicationFactory("Production", database.ConnectionString, settings: all, loggerProvider: loggerProvider, configureServices: configureServices));
     }
 
     public TestBrowser NewBrowser() =>

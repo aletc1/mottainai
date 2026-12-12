@@ -13,7 +13,7 @@ namespace Mottainai.Web.Application.Banking.Import;
 /// one). It runs on its own <see cref="IAppDbContext"/> (one per account), so a failure leaves nothing half-tracked for the next account. Idempotent: what <see cref="TransactionUpsert"/>
 /// finds already stored is not stored again.
 /// </summary>
-public sealed class AccountImporter(IAppDbContext db, IBankDataProvider provider, ISyncSettings settings, TimeProvider clock)
+public sealed partial class AccountImporter(IAppDbContext db, IBankDataProvider provider, ISyncSettings settings, IPostSyncPipeline postSync, TimeProvider clock, ILogger<AccountImporter> logger)
 {
     private const int SaveEvery = 1000;
     private const int PendingWindowDays = 90;
@@ -132,6 +132,17 @@ public sealed class AccountImporter(IAppDbContext db, IBankDataProvider provider
         }
 
         await db.SaveChangesAsync(cancellationToken);
+
+        // The classification hook, on what this sync changed. Its failure never costs the import: the rows are stored, and a type still missing is found again by the next run.
+        try
+        {
+            await postSync.RunAsync(account.Id, [.. plan.ChangedBooked.Select(t => t.Id)], cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogPostSyncFailed(logger, account.Id, exception.GetType().Name);
+            soft ??= "post-sync-failed";
+        }
 
         var dates = fetched.Select(t => t.BookingDate).ToList();
 
@@ -282,6 +293,9 @@ public sealed class AccountImporter(IAppDbContext db, IBankDataProvider provider
 
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Post-sync classification of account {AccountId} failed ({ExceptionType})")]
+    private static partial void LogPostSyncFailed(ILogger logger, Guid accountId, string exceptionType);
 
     private static string? Cap(string? text, int max) => text is { } value && value.Length > max ? value[..max] : text;
 }

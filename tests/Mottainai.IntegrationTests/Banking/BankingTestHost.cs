@@ -31,7 +31,7 @@ internal sealed class BankingTestHost : IAsyncDisposable
 
     public static async Task<BankingTestHost> CreateAsync(
         PostgresFixture postgres, bool allowSandbox = true, Action<FakeEnableBankingServer>? configure = null, Microsoft.Extensions.Logging.ILoggerProvider? loggerProvider = null,
-        IReadOnlyDictionary<string, string?>? settings = null)
+        IReadOnlyDictionary<string, string?>? settings = null, Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? configureServices = null)
     {
         var bank = new FakeEnableBankingServer();
         var keyDirectory = Path.Combine(Path.GetTempPath(), $"mottainai-keys-{Guid.NewGuid():N}");
@@ -47,7 +47,7 @@ internal sealed class BankingTestHost : IAsyncDisposable
             all[key] = value;
         }
 
-        var auth = await AuthTestHost.CreateAsync(postgres, all, loggerProvider);
+        var auth = await AuthTestHost.CreateAsync(postgres, all, loggerProvider, configureServices);
         var host = new BankingTestHost(auth, bank, keyDirectory);
         bank.Route = host.StandardRoute;
         configure?.Invoke(bank);

@@ -276,7 +276,7 @@ public static class TransactionUpsert
             BankTxCode = Cap(item.BankTxCode, MaxCode),
             BankTxSubCode = Cap(item.BankTxSubCode, MaxCode),
             Raw = RawPayloadSanitizer.Sanitise(item.RawJson),
-            MovementType = item.Amount.Amount < 0 ? MovementType.Expense : MovementType.Income,
+            MovementType = MovementType.Unknown, // the post-sync pipeline decides (MovementTypeStep)
         };
 
     public static string HashOf(NormalizedTransaction item) =>
