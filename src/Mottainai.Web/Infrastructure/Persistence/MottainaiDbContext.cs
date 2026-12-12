@@ -53,6 +53,12 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<Invitation> Invitations => Set<Invitation>();
 
+    public DbSet<BankConnectionAccount> BankConnectionAccounts => Set<BankConnectionAccount>();
+
+    public DbSet<BankAuthorisation> BankAuthorisations => Set<BankAuthorisation>();
+
+    public DbSet<SyncRunAccount> SyncRunAccounts => Set<SyncRunAccount>();
+
     // Global tables of S4 (read before a tenant is known; ADR 0005): sessions, platform admins and the Data Protection key ring.
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
 
@@ -86,6 +92,7 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
         configurationBuilder.Properties<CategoryNature>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<SyncTrigger>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<SyncRunStatus>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<AccountKind>().HaveConversion<string>().HaveMaxLength(20);
     }
 
     protected override void OnModelCreating(ModelBuilder builder)

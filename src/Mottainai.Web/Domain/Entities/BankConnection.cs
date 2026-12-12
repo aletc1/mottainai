@@ -17,11 +17,16 @@ public sealed class BankConnection : ITenantScoped
 
     public required string AspspCountry { get; set; }
 
+    /// <summary><c>personal</c> or <c>business</c>.</summary>
+    public string? PsuType { get; set; }
+
     public string? EbSessionId { get; set; }
 
     public DateTimeOffset? ValidUntil { get; set; }
 
     public ConnectionStatus Status { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? LastSyncAt { get; set; }
 

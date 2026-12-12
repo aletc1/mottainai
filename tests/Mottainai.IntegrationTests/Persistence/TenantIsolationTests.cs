@@ -30,7 +30,7 @@ public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBas
             .ToList();
 
         unclassified.ShouldBeEmpty();
-        TenantScopedTypes(db).Count().ShouldBe(12);
+        TenantScopedTypes(db).Count().ShouldBe(15);
     }
 
     [Fact]

@@ -14,6 +14,7 @@ public sealed class BankConnectionConfiguration : IEntityTypeConfiguration<BankC
         builder.HasAlternateKey(c => new { c.TenantId, c.Id });
         builder.Property(c => c.AspspName).HasMaxLength(200);
         builder.Property(c => c.AspspCountry).HasMaxLength(2).IsFixedLength();
+        builder.Property(c => c.PsuType).HasMaxLength(20);
         builder.Property(c => c.EbSessionId).HasMaxLength(200);
         builder.Property(c => c.LastErrorCode).HasMaxLength(100);
 

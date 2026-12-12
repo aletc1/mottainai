@@ -86,6 +86,41 @@ public class CompositeForeignKeyTests(PostgresFixture postgres) : TwoFamiliesTes
 
     [Fact]
     [Trait("Category", "Integration")]
+    public Task ConnectionAccountLink_CannotJoinAConnectionOfOneTenantToAnAccountOfAnother() =>
+        AssertRejectedAsync(db => db.BankConnectionAccounts.Add(new BankConnectionAccount { TenantId = A.TenantId, BankConnectionId = A.BankConnectionId, BankAccountId = B.PersonalAccountId, EbAccountUid = "cross" }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task BankAuthorisation_CannotUseAConnectorOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.BankAuthorisations.Add(NewAuthorisation(A.TenantId, A.OwnerUserId, B.EbApplicationId)));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task BankAuthorisation_CannotBeBoundToAUserOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.BankAuthorisations.Add(NewAuthorisation(A.TenantId, B.OwnerUserId, A.EbApplicationId)));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task SyncRunAccount_CannotPointAtARunOrAnAccountOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.SyncRunAccounts.Add(new SyncRunAccount { TenantId = A.TenantId, SyncRunId = B.SyncRunId, BankAccountId = A.PersonalAccountId, StartedAt = DateTimeOffset.UtcNow }));
+
+    private static BankAuthorisation NewAuthorisation(Guid tenantId, Guid userId, Guid applicationId) =>
+        new()
+        {
+            TenantId = tenantId,
+            UserId = userId,
+            EbApplicationId = applicationId,
+            AspspName = "x",
+            AspspCountry = "ES",
+            PsuType = "personal",
+            StateHash = System.Security.Cryptography.SHA256.HashData(Guid.NewGuid().ToByteArray()),
+            ValidUntil = DateTimeOffset.UtcNow.AddDays(1),
+            CreatedAt = DateTimeOffset.UtcNow,
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(15),
+        };
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public Task Row_CannotNameATenantThatDoesNotExist() =>
         AssertRejectedAsync(db => db.ClassificationRules.Add(new ClassificationRule { TenantId = Guid.CreateVersion7(), Conditions = "{}", Actions = "{}" }));
 
