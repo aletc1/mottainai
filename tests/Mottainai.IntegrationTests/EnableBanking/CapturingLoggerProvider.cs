@@ -28,7 +28,7 @@ internal sealed class CapturingLoggerProvider : ILoggerProvider, ISupportExterna
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
-            var parts = new List<string> { category, logLevel.ToString(), formatter(state, exception) };
+            var parts = new List<string> { category, logLevel.ToString(), formatter(state, exception), $"event={eventId.Id}/{eventId.Name}" };
             if (state is IEnumerable<KeyValuePair<string, object?>> values)
             {
                 parts.AddRange(values.Select(v => $"{v.Key}={v.Value}"));

@@ -20,6 +20,8 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
 
     private DateTimeOffset _startedAt;
 
+    private bool _unattended;
+
     public async Task<SyncRunStatus> RunAsync(Guid runId, PsuContext? psu, CancellationToken cancellationToken)
     {
         var run = await db.SyncRuns.AsNoTracking().SingleAsync(r => r.Id == runId, cancellationToken);
@@ -27,6 +29,7 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
         var connector = await db.EbApplications.SingleAsync(a => a.Id == connection.EbApplicationId, cancellationToken);
         var now = clock.GetUtcNow();
         _startedAt = now;
+        _unattended = run.Unattended || psu is null;
 
         // Whether the bank will be called without a person present is decided, and stored, before the first call, so the daily count can never fall short.
         if (psu is null && !run.Unattended)
@@ -264,6 +267,18 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
             },
             cancellationToken);
         LogRunFinished(logger, run.Id, status, rows.Count, failures.Count);
+
+        SyncMetrics.RunFinished(
+            run.Trigger, status, code, now - _startedAt, _unattended || psuRejected,
+            rows.Sum(r => r.TxNew), rows.Sum(r => r.TxUpdated), rows.Sum(r => r.TxReconciled), rows.Sum(r => r.TxCancelled), rows.Sum(r => r.TxMissing));
+        if (connection.Status is ConnectionStatus.Expired or ConnectionStatus.Revoked)
+        {
+            logger.Expired(connection.Id, connection.Status.ToString());
+        }
+        else if (status != SyncRunStatus.Succeeded && connection.ConsecutiveFailures >= BankConnection.FailuresForAttention)
+        {
+            logger.NeedsAttention(connection.Id, connection.ConsecutiveFailures, code);
+        }
 
         return status;
     }

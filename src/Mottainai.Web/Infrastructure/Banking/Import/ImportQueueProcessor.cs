@@ -94,6 +94,7 @@ public sealed partial class ImportQueueProcessor(
             LogBudgetExceeded(logger, runId);
             await FailAsync(runId, "time-budget");
             await RecordFailureAsync(runId, "time-budget");
+            SyncMetrics.RunFinished(claimed.Trigger, SyncRunStatus.Failed, "time-budget", sync.Value.RunTimeBudget, unattended: psu is null, 0, 0, 0, 0, 0);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -106,6 +107,7 @@ public sealed partial class ImportQueueProcessor(
             // Only the type: the message of a database exception can carry a stored value.
             LogRunFailed(logger, runId, exception.GetType().Name);
             await FailAsync(runId, "unexpected");
+            SyncMetrics.RunFinished(claimed.Trigger, SyncRunStatus.Failed, "unexpected", TimeSpan.Zero, unattended: psu is null, 0, 0, 0, 0, 0);
         }
         finally
         {

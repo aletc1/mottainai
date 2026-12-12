@@ -75,6 +75,7 @@ public sealed partial class SyncWindowService(
                 .ToList();
         }
 
+        SyncMetrics.WindowPlanned();
         var outcomes = new Dictionary<string, int>();
         var queued = new List<(Guid TenantId, Guid RunId)>();
         foreach (var (tenantId, connectionId) in connections)
@@ -82,6 +83,7 @@ public sealed partial class SyncWindowService(
             cancellationToken.ThrowIfCancellationRequested();
             var outcome = await PlanOneAsync(tenantId, connectionId, SyncTrigger.Scheduled, now, due, windowId, cancellationToken);
             outcomes[outcome.Reason] = outcomes.GetValueOrDefault(outcome.Reason) + 1;
+            SyncMetrics.ConnectionPlanned(outcome.Reason);
             if (outcome.RunId is { } runId)
             {
                 queued.Add((tenantId, runId));
@@ -180,6 +182,14 @@ public sealed partial class SyncWindowService(
             await db.SaveChangesAsync(cancellationToken);
             closed++;
             LogWindowClosed(logger, window.Id, window.Connections, window.Succeeded, window.Failed);
+
+            // A window in which nothing succeeded is the signal for "the sync job failed".
+            var failed = window.Connections > 0 && window.Succeeded == 0;
+            SyncMetrics.WindowClosed(failed);
+            if (failed)
+            {
+                logger.WindowFailed(window.Id, window.Connections, window.Failed);
+            }
         }
 
         return closed;
@@ -207,6 +217,20 @@ public sealed partial class SyncWindowService(
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
             var connection = await db.BankConnections.AsNoTracking().SingleAsync(c => c.Id == connectionId, cancellationToken);
+            if (trigger == SyncTrigger.Scheduled)
+            {
+                // Once per window: what S11 alerts on for consents that end soon or have ended.
+                switch (connection.StatusAt(now))
+                {
+                    case ConnectionStatus.Expiring or ConnectionStatus.ExpiringSoon:
+                        logger.Expiring(connectionId, (int)Math.Ceiling((connection.ValidUntil!.Value - now).TotalDays));
+                        break;
+                    case ConnectionStatus.Expired or ConnectionStatus.Revoked:
+                        logger.Expired(connectionId, connection.StatusAt(now).ToString());
+                        break;
+                }
+            }
+
             if (!connection.IsUsableAt(now))
             {
                 return new Outcome(Reasons.NotUsable);
