@@ -10,7 +10,7 @@ using Mottainai.Web.Domain.Enums;
 
 namespace Mottainai.Web.Application.Commands.Connectors;
 
-public sealed class ImportConnectorKeyHandler(IAppDbContext db, ICurrentUser current, IConnectorKeyService keys, TimeProvider clock)
+public sealed class ImportConnectorKeyHandler(IAppDbContext db, ICurrentUser current, IConnectorKeyService keys, TimeProvider clock, ILogger<ImportConnectorKeyHandler> logger)
     : IRequestHandler<ImportConnectorKey, ValueTask<Result<ConnectorDto>>>
 {
     public async ValueTask<Result<ConnectorDto>> Handle(ImportConnectorKey request, CancellationToken cancellationToken)
@@ -51,6 +51,7 @@ public sealed class ImportConnectorKeyHandler(IAppDbContext db, ICurrentUser cur
             }
             catch (BankProviderException exception)
             {
+                ConnectorFailureLog.KeyFailed(logger, exception);
                 return ConnectorFailures.From<ConnectorDto>(exception);
             }
 
