@@ -1,10 +1,15 @@
 import { X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { ErrorNotice } from '@/components/error-notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useTransaction } from '@/hooks/data/transactions';
+import { TreeSelect } from '@/components/tree-select';
+import { useChangeSetMutations } from '@/hooks/data/changeSets';
+import { useRuleMutations } from '@/hooks/data/rules';
+import { useTree } from '@/hooks/data/trees';
+import { useTransaction, type Transaction } from '@/hooks/data/transactions';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 
 function Row({ label, value }: { label: string; value: string | null | undefined }) {
@@ -14,6 +19,130 @@ function Row({ label, value }: { label: string; value: string | null | undefined
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="text-sm break-words">{value}</dd>
     </div>
+  );
+}
+
+const sourceLabel: Record<string, string> = {
+  Manual: 'set by a person',
+  Rule: 'set by a rule',
+  Mcc: 'from the merchant category',
+  System: 'from before the rules existed',
+  AI: 'suggested'
+};
+
+/** The classification of one movement and its edit: a person's decision is applied at once, recorded, and locks the category and type against rules. */
+function Classification({ t }: { t: Transaction }) {
+  const navigate = useNavigate();
+  const { data: categories } = useTree('categories');
+  const { data: tags } = useTree('tags');
+  const { classify } = useChangeSetMutations();
+  const { fromTransaction } = useRuleMutations();
+  const [categoryId, setCategoryId] = useState(t.categoryId ?? '');
+  const [tagId, setTagId] = useState('');
+  const editable = t.status === 'Booked' || t.status === 'Pending';
+
+  return (
+    <section className="space-y-3 border-t pt-4">
+      <h3 className="text-sm font-medium">Classification</h3>
+      <p className="text-sm">
+        {t.categoryPath ?? 'Uncategorised'}
+        {t.classificationSource && (
+          <span className="text-muted-foreground">
+            {' '}
+            · {sourceLabel[t.classificationSource] ?? t.classificationSource}
+          </span>
+        )}
+        {t.manualLocked && (
+          <Badge className="ml-2" variant="secondary">
+            Locked
+          </Badge>
+        )}
+      </p>
+      {t.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {t.tags.map((tag) => (
+            <Button
+              key={tag.id}
+              variant="outline"
+              size="xs"
+              disabled={!editable || classify.isPending}
+              title={`${tag.source} tag${editable ? ': click to remove' : ''}`}
+              onClick={() => classify.mutate({ transactionId: t.id, change: { removeTags: [tag.id] } })}
+            >
+              {tag.path} {editable && '×'}
+            </Button>
+          ))}
+        </div>
+      )}
+      {editable && (
+        <>
+          <div className="flex items-center gap-2">
+            <div className="flex-1">
+              <TreeSelect
+                nodes={categories}
+                value={categoryId}
+                onChange={setCategoryId}
+                emptyLabel="Choose a category…"
+              />
+            </div>
+            <Button
+              size="sm"
+              disabled={!categoryId || categoryId === t.categoryId || classify.isPending}
+              onClick={() => classify.mutate({ transactionId: t.id, change: { categoryId } })}
+            >
+              Set
+            </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex-1">
+              <TreeSelect
+                nodes={tags}
+                value={tagId}
+                onChange={setTagId}
+                emptyLabel="Add a tag…"
+                exclude={new Set(t.tags.map((x) => x.id))}
+              />
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!tagId || classify.isPending}
+              onClick={() =>
+                classify.mutate(
+                  { transactionId: t.id, change: { addTags: [tagId] } },
+                  { onSuccess: () => setTagId('') }
+                )
+              }
+            >
+              Add
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {t.manualLocked && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={classify.isPending}
+                onClick={() => classify.mutate({ transactionId: t.id, change: { resetToAutomatic: true } })}
+              >
+                Hand back to the rules
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={fromTransaction.isPending}
+              onClick={() =>
+                fromTransaction.mutate(t.id, { onSuccess: (draft) => navigate('/rules/new', { state: { draft } }) })
+              }
+            >
+              Create a rule from this movement
+            </Button>
+          </div>
+          <ErrorNotice error={classify.error ?? fromTransaction.error} />
+        </>
+      )}
+    </section>
   );
 }
 
@@ -82,6 +211,7 @@ export function TransactionDrawer({ id, onClose }: { id: string; onClose: () => 
               <Row label="Imported" value={formatDateTime(data.importedAt)} />
               <Row label="Last updated" value={formatDateTime(data.updatedAt)} />
             </dl>
+            <Classification key={`${t.id}-${t.categoryId}-${t.tags.length}-${t.manualLocked}`} t={t} />
           </>
         )}
       </aside>
