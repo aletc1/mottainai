@@ -13,6 +13,7 @@ The import engine itself (S6) is described in [enable-banking-client.md](enable-
 - Each tick (`Import:PollInterval`) the pure `SyncWindowPlanner` answers "which window is due?". A window missed by a restart or a deployment is still planned if it is
   less than `Sync:CatchUp` (6 h) late.
 - **Two replicas plan a window once**: `sync_windows.window_at` is unique, so the loser of the insert stops, and `ux_sync_runs_window (bank_connection_id, scheduled_for)` is the second net.
+- **A window planned by a process that stops** (a deployment over 06:30) is not lost: `sync_windows.planned_at` is set only when every connection has been looked at. A window with no `planned_at` is not closed, and once it is 5 minutes old the next tick takes it over and queues the connections that have no run yet (the unique index keeps a still-living first planner safe). One whose planner never came back is closed after `Sync:CatchUp`.
 - **Units of work**: the tenants with connections are listed in the explicit, logged system scope; then each tenant is processed in its own tenant scope with its own `DbContext`, and each
   run is its own unit. One failing connection never stops the others.
 - Time zone: `Europe/Madrid` from the system database. **The production image (`aspnet:10.0-noble-chiseled`) has no tzdata** (checked 2026-12-12: no `/usr/share/zoneinfo`), so in Azure `SyncTimeZone` uses the built-in EU rule (daylight saving from the last Sunday of March to the last Sunday of October, both at 01:00 UTC), which gives the same instants as the real zone; a unit test compares the two for every hour of a year. Another `Sync:TimeZone` value needs tzdata in the image.
@@ -47,9 +48,9 @@ A bank may refuse more than a few accesses a day when **no person is present** (
 - The spike measured no limit in the sandbox; the real limit of each bank is to be checked on the production run and the option adjusted.
 - **Backoff** after a transient failure (`rate-limited`, `bank-unavailable`, `time-budget`): `next_attempt_at = now + max(Retry-After, min(30 min × 2^(n−1), 12 h))`, where n is the number of
   failures in a row. Until then the scheduler skips the connection (`backoff`); once it is due, the **retry sweep** of the same tick queues one `Retry` run if the budget allows.
-  A success resets the counter. A manual "Sync now" is the person's own call and is not held back.
+  A success resets the counter. A *partial* run (some accounts imported, one keeps failing for its own non-transient reason, such as a closed account) is not a failure of the connection: it resets the counter, and the run lists that account's code. A manual "Sync now" is the person's own call and is not held back.
 - A session that expired or was revoked is not retried: the status changes and a person must reconnect. A reconnect resets failures and the wait.
-- **Non-transient failures other than those** (for example `consent-invalid`-type codes or `unexpected`) are counted as failures in a row but set no wait: the connection stays usable and the **next scheduled window tries again**, which spends one of the day's accesses. After three in a row the status shows Error and the banner asks for attention; a reconnect clears it. Nothing is stored as Error by a sync.
+- **Total failures with a non-transient code** (for example `consent-invalid`-type codes or `unexpected`) are counted as failures in a row but set no wait: the connection stays usable and the **next scheduled window tries again**, which spends one of the day's accesses. After three in a row the status shows Error and the banner asks for attention; a reconnect clears it. Nothing is stored as Error by a sync.
 
 ## 3. What one run does
 
@@ -123,7 +124,7 @@ runs with their counters (new, updated, skipped, reconciled, cancelled, missing)
 
 - **In Azure**: press "Sync now" on a connection (owner or family Owner), or wait for the next window. There is no way to fire a whole window early on purpose.
 - **Locally**: set `Sync:Windows` to a minute from now (for example `Sync__Windows__0=14:07` with `Sync__TimeZone=UTC`), start the AppHost and watch the run enqueue, run and the
-  window close in the Aspire dashboard. Run it again a minute later and confirm every counter is 0.
+  window close in the Aspire dashboard. Run it again a minute later and confirm every counter is 0. The e2e stack can do the same against the fake bank: `Sync__Enabled=true Sync__TimeZone=UTC Sync__Windows__0=HH:mm npx playwright test` (with a spec that waits).
 - The e2e and integration tests turn the scheduler off (`Sync:Enabled=false`) and drive `SyncWindowService.Tick` themselves.
 
 ## 8. Metrics and logs
@@ -154,7 +155,7 @@ SELECT window_at, finished_at, connections, succeeded, failed,
 FROM sync_windows ORDER BY window_at DESC LIMIT 4;
 
 -- Runs of one window, and a second consecutive run that changed nothing.
-SELECT bank_connection_id, trigger, status, scheduled_for, duration_ms, bank_calls,
+SELECT bank_connection_id, trigger, status, scheduled_for, duration_ms, unattended,
        tx_new, tx_updated, tx_reconciled, tx_cancelled, tx_missing, error_code
 FROM sync_runs WHERE trigger IN ('Scheduled','Retry') ORDER BY started_at DESC LIMIT 20;
 

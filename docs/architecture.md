@@ -281,7 +281,7 @@ This replaces the "ACA Job `caj-sync`" of the Ideation design: the scheduler is 
 - `transactions`: statuses `Superseded` and `Cancelled` appended to the text enum; `superseded_by_id` (composite foreign key to `transactions`) and `missing_from_source_at`. Pending rows are no longer deleted.
 - `bank_connections`: `consecutive_failures`, `next_attempt_at` (the backoff). `last_sync_at` is the last **successful** sync and `last_error_code` a technical code. Expiring, Expiring soon, Rate-limited and
   Error-after-failures are computed (`StatusAt`), not stored.
-- `sync_runs`: `scheduled_for`, `window_id`, `duration_ms`, `unattended`, `bank_calls`, `tx_reconciled`, `tx_cancelled`, `tx_missing`; trigger `Retry` appended. Two filtered unique indexes:
+- `sync_runs`: `scheduled_for`, `window_id`, `duration_ms`, `unattended`, `tx_reconciled`, `tx_cancelled`, `tx_missing`; trigger `Retry` appended. Two filtered unique indexes:
   `ux_sync_runs_running (bank_connection_id) WHERE status = 'Running'` and `ux_sync_runs_window (bank_connection_id, scheduled_for) WHERE scheduled_for IS NOT NULL`. `sync_run_accounts` gains the three counters.
 - **`sync_windows`** (global, no `tenant_id`, on the allowlist of the tenant-isolation test): one row per scheduled window, unique `window_at`, with counts only (connections, succeeded, failed,
   skipped by reason, transaction counters, budget used). It is written in the explicit system scope.

@@ -41,6 +41,6 @@ EnableBanking__LocalKeys__Path="$(mktemp -d)"
 export EnableBanking__LocalKeys__Path
 export EnableBanking__BaseUrl="http://127.0.0.1:5382/"
 export Banking__AllowSandboxConnectors=true
-# The e2e specs start every sync themselves: a scheduled window must not fire in the middle of one.
-export Sync__Enabled=false
+# The e2e specs start every sync themselves: a scheduled window must not fire in the middle of one. Set Sync__Enabled=true (with Sync__TimeZone and Sync__Windows__0) to smoke-test the real scheduler by hand (docs/sync.md section 7).
+export Sync__Enabled="${Sync__Enabled:-false}"
 exec dotnet run --project "$root/src/Mottainai.Web" --no-launch-profile --no-build

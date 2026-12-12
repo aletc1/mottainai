@@ -26,6 +26,20 @@ public class SyncWindowPlannerTests
         Planner().At(date, Times[1]).ShouldBe(Utc(evening));
     }
 
+    // What production calls. On a machine with no tz database (the chiseled image) this is the rule; elsewhere the system zone: the answer must be the same.
+    [Theory]
+    [InlineData("2026-01-15", "05:30:00Z", "17:30:00Z")]
+    [InlineData("2026-07-15", "04:30:00Z", "16:30:00Z")]
+    [InlineData("2026-03-29", "04:30:00Z", "16:30:00Z")]
+    [InlineData("2026-10-25", "05:30:00Z", "17:30:00Z")]
+    public void TheResolvedZone_PutsTheWindowsAtTheRightInstants_WhateverTheMachineHas(string date, string morning, string evening)
+    {
+        var planner = new SyncWindowPlanner(SyncTimeZone.Resolve("Europe/Madrid"), Times, TimeSpan.FromHours(6));
+
+        planner.At(DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), Times[0]).ShouldBe(Utc($"{date}T{morning}"));
+        planner.At(DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), Times[1]).ShouldBe(Utc($"{date}T{evening}"));
+    }
+
     [Fact]
     public void TheRuleBasedZone_AgreesWithTheSystemOne_ForEveryHourOfAYear()
     {
