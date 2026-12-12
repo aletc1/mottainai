@@ -47,6 +47,8 @@ export interface TransactionDetail {
 export interface TransactionFilters {
   accountId: string;
   holderId: string;
+  /** `true`: only the accounts that have more than one holder. */
+  joint: string;
   from: string;
   to: string;
   q: string;
@@ -68,6 +70,7 @@ export interface TransactionFilters {
 export const filterKeys = [
   'accountId',
   'holderId',
+  'joint',
   'from',
   'to',
   'q',
@@ -101,3 +104,25 @@ export function useTransaction(id: string | null) {
     enabled: id !== null
   });
 }
+
+/** A filter that matches everything: the base a view narrows by setting the keys it needs. */
+export const noFilters: TransactionFilters = {
+  accountId: '',
+  holderId: '',
+  joint: '',
+  from: '',
+  to: '',
+  q: '',
+  status: '',
+  flag: '',
+  categoryId: '',
+  uncategorised: '',
+  tagId: '',
+  minAmount: '',
+  maxAmount: '',
+  sign: '',
+  movementType: '',
+  sort: '',
+  ascending: '',
+  page: 1
+};

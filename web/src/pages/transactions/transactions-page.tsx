@@ -36,6 +36,7 @@ export function TransactionsPage() {
   const filters: TransactionFilters = {
     accountId: params.get('accountId') ?? '',
     holderId: params.get('holderId') ?? '',
+    joint: params.get('joint') ?? '',
     from: params.get('from') ?? '',
     to: params.get('to') ?? '',
     q: params.get('q') ?? '',
@@ -71,6 +72,7 @@ export function TransactionsPage() {
     to: filters.to || undefined,
     accountId: filters.accountId || undefined,
     holderId: filters.holderId || undefined,
+    joint: filters.joint === 'true' || undefined,
     categoryId: filters.categoryId || undefined,
     uncategorised: filters.uncategorised === 'true' || undefined,
     tagId: filters.tagId || undefined,
