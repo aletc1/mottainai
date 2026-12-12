@@ -1,36 +1,12 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query';
+import { apiRequest, type RequestOptions } from '@/lib/api';
 
-/** Thrown when the API answers with a status the caller did not declare as acceptable. */
-export class ApiError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-  }
-}
+export { ApiError } from '@/lib/api';
 
 interface GetOptions {
   /** Non-2xx statuses whose JSON body is still a valid answer (e.g. 503 from the health endpoint). */
-  acceptStatuses?: readonly number[];
-}
-
-async function getJson<T>(path: string, signal: AbortSignal, options: GetOptions): Promise<T> {
-  // The API is on the same origin: no base URL, no CORS, and the session cookie travels by itself.
-  const response = await fetch(path, { headers: { Accept: 'application/json' }, signal });
-
-  if (!response.ok && !options.acceptStatuses?.includes(response.status)) {
-    throw new ApiError(response.status, `GET ${path} failed with status ${response.status}`);
-  }
-
-  // A proxy or ingress error page (HTML) can carry an accepted status such as 503. Parsing it would surface a raw
-  // SyntaxError, so anything that is not JSON is reported as an API error with its status.
-  if (!response.headers.get('content-type')?.includes('json')) {
-    throw new ApiError(response.status, `GET ${path} did not return JSON (status ${response.status})`);
-  }
-
-  return (await response.json()) as T;
+  acceptStatuses?: RequestOptions['acceptStatuses'];
+  enabled?: boolean;
 }
 
 /** Typed GET against the API, cached in memory by TanStack Query only (never persisted). */
@@ -41,6 +17,15 @@ export function useGet<T>(
 ): UseQueryResult<T, Error> {
   return useQuery<T, Error>({
     queryKey,
-    queryFn: ({ signal }) => getJson<T>(path, signal, options)
+    queryFn: ({ signal }) => apiRequest<T>('GET', path, { signal, acceptStatuses: options.acceptStatuses }),
+    enabled: options.enabled
   });
+}
+
+/** A state-changing call. The API client adds the CSRF protections itself. */
+export function useApiMutation<TVariables, TResult = void>(
+  mutationFn: (variables: TVariables) => Promise<TResult>,
+  onSuccess?: (result: TResult, variables: TVariables) => void | Promise<void>
+): UseMutationResult<TResult, Error, TVariables> {
+  return useMutation<TResult, Error, TVariables>({ mutationFn, onSuccess });
 }
