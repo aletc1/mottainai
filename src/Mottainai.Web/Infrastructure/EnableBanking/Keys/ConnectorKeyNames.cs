@@ -14,6 +14,6 @@ public static partial class ConnectorKeyNames
 
     public static bool IsConnectorKey(string name) => ConnectorName().IsMatch(name);
 
-    [GeneratedRegex("^eb-[0-9a-zA-Z-]{1,100}$")]
+    [GeneratedRegex(@"\Aeb-[0-9a-zA-Z-]{1,100}\z")]
     private static partial Regex ConnectorName();
 }

@@ -22,9 +22,19 @@ public sealed class KeyVaultConnectorKeyService(IKeyVaultCertificates vault, Tim
     public async Task<ConnectorKey> CreateKeyAsync(Guid connectorId, CancellationToken ct)
     {
         var name = ConnectorKeyNames.For(connectorId);
-        var cer = await Call("key.create", () => vault.CreateAsync(name, Policy(connectorId, KeySize), ct));
+        try
+        {
+            var cer = await Call("key.create", () => vault.CreateAsync(name, Policy(connectorId, KeySize), ct));
 
-        return new ConnectorKey(name, ToPem(cer));
+            return new ConnectorKey(name, ToPem(cer));
+        }
+        catch (Exception exception) when (!RefusedBeforeCreating(exception))
+        {
+            // The vault may have accepted the create before the call failed or was cancelled (a closed tab, a timeout while it was polled): remove what may be
+            // there, so no certificate is left behind that nobody knows the name of (purge protection would keep it for 90 days).
+            await TryDeleteAsync(name);
+            throw;
+        }
     }
 
     public async Task<ConnectorKey> ImportPemAsync(Guid connectorId, byte[] pemUtf8, CancellationToken ct)
@@ -75,6 +85,22 @@ public sealed class KeyVaultConnectorKeyService(IKeyVaultCertificates vault, Tim
         catch (ProviderErrorException exception) when (exception.Details.HttpStatus == 404)
         {
             // Already gone: deleting twice is not an error.
+        }
+    }
+
+    /// <summary>A refusal (no permission) or a conflict (the name is already taken, by a certificate that must not be touched) means nothing was created by this call.</summary>
+    private static bool RefusedBeforeCreating(Exception exception) =>
+        exception is BankProviderException { Details.HttpStatus: 401 or 403 or 409 } or ArgumentException;
+
+    private async Task TryDeleteAsync(string name)
+    {
+        try
+        {
+            await vault.DeleteAsync(name, CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is RequestFailedException or AuthenticationFailedException)
+        {
+            // Best effort: the original failure is the one that matters.
         }
     }
 

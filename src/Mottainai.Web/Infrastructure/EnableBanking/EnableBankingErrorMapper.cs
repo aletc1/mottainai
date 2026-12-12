@@ -33,6 +33,7 @@ public static class EnableBankingErrorMapper
             "WRONG_TRANSACTIONS_PERIOD" or "WRONG_DATE_INTERVAL" or "DATE_FROM_IN_FUTURE" => new TransactionsPeriodRejectedException(details),
             null => FromStatus(details, status, retryAfter),
             _ when status == HttpStatusCode.TooManyRequests => new AspspRateLimitedException(details, retryAfter),
+            _ when status == HttpStatusCode.RequestTimeout || status >= HttpStatusCode.InternalServerError => new AspspUnavailableException(details),
             _ => new ProviderErrorException(details),
         };
     }

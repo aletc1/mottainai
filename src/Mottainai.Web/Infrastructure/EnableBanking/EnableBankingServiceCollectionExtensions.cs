@@ -108,7 +108,7 @@ public static class EnableBankingServiceCollectionExtensions
     /// <summary>
     /// Total timeout, then retry, then a generous timeout per attempt (some banks take a minute for a page). There is no circuit breaker on purpose: one client
     /// serves every bank, so one bank failing would otherwise cut off all the others. Only GETs are retried (5xx, 408, network errors and timeouts); a 429 is
-    /// retried only when the bank asked for a short wait, otherwise the caller gets <c>AspspRateLimited</c> at once.
+    /// retried only when the bank asked for a short wait, otherwise the caller gets <c>AspspRateLimited</c> at once; a 5xx with a long <c>Retry-After</c> is not retried either.
     /// </summary>
     private static void ConfigureResilience(ResiliencePipelineBuilder<HttpResponseMessage> pipeline, EnableBankingOptions options)
     {
@@ -133,12 +133,17 @@ public static class EnableBankingServiceCollectionExtensions
                     return ValueTask.FromResult(false);
                 }
 
-                if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                var transient = (int)response.StatusCode >= 500 || response.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests;
+                if (!transient)
                 {
-                    return ValueTask.FromResult(RetryAfter.From(response, TimeProvider.System.GetUtcNow()) is { } wait && wait <= RetryAfter.MaxInProcess);
+                    return ValueTask.FromResult(false);
                 }
 
-                return ValueTask.FromResult((int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.RequestTimeout);
+                // A bank that asks for a long wait (on a 429 or on a 5xx alike) is not waited for in-process: the caller is told at once.
+                var wait = RetryAfter.From(response, TimeProvider.System.GetUtcNow());
+                var worthWaiting = response.StatusCode == HttpStatusCode.TooManyRequests ? wait is { } short429 && short429 <= RetryAfter.MaxInProcess : wait is null || wait <= RetryAfter.MaxInProcess;
+
+                return ValueTask.FromResult(worthWaiting);
             },
         };
 

@@ -228,6 +228,16 @@ public class EnableBankingContractTests
     }
 
     [Fact]
+    public async Task AServerErrorWithALongRetryAfter_IsNotWaitedFor()
+    {
+        await using var context = await EnableBankingTestContext.StartAsync(server => server.Route = _ => FakeResponse.WithRetryAfter(503, "ASPSP_ERROR", 3600));
+
+        await Should.ThrowAsync<AspspUnavailableException>(() => context.Provider.GetBalancesAsync(EnableBankingTestContext.Call, Uid, Ct));
+
+        context.Server.Requests.Count.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task APersistentServerError_IsRetriedThreeTimesThenReported()
     {
         await using var context = await EnableBankingTestContext.StartAsync(server => server.Route = _ => FakeResponse.Error(500, "ASPSP_ERROR"));

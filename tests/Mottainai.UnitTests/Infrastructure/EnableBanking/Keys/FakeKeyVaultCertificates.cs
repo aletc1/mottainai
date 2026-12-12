@@ -25,8 +25,19 @@ internal sealed class FakeKeyVaultCertificates : IKeyVaultCertificates
 
     public RequestFailedException? Failure { get; set; }
 
+    /// <summary>Makes <c>Create</c> throw a cancellation, as if the caller had gone away while the vault was working.</summary>
+    public bool Cancel { get; set; }
+
+    /// <summary>Every delete that was asked for, whether or not the fake let it through.</summary>
+    public List<string> DeleteAttempts { get; } = [];
+
     public Task<byte[]> CreateAsync(string name, CertificatePolicy policy, CancellationToken ct)
     {
+        if (Cancel)
+        {
+            throw new OperationCanceledException();
+        }
+
         FailIfAsked();
         CreatedName = name;
         Policy = policy;
@@ -47,6 +58,7 @@ internal sealed class FakeKeyVaultCertificates : IKeyVaultCertificates
 
     public Task DeleteAsync(string name, CancellationToken ct)
     {
+        DeleteAttempts.Add(name);
         FailIfAsked();
         Deleted.Add(name);
 

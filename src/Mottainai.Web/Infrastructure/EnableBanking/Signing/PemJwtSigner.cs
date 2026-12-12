@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 using Mottainai.Web.Application.Banking.Errors;
@@ -11,20 +10,41 @@ namespace Mottainai.Web.Infrastructure.EnableBanking.Signing;
 /// </summary>
 public sealed class PemJwtSigner(IOptions<EnableBankingOptions> options) : IJwtSigner, IDisposable
 {
-    private readonly ConcurrentDictionary<string, RSA> _keys = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, RSA> _keys = new(StringComparer.Ordinal);
+    private readonly Lock _gate = new();
 
     public Task<byte[]> SignRs256Async(string keyReference, byte[] sha256Digest, CancellationToken ct)
     {
-        var rsa = _keys.GetOrAdd(keyReference, Load);
+        var rsa = GetKey(keyReference);
 
         return Task.FromResult(rsa.SignHash(sha256Digest, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
     }
 
     public void Dispose()
     {
-        foreach (var key in _keys.Values)
+        lock (_gate)
         {
-            key.Dispose();
+            foreach (var key in _keys.Values)
+            {
+                key.Dispose();
+            }
+
+            _keys.Clear();
+        }
+    }
+
+    // One load per key: concurrent first calls would otherwise each parse the PEM and the loser's RSA, holding the private key, would never be disposed.
+    private RSA GetKey(string keyReference)
+    {
+        lock (_gate)
+        {
+            if (!_keys.TryGetValue(keyReference, out var rsa))
+            {
+                rsa = Load(keyReference);
+                _keys[keyReference] = rsa;
+            }
+
+            return rsa;
         }
     }
 

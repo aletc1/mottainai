@@ -138,6 +138,7 @@ public sealed class KeyVaultConnectorKeyServiceTests : IDisposable
     [InlineData("dataprotection")]
     [InlineData("eb-")]
     [InlineData("eb-../x")]
+    [InlineData("eb-abc\n")]
     [InlineData("")]
     public async Task Delete_NeverTouchesAnythingThatIsNotAConnectorKey(string name)
     {
@@ -157,6 +158,40 @@ public sealed class KeyVaultConnectorKeyServiceTests : IDisposable
 
         exception.Reason.ShouldBe("KEY_VAULT_FORBIDDEN");
         exception.Message.ShouldNotContain("secret");
+    }
+
+    [Fact]
+    public async Task Create_WhenTheCallFailsAfterTheVaultMayHaveAcceptedIt_RemovesWhatMayBeThere()
+    {
+        _vault.Failure = new RequestFailedException(503, "busy");
+
+        await Should.ThrowAsync<ProviderErrorException>(() => _service.CreateKeyAsync(ConnectorId, TestContext.Current.CancellationToken));
+
+        // Deleted is only recorded when the (failing) fake lets the delete through: the attempt is what is checked.
+        _vault.DeleteAttempts.ShouldBe(["eb-0197f2a49c1e7b3d8e553a7f0c2d9b41"]);
+    }
+
+    [Fact]
+    public async Task Create_WhenTheCallIsCancelled_RemovesWhatMayBeThere()
+    {
+        _vault.Cancel = true;
+
+        await Should.ThrowAsync<OperationCanceledException>(() => _service.CreateKeyAsync(ConnectorId, TestContext.Current.CancellationToken));
+
+        _vault.DeleteAttempts.ShouldBe(["eb-0197f2a49c1e7b3d8e553a7f0c2d9b41"]);
+    }
+
+    [Theory]
+    [InlineData(403)]
+    [InlineData(409)]
+    public async Task Create_WhenRefusedOrTheNameIsTaken_DeletesNothing(int status)
+    {
+        _vault.Failure = new RequestFailedException(status, "no");
+
+        await Should.ThrowAsync<BankProviderException>(() => _service.CreateKeyAsync(ConnectorId, TestContext.Current.CancellationToken));
+
+        // A conflict means a certificate with this name exists and is not ours to remove.
+        _vault.DeleteAttempts.ShouldBeEmpty();
     }
 
     [Fact]

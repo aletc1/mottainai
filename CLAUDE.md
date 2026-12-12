@@ -189,7 +189,7 @@ resources. One environment, `prod`, in one resource group, at resource-group sco
   work with the previous revision still serving. A plain `azd up` skips migrations. [docs/decisions/0004](docs/decisions/0004-migrations-and-database-roles.md).
 - **The IBAN HMAC key is created once by hand** (`infra/keyvault/create-iban-key.sh`) and never rotated casually: the app does not start without it.
 - **Least privilege**: each role is assigned on one resource. The only roles the app has are `AcrPull`, Key Vault
-  `Crypto User` and `Secrets User`, and `Monitoring Metrics Publisher`. A new role needs a reason in the PR and an update to
+  `Crypto User`, `Secrets User` and `Certificates Officer` (S5: the `eb-*` connector certificates), and `Monitoring Metrics Publisher`. A new role needs a reason in the PR and an update to
   `docs/infra.md`, the roles table and the conditioned role in `infra/bootstrap/bootstrap.sh`.
 - **Every resource is tagged** (`app`, `env`, `owner`) and named `<abbreviation>-mottainai-<env>` (see `infra/main.bicep`).
 - `ca-web` keeps `minReplicas >= 1` (Quartz, S7). Probes: start-up and readiness on `/api/health`, liveness on TCP.

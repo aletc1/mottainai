@@ -32,6 +32,9 @@ public class EnableBankingErrorMapperTests
     [InlineData("WRONG_REQUEST_PARAMETERS", 422, typeof(ProviderErrorException))]
     [InlineData("WRONG_CONTINUATION_KEY", 422, typeof(ProviderErrorException))]
     [InlineData("SOMETHING_NEW", 400, typeof(ProviderErrorException))]
+    [InlineData("SOMETHING_NEW", 502, typeof(AspspUnavailableException))]
+    [InlineData("INTERNAL_ERROR", 500, typeof(AspspUnavailableException))]
+    [InlineData("SOMETHING_NEW", 408, typeof(AspspUnavailableException))]
     public void Map_ByErrorCode(string code, int status, Type expected)
     {
         var exception = Map(status, $$"""{"error":"{{code}}","message":"text","code":{{status}}}""");

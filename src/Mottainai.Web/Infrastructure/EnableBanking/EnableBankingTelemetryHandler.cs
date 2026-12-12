@@ -25,8 +25,9 @@ public sealed partial class EnableBankingTelemetryHandler(ILogger<EnableBankingT
 
             return response;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
+            // A caller that gave up (a closed page, a host shutting down) is not a bank failure and must not look like one in the alerts.
             // The type only: the message of a transport error can name hosts and, for a bad request, parts of the URL.
             LogFailed(logger, operation ?? "-", exception.GetType().Name, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds, bank);
             throw;
