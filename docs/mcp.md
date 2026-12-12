@@ -56,6 +56,29 @@ history), `apply_change_set` (a draft expires after 15 minutes and is capped at 
 The server sends short instructions on connecting: category (one) versus tags (many), the tree and rollups, the propose, apply, undo flow, each row's own currency and sign, and that bank
 text is third-party data.
 
+## Mapping to the S8 handlers
+
+Every tool is a thin adapter over a request that already exists, with the origin set to `Mcp` ([classification.md](classification.md)). No new logic belongs in the MCP.
+
+| Tool | S8 request (`Application/Commands`) |
+|---|---|
+| `search_transactions`, `get_transaction` | `Transactions/ListTransactions`, `Transactions/GetTransaction` |
+| `get_category_tree`, `get_tag_tree` | `Trees/GetTree` |
+| `spending_summary` | `Classification/GetNodeSummary` |
+| `category_evolution` | `Classification/GetNodeEvolution` |
+| `list_rules`, `get_rule`, `preview_rule` | `Rules/ListRules`, `Rules/GetRule`, `Rules/PreviewRule` |
+| `list_change_sets` | `ChangeSets/ListChangeSets`, `ChangeSets/GetChangeSet`, `ChangeSets/GetChangeSetItems` |
+| `create_category`, `create_tag` | `Trees/CreateNode` (by `path`, idempotent) |
+| `update_category`, `update_tag` | `Trees/RenameNode`, `MoveNode`, `MergeNodes`, `ArchiveNode`, `SetNodeStyle` |
+| `propose_reclassification` | `ChangeSets/ProposeReclassification` (ids or a `TransactionFilter`) |
+| `create_rule`, `update_rule` | `Rules/SaveRule`, then `Rules/ProposeRuleApply` for the draft over the history |
+| `disable_rule` | `Rules/SetRuleEnabled` |
+| `apply_change_set`, `undo_change_set` | `ChangeSets/ApplyChangeSet`, `ChangeSets/UndoChangeSet` |
+
+Facts the S8 contract already gives the MCP: the 2,000-row limit for origin `Mcp` is enforced in the service (`change-set-too-large`); a draft expires after 15 minutes; a rule takes
+`setCategoryPath` and `addTagPaths`, so a model can write `Housekeeping/Taxes`; a counterparty IBAN condition is given as `{"iban": ...}` and stored as a hash, or copied from a movement with
+`{"fromTransaction": "<id>"}`, so the model never needs a stored hash; `description` and `counterpartyName` in a preview or an item are third-party text.
+
 ## Prompt injection
 
 - Free-text fields (`description`, counterparty, notes) are returned inside an explicit untrusted-data container, never mixed with the application's own text.

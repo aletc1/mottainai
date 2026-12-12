@@ -14,3 +14,6 @@ Short records of decisions that are hard to see from the code. One file each: co
 | [0008](0008-pending-booked-reconciliation.md) | Pending movements are kept and reconciled to booked ones by explicit rules; a vanished booked movement is flagged, never deleted (amends 0001) |
 | [0009](0009-sync-concurrency-control.md) | One run per connection through filtered unique indexes on `sync_runs`; why not an advisory lock; what each trigger does when a run is active |
 | [0010](0010-pending-in-totals.md) | Totals count booked movements only; how pending, superseded, cancelled and flagged rows are shown |
+| [0011](0011-ltree-hierarchies.md) | Category and tag hierarchies stored as an `ltree` path of ids; subtrees resolved in memory; the extension created by `caj-dbinit` |
+| [0012](0012-classification-precedence.md) | Manual (locked) beats rules (by priority), then the MCC map, then System; tags are a union; what a sync may revisit |
+| [0013](0013-change-sets.md) | Draft, apply and undo of bulk changes: snapshots, idempotency, conflicts, expiry and the size limit |

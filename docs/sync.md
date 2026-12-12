@@ -60,8 +60,9 @@ A bank may refuse more than a few accesses a day when **no person is present** (
    oldest open pending one (at most 90 days back).
 3. **Upsert** with the S6 deduplication ([0001](decisions/0001-transaction-deduplication.md)): nothing the bank already told us is inserted twice.
 4. **Reconcile** pending to booked (section 4), cancel stale pending, flag vanished booked movements.
-5. **Post-sync hook** (`IPostSyncPipeline`): today one step, `MovementTypeStep`, sets Income or Expense by sign on rows nobody classified by hand, and heals `Unknown` ones. It is idempotent and never
-   touches a manual value. S8 adds the rules engine to the same pipeline. A hook failure is the soft code `post-sync-failed` and never fails the import.
+5. **Post-sync hook** (`IPostSyncPipeline`): two steps. `MovementTypeStep` sets Income or Expense by sign on rows nobody classified by hand, and heals `Unknown` ones. `ClassificationStep` (S8)
+   runs the rules engine on the new rows nobody classified yet (no source, or only the MCC map) and records **one `PostSync` change set per run and account** ([classification.md](classification.md)).
+   Both are idempotent and never touch a manual value or a locked row. A hook failure is the soft code `post-sync-failed` and never fails the import.
 6. **Finish**: duration, counters, failure count and next attempt are stored on the run and the connection; metrics and, when needed, alert log events are emitted.
 7. A run that exceeds `RunTimeBudget` becomes `Failed time-budget` and is **not requeued** (a shutdown still requeues).
 

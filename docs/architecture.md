@@ -18,7 +18,7 @@ architecture as it is intended to be built; the **Current state** section says w
 | Azure hosting | Container Apps (workload profiles) in a VNet, private PostgreSQL, Key Vault, deployed from `infra/` (Bicep) with `azd` and GitHub Actions (OIDC) | See [infra.md](infra.md) |
 | Secrets | Azure Key Vault + Managed Identity | One Enable Banking key per connector, preferably non-exportable |
 | Observability | OpenTelemetry (ServiceDefaults) → Application Insights in Azure | |
-| Classification and MCP (**planned**, S8–S9) | Hierarchical categories and tags (N levels, `ltree`), a rules engine and undoable change sets (S8); a remote MCP server at `/mcp` with the official C# SDK and an OpenIddict authorisation server used only for MCP clients (S9). Design: [mcp.md](mcp.md) | Lets Claude explore and reclassify the family's data through the same application services as the UI |
+| Classification (S8) and MCP (**planned**, S9) | Hierarchical categories and tags (N levels, `ltree`), a rules engine and undoable change sets ([classification.md](classification.md)); a remote MCP server at `/mcp` with the official C# SDK and an OpenIddict authorisation server used only for MCP clients (S9). Design: [mcp.md](mcp.md) | Lets Claude explore and reclassify the family's data through the same application services as the UI |
 | Authentication | **Google and Microsoft through OpenID Connect, BFF** (S4): ASP.NET Core is the confidential client, server-side sessions, one `__Host-` cookie, no token in the browser. ASP.NET Core Identity only stores users and external logins; no passwords | We run no credentials of our own ([0005](decisions/0005-external-identity-providers.md)) |
 
 ## 2. Backend layout (`src/Mottainai.Web`)
@@ -85,7 +85,13 @@ erDiagram
     bank_accounts ||--o{ balances : snapshots
     bank_accounts ||--o{ transactions : holds
     categories |o--o{ transactions : classifies
-    categories |o--o{ categories : "parent (N levels from S8)"
+    categories |o--o{ categories : "parent (N levels, ltree path)"
+    tags |o--o{ tags : "parent (N levels, ltree path)"
+    transactions ||--o{ transaction_tags : "tags (Manual|Rule|System)"
+    tags ||--o{ transaction_tags : labels
+    classification_rules ||--o{ classification_rule_versions : "one row per saved version"
+    change_sets ||--o{ change_set_items : "before / after"
+    transactions |o--o| change_sets : "last change_set_id"
     transactions |o--o| transactions : "transfer_pair"
     bank_connections ||--o{ sync_runs : logs
     tenants ||--o{ bank_connections : isolates
@@ -96,6 +102,8 @@ erDiagram
     tenants ||--o{ sync_runs : isolates
     tenants ||--o{ categories : isolates
     tenants ||--o{ classification_rules : isolates
+    tenants ||--o{ tags : isolates
+    tenants ||--o{ change_sets : isolates
     tenants ||--o{ audit_log : isolates
     tenants ||--o{ invitations : isolates
     AspNetUsers ||--o{ AspNetUserLogins : "google sub | microsoft tid:oid"
@@ -178,14 +186,18 @@ erDiagram
         text movement_type
         uuid category_id "nullable"
         uuid merchant_id "nullable, no FK until M2"
-        text classification_source "nullable"
+        text classification_source "Manual|Rule|Mcc|System|AI, nullable"
+        uuid rule_id "nullable"
+        bool manual_locked
+        uuid change_set_id "nullable"
         uuid transfer_pair_id "nullable"
         timestamptz created_at
         timestamptz updated_at }
     categories { uuid id PK
         uuid tenant_id FK
         uuid parent_id "nullable"
-        text key "stable, unique per tenant"
+        ltree path "ids as hex, GiST"
+        text key "nullable, unique per tenant"
         text name
         text kind "Expense|Income|Transfer|Saving|Refund"
         text nature "Fixed|Essential|Discretionary, nullable"
@@ -193,8 +205,41 @@ erDiagram
         text color
         int sort_order
         bool is_active }
+    tags { uuid id PK
+        uuid tenant_id FK
+        uuid parent_id "nullable"
+        ltree path
+        text name
+        text color
+        bool is_active }
+    transaction_tags { uuid tenant_id PK
+        uuid transaction_id PK
+        uuid tag_id PK
+        text source "Manual|Rule|System"
+        uuid rule_id "nullable" }
+    change_sets { uuid id PK
+        uuid tenant_id FK
+        text status "Draft|Applied|Undone|Expired"
+        text origin "Ui|Mcp|System"
+        text kind
+        jsonb summary
+        timestamptz expires_at }
+    change_set_items { uuid tenant_id PK
+        uuid change_set_id PK
+        uuid transaction_id PK
+        jsonb before
+        jsonb after
+        text outcome }
+    classification_rule_versions { uuid tenant_id PK
+        uuid rule_id PK
+        int version PK
+        jsonb conditions
+        jsonb actions }
     classification_rules { uuid id PK
         uuid tenant_id FK
+        text name
+        int version
+        text seed_key "nullable"
         int priority
         jsonb conditions
         jsonb actions
@@ -376,7 +421,9 @@ What exists:
 
 - S7: the scheduler (06:30 and 18:30 Europe/Madrid, in `ca-web`), one run per connection at a time, the unattended bank budget and backoff, pending-to-booked reconciliation, the connection statuses, `GET /api/attention` and the banner, the post-sync hook, `Mottainai.Sync` metrics and alert log events ([sync.md](sync.md)). Tested with unit, integration (WireMock, Testcontainers) and Playwright tests. **Not yet proven in production**: it needs two real scheduled windows and one real pending-to-booked reconciliation (evidence queries in [sync.md](sync.md#9-evidence-for-done-when-no-personal-data)).
 
-What does not exist yet: classification and the rules engine (S8), the MCP server (S9), the dashboard (S10).
+- S8: category and tag trees (`ltree`, [0011](decisions/0011-ltree-hierarchies.md)), the rules engine and its precedence ([0012](decisions/0012-classification-precedence.md)), change sets ([0013](decisions/0013-change-sets.md)), the post-sync `ClassificationStep`, the search and the totals by node (`/api/categories`, `/api/tags`, `/api/rules`, `/api/change-sets`, `/api/classification`, the extended `/api/transactions`) and the SPA pages `/categories`, `/tags`, `/rules`, `/change-sets`. See [classification.md](classification.md). Tested with unit and integration tests (including the Housekeeping scenario and a 50,000-movement measurement). **Not yet proven in production**: it needs the Housekeeping scenario on the real history and the uncategorised share of the root summary.
+
+What does not exist yet: the MCP server (S9) and the dashboard (S10).
 
 ### Local ports (fixed on purpose)
 
