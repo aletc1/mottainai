@@ -28,13 +28,18 @@ let taxesId = '';
 let housekeepingId = '';
 
 // What each rule should match: the same predicates as the rules, written independently over the application's own list of movements.
-const salaryRule = (m: Movement) => `${m.description ?? ''} ${m.counterpartyName ?? ''}`.toLowerCase().includes('mobilepay') && m.amount < 0;
+const salaryRule = (m: Movement) =>
+  `${m.description ?? ''} ${m.counterpartyName ?? ''}`.toLowerCase().includes('mobilepay') && m.amount < 0;
 const taxesRule = (m: Movement) => /comercio ficticio 0[1-3]/i.test(m.description ?? '') && m.amount < 0;
 const sum = (rows: Movement[]) => Math.round(rows.reduce((total, m) => total + m.amount, 0) * 100) / 100;
 
 /** The amount as the screens write it: the same Intl call, in the browser, so the test does not depend on the ICU data of Node. */
 const money = (amount: number) =>
-  page.evaluate((value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'DKK' }).format(value), amount);
+  page.evaluate(
+    (value) =>
+      new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'DKK', useGrouping: 'always' }).format(value),
+    amount
+  );
 
 async function loadMovements(): Promise<Movement[]> {
   const all: Movement[] = [];
@@ -57,7 +62,14 @@ async function createCategory(path: string) {
 }
 
 /** A rule with a text condition on `field`, money out only, that sets `categoryId`; returns once the preview shows `matched`. */
-async function writeRule(name: string, field: 'text' | 'description', operator: 'contains' | 'regex', value: string, categoryId: string, matched: number) {
+async function writeRule(
+  name: string,
+  field: 'text' | 'description',
+  operator: 'contains' | 'regex',
+  value: string,
+  categoryId: string,
+  matched: number
+) {
   await page.goto('/rules/new');
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel('Field').first().selectOption(field);
@@ -124,7 +136,9 @@ test('rule 2, the taxes: the same, with a pattern', async () => {
 });
 
 test('nothing has been classified yet: a preview and a save change no movement', async () => {
-  const summary = await (await page.request.get(`/api/classification/summary?tree=category&nodeId=${housekeepingId}`)).json();
+  const summary = await (
+    await page.request.get(`/api/classification/summary?tree=category&nodeId=${housekeepingId}`)
+  ).json();
   expect(summary.totals).toEqual([]);
 });
 
