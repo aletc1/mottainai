@@ -32,6 +32,7 @@ public static class EnableBankingServiceCollectionExtensions
         builder.AddJwtSigner();
         builder.AddConnectorKeys();
         builder.Services.AddSingleton<EnableBankingJwtProvider>();
+        builder.Services.AddTransient<IConnectorKeyDiagnostics, ConnectorKeyDiagnostics>(); // temporary, S5
         builder.Services.AddTransient<EnableBankingTelemetryHandler>();
         builder.Services.AddSingleton<IAspspAdapter, MockAspspAdapter>();
         builder.Services.AddSingleton<AspspAdapterRegistry>();

@@ -33,6 +33,18 @@ public sealed class AdminController(IMediator mediator, IOptions<AuthOptions> op
         return StatusCode(StatusCodes.Status201Created, new CreatedFamilyResponse(family.TenantId, family.Name, invitation));
     }
 
+    /// <summary>
+    /// TEMPORARY (S5): proves the app can create a connector key in Key Vault, sign an Enable Banking JWT with it and verify it, then deletes the key. Only
+    /// booleans, timings and a technical code come back. Called once in Azure by the platform administrator, and removed afterwards.
+    /// </summary>
+    [HttpPost("diagnostics/connector-key")]
+    public async Task<IActionResult> RunConnectorKeyDiagnostic(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        return Ok(await mediator.Send(new RunConnectorKeyDiagnostic(), cancellationToken));
+    }
+
     [HttpDelete("tenants/{tenantId:guid}/invitations/{invitationId:guid}")]
     public async Task<IActionResult> RevokeInvitation(Guid tenantId, Guid invitationId, CancellationToken cancellationToken)
     {
