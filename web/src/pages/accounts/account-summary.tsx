@@ -60,6 +60,12 @@ export function AccountSummary({ accountId }: { accountId: string }) {
               <dt className="text-muted-foreground">Debits</dt>
               <dd className="font-medium">{formatMoney(data.debits, data.currency)}</dd>
             </div>
+            {data.pendingCount > 0 && (
+              <div>
+                <dt className="text-muted-foreground">Pending, not in the totals</dt>
+                <dd className="font-medium">{formatMoney(data.pendingNet, data.currency)}</dd>
+              </div>
+            )}
           </dl>
           <p className="text-xs text-muted-foreground">
             Imported in total: {data.overall.bookedCount} booked movements

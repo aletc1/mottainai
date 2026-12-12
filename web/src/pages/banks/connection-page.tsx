@@ -36,6 +36,9 @@ function RunTable({ run }: { run: SyncRunDetail }) {
               <th className="py-1 pr-3 text-right font-medium">New</th>
               <th className="py-1 pr-3 text-right font-medium">Updated</th>
               <th className="py-1 pr-3 text-right font-medium">Skipped</th>
+              <th className="py-1 pr-3 text-right font-medium">Reconciled</th>
+              <th className="py-1 pr-3 text-right font-medium">Cancelled</th>
+              <th className="py-1 pr-3 text-right font-medium">Missing</th>
               <th className="py-1 pr-3 font-medium">History</th>
             </tr>
           </thead>
@@ -47,6 +50,9 @@ function RunTable({ run }: { run: SyncRunDetail }) {
                 <td className="py-1 pr-3 text-right">{a.txNew}</td>
                 <td className="py-1 pr-3 text-right">{a.txUpdated}</td>
                 <td className="py-1 pr-3 text-right">{a.txSkipped}</td>
+                <td className="py-1 pr-3 text-right">{a.txReconciled}</td>
+                <td className="py-1 pr-3 text-right">{a.txCancelled}</td>
+                <td className="py-1 pr-3 text-right">{a.txMissing}</td>
                 <td className="py-1 pr-3">
                   {a.oldestBookingDate
                     ? `${formatDate(a.oldestBookingDate)} → ${formatDate(a.newestBookingDate)}${a.strategy ? ` (${a.strategy})` : ''}`

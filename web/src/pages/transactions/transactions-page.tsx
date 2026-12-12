@@ -12,6 +12,8 @@ import { pageSize, useTransactions, type TransactionFilters } from '@/hooks/data
 import { formatDate, formatMoney } from '@/lib/format';
 import { TransactionDrawer } from '@/pages/transactions/transaction-drawer';
 
+const statusLabel: Record<string, string> = { Pending: 'Pending', Superseded: 'Replaced', Cancelled: 'Cancelled' };
+
 const selectClass = 'h-8 w-full rounded-lg border bg-background px-2 text-sm';
 
 /** The movements of the whole family, newest first. Filters live in the address, so a filtered view can be reloaded or shared. */
@@ -29,6 +31,7 @@ export function TransactionsPage() {
     to: params.get('to') ?? '',
     q: params.get('q') ?? '',
     status: params.get('status') ?? '',
+    flag: params.get('flag') ?? '',
     page: Math.max(1, Number(params.get('page') ?? 1) || 1)
   };
   const { data, isPending, error } = useTransactions(filters);
@@ -97,7 +100,17 @@ export function TransactionsPage() {
             <option value="">Any</option>
             <option value="Booked">Booked</option>
             <option value="Pending">Pending</option>
+            <option value="Superseded">Replaced by a booked movement</option>
+            <option value="Cancelled">Cancelled</option>
           </select>
+          <label className="flex items-center gap-2 pt-1 text-sm">
+            <input
+              type="checkbox"
+              checked={filters.flag === 'missing'}
+              onChange={(e) => change('flag', e.target.checked ? 'missing' : '')}
+            />
+            Needs review
+          </label>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="f-from">From</Label>
@@ -156,7 +169,10 @@ export function TransactionsPage() {
                     <td className="max-w-40 truncate py-2 pr-3">{t.counterpartyName}</td>
                     <td className="max-w-56 truncate py-2 pr-3">{t.description}</td>
                     <td className="max-w-32 truncate py-2 pr-3">{t.accountName}</td>
-                    <td className="py-2">{t.status === 'Pending' ? <Badge variant="outline">Pending</Badge> : ''}</td>
+                    <td className="space-x-1 py-2 whitespace-nowrap">
+                      {t.status !== 'Booked' && <Badge variant="outline">{statusLabel[t.status]}</Badge>}
+                      {t.missingFromSource && <Badge variant="destructive">Review</Badge>}
+                    </td>
                   </tr>
                 ))}
               </tbody>

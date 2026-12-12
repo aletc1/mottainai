@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApiMutation, useGet } from '@/hooks/core';
+import { attentionKey } from '@/hooks/data/attention';
 import { apiRequest } from '@/lib/api';
 
 export interface Aspsp {
@@ -20,10 +21,13 @@ export interface SyncRunSummary {
   txNew: number;
   txUpdated: number;
   txSkipped: number;
+  txReconciled: number;
+  txCancelled: number;
+  txMissing: number;
   errorCode: string | null;
 }
 
-export type ConnectionStatus = 'Active' | 'Expiring' | 'Expired' | 'Revoked' | 'Error';
+export type ConnectionStatus = 'Active' | 'Expiring' | 'ExpiringSoon' | 'Expired' | 'Revoked' | 'Error' | 'RateLimited';
 
 export interface BankConnection {
   id: string;
@@ -39,6 +43,8 @@ export interface BankConnection {
   validUntil: string | null;
   lastSyncAt: string | null;
   lastErrorCode: string | null;
+  consecutiveFailures: number;
+  nextAttemptAt: string | null;
   accountCount: number;
   isMine: boolean;
   canRevoke: boolean;
@@ -73,6 +79,9 @@ export interface SyncRunAccount {
   txNew: number;
   txUpdated: number;
   txSkipped: number;
+  txReconciled: number;
+  txCancelled: number;
+  txMissing: number;
   oldestBookingDate: string | null;
   newestBookingDate: string | null;
   strategy: string | null;
@@ -144,7 +153,10 @@ export function useSyncBankConnection() {
   const queryClient = useQueryClient();
   return useApiMutation(
     (id: string) => apiRequest<SyncRunSummary>('POST', `/api/bank-connections/${id}/sync`),
-    () => queryClient.invalidateQueries({ queryKey: connectionsKey })
+    async () => {
+      await queryClient.invalidateQueries({ queryKey: connectionsKey });
+      await queryClient.invalidateQueries({ queryKey: attentionKey });
+    }
   );
 }
 

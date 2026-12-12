@@ -12,6 +12,7 @@ import {
   type LucideIcon
 } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
+import { AttentionBanner } from '@/components/attention-banner';
 import { LegalLinks } from '@/components/legal-links';
 import { Button } from '@/components/ui/button';
 import { useLogout, useSession } from '@/hooks/data/session';
@@ -103,6 +104,7 @@ export function AppShell() {
           </nav>
         </header>
 
+        <AttentionBanner />
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
           <Outlet />
         </main>
