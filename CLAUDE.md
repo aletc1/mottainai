@@ -9,7 +9,7 @@ data, Enable Banking (PSD2 AIS) for bank data, Azure for hosting. One tenant is 
 tenant's data. See [README.md](README.md) and [docs/architecture.md](docs/architecture.md).
 
 **Session plan**: [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md). Work is done one session at a time
-(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is live on its public hostname through the shared Front Door and its pipeline has deployed `main` successfully (2026-12-11); S3 (data model and multi-tenancy) is implemented and tested locally, and its first run in Azure, which is also the first run of `caj-migrate`, is pending** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
+(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is live on its public hostname through the shared Front Door and its pipeline has deployed `main` successfully (2026-12-11); S3 (data model and multi-tenancy) is implemented and tested locally, and its first run in Azure, which is also the first run of `caj-migrate`, is pending; S4 (authentication with Google and Microsoft, family tenant, invitations) is implemented and tested locally, and needs the provider registrations and Key Vault secrets of docs/infra.md section 12 before it can run in Azure** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
 model, banking, sync) must not leak into earlier ones.
 
 ## Core invariants
@@ -28,18 +28,22 @@ These take precedence over everything else in this file.
    composite foreign key with `tenant_id`. [docs/decisions/0002](docs/decisions/0002-tenancy-model.md).
 7. **No financial data in logs or telemetry**: no amounts, IBANs, transaction descriptions or counterparty names. Log
    technical IDs only. Health responses report statuses only, never exception text. The bank redirect
-   (`/banking/callback`) carries a one-time authorisation code and the `state` in its query string: request logs are
-   off (`Microsoft.AspNetCore: Warning` in `appsettings.json`) and the trace tag `url.query` is redacted for that path
-   (`ServiceDefaults`). Keep both when S6 turns the callback into the real flow.
+   (`/banking/callback`) and the sign-in callbacks (`/auth/callback/*`) carry a one-time authorisation code and the `state` in their query string: request logs are
+   off (`Microsoft.AspNetCore: Warning` in `appsettings.json`) and the trace tag `url.query` is redacted for those paths
+   (`ServiceDefaults`). Keep both when S6 turns the bank callback into the real flow.
 8. **No secrets in the repository.** Enable Banking private keys never touch the repo, the database, logs or the
    frontend (`*.pem`, `*.key` are git-ignored). Dev-only throwaway values are the only exception (the local `Iban:HmacKey`, allowed in `.gitleaks.toml`).
    **A full IBAN is never stored or logged**: masked form plus HMAC hash, and `raw` payloads and free text go through `RawPayloadSanitizer`
    ([0003](docs/decisions/0003-iban-hashing.md)).
 9. **The service worker caches only the app shell.** `/api` responses are never cached, and navigations to server routes
    (`/api`, `/banking`, `/health`, `/alive`) bypass the shell fallback. Do not add `runtimeCaching`.
-10. **Port 7443 is frozen.** `https://localhost:7443/banking/callback` is registered in Enable Banking, which matches it
+10. **No token ever reaches the browser** ([0005](docs/decisions/0005-external-identity-providers.md)). Sign-in is only Google and Microsoft through the
+    BFF: `SaveTokens=false`, one encrypted `__Host-` session cookie that references a server-side session. No local passwords; no account is created, matched
+    or linked by e-mail (the only e-mail rule is the fenced platform-admin nomination). `/api` and `/auth` answer 401/403 JSON, never a redirect, and every
+    unsafe request passes the three CSRF layers. An architecture test bans e-mail lookups and `SignInManager`/`UserManager`.
+11. **Port 7443 is frozen.** `https://localhost:7443/banking/callback` is registered in Enable Banking, which matches it
     exactly.
-11. **Azure stays private and secret-free** (see "Azure deployment"). PostgreSQL has no public endpoint and no firewall
+12. **Azure stays private and secret-free** (see "Azure deployment"). PostgreSQL has no public endpoint and no firewall
     rule, authentication is Microsoft Entra only (no password), and nothing sensitive goes into `infra/`, workflows or
     container environment variables: the repository is public.
 
@@ -56,6 +60,9 @@ lefthook install                                   # once per machine: secret an
 
 dotnet run --project src/Mottainai.Web -- migrate   # apply EF migrations + seeds and exit (AppHost does it; the pipeline runs it as caj-migrate)
 dotnet ef migrations add <Name> --project src/Mottainai.Web --output-dir Infrastructure/Persistence/Migrations   # dotnet tool restore first
+
+# Browser tests (S4): Playwright against a mock OIDC provider and an ephemeral PostgreSQL (needs Docker and openssl)
+cd e2e && npm ci && npx playwright install chromium && npx playwright test
 
 # Azure (S2): infra/ is Bicep, azd provisions it; details and manual steps in docs/infra.md
 infra/bootstrap/bootstrap.sh                       # once: resource group, identities, Entra group, OIDC, GitHub environment
@@ -139,12 +146,24 @@ Handlers are discovered by scanning the assembly (`AddApplication()`); there is 
 - Change the schema with `dotnet ef migrations add`; the migration must work with the previous revision running. Reference data (categories template,
   MCC map) is JSON embedded with `WithCulture="false"`; the `migrate` verb applies the MCC map.
 - **One DbContext per tenant unit of work; never reuse one across a scope change**: `Find` returns tracked entities without applying the filter ([0002](docs/decisions/0002-tenancy-model.md)).
-- Handlers that act for a tenant run inside `ITenantScopeFactory.BeginTenantScope` (S4 opens it per request). Only provisioning and the sync job's
-  tenant listing use `BeginSystemScope`.
+- Handlers that act for a tenant run inside `ITenantScopeFactory.BeginTenantScope` (`TenantScopeMiddleware` opens it per request from the session). The
+  system scope is for provisioning, the sync job's tenant listing, and the sign-in lookups made before a tenant is known (`IPreTenantLookups`,
+  `IPlatformAdminQueries`): those open their own `DbContext` and return plain values.
+
+### Authentication (S4)
+
+- Routes: `/auth/*` (login, `/auth/callback/{google|microsoft}`, logout, logout-all, me, csrf, invitation, link), `/api/{invitations,members,account,admin}`; SPA
+  routes `/login`, `/invite` (the token is in the URL fragment), `/members`, `/account`, `/admin`.
+- Providers are two `AddOpenIdConnect` schemes (`ExternalSignInEvents` hands the validated identity to `CompleteExternalSignIn`); the identity key is
+  `sub` (Google) or `tid:oid` (Microsoft, issuer validated with the token's own `tid`). The session store is `PostgresTicketStore` (`auth_sessions`).
+- Authorization: fallback policy = Member; `Owner`, `Authenticated` and `PlatformAdmin` are named policies. A new endpoint is protected by default; anonymous
+  ones need `[AllowAnonymous]` on purpose.
+- Settings live in Key Vault as `Auth--*` secrets (`infra/keyvault/set-secret.sh`, docs/infra.md section 12), never in `appsettings.json`. Locally the AppHost
+  runs a mock OIDC provider (`Auth:AllowInsecureProviders`, accepted only with an `http://localhost` public origin).
 
 ### Routing rules
 
-- Server routes (`/api/*`, `/banking/*`) are always mapped, so an unknown one is a real 404 and never falls through to
+- Server routes (`/api/*`, `/auth/*`, `/banking/*`) are always mapped, so an unknown one is a real 404 and never falls through to
   the SPA. Everything else unmatched is a client route and gets `index.html`.
 - `/banking/callback` and `/dev/*` exist only in Development (404 elsewhere); S6 turns the callback into the real flow.
 - `/api/health` is available in every environment. `/health` and `/alive` are Development-only (ServiceDefaults).
@@ -178,7 +197,7 @@ resources. One environment, `prod`, in one resource group, at resource-group sco
   `UseHttpsRedirection`). Pull-request workflows never sign in to Azure; only `deploy.yml`, in the `prod` environment on
   `main`, does (OIDC, no client secret). Actions are pinned by commit hash.
 - Whoever can push to `main` can deploy code that runs as the app identity: review `infra/` and `.github/` accordingly.
-- The public hostname is served by a **shared** Front Door (`infra/frontdoor/add-site.sh`, run by a person, section 4 of docs/infra.md). Keep its route uncached, never enable its access log, and never add WAF rules that match `/banking/callback`: the bank redirect's one-time code and `state` are in that URL's query string.
+- The public hostname is served by a **shared** Front Door (`infra/frontdoor/add-site.sh`, run by a person, section 4 of docs/infra.md). Keep its route uncached, never enable its access log, and never add WAF rules that match `/banking/callback` or `/auth/callback/*`: the one-time code and `state` of the redirects are in those URLs' query strings.
 
 ## Enable Banking spike (S1b)
 
@@ -213,6 +232,7 @@ Throwaway code that downloads real bank data to learn what the banks return. It 
 - Connection strings reach the host through `UseSetting("ConnectionStrings:mottainaidb", ...)`. The host needs `Iban:HmacKey` (the factory sets a throwaway one).
 - Database tests: `TestDatabase.CreateAsync` gives each test class its own migrated database in the shared container; `TwoFamiliesTestBase` seeds two
   tenants with a row in every table. Write against the real context under `AsTenant`/`AsSystem`.
+- `e2e/`: Playwright (Chromium) against the real host, an ephemeral PostgreSQL and a mock OIDC provider, never real Google or Microsoft. CI job `e2e`.
 - Every tenant-scoped feature needs a test proving there is no cross-tenant leakage (the reflection test in `TenantIsolationTests` covers new entities
   automatically, and fails for an entity that is neither tenant-scoped nor on its allowlist).
 

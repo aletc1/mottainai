@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sets (or rotates) one of the sign-in settings of the application in Key Vault: the Google and Microsoft client ids and secrets and the e-mail of the
-# platform administrator (docs/infra.md section 7). Run it by a person; the value is typed at a hidden prompt, goes through a pipe into a private temporary
+# platform administrator (docs/infra.md section 12). Run it by a person; the value is typed at a hidden prompt, goes through a pipe into a private temporary
 # file and from there to ARM. It is never an argument (so never in `ps` or the shell history), never printed and never stored on disk beyond that file, which
 # is deleted on exit.
 #

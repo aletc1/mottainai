@@ -8,6 +8,8 @@ only: `infra/` and the root `Dockerfile` are the source of truth for Azure.
 > Front Door (`/api/health` healthy with PostgreSQL connected). The pipeline has deployed `main` successfully (two runs on 2026-12-11, smoke test included). See
 > the [state of the first deployment](#state-of-the-first-deployment) at the end, including what differed from the design.
 > **S3 added** `caj-migrate`, the database group roles and the Key Vault key for IBAN hashing (sections 3, 5, 6 and 10); none of that has run in Azure yet.
+> **S4 added** the Key Vault key `dataprotection`, the `Auth__PublicOrigin` setting and the sign-in secrets (sections 6 and 12); the provider registrations and
+> secrets are manual and **not done yet**: until they are, the app starts but nobody can sign in.
 
 ## 1. What is deployed
 
@@ -73,8 +75,8 @@ schedules to fire ([architecture.md](architecture.md)).
 | Identity | Role | On | Why |
 |---|---|---|---|
 | app | `AcrPull` | registry | pull images |
-| app | `Key Vault Crypto User` | Key Vault | S5/S6: sign the Enable Banking JWT with a key |
-| app | `Key Vault Secrets User` | Key Vault | S5/S6: read secrets |
+| app | `Key Vault Crypto User` | Key Vault | S4: wrap and unwrap the Data Protection keys with the `dataprotection` key (same role as the S5/S6 JWT signing; no new role) |
+| app | `Key Vault Secrets User` | Key Vault | S3/S4: read the `Iban--` and `Auth--` secrets |
 | app | `Monitoring Metrics Publisher` | Application Insights | needed because local authentication is off (one role more than the original list) |
 | CI and the person running `azd` | `AcrPush` | registry | push the image |
 
@@ -174,10 +176,10 @@ certificate** validated by a `_dnsauth` TXT record; a route for `/*` that redire
 origin and has **no cache configuration** (so `/api` is never cached); a WAF policy (Detection, no rules) and its security
 policy; and in the Azure DNS zone the `CNAME <host>` to the endpoint and the TXT. The default `azurefd.net` name is disabled.
 
-Rules that protect the bank redirect (`/banking/callback` carries a one-time authorisation code and the `state` in its query
-string):
+Rules that protect the redirects of the bank and of the sign-in providers (`/banking/callback` and `/auth/callback/{google|microsoft}` carry a
+one-time authorisation code and the `state` in their query string):
 
-- do **not** enable the Front Door **access log** on that profile, and do not add WAF rules that match `/banking/callback`:
+- do **not** enable the Front Door **access log** on that profile, and do not add WAF rules that match `/banking/callback` or `/auth/callback/*`:
   both would record the full URL. (The profile only sends the WAF log to Sentinel; WAF logs include the URL of a matched
   request.)
 - keep the route without caching, and keep the route's forwarding protocol HTTPS-only.
@@ -193,6 +195,10 @@ the two DNS records.
 azd environment and the GitHub variable, `CNAME` to `WEB_FQDN` and `TXT asuid.<host>` = `CUSTOM_DOMAIN_VERIFICATION_ID`). The
 Bicep still supports it; leave `CUSTOM_DOMAIN` empty when the Front Door is used, or the next provision would try to bind a
 name that does not point at the app.
+
+The hostname is also what the sign-in providers redirect back to: the pipeline passes it to the app as `Auth__PublicOrigin`
+(`https://<PUBLIC_HOSTNAME>`, from the azd environment variable `PUBLIC_HOSTNAME`, section 12). Behind the Front Door the app sees the `ca-web` host,
+so it does not trust a forwarded host for the `redirect_uri`.
 
 Register `https://<host>.<zone>/banking/callback` as an allowed redirect URL in Enable Banking when S6 needs it. The local
 `https://localhost:7443/banking/callback` is frozen and unrelated.
@@ -246,9 +252,12 @@ Trade-off (chosen to save about 8 USD/month, [section 9](#9-estimated-monthly-co
 
 - The public name still resolves; with a **private endpoint** it would not. Moving to one later needs no app change.
 - *Disabled* would also block the service endpoint, so it is not an option without a private endpoint.
-- Until S6 the vault holds one secret, `Iban--HmacKey` (S3), which the app reads at start-up with its identity (`Secrets User`); the configuration
-  provider only loads secrets with the `Iban--` prefix.
-- Until S6 nothing else needs the vault. From your machine the **data plane** (secrets, keys) is refused; the control plane (ARM)
+- The vault holds one key, `dataprotection` (RSA 2048, wrap/unwrap only, created by Bicep, which does not make a new version when it exists): it wraps the
+  ASP.NET Data Protection keys that the app stores in PostgreSQL (`data_protection_keys`), which protect the session cookie and the OIDC state. Without
+  `KeyVault:Uri` (local) those keys are stored unwrapped in the development database.
+- Secrets: `Iban--HmacKey` (S3) and the sign-in settings `Auth--*` (S4, section 12), which the app reads at start-up with its identity (`Secrets User`); the
+  configuration provider only loads secrets with the `Iban--` and `Auth--` prefixes.
+- Nothing else needs the vault until S6. From your machine the **data plane** (secrets, keys) is refused; the control plane (ARM)
   is not affected. When you need it, add a temporary rule with
   `az keyvault network-rule add -n <vault> --ip-address <your-ip>/32` and remove it afterwards.
 
@@ -306,6 +315,7 @@ on for Quartz. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 USD; th
 4. Enable Banking redirect URL for the domain (S6).
 5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do.
 6. Create the IBAN hashing key in Key Vault, once, before the first S3 deployment (section 3, step 3). Needs a control-plane role on the vault.
+7. S4: register the Microsoft and Google applications, set the five `Auth--` secrets and `PUBLIC_HOSTNAME` in the azd environment (section 12).
 
 ## 11. Evidence checklist
 
@@ -329,6 +339,49 @@ curl -sI http://<host>   | head -1        # 301/302/308 to https
 curl -sI https://<host>/ | grep -i strict # strict-transport-security
 curl -s  https://<host>/api/health
 ```
+
+## 12. Sign-in providers (S4)
+
+Sign-in is only through Google and Microsoft ([0005](decisions/0005-external-identity-providers.md)). The app is a confidential OIDC client (code + PKCE);
+the registrations and secrets below are created by a person, and none of the values goes into the repository, the workflows or the container environment.
+
+**Microsoft (Entra app registration, in any tenant you control):**
+
+- Supported account types: *Any Entra directory + personal Microsoft accounts* (`AzureADandPersonalMicrosoftAccount`). The app uses the `/common` authority.
+- Platform **Web**, redirect URI `https://<PUBLIC_HOSTNAME>/auth/callback/microsoft`. No front-channel logout URL; implicit grant (ID and access tokens) off.
+- API permissions: Microsoft Graph delegated `openid`, `profile`, `email` only (remove `User.Read`: the app never calls Graph). No admin consent.
+- Credential: a **client secret** (note its expiry date and rotate before it: `infra/keyvault/set-secret.sh Auth--Microsoft--ClientSecret`, then restart).
+  A federated credential on `id-mottainai-web-prod` (audience `api://AzureADTokenExchange`, switch `Auth:Microsoft:UseManagedIdentity=true`) is supported but
+  **unverified for personal-account users on `/common`**; keep the secret as rollback.
+
+**Google (Google Auth Platform):**
+
+- Audience *External*, publishing status *In production*, scopes `openid`, `email`, `profile` only (non-sensitive: no verification).
+- OAuth client of type *Web application*, no JavaScript origins, redirect URI `https://<PUBLIC_HOSTNAME>/auth/callback/google`.
+
+**Key Vault secrets** (the vault's data plane is closed, so the script writes them through ARM; the value is typed at a hidden prompt, never an argument):
+
+```bash
+export KEY_VAULT_NAME=$(azd env get-value KEY_VAULT_NAME) AZURE_RESOURCE_GROUP=$(azd env get-value AZURE_RESOURCE_GROUP)
+for n in Auth--Google--ClientId Auth--Google--ClientSecret Auth--Microsoft--ClientId Auth--Microsoft--ClientSecret Auth--PlatformAdminEmails--0; do
+  infra/keyvault/set-secret.sh "$n"
+done
+```
+
+`Auth--PlatformAdminEmails--0` is the address nominated as **platform administrator** (`--1` for a second). It is not in `appsettings.json` because the
+repository is public. The first sign-in whose e-mail matches (and that the provider vouches for: Google `email_verified`, Microsoft only personal accounts)
+becomes the administrator while none exists; from then on the identity key counts, not the e-mail. The administrator creates the family at `/admin`.
+
+**Deployment settings:** `PUBLIC_HOSTNAME` in the azd environment (`azd env set PUBLIC_HOSTNAME <host>`; the GitHub variable of the same name feeds the
+pipeline) becomes `Auth__PublicOrigin`. The pipeline smoke test checks that `/auth/me` and `/api/members` answer `401` with `application/problem+json` and no
+redirect.
+
+**Rate limiting** keys on `X-Azure-ClientIP` (set by the Front Door) and falls back to the remote address; since the origin is also reachable directly, the
+limit can be sidestepped by sending that header to the `ca-web` address. Accepted for now; the `X-Azure-FDID` hardening of section 4 closes it (S9).
+
+**Evidence (S4, after the first sign-in):** DevTools, *Network*: no response contains an `id_token`, `access_token` or JWT; *Application*: only the
+`__Host-mottainai` cookie (HttpOnly, Secure, SameSite=Lax, path `/`), empty local and session storage and no `/api` or `/auth` entry in the service worker
+caches. The same is checked automatically by `e2e/tests/auth.spec.ts`.
 
 ## State of the first deployment
 

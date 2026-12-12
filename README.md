@@ -12,7 +12,7 @@ your bank (through [Enable Banking](https://enablebanking.com), PSD2 account inf
 
 ## Status
 
-Milestone 1 is under construction. **S1 (local scaffolding) is done; S2 (Azure infrastructure and CI/CD) is live on its public hostname and its pipeline deploys `main`; S3 (data model and multi-tenancy) is implemented and tested, and its first run in Azure, which is also the first run of the migrations, is pending.**
+Milestone 1 is under construction. **S1 (local scaffolding) is done; S2 (Azure infrastructure and CI/CD) is live on its public hostname and its pipeline deploys `main`; S3 (data model and multi-tenancy) is implemented and tested, and its first run in Azure, which is also the first run of the migrations, is pending; S4 (sign-in with Google and Microsoft, family tenant and invitations) is implemented and tested locally, and needs the provider registrations of [docs/infra.md](docs/infra.md#12-sign-in-providers-s4) before it can run in Azure.**
 
 | Milestone | Outcome | State |
 |---|---|---|
@@ -47,11 +47,17 @@ first run installs the frontend dependencies. Locally the IBAN hashing key is a 
 
 | What | URL |
 |---|---|
-| **The app in development** (Vite, hot reload; proxies `/api` and `/banking` to the API) | http://localhost:5273 |
+| **The app in development** (Vite, hot reload; proxies `/api`, `/auth` and `/banking` to the API) | http://localhost:5273 |
+| Mock Google and Microsoft sign-in (a container, interactive login) | http://localhost:8090/google and http://localhost:8090/microsoft |
 | API health check | https://localhost:7443/api/health |
 | Bank redirect placeholder (Development only) | https://localhost:7443/banking/callback |
 | Aspire dashboard | https://localhost:17443 |
 | PostgreSQL | `localhost:5433` (user `postgres`, dev-only password in `src/Mottainai.AppHost/appsettings.json`) |
+
+**Signing in locally.** The AppHost starts a mock OpenID Connect provider and points both providers at it, so no Google or Microsoft client is needed. Open
+http://localhost:5273, pick Google, type any subject and, in the claims box, `{"email": "dev-admin@mottainai.local", "email_verified": true, "name": "Dev Admin"}`.
+That e-mail is nominated as the platform administrator in the AppHost; at `/admin` it creates a family and invites its members. To try the real providers, set `Auth:Google:*` and `Auth:Microsoft:*` with
+`dotnet user-secrets --project src/Mottainai.Web` and an `Auth:PublicOrigin` of `http://localhost:5273`; never commit them.
 
 In development the SPA is served by Vite (5273); the API on 7443 serves the SPA only from a build copied into its
 `wwwroot` (what production does), so `https://localhost:7443/` itself is a 404 under the AppHost. To try the
@@ -87,6 +93,14 @@ dotnet test --filter "Category!=Integration"       # skip the tests that start a
 cd web
 npm ci
 npm run lint && npm run build && npm run format:check
+```
+
+Browser tests (Playwright, Chromium) run the whole sign-in against an ephemeral PostgreSQL and the mock provider; they need Docker and `openssl`:
+
+```bash
+cd e2e
+npm ci && npx playwright install chromium
+npx playwright test
 ```
 
 ### Security hooks
@@ -142,6 +156,7 @@ tests/
   Mottainai.UnitTests/
   Mottainai.IntegrationTests/ WebApplicationFactory + Testcontainers
 web/                          the React app
+e2e/                          Playwright tests against a mock OIDC provider (CI job `e2e`)
 docs/                         architecture and the session plan
 ```
 
