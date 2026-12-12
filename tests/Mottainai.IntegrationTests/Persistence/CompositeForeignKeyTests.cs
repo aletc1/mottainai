@@ -15,13 +15,13 @@ public class CompositeForeignKeyTests(PostgresFixture postgres) : TwoFamiliesTes
 {
     private const string ForeignKeyViolation = "23503";
 
-    private async Task AssertRejectedAsync(Action<MottainaiDbContext> add)
+    private async Task AssertRejectedAsync(Action<MottainaiDbContext> add, string sqlState = ForeignKeyViolation)
     {
         using var scope = Database.AsSystem();
         await using var db = Database.NewContext();
         add(db);
 
-        await ShouldFailInDatabaseAsync(() => db.SaveChangesAsync(TestContext.Current.CancellationToken), ForeignKeyViolation);
+        await ShouldFailInDatabaseAsync(() => db.SaveChangesAsync(TestContext.Current.CancellationToken), sqlState);
     }
 
     [Fact]
@@ -103,6 +103,59 @@ public class CompositeForeignKeyTests(PostgresFixture postgres) : TwoFamiliesTes
     [Trait("Category", "Integration")]
     public Task SyncRunAccount_CannotPointAtARunOrAnAccountOfAnotherTenant() =>
         AssertRejectedAsync(db => db.SyncRunAccounts.Add(new SyncRunAccount { TenantId = A.TenantId, SyncRunId = B.SyncRunId, BankAccountId = A.PersonalAccountId, StartedAt = DateTimeOffset.UtcNow }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task Tag_CannotHaveAParentOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.Tags.Add(new Tag { TenantId = A.TenantId, ParentId = B.TagId, Name = "cross" }.WithPath()));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task TransactionTag_CannotUseATagOrATransactionOfAnotherTenant() =>
+        AssertRejectedAsync(db =>
+        {
+            db.TransactionTags.Add(new TransactionTag { TenantId = A.TenantId, TransactionId = A.TransactionId, TagId = B.TagId, Source = TagSource.Manual, CreatedAt = DateTimeOffset.UtcNow });
+        });
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task TransactionTag_CannotPointAtARuleOrAChangeSetOfAnotherTenant() =>
+        AssertRejectedAsync(db =>
+        {
+            var tag = new Tag { TenantId = A.TenantId, Name = "own" }.WithPath();
+            db.Tags.Add(tag);
+            db.TransactionTags.Add(new TransactionTag { TenantId = A.TenantId, TransactionId = A.TransactionId, TagId = tag.Id, Source = TagSource.Rule, RuleId = B.RuleId, CreatedAt = DateTimeOffset.UtcNow });
+        });
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task ChangeSetItem_CannotHoldATransactionOrBelongToAChangeSetOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.ChangeSetItems.Add(new ChangeSetItem { TenantId = A.TenantId, ChangeSetId = A.ChangeSetId, TransactionId = B.TransactionId, Before = "{}", After = "{}" }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task ChangeSet_CannotReferenceARuleOrASyncRunOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.ChangeSets.Add(new ChangeSet { TenantId = A.TenantId, Status = ChangeSetStatus.Draft, Origin = ChangeOrigin.Ui, Kind = ChangeSetKind.Reclassify, RuleId = B.RuleId, Summary = "{}", CreatedAt = DateTimeOffset.UtcNow }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task Transaction_CannotPointAtARuleOrAChangeSetOfAnotherTenant() =>
+        AssertRejectedAsync(db =>
+        {
+            var transaction = TenantTestData.NewTransaction(A.PersonalAccountId, "x-4", -1m, new DateOnly(2026, 12, 2)).WithTenant(A.TenantId);
+            transaction.ChangeSetId = B.ChangeSetId;
+            db.Transactions.Add(transaction);
+        });
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task RuleVersion_CannotBelongToARuleOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.ClassificationRuleVersions.Add(new ClassificationRuleVersion { TenantId = A.TenantId, RuleId = B.RuleId, Version = 9, Name = "x", Conditions = "{}", Actions = "{}", CreatedAt = DateTimeOffset.UtcNow }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task SiblingCategories_CannotShareAName_EvenAtTheRoot() =>
+        AssertRejectedAsync(db => db.Categories.Add(new Category { TenantId = A.TenantId, Name = "Vivienda", Kind = CategoryKind.Expense }.WithPath()), "23505");
 
     private static BankAuthorisation NewAuthorisation(Guid tenantId, Guid userId, Guid applicationId) =>
         new()

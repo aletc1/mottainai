@@ -19,9 +19,9 @@ public sealed class CreateTenantHandler(IAppDbContext db, ITenantScopeFactory sc
 
         foreach (var top in CategoryTemplate.TopLevel)
         {
-            var parent = ToCategory(tenant.Id, top, parentId: null);
+            var parent = ToCategory(tenant.Id, top, parent: null);
             db.Categories.Add(parent);
-            db.Categories.AddRange(top.Children.Select(child => ToCategory(tenant.Id, child, parent.Id)));
+            db.Categories.AddRange(top.Children.Select(child => ToCategory(tenant.Id, child, parent)));
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -29,17 +29,25 @@ public sealed class CreateTenantHandler(IAppDbContext db, ITenantScopeFactory sc
         return tenant.Id;
     }
 
-    private static Category ToCategory(Guid tenantId, CategoryTemplateItem item, Guid? parentId) =>
-        new()
+    private static Category ToCategory(Guid tenantId, CategoryTemplateItem item, Category? parent)
+    {
+        var id = Guid.CreateVersion7();
+
+        return new Category
         {
+            Id = id,
             TenantId = tenantId,
-            ParentId = parentId,
+            ParentId = parent?.Id,
+            Path = parent is null ? TreePaths.Root(id) : TreePaths.Child(parent.Path, id),
             Key = item.Key,
             Name = item.Name,
             Kind = item.Kind,
-            Nature = item.Nature,
+
+            // A child that has the same nature as its parent inherits it, so changing the parent's reaches the children.
+            Nature = parent is not null && parent.Nature == item.Nature ? null : item.Nature,
             Icon = item.Icon,
             Color = item.Color,
             SortOrder = item.SortOrder,
         };
+    }
 }

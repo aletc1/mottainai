@@ -26,6 +26,16 @@ public interface IAppDbContext
 
     DbSet<ClassificationRule> ClassificationRules { get; }
 
+    DbSet<ClassificationRuleVersion> ClassificationRuleVersions { get; }
+
+    DbSet<Tag> Tags { get; }
+
+    DbSet<TransactionTag> TransactionTags { get; }
+
+    DbSet<ChangeSet> ChangeSets { get; }
+
+    DbSet<ChangeSetItem> ChangeSetItems { get; }
+
     DbSet<MccRange> MccMap { get; }
 
     DbSet<SyncRun> SyncRuns { get; }

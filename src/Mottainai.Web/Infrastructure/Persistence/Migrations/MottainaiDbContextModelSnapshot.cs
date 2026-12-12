@@ -21,6 +21,7 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "ltree");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -677,7 +678,6 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnName("is_active");
 
                     b.Property<string>("Key")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("key");
@@ -703,6 +703,11 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("parent_id");
 
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasColumnType("ltree")
+                        .HasColumnName("path");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")
                         .HasColumnName("sort_order");
@@ -717,14 +722,166 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.HasAlternateKey("TenantId", "Id")
                         .HasName("ak_categories_tenant_id_id");
 
+                    b.HasIndex("Path")
+                        .HasDatabaseName("ix_categories_path");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Path"), "gist");
+
                     b.HasIndex("TenantId", "Key")
                         .IsUnique()
                         .HasDatabaseName("ix_categories_tenant_id_key");
 
-                    b.HasIndex("TenantId", "ParentId")
-                        .HasDatabaseName("ix_categories_tenant_id_parent_id");
+                    b.HasIndex("TenantId", "ParentId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_categories_tenant_id_parent_id_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ParentId", "Name"), false);
 
                     b.ToTable("categories", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.ChangeSet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AppliedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("applied_at");
+
+                    b.Property<Guid?>("AppliedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("applied_by_user_id");
+
+                    b.Property<Guid?>("AuthorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("ItemCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("item_count");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origin");
+
+                    b.Property<Guid?>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<int?>("RuleVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("rule_version");
+
+                    b.Property<string>("Skipped")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("skipped");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("summary");
+
+                    b.Property<Guid?>("SyncRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sync_run_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UndoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("undone_at");
+
+                    b.Property<Guid?>("UndoneByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("undone_by_user_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_change_sets");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_change_sets_tenant_id_id");
+
+                    b.HasIndex("TenantId", "CreatedAt")
+                        .HasDatabaseName("ix_change_sets_tenant_id_created_at");
+
+                    b.HasIndex("TenantId", "RuleId")
+                        .HasDatabaseName("ix_change_sets_tenant_id_rule_id");
+
+                    b.HasIndex("TenantId", "SyncRunId")
+                        .HasDatabaseName("ix_change_sets_tenant_id_sync_run_id");
+
+                    b.ToTable("change_sets", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.ChangeSetItem", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("ChangeSetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("change_set_id");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transaction_id");
+
+                    b.Property<string>("After")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("after");
+
+                    b.Property<string>("Before")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("before");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("outcome");
+
+                    b.HasKey("TenantId", "ChangeSetId", "TransactionId")
+                        .HasName("pk_change_set_items");
+
+                    b.HasIndex("TenantId", "TransactionId")
+                        .HasDatabaseName("ix_change_set_items_tenant_id_transaction_id");
+
+                    b.ToTable("change_set_items", (string)null);
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.ClassificationRule", b =>
@@ -743,6 +900,14 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("conditions");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -751,21 +916,108 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_system");
 
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasDefaultValue("")
+                        .HasColumnName("name");
+
                     b.Property<int>("Priority")
                         .HasColumnType("integer")
                         .HasColumnName("priority");
+
+                    b.Property<string>("SeedKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("seed_key");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("version");
+
                     b.HasKey("Id")
                         .HasName("pk_classification_rules");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_classification_rules_tenant_id_id");
 
                     b.HasIndex("TenantId", "Priority")
                         .HasDatabaseName("ix_classification_rules_tenant_id_priority");
 
+                    b.HasIndex("TenantId", "SeedKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_classification_rules_tenant_id_seed_key")
+                        .HasFilter("seed_key IS NOT NULL");
+
                     b.ToTable("classification_rules", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.ClassificationRuleVersion", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<string>("Actions")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("actions");
+
+                    b.Property<string>("Conditions")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("conditions");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority");
+
+                    b.HasKey("TenantId", "RuleId", "Version")
+                        .HasName("pk_classification_rule_versions");
+
+                    b.ToTable("classification_rule_versions", (string)null);
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.EbApplication", b =>
@@ -1236,6 +1488,68 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.ToTable("sync_windows", (string)null);
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.Tag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("color");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasColumnType("ltree")
+                        .HasColumnName("path");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tags");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_tags_tenant_id_id");
+
+                    b.HasIndex("Path")
+                        .HasDatabaseName("ix_tags_path");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Path"), "gist");
+
+                    b.HasIndex("TenantId", "ParentId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tags_tenant_id_parent_id_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ParentId", "Name"), false);
+
+                    b.ToTable("tags", (string)null);
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1316,6 +1630,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<Guid?>("ChangeSetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("change_set_id");
+
                     b.Property<string>("ClassificationSource")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -1351,6 +1669,12 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("entry_reference");
 
+                    b.Property<bool>("ManualLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("manual_locked");
+
                     b.Property<string>("Mcc")
                         .HasMaxLength(4)
                         .HasColumnType("character(4)")
@@ -1379,6 +1703,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("raw");
+
+                    b.Property<Guid?>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -1443,9 +1771,15 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "BookingDate")
                         .HasDatabaseName("ix_transactions_tenant_id_booking_date");
 
+                    b.HasIndex("TenantId", "ChangeSetId")
+                        .HasDatabaseName("ix_transactions_tenant_id_change_set_id");
+
                     b.HasIndex("TenantId", "MissingFromSourceAt")
                         .HasDatabaseName("ix_transactions_tenant_id_missing_from_source_at")
                         .HasFilter("missing_from_source_at IS NOT NULL");
+
+                    b.HasIndex("TenantId", "RuleId")
+                        .HasDatabaseName("ix_transactions_tenant_id_rule_id");
 
                     b.HasIndex("TenantId", "SupersededById")
                         .HasDatabaseName("ix_transactions_tenant_id_superseded_by_id");
@@ -1465,6 +1799,53 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_transactions_tenant_id_category_id_booking_date");
 
                     b.ToTable("transactions", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.TransactionTag", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transaction_id");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tag_id");
+
+                    b.Property<Guid?>("ChangeSetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("change_set_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("source");
+
+                    b.HasKey("TenantId", "TransactionId", "TagId")
+                        .HasName("pk_transaction_tags");
+
+                    b.HasIndex("TenantId", "ChangeSetId")
+                        .HasDatabaseName("ix_transaction_tags_tenant_id_change_set_id");
+
+                    b.HasIndex("TenantId", "RuleId")
+                        .HasDatabaseName("ix_transaction_tags_tenant_id_rule_id");
+
+                    b.HasIndex("TenantId", "TagId")
+                        .HasDatabaseName("ix_transaction_tags_tenant_id_tag_id");
+
+                    b.ToTable("transaction_tags", (string)null);
                 });
 
             modelBuilder.Entity("Mottainai.Web.Infrastructure.Identity.ApplicationUser", b =>
@@ -1839,6 +2220,56 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_categories_categories_tenant_id_parent_id");
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.ChangeSet", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_change_sets_tenants_tenant_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.ClassificationRule", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RuleId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_change_sets_classification_rules_tenant_id_rule_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.SyncRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SyncRunId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_change_sets_sync_runs_tenant_id_sync_run_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.ChangeSetItem", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_change_set_items_tenants_tenant_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.ChangeSet", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ChangeSetId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_change_set_items_change_sets_tenant_id_change_set_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TransactionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_change_set_items_transactions_tenant_id_transaction_id");
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.ClassificationRule", b =>
                 {
                     b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
@@ -1847,6 +2278,24 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_classification_rules_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.ClassificationRuleVersion", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_classification_rule_versions_tenants_tenant_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.ClassificationRule", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RuleId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_classification_rule_versions_classification_rules_tenant_id");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.EbApplication", b =>
@@ -1926,6 +2375,23 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_sync_run_accounts_sync_runs_tenant_id_sync_run_id");
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.Tag", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tags_tenants_tenant_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ParentId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tags_tags_tenant_id_parent_id");
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.TenantMember", b =>
                 {
                     b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
@@ -1967,6 +2433,20 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_transactions_categories_tenant_id_category_id");
 
+                    b.HasOne("Mottainai.Web.Domain.Entities.ChangeSet", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ChangeSetId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_transactions_change_sets_tenant_id_change_set_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.ClassificationRule", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RuleId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_transactions_classification_rules_tenant_id_rule_id");
+
                     b.HasOne("Mottainai.Web.Domain.Entities.Transaction", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "SupersededById")
@@ -1980,6 +2460,46 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_transactions_transactions_tenant_id_transfer_pair_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.TransactionTag", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_transaction_tags_tenants_tenant_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.ChangeSet", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ChangeSetId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_transaction_tags_change_sets_tenant_id_change_set_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.ClassificationRule", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RuleId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_transaction_tags_classification_rules_tenant_id_rule_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TagId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_transaction_tags_tags_tenant_id_tag_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TransactionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_transaction_tags_transactions_tenant_id_transaction_id");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Infrastructure.Identity.AuthSession", b =>

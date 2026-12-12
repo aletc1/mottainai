@@ -95,6 +95,19 @@ resource dbAdmin 'Microsoft.DBforPostgreSQL/flexibleServers/administrators@2024-
   dependsOn: [ownerAdmin]
 }
 
+// ltree holds the category and tag trees (S8, docs/decisions/0011-ltree-hierarchies.md). Flexible Server refuses CREATE EXTENSION until the extension is
+// allow-listed here; caj-dbinit then creates it (infra/dbinit/roles.sql), because the migration role has no CREATE on the database. A dynamic parameter:
+// no restart. Server parameters are written one at a time, after the administrators.
+resource allowedExtensions 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2024-08-01' = {
+  parent: server
+  name: 'azure.extensions'
+  properties: {
+    value: 'LTREE'
+    source: 'user-override'
+  }
+  dependsOn: [dbAdmin]
+}
+
 output serverName string = server.name
 output fqdn string = server.properties.fullyQualifiedDomainName
 output databaseName string = database.name

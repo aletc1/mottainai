@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Infrastructure.Persistence;
@@ -28,6 +29,16 @@ public sealed class TestDatabase : IAsyncDisposable
         var database = new TestDatabase(await postgres.CreateDatabaseAsync());
         await using var db = database.NewContext();
         await db.Database.MigrateAsync();
+
+        return database;
+    }
+
+    /// <summary>An empty database migrated only up to <paramref name="targetMigration"/> (a name such as <c>20261212201920_S7SyncWindowPlanned</c>), to test a migration against older data.</summary>
+    public static async Task<TestDatabase> CreateAtAsync(PostgresFixture postgres, string targetMigration)
+    {
+        var database = new TestDatabase(await postgres.CreateDatabaseAsync());
+        await using var db = database.NewContext();
+        await Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<IMigrator>(db.Database).MigrateAsync(targetMigration);
 
         return database;
     }

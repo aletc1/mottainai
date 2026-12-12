@@ -28,6 +28,11 @@ $roles$;
 GRANT mottainai_owner TO :"migrator";
 GRANT mottainai_app TO :"app_role";
 
+-- The category and tag trees (S8) are ltree columns. The migration role has no CREATE on the database, so the extension is created here, as the
+-- administrator (on Azure it must also be allow-listed in azure.extensions, infra/modules/postgres.bicep). The migration's own CREATE EXTENSION IF NOT
+-- EXISTS then finds it and does nothing.
+CREATE EXTENSION IF NOT EXISTS ltree;
+
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE, CREATE ON SCHEMA public TO mottainai_owner;
 GRANT USAGE ON SCHEMA public TO mottainai_app;
