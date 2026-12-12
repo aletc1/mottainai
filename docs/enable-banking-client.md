@@ -93,8 +93,9 @@ Without `KeyVault:Uri` every operation throws `ConnectorMisconfigured` (`KEY_VAU
 | `TransactionPaging`: a key that comes back, more than 500 pages | `ProviderError` (`REPEATED_CONTINUATION_KEY`, `TOO_MANY_PAGES`) | ours |
 | the caller cancels | `OperationCanceledException`, untouched | |
 
-The documented codes come from the reference's `ErrorCode` list; **the reference maps no code to a status**, so the table above does not either. Request id: no header is
-documented. The client reads `X-Request-Id` when there is one; the live sandbox test prints the response header names so the real one can be confirmed.
+The documented codes come from the reference's `ErrorCode` list; **the reference maps no code to a status**, so the table above does not either. Request id: the reference does not document a header. The
+live sandbox test (2026-12-12) showed `X-Request-ID` on `GET /application` (headers are case-insensitive, so the client's `X-Request-Id` reads it), next to
+`x-cloud-trace-context`; the test prints the response header names if it needs checking again.
 
 ## Retries, timeouts, pagination
 
@@ -111,8 +112,8 @@ documented. The client reads `X-Request-Id` when there is one; the live sandbox 
 ## Logging and telemetry
 
 One line per call: operation, status, duration, bank and request id. Never the URL or query (they carry dates and continuation keys), bodies, IBANs, names, amounts, remittance text,
-authorisation codes, `state` or tokens. The factory's default HttpClient logging is removed for this client because it prints URLs. Outgoing query strings are redacted in traces for every
-`HttpClient` (`ServiceDefaults`). `EnableBankingLogGuardTests` runs the whole pipeline with sentinels in every field, failing calls included, and checks no log line, exception or trace tag has any.
+authorisation codes, `state` or tokens. The factory's default HttpClient logging is removed for this client because it prints URLs. OpenTelemetry already reports an outgoing URL as `...?*` (the query is dropped), and
+`OutgoingQueryStringsDoNotReachTheTraces` keeps it that way. `EnableBankingLogGuardTests` runs the whole pipeline with sentinels in every field, failing calls included, and checks no log line, exception or trace tag has any.
 
 ## Bank adapters
 
@@ -139,7 +140,7 @@ Optional, skipped unless their variables are set (both live in `tests/Mottainai.
 MOTTAINAI_EB_SANDBOX_APP_ID=<application id> MOTTAINAI_EB_SANDBOX_KEY_PATH=~/.secrets/enablebanking/<name>.pem \
   dotnet test tests/Mottainai.IntegrationTests --filter SandboxSmoke
 
-# A real Key Vault, with your own identity: create a key, sign, verify, delete. The vault refuses your address by default: add it for a few
+# A real Key Vault, with your own identity: create a key (and, separately, import a PEM as one), sign, verify, delete. The vault refuses your address by default: add it for a few
 # minutes (docs/infra.md section 6) and give yourself Certificates Officer and Crypto User on the vault.
 MOTTAINAI_KV_TEST_URI=https://<vault>.vault.azure.net/ dotnet test tests/Mottainai.IntegrationTests --filter KeyVaultSigning
 ```
@@ -154,5 +155,7 @@ const t = await (await fetch('/auth/csrf')).json();
 await (await fetch('/api/admin/diagnostics/connector-key', { method: 'POST', headers: { 'X-Mottainai-Request': '1', 'X-XSRF-TOKEN': t.token } })).json();
 ```
 
-Expected: `created`, `jwtSigned`, `verified` and `deleted` all `true`. The endpoint and its handler are removed in the
+Expected: `created`, `jwtSigned`, `verified` and `deleted` all `true`. If `failure` is `KEY_VAULT_FORBIDDEN` right after the deployment, the role assignment may not have
+propagated yet (it can take about ten minutes): retry before debugging. `KEY_UNAVAILABLE` after a successful create means the new key is not yet usable for signing (the
+diagnostic already waits about 30 seconds) or `Crypto User` is missing. The endpoint and its handler are removed in the
 commit after that has been seen in Azure. Before that deployment, someone must re-run `infra/bootstrap/bootstrap.sh` ([infra.md](infra.md#10-manual-steps-everything-that-is-not-automated), step 8).

@@ -97,6 +97,7 @@ public class EnableBankingLogGuardTests
         everything.ShouldNotContain(entry => entry.Contains("continuation_key", StringComparison.Ordinal) || entry.Contains("date_from", StringComparison.Ordinal));
     }
 
+    /// <summary>OpenTelemetry already reports an outgoing URL as <c>...?*</c>; this keeps it that way across upgrades.</summary>
     [Fact]
     public async Task OutgoingQueryStringsDoNotReachTheTraces()
     {

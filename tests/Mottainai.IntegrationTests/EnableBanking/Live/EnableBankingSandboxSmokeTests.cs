@@ -57,10 +57,10 @@ public class EnableBankingSandboxSmokeTests
 
         // The response header names of one call, to confirm which one carries the request id (the reference does not say).
         var jwt = await host.Services.GetRequiredService<EnableBankingJwtProvider>().GetTokenAsync(connector, ct);
-        using var http = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient(typeof(EnableBankingClient).FullName!);
+        using var http = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(EnableBankingClient));
         using var request = new HttpRequestMessage(HttpMethod.Get, "application");
         request.Headers.Authorization = new("Bearer", jwt);
         using var response = await http.SendAsync(request, ct);
-        TestContext.Current.SendDiagnosticMessage($"GET /application {(int)response.StatusCode}; response headers: {string.Join(", ", response.Headers.Select(h => h.Key))}");
+        TestContext.Current.TestOutputHelper?.WriteLine($"GET /application {(int)response.StatusCode}; response headers: {string.Join(", ", response.Headers.Select(h => h.Key))}");
     }
 }

@@ -79,18 +79,7 @@ public static class Extensions
                             }
                         };
                     })
-                    .AddHttpClientInstrumentation(options =>
-                    {
-                        // Outgoing query strings carry dates, continuation keys and one-time codes (Enable Banking, the OIDC providers): none reaches telemetry.
-                        options.EnrichWithHttpRequestMessage = (activity, request) =>
-                        {
-                            if (request.RequestUri is { IsAbsoluteUri: true, Query.Length: > 0 } uri)
-                            {
-                                activity.SetTag("url.query", "[redacted]");
-                                activity.SetTag("url.full", uri.GetLeftPart(UriPartial.Path) + "?[redacted]");
-                            }
-                        };
-                    });
+                    .AddHttpClientInstrumentation();
             });
 
         builder.AddOpenTelemetryExporters();
