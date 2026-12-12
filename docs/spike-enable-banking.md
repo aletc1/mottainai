@@ -39,7 +39,7 @@ Method: `GET /dev/eb/*` endpoints and the callback (Development only) drive the 
 
 Already decided from the sandbox run:
 
-- **S5 client**
+- **S5 client** (implemented: [enable-banking-client.md](enable-banking-client.md))
   - Return raw bodies and store them (`jsonb`): unknown fields are what the spike looks for. Keep the models tolerant.
   - Follow `continuation_key` until null whatever a page contains, with a page cap and repeated-key guard.
   - Never retry `POST /sessions` (single-use code). Do not rely on an `error` code being present in error bodies.
@@ -55,7 +55,7 @@ Already decided from the sandbox run:
 ### Changes to apply in the Ideation docs (outside this repo)
 
 - `10-sesiones-milestone-1.md`, S1b: mark the sandbox part done and move the production questions to after S4.
-- `08-arquitectura.md`: S5 section gets the pagination, `longest` and error-code rules above.
+- `08-arquitectura.md`: S5 section gets the pagination, `longest` and error-code rules above (they are implemented and written down in [enable-banking-client.md](enable-banking-client.md)).
 
 ## 4. Deferred: the production bank run
 

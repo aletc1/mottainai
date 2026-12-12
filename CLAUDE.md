@@ -199,10 +199,22 @@ resources. One environment, `prod`, in one resource group, at resource-group sco
 - Whoever can push to `main` can deploy code that runs as the app identity: review `infra/` and `.github/` accordingly.
 - The public hostname is served by a **shared** Front Door (`infra/frontdoor/add-site.sh`, run by a person, section 4 of docs/infra.md). Keep its route uncached, never enable its access log, and never add WAF rules that match `/banking/callback` or `/auth/callback/*`: the one-time code and `state` of the redirects are in those URLs' query strings.
 
+## Enable Banking client (S5)
+
+Details in [docs/enable-banking-client.md](docs/enable-banking-client.md) and [docs/decisions/0006](docs/decisions/0006-jwt-signing-in-key-vault.md). The rules that matter when touching it:
+
+- Use `IBankDataProvider` (Application) with a `BankCall(connector, aspsp, psu)`; the PSU context is passed by the caller only when the user is present, never inferred.
+- **Private keys never leave Key Vault**: a connector's key is a non-exportable certificate key `eb-<id>`, signed with through `IJwtSigner` (`KeyVaultJwtSigner`; `PemJwtSigner` only for local development). Never store a connector key as a secret, never add a lifetime action to its policy.
+- Errors are `BankProviderException`s built from technical fields only; the response `message` and `detail` are never copied. Map new codes in `EnableBankingErrorMapper` and its table in the client doc.
+- Retry only GETs; never `POST /auth`, `POST /sessions` or `DELETE`. No circuit breaker (one client serves every bank).
+- A `Normalized*` DTO never holds a clear IBAN; its `RawJson` is as received and must go through `RawPayloadSanitizer` before it is stored. Bank-specific behaviour goes in an `IAspspAdapter`, not in the mapper.
+- No log line, exception or trace tag may carry financial data or the URL query: `EnableBankingLogGuardTests` must stay green and gets a sentinel for anything new.
+- `POST /api/admin/diagnostics/connector-key` is temporary (S5's proof in Azure): remove it, its handler and `ConnectorKeyDiagnostics` once it has passed.
+
 ## Enable Banking spike (S1b)
 
-Throwaway code that downloads real bank data to learn what the banks return. It is deleted in S6; only
-`Infrastructure/EnableBanking` (JWT signer, raw-body client, models) is meant to be reused.
+Throwaway code that downloads real bank data to learn what the banks return. It is deleted in S6; it runs on the S5 client
+(`Infrastructure/EnableBanking`), which is what stays.
 
 - Apps are configured with `dotnet user-secrets --project src/Mottainai.Web` under `EnableBanking:Apps:N:{Name,AppId,
   PrivateKeyPath,Environment}`; private keys live in `~/.secrets/enablebanking/`, never in the repo.

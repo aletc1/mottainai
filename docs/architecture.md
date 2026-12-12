@@ -291,6 +291,7 @@ The spike data is sandbox-only (synthetic Danske data in DKK), so these changes 
 
 ### Changes to apply in the Ideation docs (outside this repo)
 
+- S5 (`08-arquitectura.md` §5–7, `10-sesiones-milestone-1.md`): the client and its rules are in [enable-banking-client.md](enable-banking-client.md); signing is in Key Vault with non-exportable *certificate* keys and the app needs `Certificates Officer` ([0006](decisions/0006-jwt-signing-in-key-vault.md)); S5 is done in the repository and its Azure proof is pending; S6 is next.
 - `08-arquitectura.md` §4: replace the data model with the schema above (it supersedes the old sketch), §6 idempotency with
   [0001](decisions/0001-transaction-deduplication.md), §7 database row with [0004](decisions/0004-migrations-and-database-roles.md), and add the IBAN rule of [0003](decisions/0003-iban-hashing.md).
 - `10-sesiones-milestone-1.md`: S3 is done (`caj-migrate` runs the migrations in the pipeline); its "done" line adds the role split and the manual Key Vault step.
@@ -316,15 +317,15 @@ The spike data is sandbox-only (synthetic Danske data in DKK), so these changes 
 | IBAN | Masked form plus HMAC-SHA256 with a key from Key Vault; raw payloads and free text are masked too ([0003](decisions/0003-iban-hashing.md)) |
 | Transport | Azure ingress redirects HTTP to HTTPS; the app adds HSTS behind it (forwarded headers) outside Development |
 
-## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository)
+## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository; S5: Enable Banking client in the repository)
 
 What exists:
 
 - Solution with `Mottainai.AppHost`, `Mottainai.ServiceDefaults`, `Mottainai.Web`, and the unit and integration test projects.
 - `GET /api/health`: runs the registered health checks (including PostgreSQL) and returns JSON; 503 when unhealthy.
 - `GET /banking/callback`: Development only (404 elsewhere); validates the signed state, exchanges the code for a session, saves it and downloads everything (spike).
-- `Infrastructure/EnableBanking`: RS256 JWT signer, typed client returning raw response bodies (no retry on POST), models. Reusable in S5.
-- `Spike/EnableBanking` (throwaway, deleted in S6) and `GET /dev/eb/{apps,aspsps,connect,sessions,dump}`, Development only.
+- `Infrastructure/EnableBanking`: the S5 client (see below). The S1b models stay for the spike.
+- `Spike/EnableBanking` (throwaway, deleted in S6, now on the S5 client) and `GET /dev/eb/{apps,aspsps,connect,sessions,dump}`, Development only.
 - `tools/Mottainai.SpikeTools`: aggregated analysis of the dumps, fixture anonymiser and fixture scanner.
 - React SPA with a home page that calls `/api/health` and renders it with shadcn components.
 - A persistent local PostgreSQL container.
@@ -335,7 +336,9 @@ What exists:
 
 - S4: sign-in with Google and Microsoft (`/auth/*`), server-side sessions, the tenant scope opened per request from the session, invitations and members (`/api/invitations`, `/api/members`), the account page (link and unlink providers), the platform administrator and `/admin`, CSRF and rate limiting, and the SPA pages (login, invitation, members, account, admin, app shell). Tested with unit and integration tests and with Playwright against a mock OIDC provider (`e2e/`). Not yet run in Azure: it needs the provider registrations and secrets of [infra.md](infra.md#12-sign-in-providers-s4).
 
-What does not exist yet: the real banking flow, Quartz jobs, any endpoint that reads or writes banking data.
+- S5: the Enable Banking client ([enable-banking-client.md](enable-banking-client.md), [0006](decisions/0006-jwt-signing-in-key-vault.md)): `IBankDataProvider` and its normalised model, JWTs signed in Key Vault with non-exportable keys (or from a local PEM in development), error mapping, GET-only retries, mappers that mask and hash IBANs, `IConnectorKeyService`, a per-bank adapter seam (Mock ASPSP only) and a temporary admin diagnostic to prove the Azure path. Tested with unit tests, WireMock contract tests and a log guard; **not yet run in Azure**: it needs the `Key Vault Certificates Officer` role ([infra.md](infra.md#10-manual-steps-everything-that-is-not-automated), step 8) and one call to the diagnostic.
+
+What does not exist yet: the real banking flow, Quartz jobs, any endpoint that reads or writes banking data (S6, S7).
 
 ### Local ports (fixed on purpose)
 
