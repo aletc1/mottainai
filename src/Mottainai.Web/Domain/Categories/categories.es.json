@@ -1,0 +1,809 @@
+{
+  "categories": [
+    {
+      "key": "housing",
+      "name": "Vivienda",
+      "kind": "Expense",
+      "nature": "Fixed",
+      "icon": "home",
+      "color": "#8b5cf6",
+      "sortOrder": 10,
+      "children": [
+        {
+          "key": "housing.rent",
+          "name": "Alquiler",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "housing.mortgage",
+          "name": "Hipoteca",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "housing.community",
+          "name": "Comunidad de propietarios",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "housing.maintenance",
+          "name": "Mantenimiento y reformas",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        },
+        {
+          "key": "housing.furniture",
+          "name": "Mobiliario y hogar",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 50,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "utilities",
+      "name": "Suministros",
+      "kind": "Expense",
+      "nature": "Essential",
+      "icon": "zap",
+      "color": "#f59e0b",
+      "sortOrder": 20,
+      "children": [
+        {
+          "key": "utilities.electricity",
+          "name": "Electricidad",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "utilities.gas",
+          "name": "Gas",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "utilities.water",
+          "name": "Agua",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "utilities.internet",
+          "name": "Internet y telefonía fija",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        },
+        {
+          "key": "utilities.mobile",
+          "name": "Telefonía móvil",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 50,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "groceries",
+      "name": "Alimentación",
+      "kind": "Expense",
+      "nature": "Essential",
+      "icon": "shopping-basket",
+      "color": "#22c55e",
+      "sortOrder": 30,
+      "children": [
+        {
+          "key": "groceries.supermarket",
+          "name": "Supermercado",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "groceries.fresh",
+          "name": "Frescos y mercado",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "groceries.other_food",
+          "name": "Otra alimentación",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "transport",
+      "name": "Transporte",
+      "kind": "Expense",
+      "nature": "Essential",
+      "icon": "car",
+      "color": "#0ea5e9",
+      "sortOrder": 40,
+      "children": [
+        {
+          "key": "transport.fuel",
+          "name": "Combustible",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "transport.public",
+          "name": "Transporte público",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "transport.parking_tolls",
+          "name": "Parking y peajes",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "transport.car_maintenance",
+          "name": "Mantenimiento del vehículo",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        },
+        {
+          "key": "transport.taxi_vtc",
+          "name": "Taxi y VTC",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 50,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "insurance",
+      "name": "Seguros",
+      "kind": "Expense",
+      "nature": "Fixed",
+      "icon": "shield",
+      "color": "#64748b",
+      "sortOrder": 50,
+      "children": [
+        {
+          "key": "insurance.home_insurance",
+          "name": "Seguro del hogar",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "insurance.car_insurance",
+          "name": "Seguro del coche",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "insurance.life_insurance",
+          "name": "Seguro de vida",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "insurance.health_insurance",
+          "name": "Seguro de salud",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        },
+        {
+          "key": "insurance.other_insurance",
+          "name": "Otros seguros",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 50,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "health",
+      "name": "Salud",
+      "kind": "Expense",
+      "nature": "Essential",
+      "icon": "heart-pulse",
+      "color": "#ef4444",
+      "sortOrder": 60,
+      "children": [
+        {
+          "key": "health.pharmacy",
+          "name": "Farmacia",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "health.doctor",
+          "name": "Médicos y consultas",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "health.dentist",
+          "name": "Dentista",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "health.optics",
+          "name": "Óptica",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "education",
+      "name": "Educación",
+      "kind": "Expense",
+      "nature": "Essential",
+      "icon": "graduation-cap",
+      "color": "#6366f1",
+      "sortOrder": 70,
+      "children": [
+        {
+          "key": "education.school",
+          "name": "Colegio y guardería",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "education.courses",
+          "name": "Cursos y formación",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "education.school_supplies",
+          "name": "Libros y material escolar",
+          "kind": "Expense",
+          "nature": "Essential",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "education.extracurricular",
+          "name": "Actividades extraescolares",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "leisure",
+      "name": "Ocio",
+      "kind": "Expense",
+      "nature": "Discretionary",
+      "icon": "ticket",
+      "color": "#ec4899",
+      "sortOrder": 80,
+      "children": [
+        {
+          "key": "leisure.culture",
+          "name": "Cultura y espectáculos",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "leisure.sports",
+          "name": "Deporte y gimnasio",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "leisure.travel",
+          "name": "Viajes y alojamiento",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "leisure.hobbies",
+          "name": "Aficiones",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        },
+        {
+          "key": "leisure.gifts",
+          "name": "Regalos",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 50,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "restaurants",
+      "name": "Restaurantes",
+      "kind": "Expense",
+      "nature": "Discretionary",
+      "icon": "utensils",
+      "color": "#f97316",
+      "sortOrder": 90,
+      "children": [
+        {
+          "key": "restaurants.dining",
+          "name": "Restaurantes",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "restaurants.cafes_bars",
+          "name": "Cafeterías y bares",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "restaurants.delivery",
+          "name": "Comida a domicilio",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "shopping",
+      "name": "Compras",
+      "kind": "Expense",
+      "nature": "Discretionary",
+      "icon": "shopping-bag",
+      "color": "#a855f7",
+      "sortOrder": 100,
+      "children": [
+        {
+          "key": "shopping.clothing",
+          "name": "Ropa y calzado",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "shopping.electronics",
+          "name": "Electrónica",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "shopping.online",
+          "name": "Compras online",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "shopping.personal_care",
+          "name": "Cuidado personal",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "subscriptions",
+      "name": "Suscripciones",
+      "kind": "Expense",
+      "nature": "Discretionary",
+      "icon": "repeat",
+      "color": "#14b8a6",
+      "sortOrder": 110,
+      "children": [
+        {
+          "key": "subscriptions.streaming",
+          "name": "Streaming y vídeo",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "subscriptions.music",
+          "name": "Música",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "subscriptions.software",
+          "name": "Software y servicios online",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "subscriptions.press",
+          "name": "Prensa y revistas",
+          "kind": "Expense",
+          "nature": "Discretionary",
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "bank_fees",
+      "name": "Comisiones bancarias",
+      "kind": "Expense",
+      "nature": "Fixed",
+      "icon": "landmark",
+      "color": "#78716c",
+      "sortOrder": 120,
+      "children": [
+        {
+          "key": "bank_fees.account_fees",
+          "name": "Comisiones de cuenta",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "bank_fees.card_fees",
+          "name": "Comisiones de tarjeta",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "bank_fees.interest_charges",
+          "name": "Intereses y recargos",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "taxes",
+      "name": "Impuestos",
+      "kind": "Expense",
+      "nature": "Fixed",
+      "icon": "receipt",
+      "color": "#dc2626",
+      "sortOrder": 130,
+      "children": [
+        {
+          "key": "taxes.ibi",
+          "name": "IBI",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "taxes.ivtm",
+          "name": "IVTM (impuesto de circulación)",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "taxes.municipal",
+          "name": "Tasas municipales",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "taxes.irpf",
+          "name": "IRPF / AEAT",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        },
+        {
+          "key": "taxes.other_taxes",
+          "name": "Otros impuestos",
+          "kind": "Expense",
+          "nature": "Fixed",
+          "icon": null,
+          "color": null,
+          "sortOrder": 50,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "income",
+      "name": "Ingresos",
+      "kind": "Income",
+      "nature": null,
+      "icon": "wallet",
+      "color": "#16a34a",
+      "sortOrder": 140,
+      "children": [
+        {
+          "key": "income.salary",
+          "name": "Nómina",
+          "kind": "Income",
+          "nature": null,
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "income.benefits",
+          "name": "Pensiones y prestaciones",
+          "kind": "Income",
+          "nature": null,
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        },
+        {
+          "key": "income.rental_income",
+          "name": "Alquileres cobrados",
+          "kind": "Income",
+          "nature": null,
+          "icon": null,
+          "color": null,
+          "sortOrder": 30,
+          "children": []
+        },
+        {
+          "key": "income.other_income",
+          "name": "Otros ingresos",
+          "kind": "Income",
+          "nature": null,
+          "icon": null,
+          "color": null,
+          "sortOrder": 40,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "internal_transfer",
+      "name": "Transferencias internas",
+      "kind": "Transfer",
+      "nature": null,
+      "icon": "arrow-left-right",
+      "color": "#94a3b8",
+      "sortOrder": 150,
+      "children": []
+    },
+    {
+      "key": "savings_investments",
+      "name": "Ahorro e inversión",
+      "kind": "Saving",
+      "nature": null,
+      "icon": "piggy-bank",
+      "color": "#0d9488",
+      "sortOrder": 160,
+      "children": [
+        {
+          "key": "savings_investments.savings",
+          "name": "Ahorro",
+          "kind": "Saving",
+          "nature": null,
+          "icon": null,
+          "color": null,
+          "sortOrder": 10,
+          "children": []
+        },
+        {
+          "key": "savings_investments.investments",
+          "name": "Inversión",
+          "kind": "Saving",
+          "nature": null,
+          "icon": null,
+          "color": null,
+          "sortOrder": 20,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "refunds",
+      "name": "Reembolsos",
+      "kind": "Refund",
+      "nature": null,
+      "icon": "undo-2",
+      "color": "#84cc16",
+      "sortOrder": 170,
+      "children": []
+    },
+    {
+      "key": "uncategorised",
+      "name": "Sin categorizar",
+      "kind": "Expense",
+      "nature": null,
+      "icon": "circle-help",
+      "color": "#9ca3af",
+      "sortOrder": 180,
+      "children": []
+    }
+  ]
+}

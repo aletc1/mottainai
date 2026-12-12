@@ -1,0 +1,765 @@
+{
+ "source": "ISO 18245 merchant category codes (public Visa and Mastercard MCC directories); the mapping to the family category keys is Mottainai's own and can be extended. When ranges overlap, the narrowest wins.",
+ "ranges": [
+  {
+   "from": 3000,
+   "to": 3299,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 3300,
+   "to": 3499,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 3500,
+   "to": 3999,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 4111,
+   "to": 4111,
+   "category": "transport.public"
+  },
+  {
+   "from": 4112,
+   "to": 4112,
+   "category": "transport.public"
+  },
+  {
+   "from": 4121,
+   "to": 4121,
+   "category": "transport.taxi_vtc"
+  },
+  {
+   "from": 4131,
+   "to": 4131,
+   "category": "transport.public"
+  },
+  {
+   "from": 4411,
+   "to": 4411,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 4511,
+   "to": 4511,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 4722,
+   "to": 4722,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 4784,
+   "to": 4784,
+   "category": "transport.parking_tolls"
+  },
+  {
+   "from": 4812,
+   "to": 4812,
+   "category": "shopping.electronics"
+  },
+  {
+   "from": 4814,
+   "to": 4814,
+   "category": "utilities.mobile"
+  },
+  {
+   "from": 4816,
+   "to": 4816,
+   "category": "subscriptions.software"
+  },
+  {
+   "from": 4899,
+   "to": 4899,
+   "category": "subscriptions.streaming"
+  },
+  {
+   "from": 4900,
+   "to": 4900,
+   "category": "utilities"
+  },
+  {
+   "from": 5000,
+   "to": 5999,
+   "category": "shopping"
+  },
+  {
+   "from": 5045,
+   "to": 5045,
+   "category": "shopping.electronics"
+  },
+  {
+   "from": 5065,
+   "to": 5065,
+   "category": "shopping.electronics"
+  },
+  {
+   "from": 5200,
+   "to": 5200,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 5211,
+   "to": 5211,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 5231,
+   "to": 5231,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 5251,
+   "to": 5251,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 5261,
+   "to": 5261,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 5300,
+   "to": 5300,
+   "category": "groceries.supermarket"
+  },
+  {
+   "from": 5309,
+   "to": 5309,
+   "category": "shopping"
+  },
+  {
+   "from": 5310,
+   "to": 5310,
+   "category": "shopping"
+  },
+  {
+   "from": 5311,
+   "to": 5311,
+   "category": "shopping"
+  },
+  {
+   "from": 5331,
+   "to": 5331,
+   "category": "shopping"
+  },
+  {
+   "from": 5399,
+   "to": 5399,
+   "category": "shopping"
+  },
+  {
+   "from": 5411,
+   "to": 5411,
+   "category": "groceries.supermarket"
+  },
+  {
+   "from": 5422,
+   "to": 5422,
+   "category": "groceries.fresh"
+  },
+  {
+   "from": 5441,
+   "to": 5441,
+   "category": "groceries.other_food"
+  },
+  {
+   "from": 5451,
+   "to": 5451,
+   "category": "groceries.fresh"
+  },
+  {
+   "from": 5462,
+   "to": 5462,
+   "category": "groceries.fresh"
+  },
+  {
+   "from": 5499,
+   "to": 5499,
+   "category": "groceries.other_food"
+  },
+  {
+   "from": 5511,
+   "to": 5599,
+   "category": "transport"
+  },
+  {
+   "from": 5531,
+   "to": 5531,
+   "category": "transport.car_maintenance"
+  },
+  {
+   "from": 5532,
+   "to": 5532,
+   "category": "transport.car_maintenance"
+  },
+  {
+   "from": 5533,
+   "to": 5533,
+   "category": "transport.car_maintenance"
+  },
+  {
+   "from": 5541,
+   "to": 5541,
+   "category": "transport.fuel"
+  },
+  {
+   "from": 5542,
+   "to": 5542,
+   "category": "transport.fuel"
+  },
+  {
+   "from": 5611,
+   "to": 5699,
+   "category": "shopping.clothing"
+  },
+  {
+   "from": 5661,
+   "to": 5661,
+   "category": "shopping.clothing"
+  },
+  {
+   "from": 5712,
+   "to": 5712,
+   "category": "housing.furniture"
+  },
+  {
+   "from": 5713,
+   "to": 5713,
+   "category": "housing.furniture"
+  },
+  {
+   "from": 5714,
+   "to": 5714,
+   "category": "housing.furniture"
+  },
+  {
+   "from": 5718,
+   "to": 5718,
+   "category": "housing.furniture"
+  },
+  {
+   "from": 5719,
+   "to": 5719,
+   "category": "housing.furniture"
+  },
+  {
+   "from": 5722,
+   "to": 5722,
+   "category": "housing.furniture"
+  },
+  {
+   "from": 5732,
+   "to": 5732,
+   "category": "shopping.electronics"
+  },
+  {
+   "from": 5733,
+   "to": 5733,
+   "category": "shopping.electronics"
+  },
+  {
+   "from": 5734,
+   "to": 5734,
+   "category": "shopping.electronics"
+  },
+  {
+   "from": 5735,
+   "to": 5735,
+   "category": "shopping.electronics"
+  },
+  {
+   "from": 5811,
+   "to": 5812,
+   "category": "restaurants.dining"
+  },
+  {
+   "from": 5813,
+   "to": 5813,
+   "category": "restaurants.cafes_bars"
+  },
+  {
+   "from": 5814,
+   "to": 5814,
+   "category": "restaurants.cafes_bars"
+  },
+  {
+   "from": 5815,
+   "to": 5815,
+   "category": "subscriptions.streaming"
+  },
+  {
+   "from": 5816,
+   "to": 5816,
+   "category": "subscriptions.software"
+  },
+  {
+   "from": 5817,
+   "to": 5817,
+   "category": "subscriptions.software"
+  },
+  {
+   "from": 5818,
+   "to": 5818,
+   "category": "subscriptions.software"
+  },
+  {
+   "from": 5912,
+   "to": 5912,
+   "category": "health.pharmacy"
+  },
+  {
+   "from": 5940,
+   "to": 5940,
+   "category": "leisure.sports"
+  },
+  {
+   "from": 5941,
+   "to": 5941,
+   "category": "leisure.sports"
+  },
+  {
+   "from": 5942,
+   "to": 5942,
+   "category": "leisure.culture"
+  },
+  {
+   "from": 5944,
+   "to": 5944,
+   "category": "leisure.gifts"
+  },
+  {
+   "from": 5945,
+   "to": 5945,
+   "category": "leisure.hobbies"
+  },
+  {
+   "from": 5946,
+   "to": 5946,
+   "category": "leisure.hobbies"
+  },
+  {
+   "from": 5947,
+   "to": 5947,
+   "category": "leisure.gifts"
+  },
+  {
+   "from": 5949,
+   "to": 5949,
+   "category": "leisure.hobbies"
+  },
+  {
+   "from": 5960,
+   "to": 5960,
+   "category": "insurance"
+  },
+  {
+   "from": 5961,
+   "to": 5961,
+   "category": "shopping.online"
+  },
+  {
+   "from": 5962,
+   "to": 5962,
+   "category": "shopping.online"
+  },
+  {
+   "from": 5964,
+   "to": 5964,
+   "category": "shopping.online"
+  },
+  {
+   "from": 5965,
+   "to": 5965,
+   "category": "shopping.online"
+  },
+  {
+   "from": 5966,
+   "to": 5966,
+   "category": "shopping.online"
+  },
+  {
+   "from": 5967,
+   "to": 5967,
+   "category": "shopping.online"
+  },
+  {
+   "from": 5968,
+   "to": 5968,
+   "category": "subscriptions"
+  },
+  {
+   "from": 5969,
+   "to": 5969,
+   "category": "shopping.online"
+  },
+  {
+   "from": 5992,
+   "to": 5992,
+   "category": "leisure.gifts"
+  },
+  {
+   "from": 5994,
+   "to": 5994,
+   "category": "subscriptions.press"
+  },
+  {
+   "from": 6010,
+   "to": 6010,
+   "category": "uncategorised"
+  },
+  {
+   "from": 6011,
+   "to": 6011,
+   "category": "uncategorised"
+  },
+  {
+   "from": 6012,
+   "to": 6012,
+   "category": "bank_fees"
+  },
+  {
+   "from": 6211,
+   "to": 6211,
+   "category": "savings_investments.investments"
+  },
+  {
+   "from": 6300,
+   "to": 6300,
+   "category": "insurance"
+  },
+  {
+   "from": 6381,
+   "to": 6381,
+   "category": "insurance"
+  },
+  {
+   "from": 6399,
+   "to": 6399,
+   "category": "insurance"
+  },
+  {
+   "from": 6513,
+   "to": 6513,
+   "category": "housing.rent"
+  },
+  {
+   "from": 7011,
+   "to": 7011,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 7012,
+   "to": 7012,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 7210,
+   "to": 7299,
+   "category": "shopping.personal_care"
+  },
+  {
+   "from": 7230,
+   "to": 7230,
+   "category": "shopping.personal_care"
+  },
+  {
+   "from": 7276,
+   "to": 7276,
+   "category": "taxes.irpf"
+  },
+  {
+   "from": 7297,
+   "to": 7297,
+   "category": "shopping.personal_care"
+  },
+  {
+   "from": 7298,
+   "to": 7298,
+   "category": "shopping.personal_care"
+  },
+  {
+   "from": 7349,
+   "to": 7349,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 7372,
+   "to": 7372,
+   "category": "subscriptions.software"
+  },
+  {
+   "from": 7512,
+   "to": 7512,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 7513,
+   "to": 7513,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 7519,
+   "to": 7519,
+   "category": "leisure.travel"
+  },
+  {
+   "from": 7523,
+   "to": 7523,
+   "category": "transport.parking_tolls"
+  },
+  {
+   "from": 7531,
+   "to": 7531,
+   "category": "transport.car_maintenance"
+  },
+  {
+   "from": 7534,
+   "to": 7534,
+   "category": "transport.car_maintenance"
+  },
+  {
+   "from": 7535,
+   "to": 7535,
+   "category": "transport.car_maintenance"
+  },
+  {
+   "from": 7538,
+   "to": 7538,
+   "category": "transport.car_maintenance"
+  },
+  {
+   "from": 7542,
+   "to": 7542,
+   "category": "transport.car_maintenance"
+  },
+  {
+   "from": 7549,
+   "to": 7549,
+   "category": "transport.car_maintenance"
+  },
+  {
+   "from": 7622,
+   "to": 7622,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 7623,
+   "to": 7623,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 7629,
+   "to": 7629,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 7641,
+   "to": 7641,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 7692,
+   "to": 7692,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 7699,
+   "to": 7699,
+   "category": "housing.maintenance"
+  },
+  {
+   "from": 7832,
+   "to": 7832,
+   "category": "leisure.culture"
+  },
+  {
+   "from": 7841,
+   "to": 7841,
+   "category": "subscriptions.streaming"
+  },
+  {
+   "from": 7911,
+   "to": 7911,
+   "category": "leisure.culture"
+  },
+  {
+   "from": 7922,
+   "to": 7922,
+   "category": "leisure.culture"
+  },
+  {
+   "from": 7929,
+   "to": 7929,
+   "category": "leisure.culture"
+  },
+  {
+   "from": 7933,
+   "to": 7933,
+   "category": "leisure.sports"
+  },
+  {
+   "from": 7941,
+   "to": 7941,
+   "category": "leisure.sports"
+  },
+  {
+   "from": 7991,
+   "to": 7991,
+   "category": "leisure.culture"
+  },
+  {
+   "from": 7992,
+   "to": 7992,
+   "category": "leisure.sports"
+  },
+  {
+   "from": 7993,
+   "to": 7993,
+   "category": "leisure.hobbies"
+  },
+  {
+   "from": 7994,
+   "to": 7994,
+   "category": "leisure.hobbies"
+  },
+  {
+   "from": 7995,
+   "to": 7995,
+   "category": "leisure.hobbies"
+  },
+  {
+   "from": 7996,
+   "to": 7996,
+   "category": "leisure.hobbies"
+  },
+  {
+   "from": 7997,
+   "to": 7997,
+   "category": "leisure.sports"
+  },
+  {
+   "from": 7998,
+   "to": 7998,
+   "category": "leisure.hobbies"
+  },
+  {
+   "from": 7999,
+   "to": 7999,
+   "category": "leisure.hobbies"
+  },
+  {
+   "from": 8000,
+   "to": 8099,
+   "category": "health"
+  },
+  {
+   "from": 8011,
+   "to": 8011,
+   "category": "health.doctor"
+  },
+  {
+   "from": 8021,
+   "to": 8021,
+   "category": "health.dentist"
+  },
+  {
+   "from": 8031,
+   "to": 8031,
+   "category": "health.doctor"
+  },
+  {
+   "from": 8041,
+   "to": 8041,
+   "category": "health.doctor"
+  },
+  {
+   "from": 8042,
+   "to": 8042,
+   "category": "health.optics"
+  },
+  {
+   "from": 8043,
+   "to": 8043,
+   "category": "health.optics"
+  },
+  {
+   "from": 8049,
+   "to": 8049,
+   "category": "health.doctor"
+  },
+  {
+   "from": 8062,
+   "to": 8062,
+   "category": "health.doctor"
+  },
+  {
+   "from": 8071,
+   "to": 8071,
+   "category": "health.doctor"
+  },
+  {
+   "from": 8099,
+   "to": 8099,
+   "category": "health.doctor"
+  },
+  {
+   "from": 8200,
+   "to": 8299,
+   "category": "education"
+  },
+  {
+   "from": 8211,
+   "to": 8211,
+   "category": "education.school"
+  },
+  {
+   "from": 8220,
+   "to": 8220,
+   "category": "education.courses"
+  },
+  {
+   "from": 8241,
+   "to": 8241,
+   "category": "education.courses"
+  },
+  {
+   "from": 8244,
+   "to": 8244,
+   "category": "education.courses"
+  },
+  {
+   "from": 8249,
+   "to": 8249,
+   "category": "education.courses"
+  },
+  {
+   "from": 8299,
+   "to": 8299,
+   "category": "education.courses"
+  },
+  {
+   "from": 8351,
+   "to": 8351,
+   "category": "education.school"
+  },
+  {
+   "from": 9222,
+   "to": 9222,
+   "category": "taxes.municipal"
+  },
+  {
+   "from": 9311,
+   "to": 9311,
+   "category": "taxes.other_taxes"
+  },
+  {
+   "from": 9399,
+   "to": 9399,
+   "category": "taxes.municipal"
+  }
+ ]
+}
