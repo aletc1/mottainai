@@ -39,8 +39,9 @@ public static partial class MigrationRunner
             await db.Database.MigrateAsync();
             await AppRoleGrants.ApplyAsync(db);
             var mccRanges = await MccSeeder.ApplyAsync(db);
+            var seedRules = await SeedRuleBackfill.ApplyAsync(host.Services);
 
-            LogDone(logger, mccRanges);
+            LogDone(logger, mccRanges, seedRules);
             return 0;
         }
 #pragma warning disable CA1031 // A job must turn any failure into a non-zero exit code.
@@ -52,8 +53,8 @@ public static partial class MigrationRunner
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Migrations applied; {MccRanges} MCC ranges in the map.")]
-    private static partial void LogDone(ILogger logger, int mccRanges);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Migrations applied; {MccRanges} MCC ranges in the map, {SeedRules} seed rules added to existing families.")]
+    private static partial void LogDone(ILogger logger, int mccRanges, int seedRules);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Migration failed.")]
     private static partial void LogFailed(ILogger logger, Exception exception);

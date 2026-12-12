@@ -19,7 +19,7 @@ public class TreeOperationsTests(PostgresFixture postgres) : TwoFamiliesTestBase
     private async Task<(Guid TenantId, Guid UserId)> TemplateFamilyAsync()
     {
         await using var db = Database.NewContext();
-        var tenantId = await new CreateTenantHandler(db, Database.Tenancy).Handle(new CreateTenant("Template"), Ct);
+        var tenantId = await new CreateTenantHandler(db, Database.Tenancy, TimeProvider.System).Handle(new CreateTenant("Template"), Ct);
 
         return (tenantId, Guid.CreateVersion7());
     }

@@ -24,6 +24,7 @@
     <!-- Reference data applied by code, kept as JSON in the repository: the category template and the MCC map.
          WithCulture="false": otherwise the ".es" in the file name is read as a Spanish culture and the file lands in a satellite assembly. -->
     <EmbeddedResource Include="Domain/Categories/categories.es.json" LogicalName="categories.es.json" WithCulture="false" />
+    <EmbeddedResource Include="Domain/Classification/rules.es.json" LogicalName="rules.es.json" WithCulture="false" />
     <EmbeddedResource Include="Infrastructure/Persistence/Seeds/mcc.es.json" LogicalName="mcc.es.json" WithCulture="false" />
   </ItemGroup>
 

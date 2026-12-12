@@ -1,0 +1,355 @@
+{
+  "rules": [
+    {
+      "key": "seed.own-account-transfer",
+      "name": "Transferencia entre cuentas propias",
+      "priority": 1000,
+      "categoryKey": "internal_transfer",
+      "movementType": "InternalTransfer",
+      "conditions": {
+        "all": [
+          {
+            "field": "counterpartyIban",
+            "op": "isOwnAccount"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.card-settlement",
+      "name": "Liquidación de tarjeta de crédito",
+      "priority": 1010,
+      "categoryKey": "internal_transfer",
+      "movementType": "InternalTransfer",
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "liquidacion (de )?tarjeta|liq\\.? tarjeta|cargo tarjeta (de )?credito"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.supermarkets",
+      "name": "Supermercados",
+      "priority": 1100,
+      "categoryKey": "groceries.supermarket",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\b(mercadona|carrefour|lidl|aldi|dia|eroski|alcampo|consum|ahorramas|supercor|bonpreu|caprabo|condis|gadis|hipercor|froiz)\\b"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.electricity",
+      "name": "Electricidad",
+      "priority": 1110,
+      "categoryKey": "utilities.electricity",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\b(iberdrola|endesa|holaluz|som energia|octopus energy|energia xxi|viesgo|totalenergies|repsol luz|naturgy iberia)\\b"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.gas",
+      "name": "Gas",
+      "priority": 1111,
+      "categoryKey": "utilities.gas",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\b(nedgia|redexis|gas natural|repsol butano|butano)\\b"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.water",
+      "name": "Agua",
+      "priority": 1112,
+      "categoryKey": "utilities.water",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "canal de isabel|aigues de barcelona|\\bemasesa\\b|\\bagbar\\b|\\bemivasa\\b|\\baquona\\b|\\bhidraqua\\b|aguas de "
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.mobile-operators",
+      "name": "Operadores móviles",
+      "priority": 1120,
+      "categoryKey": "utilities.mobile",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\b(yoigo|pepephone|lowi|simyo|digi|o2)\\b"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.telcos",
+      "name": "Operadores de internet y telefonía",
+      "priority": 1121,
+      "categoryKey": "utilities.internet",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\b(movistar|vodafone|orange|masmovil|jazztel|euskaltel|telecable)\\b"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.health-insurers",
+      "name": "Seguros de salud",
+      "priority": 1130,
+      "categoryKey": "insurance.health_insurance",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\b(sanitas|adeslas|dkv|asisa)\\b"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.insurers",
+      "name": "Aseguradoras",
+      "priority": 1131,
+      "categoryKey": "insurance.other_insurance",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\b(mapfre|mutua madrilena|linea directa|axa|allianz|generali|zurich|ocaso|reale|santalucia|catalana occidente|plus ultra|fiatc|pelayo|verti|caser)\\b"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.aeat",
+      "name": "Agencia Tributaria",
+      "priority": 1140,
+      "categoryKey": "taxes.irpf",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "agencia tributaria|\\baeat\\b|\\bhacienda\\b"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.ivtm",
+      "name": "Impuesto de circulación",
+      "priority": 1145,
+      "categoryKey": "taxes.ivtm",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\bivtm\\b|impuesto (sobre )?vehiculos|impuesto de circulacion"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.dgt",
+      "name": "Tráfico (DGT)",
+      "priority": 1146,
+      "categoryKey": "taxes.other_taxes",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\bdgt\\b|jefatura (provincial )?de trafico|direccion general de trafico"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.ibi",
+      "name": "IBI",
+      "priority": 1150,
+      "categoryKey": "taxes.ibi",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\bibi\\b|impuesto (sobre )?bienes inmuebles"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.council",
+      "name": "Ayuntamiento y tasas municipales",
+      "priority": 1151,
+      "categoryKey": "taxes.municipal",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "ayuntamiento|\\bayto\\b|tasa municipal|recaudacion municipal|gestion tributaria"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.social-security",
+      "name": "Seguridad Social (TGSS)",
+      "priority": 1170,
+      "categoryKey": "taxes.other_taxes",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\btgss\\b|tesoreria general|seguridad social"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "debit"
+          }
+        ]
+      }
+    },
+    {
+      "key": "seed.payroll",
+      "name": "Nómina",
+      "priority": 1200,
+      "categoryKey": "income.salary",
+      "movementType": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "text",
+            "op": "regex",
+            "value": "\\bnomina\\b|\\bpayroll\\b|\\bsalario\\b|\\bsueldo\\b"
+          },
+          {
+            "field": "sign",
+            "op": "is",
+            "value": "credit"
+          }
+        ]
+      }
+    }
+  ]
+}

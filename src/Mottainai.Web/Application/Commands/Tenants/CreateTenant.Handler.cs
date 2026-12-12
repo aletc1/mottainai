@@ -1,11 +1,12 @@
 using DispatchR.Abstractions.Send;
+using Mottainai.Web.Application.Classification;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Categories;
 using Mottainai.Web.Domain.Entities;
 
 namespace Mottainai.Web.Application.Commands.Tenants;
 
-public sealed class CreateTenantHandler(IAppDbContext db, ITenantScopeFactory scopes) : IRequestHandler<CreateTenant, ValueTask<Guid>>
+public sealed class CreateTenantHandler(IAppDbContext db, ITenantScopeFactory scopes, TimeProvider clock) : IRequestHandler<CreateTenant, ValueTask<Guid>>
 {
     public async ValueTask<Guid> Handle(CreateTenant request, CancellationToken cancellationToken)
     {
@@ -17,12 +18,20 @@ public sealed class CreateTenantHandler(IAppDbContext db, ITenantScopeFactory sc
         var tenant = new Tenant { Name = request.Name.Trim() };
         db.Tenants.Add(tenant);
 
+        var categories = new List<Category>();
         foreach (var top in CategoryTemplate.TopLevel)
         {
             var parent = ToCategory(tenant.Id, top, parent: null);
-            db.Categories.Add(parent);
-            db.Categories.AddRange(top.Children.Select(child => ToCategory(tenant.Id, child, parent)));
+            categories.Add(parent);
+            categories.AddRange(top.Children.Select(child => ToCategory(tenant.Id, child, parent)));
         }
+
+        db.Categories.AddRange(categories);
+
+        // The family starts with the seed rules; they only classify when it runs them over its history (docs/classification.md).
+        var (rules, versions) = SeedRuleInstaller.Build(tenant.Id, clock.GetUtcNow(), categories.Where(c => c.Key is not null).ToDictionary(c => c.Key!, c => c.Id), new HashSet<string>());
+        db.ClassificationRules.AddRange(rules);
+        db.ClassificationRuleVersions.AddRange(versions);
 
         await db.SaveChangesAsync(cancellationToken);
 
