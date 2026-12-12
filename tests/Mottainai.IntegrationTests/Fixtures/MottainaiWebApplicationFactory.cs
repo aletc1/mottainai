@@ -44,6 +44,7 @@ public sealed class MottainaiWebApplicationFactory(
 
         // The import worker is off unless a test asks for it: tests drive the processor by hand, so what ran and when is not a matter of timing.
         builder.UseSetting("Import:WorkerEnabled", "false");
+        builder.UseSetting("Sync:Enabled", "false");
 
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {

@@ -19,6 +19,11 @@ public static class BankingServiceCollectionExtensions
         builder.Services.AddOptions<ImportOptions>().Bind(builder.Configuration.GetSection(ImportOptions.SectionName));
         builder.Services.AddOptions<SyncOptions>().Bind(builder.Configuration.GetSection(SyncOptions.SectionName));
         builder.Services.AddSingleton<ISyncSettings, SyncSettings>();
+        builder.Services.AddSingleton<SyncWindowService>();
+        if (builder.Configuration.GetValue($"{SyncOptions.SectionName}:{nameof(SyncOptions.Enabled)}", true))
+        {
+            builder.Services.AddHostedService<SyncScheduler>();
+        }
         builder.Services.AddSingleton<ImportSignal>();
         builder.Services.AddSingleton<IImportSignal>(sp => sp.GetRequiredService<ImportSignal>());
         builder.Services.AddSingleton<ImportQueueProcessor>();

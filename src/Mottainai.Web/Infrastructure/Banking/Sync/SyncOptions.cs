@@ -11,8 +11,15 @@ public sealed class SyncOptions
     /// <summary>The zone the windows are expressed in. Daylight-saving changes are followed, so 06:30 stays 06:30 on the wall clock.</summary>
     public string TimeZone { get; set; } = "Europe/Madrid";
 
-    /// <summary>Local times (HH:mm) of the scheduled windows.</summary>
-    public List<string> Windows { get; set; } = ["06:30", "18:30"];
+    /// <summary>
+    /// Local times (HH:mm) of the scheduled windows; empty means <see cref="DefaultWindows"/>. The list has no default value of its own on purpose: configuration binding appends to a
+    /// list that already has items, so an override would add to the defaults instead of replacing them.
+    /// </summary>
+    public List<string> Windows { get; set; } = [];
+
+    public static readonly IReadOnlyList<string> DefaultWindows = ["06:30", "18:30"];
+
+    public IReadOnlyList<string> EffectiveWindows => Windows.Count == 0 ? DefaultWindows : Windows;
 
     /// <summary>How late a window may still be planned after its time (a restart or a deployment over the instant), so it is not lost.</summary>
     public TimeSpan CatchUp { get; set; } = TimeSpan.FromHours(6);

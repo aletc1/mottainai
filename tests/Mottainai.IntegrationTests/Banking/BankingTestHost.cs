@@ -104,6 +104,9 @@ internal sealed class BankingTestHost : IAsyncDisposable
     public Mottainai.Web.Infrastructure.Banking.Import.ImportQueueProcessor Processor =>
         Auth.Factory.Services.GetRequiredService<Mottainai.Web.Infrastructure.Banking.Import.ImportQueueProcessor>();
 
+    public Mottainai.Web.Infrastructure.Banking.Sync.SyncWindowService Windows =>
+        Auth.Factory.Services.GetRequiredService<Mottainai.Web.Infrastructure.Banking.Sync.SyncWindowService>();
+
     /// <summary>Pending movements the fake bank returns for <c>transaction_status=PDNG</c>.</summary>
     public string PendingPage { get; set; } = """{"transactions":[]}""";
 

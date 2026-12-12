@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Npgsql;
 using Mottainai.Web.Application;
 using Mottainai.Web.Application.Banking.Import;
 using Mottainai.Web.Application.Banking.Sync;
@@ -8,6 +7,7 @@ using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
 using Mottainai.Web.Infrastructure.Banking.Sync;
+using Mottainai.Web.Infrastructure.Persistence;
 
 namespace Mottainai.Web.Infrastructure.Banking.Import;
 
@@ -154,7 +154,7 @@ public sealed partial class ImportQueueProcessor(
             // Another replica took it between the read and the save.
             return null;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
             // Another run of this connection is executing.
             return null;
