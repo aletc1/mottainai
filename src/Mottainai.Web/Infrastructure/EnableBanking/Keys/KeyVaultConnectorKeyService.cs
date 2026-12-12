@@ -179,7 +179,7 @@ public sealed class KeyVaultConnectorKeyService(IKeyVaultCertificates vault, Tim
     {
         RequestFailedException { Status: 401 or 403 } failed => new ConnectorMisconfiguredException(new BankErrorDetails(operation, failed.Status), "KEY_VAULT_FORBIDDEN", exception),
         RequestFailedException { Status: 409 } failed => new ProviderErrorException(new BankErrorDetails(operation, failed.Status), "KEY_EXISTS", exception),
-        RequestFailedException failed => new ProviderErrorException(new BankErrorDetails(operation, failed.Status), "KEY_VAULT_ERROR", exception),
+        RequestFailedException failed => new ProviderErrorException(new BankErrorDetails(operation, failed.Status, failed.ErrorCode), "KEY_VAULT_ERROR", exception),
         _ => new ConnectorMisconfiguredException(new BankErrorDetails(operation), "KEY_VAULT_FORBIDDEN", exception),
     };
 }
