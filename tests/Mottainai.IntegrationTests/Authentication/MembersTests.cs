@@ -152,4 +152,24 @@ public class MembersTests(PostgresFixture postgres)
         (await host.Database.ScalarAsync<long>("SELECT count(*) FROM platform_admins")).ShouldBe(1);
         (await admin.GetAsync("/auth/me")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task APlatformAdminWhoCannotBeRemoved_KeepsEverything_SoNothingPretendsToBeRevoked()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        var family = await TenantTestData.CreateFamilyAsync(host.Database, "fam"); // the member holds half of the joint account
+        await host.Database.ExecuteAsync($"INSERT INTO platform_admins (user_id, granted_at) VALUES ('{family.MemberUserId}', now())");
+        await host.AddLoginAsync(family.MemberUserId, "google", "g-admin-member");
+        var owner = host.NewBrowser();
+        var adminMember = host.NewBrowser();
+        await host.OpenSessionAsync(owner, family.OwnerUserId, family.TenantId);
+        await host.OpenSessionAsync(adminMember, family.MemberUserId, family.TenantId);
+
+        (await owner.DeleteAsync($"/api/members/{family.MemberUserId}")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        (await adminMember.GetAsync("/auth/me")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await host.Database.ScalarAsync<long>($"SELECT count(*) FROM \"AspNetUserLogins\" WHERE user_id = '{family.MemberUserId}'")).ShouldBe(1);
+        (await host.Database.ScalarAsync<long>($"SELECT count(*) FROM tenant_members WHERE user_id = '{family.MemberUserId}'")).ShouldBe(1);
+    }
 }

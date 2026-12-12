@@ -11,7 +11,7 @@ namespace Mottainai.Web.Application.Commands.Members;
 /// Removes a member. Their sessions and external logins are revoked first and always, so they are out at once. The membership and the user are then
 /// deleted unless something still refers to them (a share of a joint account, a connector or a connection they own): that is a 409 until those are
 /// reassigned, and the access stays revoked meanwhile. A platform administrator is a global account that a family Owner must not be able to destroy: for them only
-/// the membership (and their sessions) go; the user, the logins and the administrator grant stay.
+/// the membership (and their sessions) go; the user, the logins and the administrator grant stay. If the membership cannot be deleted either, nothing changes (409).
 /// </summary>
 public sealed class RemoveMemberHandler(IAppDbContext db, IUserAccountStore users, ISessionRevoker sessions, ICurrentUser current, TimeProvider clock)
     : IRequestHandler<RemoveMember, ValueTask<Result>>
@@ -36,6 +36,17 @@ public sealed class RemoveMemberHandler(IAppDbContext db, IUserAccountStore user
 
         var now = clock.GetUtcNow();
         var isPlatformAdmin = await users.IsPlatformAdminAsync(member.UserId, cancellationToken);
+        var inUse = await db.BankAccountHolders.AnyAsync(h => h.UserId == member.UserId, cancellationToken)
+            || await db.EbApplications.AnyAsync(a => a.OwnerUserId == member.UserId, cancellationToken)
+            || await db.BankConnections.AnyAsync(c => c.OwnerUserId == member.UserId, cancellationToken);
+
+        // An administrator keeps their login, so the only way to take the family away from them is to delete the membership. If that is blocked, nothing is
+        // changed at all: revoking their sessions would only make them sign in again, and saying "revoked" would be untrue.
+        if (isPlatformAdmin && inUse)
+        {
+            return Result.Fail(ErrorKind.Conflict, "member-in-use");
+        }
+
         await sessions.RevokeAllAsync(member.UserId, cancellationToken);
         if (!isPlatformAdmin)
         {
@@ -44,9 +55,6 @@ public sealed class RemoveMemberHandler(IAppDbContext db, IUserAccountStore user
 
         await db.SaveChangesAsync(cancellationToken);
 
-        var inUse = await db.BankAccountHolders.AnyAsync(h => h.UserId == member.UserId, cancellationToken)
-            || await db.EbApplications.AnyAsync(a => a.OwnerUserId == member.UserId, cancellationToken)
-            || await db.BankConnections.AnyAsync(c => c.OwnerUserId == member.UserId, cancellationToken);
         if (inUse)
         {
             db.AuditLog.Add(AuditEntries.Create(current.UserId, "member.access_revoked", now, nameof(TenantMember), member.UserId.ToString()));
