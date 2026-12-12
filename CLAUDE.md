@@ -153,7 +153,8 @@ Handlers are discovered by scanning the assembly (`AddApplication()`); there is 
 ### Authentication (S4)
 
 - Routes: `/auth/*` (login, `/auth/callback/{google|microsoft}`, providers, logout, logout-all, me, csrf, invitation, link), `/api/{invitations,members,account,admin}`; SPA
-  routes `/login`, `/invite` (the token is in the URL fragment), `/members`, `/account`, `/admin`.
+  routes `/login`, `/invite` (the token is in the URL fragment), `/members`, `/account`, `/admin`, and the public `/privacy` and `/terms` (English and Spanish, no personal data of the
+  operator: the repository is public; change them together with the behaviour they describe).
 - Providers are `AddOpenIdConnect` schemes, each registered only when configured (the SPA asks `GET /auth/providers` which buttons to show) (`ExternalSignInEvents` hands the validated identity to `CompleteExternalSignIn`); the identity key is
   `sub` (Google) or `tid:oid` (Microsoft, issuer validated with the token's own `tid`). The session store is `PostgresTicketStore` (`auth_sessions`).
 - Authorization: fallback policy = Member; `Owner`, `Authenticated` and `PlatformAdmin` are named policies. A new endpoint is protected by default; anonymous

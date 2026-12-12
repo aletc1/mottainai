@@ -1,5 +1,6 @@
 import { Building2, CalendarRange, Home, LogOut, UserCog, Users, type LucideIcon } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
+import { LegalLinks } from '@/components/legal-links';
 import { Button } from '@/components/ui/button';
 import { useLogout, useSession } from '@/hooks/data/session';
 import { cn } from '@/lib/utils';
@@ -86,9 +87,12 @@ export function AppShell() {
           </nav>
         </header>
 
-        <main className="mx-auto w-full max-w-4xl px-4 py-6">
+        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
           <Outlet />
         </main>
+        <footer className="px-4 py-4 text-xs text-muted-foreground">
+          <LegalLinks />
+        </footer>
       </div>
     </div>
   );

@@ -328,6 +328,7 @@ What exists:
 - `Spike/EnableBanking` (throwaway, deleted in S6, now on the S5 client) and `GET /dev/eb/{apps,aspsps,connect,sessions,dump}`, Development only.
 - `tools/Mottainai.SpikeTools`: aggregated analysis of the dumps, fixture anonymiser and fixture scanner.
 - React SPA with a home page that calls `/api/health` and renders it with shadcn components.
+- Public `/privacy` and `/terms` pages (English and Spanish) in the SPA: the bank-connection provider asks for their URLs before it registers an application. They describe what the application does, so they change with it.
 - A persistent local PostgreSQL container.
 
 - S2: the root `Dockerfile` (one image with the API and the built SPA), `infra/` (Bicep for the whole Azure environment, the bootstrap script, the database-role job), `azure.yaml`, `.github/workflows` (CI on pull requests, deploy on `main` with OIDC), passwordless PostgreSQL (`Aspire.Azure.Npgsql`), the Azure Monitor exporter and HSTS behind the ingress. Deployed once by hand; see [infra.md](infra.md) for what was verified.
