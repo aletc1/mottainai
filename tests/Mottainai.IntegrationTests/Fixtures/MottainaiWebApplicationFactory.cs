@@ -8,7 +8,8 @@ namespace Mottainai.IntegrationTests.Fixtures;
 public sealed class MottainaiWebApplicationFactory(
     string environment,
     string connectionString,
-    string? applicationInsightsConnectionString = null)
+    string? applicationInsightsConnectionString = null,
+    string? ibanHmacKey = null)
     : WebApplicationFactory<Program>
 {
     /// <summary>A connection string nobody listens on, for tests that must not depend on a database.</summary>
@@ -36,7 +37,7 @@ public sealed class MottainaiWebApplicationFactory(
         builder.UseSetting("ConnectionStrings:mottainaidb", connectionString);
 
         // The IBAN key is required at start-up. A throwaway value that only exists in tests (32 bytes, base64).
-        builder.UseSetting("Iban:HmacKey", TestIbanHmacKey);
+        builder.UseSetting("Iban:HmacKey", ibanHmacKey ?? TestIbanHmacKey);
 
         if (applicationInsightsConnectionString is not null)
         {
