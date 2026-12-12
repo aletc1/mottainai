@@ -33,6 +33,15 @@ public static class RateLimitingExtensions
                     context.Request.Path.StartsWithSegments("/banking/callback")
                         ? RateLimitPartition.GetFixedWindowLimiter("banking:" + ClientKey(context), _ => Window(authPerMinute))
                         : RateLimitPartition.GetNoLimiter("none")),
+                // The OAuth endpoints of the MCP server (S9). Registration is the expensive one: it creates a client row for anyone who asks.
+                PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    HttpMethods.IsPost(context.Request.Method) && context.Request.Path.Equals("/oauth/register", StringComparison.OrdinalIgnoreCase)
+                        ? RateLimitPartition.GetFixedWindowLimiter("oauth-register:" + ClientKey(context), _ => Window(20, TimeSpan.FromHours(1)))
+                        : context.Request.Path.StartsWithSegments("/oauth")
+                            ? RateLimitPartition.GetFixedWindowLimiter("oauth:" + ClientKey(context), _ => Window(60))
+                            : context.Request.Path.StartsWithSegments("/.well-known")
+                                ? RateLimitPartition.GetFixedWindowLimiter("discovery:" + ClientKey(context), _ => Window(120))
+                                : RateLimitPartition.GetNoLimiter("none")),
                 // Creating and previewing invitations is tighter: a token must not be guessable by trying.
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     IsInvitationEndpoint(context)
@@ -52,8 +61,8 @@ public static class RateLimitingExtensions
         HttpMethods.IsPost(context.Request.Method)
         && (context.Request.Path.Equals("/auth/invitation", StringComparison.OrdinalIgnoreCase) || context.Request.Path.Equals("/api/invitations", StringComparison.OrdinalIgnoreCase));
 
-    private static FixedWindowRateLimiterOptions Window(int permitLimit) =>
-        new() { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true };
+    private static FixedWindowRateLimiterOptions Window(int permitLimit, TimeSpan? window = null) =>
+        new() { PermitLimit = permitLimit, Window = window ?? TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true };
 
     private static string ClientKey(HttpContext context) => ClientAddress.Of(context)?.ToString() ?? "unknown";
 }

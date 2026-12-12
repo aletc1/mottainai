@@ -32,6 +32,10 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 app.UseTransportSecurity();
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
+// The protocol paths get their own handler: the Development exception page would echo the Authorization header back.
+app.UseWhen(ProtocolExceptionResponse.AppliesTo, protocol => protocol.UseExceptionHandler(new ExceptionHandlerOptions { ExceptionHandler = ProtocolExceptionResponse.WriteAsync }));
 app.UseExceptionHandler();
 
 // Before authentication: the provider callbacks are answered inside the authentication middleware, so only a global limiter reaches them.
@@ -44,6 +48,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseSpaStaticFiles();
 
+app.UseMiddleware<BearerRejectionMiddleware>();
 app.UseAuthentication();
 app.UseMiddleware<CsrfProtectionMiddleware>();
 app.UseMiddleware<TenantScopeMiddleware>();
