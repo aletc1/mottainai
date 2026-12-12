@@ -1,0 +1,10 @@
+# Extends the default rules. The only allowance is the throwaway HMAC key for local development that is committed on purpose
+# (invariant 8: dev-only throwaway values are the only exception). It protects nothing: production reads its key from Key Vault.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Throwaway Iban:HmacKey of appsettings.Development.json"
+paths = ['''src/Mottainai\.Web/appsettings\.Development\.json''']
+regexes = ['''bW90dGFpbmFpLWRldi1vbmx5LXRocm93YXdheS1rZXkh''']
+condition = "AND"

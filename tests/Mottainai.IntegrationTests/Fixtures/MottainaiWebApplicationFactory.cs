@@ -15,6 +15,8 @@ public sealed class MottainaiWebApplicationFactory(
     public const string UnreachableConnectionString =
         "Host=127.0.0.1;Port=1;Username=test;Password=unit-test-password;Database=test;Timeout=2;Command Timeout=2";
 
+    public static readonly string TestIbanHmacKey = Convert.ToBase64String(new byte[32].Select((_, i) => (byte)(i + 7)).ToArray());
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
@@ -32,6 +34,9 @@ public sealed class MottainaiWebApplicationFactory(
 
         // UseSetting lands in host configuration early enough for the Aspire Npgsql client integration to see it.
         builder.UseSetting("ConnectionStrings:mottainaidb", connectionString);
+
+        // The IBAN key is required at start-up. A throwaway value that only exists in tests (32 bytes, base64).
+        builder.UseSetting("Iban:HmacKey", TestIbanHmacKey);
 
         if (applicationInsightsConnectionString is not null)
         {

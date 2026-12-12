@@ -1,0 +1,198 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Mottainai.Web.Application;
+using Mottainai.Web.Application.Tenancy;
+using Mottainai.Web.Domain.Entities;
+using Mottainai.Web.Domain.Enums;
+using Mottainai.Web.Domain.ValueObjects;
+using Mottainai.Web.Infrastructure.Identity;
+using Mottainai.Web.Infrastructure.Persistence.Converters;
+
+namespace Mottainai.Web.Infrastructure.Persistence;
+
+/// <summary>
+/// The only DbContext. It derives from IdentityDbContext so tenant_members can reference users (Identity tables are created now; sign-in
+/// is S4). Tenant isolation, in layers (docs/decisions/0002-tenancy-model.md): tenant_id on every business table, global query filters,
+/// the SaveChanges guard below, composite foreign keys, and an explicit system scope.
+/// </summary>
+public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> options, ITenantContext tenantContext, TimeProvider clock)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IAppDbContext
+{
+    private static readonly MethodInfo TenantFilterMethod =
+        typeof(MottainaiDbContext).GetMethod(nameof(ApplyTenantFilter), BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+
+    public DbSet<TenantMember> TenantMembers => Set<TenantMember>();
+
+    public DbSet<EbApplication> EbApplications => Set<EbApplication>();
+
+    public DbSet<BankConnection> BankConnections => Set<BankConnection>();
+
+    public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
+
+    public DbSet<BankAccountHolder> BankAccountHolders => Set<BankAccountHolder>();
+
+    public DbSet<Balance> Balances => Set<Balance>();
+
+    public DbSet<Transaction> Transactions => Set<Transaction>();
+
+    public DbSet<Category> Categories => Set<Category>();
+
+    public DbSet<ClassificationRule> ClassificationRules => Set<ClassificationRule>();
+
+    public DbSet<MccRange> MccMap => Set<MccRange>();
+
+    public DbSet<SyncRun> SyncRuns => Set<SyncRun>();
+
+    public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
+
+    // Read by the query filters. They must be members of the context instance, never a captured service: EF caches the model once per
+    // context type and re-evaluates these members on the current instance for every query.
+    private bool IsSystemScope => tenantContext.IsSystem;
+
+    private Guid FilterTenantId =>
+        tenantContext.IsSystem ? Guid.Empty : tenantContext.TenantId ?? throw new TenantContextMissingException();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        configurationBuilder.Properties<Currency>().HaveConversion<CurrencyConverter>();
+        configurationBuilder.Properties<MaskedIban>().HaveConversion<MaskedIbanConverter>();
+        configurationBuilder.Properties<IbanHash>().HaveConversion<IbanHashConverter>();
+
+        configurationBuilder.Properties<MemberRole>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<EbApplicationStatus>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ConnectionStatus>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<TransactionSource>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<TransactionStatus>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<MovementType>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ClassificationSource>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<CategoryKind>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<CategoryNature>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<SyncTrigger>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<SyncRunStatus>().HaveConversion<string>().HaveMaxLength(20);
+    }
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(MottainaiDbContext).Assembly);
+
+        // Layer 1 and 2: every tenant-scoped entity gets a tenant foreign key and the global filter.
+        foreach (var type in builder.Model.GetEntityTypes().Select(t => t.ClrType).Where(t => typeof(ITenantScoped).IsAssignableFrom(t)).ToList())
+        {
+            builder.Entity(type).HasOne(typeof(Tenant)).WithMany().HasForeignKey(nameof(ITenantScoped.TenantId)).HasPrincipalKey(nameof(Tenant.Id));
+            TenantFilterMethod.MakeGenericMethod(type).Invoke(this, [builder]);
+        }
+
+        // The tenant row is filtered by its own id.
+        builder.Entity<Tenant>().HasQueryFilter(t => IsSystemScope || t.Id == FilterTenantId);
+
+        // Nothing cascades: removing data is always an explicit decision.
+        foreach (var foreignKey in builder.Model.GetEntityTypes().Where(t => t.ClrType.Namespace?.StartsWith("Mottainai.Web.Domain", StringComparison.Ordinal) == true).SelectMany(t => t.GetForeignKeys()))
+        {
+            foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
+        }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        GuardAndStamp();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        GuardAndStamp();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void ApplyTenantFilter<TEntity>(ModelBuilder builder)
+        where TEntity : class, ITenantScoped =>
+        builder.Entity<TEntity>().HasQueryFilter(e => IsSystemScope || e.TenantId == FilterTenantId);
+
+    /// <summary>
+    /// Layer 3: a tenant scope may only create, change or delete rows of its own tenant; a system scope may write anywhere but must name the
+    /// tenant. Also stamps created and updated instants. (<c>ExecuteUpdate</c>, <c>ExecuteDelete</c> and raw SQL bypass this guard: see the ADR.)
+    /// </summary>
+    private void GuardAndStamp()
+    {
+        ChangeTracker.DetectChanges();
+        var now = clock.GetUtcNow();
+
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList())
+        {
+            if (entry.Entity is ITenantScoped scoped)
+            {
+                GuardTenantScoped(entry, scoped);
+            }
+            else if (entry.Entity is Tenant tenant)
+            {
+                GuardTenant(entry, tenant);
+            }
+
+            if (entry.Entity is ITimestamped stamped)
+            {
+                if (entry.State == EntityState.Added)
+                {
+                    stamped.CreatedAt = now;
+                    stamped.UpdatedAt = now;
+                }
+                else if (entry.State == EntityState.Modified)
+                {
+                    stamped.UpdatedAt = now;
+                }
+            }
+            else if (entry.Entity is Tenant created && entry.State == EntityState.Added)
+            {
+                created.CreatedAt = now;
+            }
+        }
+    }
+
+    private void GuardTenantScoped(EntityEntry entry, ITenantScoped scoped)
+    {
+        var type = entry.Metadata.ClrType.Name;
+
+        if (tenantContext.IsSystem)
+        {
+            if (scoped.TenantId == Guid.Empty)
+            {
+                throw new TenantViolationException($"A {type} written in the system scope must name its tenant.");
+            }
+
+            return;
+        }
+
+        var tenantId = tenantContext.TenantId ?? throw new TenantContextMissingException();
+        if (entry.State == EntityState.Added && scoped.TenantId == Guid.Empty)
+        {
+            scoped.TenantId = tenantId;
+        }
+
+        if (scoped.TenantId != tenantId
+            || (entry.State == EntityState.Modified && entry.OriginalValues.GetValue<Guid>(nameof(ITenantScoped.TenantId)) != tenantId))
+        {
+            throw new TenantViolationException($"A {type} of another tenant cannot be written.");
+        }
+    }
+
+    private void GuardTenant(EntityEntry entry, Tenant tenant)
+    {
+        if (tenantContext.IsSystem)
+        {
+            return;
+        }
+
+        var tenantId = tenantContext.TenantId ?? throw new TenantContextMissingException();
+        if (tenant.Id != tenantId)
+        {
+            throw new TenantViolationException($"A {nameof(Tenant)} other than the current one cannot be written (state {entry.State}).");
+        }
+    }
+}
