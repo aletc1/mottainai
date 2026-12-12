@@ -3,6 +3,8 @@ using Azure.Identity;
 using Azure.Security.KeyVault.Keys.Cryptography;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
+using Mottainai.Web.Application.Banking;
+using Mottainai.Web.Infrastructure.EnableBanking.Adapters;
 using Mottainai.Web.Infrastructure.EnableBanking.Signing;
 using Polly;
 using Polly.Timeout;
@@ -28,6 +30,11 @@ public static class EnableBankingServiceCollectionExtensions
         builder.AddJwtSigner();
         builder.Services.AddSingleton<EnableBankingJwtProvider>();
         builder.Services.AddTransient<EnableBankingTelemetryHandler>();
+        builder.Services.AddSingleton<IAspspAdapter, MockAspspAdapter>();
+        builder.Services.AddSingleton<AspspAdapterRegistry>();
+
+        // Transient: the provider holds a typed client, whose handler chain the factory rotates.
+        builder.Services.AddTransient<IBankDataProvider, EnableBankingBankDataProvider>();
 
         // RemoveAllResilienceHandlers is marked experimental (EXTEXP0001). It is the only supported way to replace the
         // ServiceDefaults handler for one client; revisit when it stabilises.

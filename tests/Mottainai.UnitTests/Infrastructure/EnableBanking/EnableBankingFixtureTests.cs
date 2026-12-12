@@ -6,7 +6,7 @@ namespace Mottainai.UnitTests.Infrastructure.EnableBanking;
 /// <summary>The models must read what Enable Banking really returned; these are anonymised sandbox responses.</summary>
 public class EnableBankingFixtureTests
 {
-    private static readonly string Folder = FindFixtureFolder();
+    private static readonly string Folder = FixturePaths.Folder("mock-aspsp");
 
     [Fact]
     public void Session_IsReadByTheModels()
@@ -34,19 +34,5 @@ public class EnableBankingFixtureTests
         transactions.ShouldAllBe(t => t.CreditDebitIndicator == "CRDT" || t.CreditDebitIndicator == "DBIT");
         transactions.ShouldContain(t => t.MerchantCategoryCode != null);
         transactions.ShouldContain(t => t.BankTransactionCode != null);
-    }
-
-    private static string FindFixtureFolder()
-    {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            var candidate = Path.Combine(directory.FullName, "tests", "fixtures", "enablebanking", "mock-aspsp");
-            if (Directory.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        throw new DirectoryNotFoundException("tests/fixtures/enablebanking/mock-aspsp not found above the test binaries.");
     }
 }
