@@ -11,6 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRule, useRuleMutations, type RuleDocument, type RuleDraft, type RuleInput } from '@/hooks/data/rules';
 import { useTree } from '@/hooks/data/trees';
 import { formatDateTime } from '@/lib/format';
+import { isGuid } from '@/lib/utils';
+import { NotFoundPage } from '@/pages/not-found/not-found-page';
 import { ConditionsEditor } from '@/pages/rules/conditions-editor';
 import {
   actionsFromDocument,
@@ -29,7 +31,11 @@ const selectClass = 'h-8 w-full rounded-lg border bg-background px-2 text-sm';
 /** Edits a rule with a live preview. Saving makes a new version; applying to the history is a separate, reviewed step. */
 export function RuleEditorPage() {
   const { id } = useParams();
-  const ruleId = id && id !== 'new' ? id : null;
+  if (id !== 'new' && !isGuid(id)) return <NotFoundPage />;
+  return <LoadedRule ruleId={id === 'new' ? null : (id ?? null)} />;
+}
+
+function LoadedRule({ ruleId }: { ruleId: string | null }) {
   const location = useLocation();
   const draft = (location.state as { draft?: RuleDraft } | null)?.draft;
   const { data: detail, isPending, error } = useRule(ruleId);

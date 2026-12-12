@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChangeSets } from '@/hooks/data/changeSets';
 import { formatDateTime } from '@/lib/format';
+import { isGuid } from '@/lib/utils';
+import { NotFoundPage } from '@/pages/not-found/not-found-page';
 
 const kindLabel: Record<string, string> = {
   RuleApply: 'Rule applied to history',
@@ -70,7 +72,8 @@ export function ChangeSetsPage() {
 }
 
 export function ChangeSetPage() {
-  const { id = '' } = useParams();
+  const { id } = useParams();
+  if (!isGuid(id)) return <NotFoundPage />;
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">

@@ -78,7 +78,7 @@ export function useRules() {
 }
 
 export function useRule(id: string | null) {
-  return useGet<RuleDetail>([...rulesKey, id], `/api/rules/${id}`, { enabled: id !== null });
+  return useGet<RuleDetail>([...rulesKey, id], `/api/rules/${encodeURIComponent(id ?? '')}`, { enabled: id !== null });
 }
 
 export function useRuleMutations() {
@@ -88,23 +88,25 @@ export function useRuleMutations() {
     save: useApiMutation(
       ({ id, rule }: { id: string | null; rule: RuleInput }) =>
         id
-          ? apiRequest<Rule>('PUT', `/api/rules/${id}`, { body: rule })
+          ? apiRequest<Rule>('PUT', `/api/rules/${encodeURIComponent(id)}`, { body: rule })
           : apiRequest<Rule>('POST', '/api/rules', { body: rule }),
       refresh
     ),
     setEnabled: useApiMutation(
       ({ id, enabled }: { id: string; enabled: boolean }) =>
-        apiRequest<Rule>('POST', `/api/rules/${id}/${enabled ? 'enable' : 'disable'}`),
+        apiRequest<Rule>('POST', `/api/rules/${encodeURIComponent(id)}/${enabled ? 'enable' : 'disable'}`),
       refresh
     ),
     /** The rule as written, without saving: what it would do to the history. Never changes anything. */
     preview: useApiMutation(({ ruleId, rule }: { ruleId: string | null; rule: RuleInput }) =>
       apiRequest<RulePreview>('POST', '/api/rules/preview', { body: { ruleId, ...rule } })
     ),
-    proposeApply: useApiMutation((id: string) => apiRequest<ChangeSet>('POST', `/api/rules/${id}/apply`)),
+    proposeApply: useApiMutation((id: string) =>
+      apiRequest<ChangeSet>('POST', `/api/rules/${encodeURIComponent(id)}/apply`)
+    ),
     proposeApplyAll: useApiMutation(() => apiRequest<ChangeSet>('POST', '/api/rules/apply-all')),
     fromTransaction: useApiMutation((transactionId: string) =>
-      apiRequest<RuleDraft>('POST', `/api/rules/from-transaction/${transactionId}`)
+      apiRequest<RuleDraft>('POST', `/api/rules/from-transaction/${encodeURIComponent(transactionId)}`)
     )
   };
 }

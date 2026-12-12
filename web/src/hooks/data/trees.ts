@@ -54,27 +54,27 @@ export function useTreeMutations(kind: TreeKind) {
     ),
     rename: useApiMutation(
       ({ id, name }: { id: string; name: string }) =>
-        apiRequest<void>('POST', `${base}/${id}/rename`, { body: { name } }),
+        apiRequest<void>('POST', `${base}/${encodeURIComponent(id)}/rename`, { body: { name } }),
       refresh
     ),
     move: useApiMutation(
       ({ id, parentId }: { id: string; parentId: string | null }) =>
-        apiRequest<void>('POST', `${base}/${id}/move`, { body: { parentId } }),
+        apiRequest<void>('POST', `${base}/${encodeURIComponent(id)}/move`, { body: { parentId } }),
       refresh
     ),
     archive: useApiMutation(
       ({ id, archived }: { id: string; archived: boolean }) =>
-        apiRequest<void>('POST', `${base}/${id}/${archived ? 'archive' : 'unarchive'}`),
+        apiRequest<void>('POST', `${base}/${encodeURIComponent(id)}/${archived ? 'archive' : 'unarchive'}`),
       refresh
     ),
     merge: useApiMutation(
       ({ id, targetId }: { id: string; targetId: string }) =>
-        apiRequest<MergeResult>('POST', `${base}/${id}/merge`, { body: { targetId } }),
+        apiRequest<MergeResult>('POST', `${base}/${encodeURIComponent(id)}/merge`, { body: { targetId } }),
       refresh
     ),
     style: useApiMutation(
       ({ id, ...body }: { id: string; color: string | null; nature: string | null; inheritNature: boolean }) =>
-        apiRequest<void>('PUT', `${base}/${id}/style`, { body }),
+        apiRequest<void>('PUT', `${base}/${encodeURIComponent(id)}/style`, { body }),
       refresh
     )
   };

@@ -5,6 +5,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useNodeEvolution, useNodeSummary, type AmountTotal } from '@/hooks/data/classification';
 import { useTree, type TreeKind } from '@/hooks/data/trees';
 import { formatMoney } from '@/lib/format';
+import { isGuid } from '@/lib/utils';
+import { NotFoundPage } from '@/pages/not-found/not-found-page';
 
 function Money({ totals }: { totals: AmountTotal[] }) {
   if (totals.length === 0) return <span className="text-muted-foreground">—</span>;
@@ -22,7 +24,11 @@ function Money({ totals }: { totals: AmountTotal[] }) {
 
 /** One category or tag: its total for a period split by its children, and a table by year with the parts that make up each. */
 export function NodePage({ kind }: { kind: TreeKind }) {
-  const { id = '' } = useParams();
+  const { id } = useParams();
+  return isGuid(id) ? <Node kind={kind} id={id} /> : <NotFoundPage />;
+}
+
+function Node({ kind, id }: { kind: TreeKind; id: string }) {
   const tree = kind === 'categories' ? 'category' : 'tag';
   const route = kind === 'categories' ? '/categories' : '/tags';
   const { data: nodes } = useTree(kind, true);

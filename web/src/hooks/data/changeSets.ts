@@ -95,13 +95,15 @@ export function useChangeSets(page: number) {
 }
 
 export function useChangeSet(id: string | null) {
-  return useGet<ChangeSet>(['change-sets', id], `/api/change-sets/${id}`, { enabled: id !== null });
+  return useGet<ChangeSet>(['change-sets', id], `/api/change-sets/${encodeURIComponent(id ?? '')}`, {
+    enabled: id !== null
+  });
 }
 
 export function useChangeSetItems(id: string | null, page: number) {
   return useGet<Page<ChangeSetItem>>(
     ['change-sets', id, 'items', page],
-    `/api/change-sets/${id}/items?page=${page}&pageSize=50`,
+    `/api/change-sets/${encodeURIComponent(id ?? '')}/items?page=${page}&pageSize=50`,
     { enabled: id !== null }
   );
 }
@@ -111,8 +113,14 @@ export function useChangeSetMutations() {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries();
   return {
-    apply: useApiMutation((id: string) => apiRequest<ChangeSet>('POST', `/api/change-sets/${id}/apply`), refresh),
-    undo: useApiMutation((id: string) => apiRequest<ChangeSet>('POST', `/api/change-sets/${id}/undo`), refresh),
+    apply: useApiMutation(
+      (id: string) => apiRequest<ChangeSet>('POST', `/api/change-sets/${encodeURIComponent(id)}/apply`),
+      refresh
+    ),
+    undo: useApiMutation(
+      (id: string) => apiRequest<ChangeSet>('POST', `/api/change-sets/${encodeURIComponent(id)}/undo`),
+      refresh
+    ),
     /** Proposes a change for many movements: returns a draft, nothing changes until it is applied. */
     reclassify: useApiMutation(
       (body: { transactionIds?: string[]; filter?: TransactionFilterBody; change: ManualChange }) =>
@@ -121,7 +129,9 @@ export function useChangeSetMutations() {
     /** One movement, decided by a person: applied at once and recorded. */
     classify: useApiMutation(
       ({ transactionId, change }: { transactionId: string; change: ManualChange }) =>
-        apiRequest<ChangeSet>('POST', `/api/change-sets/classify/${transactionId}`, { body: change }),
+        apiRequest<ChangeSet>('POST', `/api/change-sets/classify/${encodeURIComponent(transactionId)}`, {
+          body: change
+        }),
       refresh
     )
   };
