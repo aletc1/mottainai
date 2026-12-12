@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration.Json;
 
@@ -10,7 +11,8 @@ public sealed class MottainaiWebApplicationFactory(
     string connectionString,
     string? applicationInsightsConnectionString = null,
     string? ibanHmacKey = null,
-    IReadOnlyDictionary<string, string?>? settings = null)
+    IReadOnlyDictionary<string, string?>? settings = null,
+    ILoggerProvider? loggerProvider = null)
     : WebApplicationFactory<Program>
 {
     /// <summary>A connection string nobody listens on, for tests that must not depend on a database.</summary>
@@ -43,6 +45,11 @@ public sealed class MottainaiWebApplicationFactory(
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);
+        }
+
+        if (loggerProvider is not null)
+        {
+            builder.ConfigureLogging(logging => logging.AddProvider(loggerProvider));
         }
 
         if (applicationInsightsConnectionString is not null)

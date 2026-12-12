@@ -50,7 +50,7 @@ public static class TenantTestData
         tenantDb.EbApplications.Add(application);
         await tenantDb.SaveChangesAsync();
 
-        var connection = new BankConnection { EbApplicationId = application.Id, OwnerUserId = owner.Id, AspspName = "Mock ASPSP", AspspCountry = "ES", Status = ConnectionStatus.Active };
+        var connection = new BankConnection { EbApplicationId = application.Id, OwnerUserId = owner.Id, AspspName = "Fixture Bank", AspspCountry = "ES", Status = ConnectionStatus.Active };
         tenantDb.BankConnections.Add(connection);
         await tenantDb.SaveChangesAsync();
 

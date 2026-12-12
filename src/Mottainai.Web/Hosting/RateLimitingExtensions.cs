@@ -28,6 +28,11 @@ public static class RateLimitingExtensions
                     context.Request.Path.StartsWithSegments("/auth")
                         ? RateLimitPartition.GetFixedWindowLimiter("auth:" + ClientKey(context), _ => Window(authPerMinute))
                         : RateLimitPartition.GetNoLimiter("none")),
+                // The bank's redirect: it consumes a single-use code and state, so it is limited like the sign-in callbacks.
+                PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    context.Request.Path.StartsWithSegments("/banking/callback")
+                        ? RateLimitPartition.GetFixedWindowLimiter("banking:" + ClientKey(context), _ => Window(authPerMinute))
+                        : RateLimitPartition.GetNoLimiter("none")),
                 // Creating and previewing invitations is tighter: a token must not be guessable by trying.
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     IsInvitationEndpoint(context)

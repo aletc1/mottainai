@@ -28,7 +28,10 @@ public static class EnableBankingSessionMapper
                 ? TimeSpan.FromSeconds(value)
                 : null;
 
-            result.Add(new AspspInfo(new AspspRef(name, country), validity, Strings(item, "psu_types"), Strings(item, "required_psu_headers")));
+            // A logo is shown in the bank picker as an image: only an https address is kept.
+            var logo = item.Str("logo") is { } address && address.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? address : null;
+
+            result.Add(new AspspInfo(new AspspRef(name, country), validity, Strings(item, "psu_types"), Strings(item, "required_psu_headers"), logo));
         }
 
         return result;
