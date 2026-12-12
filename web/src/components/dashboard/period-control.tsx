@@ -60,7 +60,10 @@ export function PeriodControl() {
           <Button variant="outline" size="icon" aria-label="Previous period" onClick={() => setPeriod(previous)}>
             <ChevronLeft />
           </Button>
-          <span aria-live="polite" className="min-w-28 text-center text-sm font-medium capitalize">
+          <span
+            aria-live="polite"
+            className="inline-block min-w-28 text-center text-sm font-medium first-letter:uppercase"
+          >
             {period.label}
           </span>
           <Button

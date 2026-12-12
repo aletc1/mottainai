@@ -45,7 +45,7 @@ export function TopCategories({
                 style={{ width: `${(category.spending / max) * 100}%`, backgroundColor: color }}
               />
             </div>
-            <ChangeBadge ratio={change} label="vs usual" />
+            {category.average !== null && <ChangeBadge ratio={change} label="vs usual" />}
           </li>
         );
       })}

@@ -1,7 +1,7 @@
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import { ChartFigure, LegendItem } from '@/components/dashboard/chart-figure';
-import { formatMoney, formatMoneyShort, formatMonthShort } from '@/lib/format';
+import { axisFormatter, formatMoney, formatMonthShort } from '@/lib/format';
 import type { Evolution } from '@/lib/evolution';
 
 interface Datum {
@@ -54,7 +54,6 @@ export function EvolutionChart({
   summary: string;
   yearly: boolean;
 }) {
-  const currency = evolution.currency ?? 'EUR';
   const data: Datum[] = evolution.rows.map((row) => ({
     label: yearly
       ? `${row.period}${row.partial ? '*' : ''}`
@@ -102,8 +101,10 @@ export function EvolutionChart({
           <YAxis
             tickLine={false}
             axisLine={false}
-            width={56}
-            tickFormatter={(v: number) => formatMoneyShort(v, currency)}
+            width={44}
+            tickFormatter={axisFormatter(
+              data.flatMap((d) => [d.total, ...evolution.series.map((s) => Number(d[s.key]))])
+            )}
           />
           <ChartTooltip cursor={{ fillOpacity: 0.08 }} content={<EvolutionTooltip evolution={evolution} />} />
           {evolution.series.map((s, i) => (

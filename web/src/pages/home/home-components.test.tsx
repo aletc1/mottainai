@@ -63,7 +63,7 @@ describe('KpiGrid', () => {
 
   it('says so when the history does not reach last year', () => {
     render(<KpiGrid overview={overview({ lastYear: null, average: null })} inProgress={false} />);
-    expect(screen.getAllByText(/No data vs the same period last year/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/No earlier history to compare with yet/).length).toBe(4);
   });
 
   it('has no savings rate when nothing came in', () => {
@@ -115,6 +115,7 @@ describe('TopCategories', () => {
     expect(screen.getByRole('link', { name: 'Vivienda' })).toHaveAttribute('href', '/explore?node=a');
     expect(screen.getByRole('link', { name: 'Uncategorised' })).toHaveAttribute('href', '/explore?node=uncategorised');
     expect(screen.getByText(/\+5 %/)).toBeInTheDocument();
-    expect(screen.getByText(/No data vs usual/)).toBeInTheDocument();
+    // A category with no usual figure to compare with says nothing, instead of repeating "no data" on every row.
+    expect(screen.queryByText(/No data vs usual/)).not.toBeInTheDocument();
   });
 });

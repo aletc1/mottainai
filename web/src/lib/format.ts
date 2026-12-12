@@ -71,3 +71,16 @@ export function formatAgo(value: string | null | undefined): string {
   if (hours < 48) return `${hours} h ago`;
   return `${Math.round(hours / 24)} d ago`;
 }
+
+/**
+ * The tick labels of a money axis: whole numbers in full while the axis stays under 10.000, compact (`20 mil`) once it reaches it, one style for the whole axis.
+ * The currency is in the chart's title and table, not on every tick, so the labels never run out of room.
+ */
+export function axisFormatter(values: number[]): (value: number) => string {
+  const top = Math.max(0, ...values.map((v) => Math.abs(v)));
+  const format =
+    top >= 10_000
+      ? new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 })
+      : new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
+  return (value) => format.format(value);
+}

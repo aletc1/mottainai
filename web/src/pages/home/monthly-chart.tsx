@@ -4,7 +4,7 @@ import { ChartFigure, LegendItem } from '@/components/dashboard/chart-figure';
 import { DataTable } from '@/components/dashboard/data-table';
 import type { SeriesPoint } from '@/hooks/data/dashboard';
 import { INCOME_COLOR, SPENDING_COLOR } from '@/lib/colors';
-import { formatMoney, formatMoneyShort, formatMonth, formatMonthShort } from '@/lib/format';
+import { axisFormatter, formatMoney, formatMonth, formatMonthShort } from '@/lib/format';
 
 function summarise(series: SeriesPoint[], currency: string): string {
   const full = series.filter((point) => !point.partial);
@@ -30,7 +30,7 @@ function MonthTooltip({
   if (!active || !point) return null;
   return (
     <div className="rounded-lg border bg-background px-3 py-2 text-xs shadow-md">
-      <p className="mb-1 font-medium capitalize">
+      <p className="mb-1 font-medium first-letter:uppercase">
         {formatMonth(point.month)}
         {point.partial ? ' (partial)' : ''}
       </p>
@@ -83,8 +83,8 @@ export function MonthlyChart({ series, currency }: { series: SeriesPoint[]; curr
           <YAxis
             tickLine={false}
             axisLine={false}
-            width={52}
-            tickFormatter={(v: number) => formatMoneyShort(v, currency)}
+            width={44}
+            tickFormatter={axisFormatter(data.flatMap((d) => [d.income, d.spending, d.net]))}
           />
           <ChartTooltip cursor={{ fillOpacity: 0.08 }} content={<MonthTooltip currency={currency} />} />
           <Bar dataKey="income" fill={INCOME_COLOR} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>

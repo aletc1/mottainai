@@ -15,14 +15,19 @@ export interface KpiProps {
 
 /** One of the four figures of the home page, with how it stands against last year and against what is usual for the family. */
 export function KpiCard({ label, value, lastYear, lastYearLabel, average }: KpiProps) {
+  const nothingToCompare = lastYear === null && average.kind === 'change' && average.ratio === null;
   return (
-    <Card size="sm">
+    <Card size="sm" role="group" aria-label={label}>
       <CardContent className="space-y-1.5">
         <p className="text-sm text-muted-foreground">{label}</p>
         <p className="text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{value}</p>
         <div className="space-y-0.5">
-          <ChangeBadge ratio={lastYear} label={lastYearLabel} />
-          {average.kind === 'change' ? (
+          {nothingToCompare ? (
+            <p className="text-xs text-muted-foreground">No earlier history to compare with yet</p>
+          ) : (
+            <ChangeBadge ratio={lastYear} label={lastYearLabel} />
+          )}
+          {nothingToCompare ? null : average.kind === 'change' ? (
             <ChangeBadge ratio={average.ratio} label={average.label} />
           ) : (
             <div className="space-y-1">

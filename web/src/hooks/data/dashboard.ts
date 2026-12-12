@@ -106,8 +106,8 @@ export interface CategoryBreakdown {
 }
 
 /** `api` is the query string from `useDashboardFilters().api`: the period and the holder. */
-export function useDashboardOverview(api: string) {
-  return useGet<DashboardOverview>(['dashboard', 'overview', api], `/api/dashboard/overview?${api}`);
+export function useDashboardOverview(api: string, enabled = true) {
+  return useGet<DashboardOverview>(['dashboard', 'overview', api], `/api/dashboard/overview?${api}`, { enabled });
 }
 
 export function useCategoryBreakdown(api: string) {

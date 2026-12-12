@@ -39,7 +39,8 @@ function HomeSkeleton() {
 export function HomePage() {
   const { data: session } = useSession();
   const { period, holder, search, api, today } = useDashboardFilters();
-  const overview = useDashboardOverview(api);
+  const hasFamily = Boolean(session?.tenant);
+  const overview = useDashboardOverview(api, hasFamily);
   const { data: categories } = useTree('categories', true);
   const colors = useMemo(
     () => buildColorMap((categories ?? []).map((n) => ({ id: n.id, parentId: n.parentId, color: n.color }))),
@@ -57,13 +58,15 @@ export function HomePage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-sm text-muted-foreground">
-          {session?.tenant?.name ?? 'Welcome'}
-          {running && period.kind === 'month'
-            ? ` · day ${Number(today.slice(8))} of ${Number(period.to.slice(8))}`
-            : ''}
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">{session?.tenant?.name ?? 'Welcome'}</h1>
+        {hasFamily && (
+          <h2 className="text-lg text-muted-foreground">
+            {title}
+            {running && period.kind === 'month'
+              ? ` · day ${Number(today.slice(8))} of ${Number(period.to.slice(8))}`
+              : ''}
+          </h2>
+        )}
       </div>
 
       {session && !session.tenant && (
@@ -79,7 +82,7 @@ export function HomePage() {
       )}
 
       <ErrorNotice error={overview.error} />
-      {overview.isPending && session?.tenant && <HomeSkeleton />}
+      {overview.isPending && hasFamily && <HomeSkeleton />}
 
       {overview.data && overview.data.currencies.length === 0 && (
         <Alert>
@@ -104,7 +107,7 @@ export function HomePage() {
             className="space-y-4"
             aria-label={overview.data.currencies.length > 1 ? `Figures in ${currency}` : undefined}
           >
-            {overview.data.currencies.length > 1 && <h2 className="text-lg font-medium">{currency}</h2>}
+            {overview.data.currencies.length > 1 && <h3 className="text-lg font-medium">{currency}</h3>}
             <KpiGrid overview={block} inProgress={overview.data.inProgress} />
 
             <div className="space-y-1 text-sm text-muted-foreground">
@@ -168,14 +171,16 @@ export function HomePage() {
         );
       })}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Banks</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ConnectionsCard />
-        </CardContent>
-      </Card>
+      {hasFamily && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Banks</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ConnectionsCard />
+          </CardContent>
+        </Card>
+      )}
       <InstallPrompt />
     </div>
   );

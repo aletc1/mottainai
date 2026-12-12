@@ -213,7 +213,7 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
       {summary.isPending && <Skeleton className="h-32 w-full" />}
       {summary.data && (
         <section className="space-y-3" aria-label="Total for the period">
-          <h2 className="text-lg font-medium capitalize">Total for {period.label}</h2>
+          <h2 className="text-lg font-medium first-letter:uppercase">Total for {period.label}</h2>
           <p className="text-2xl font-semibold">
             <Money totals={summary.data.totals} />
           </p>
