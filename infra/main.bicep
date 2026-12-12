@@ -61,6 +61,7 @@ var names = {
   environment: 'cae-mottainai-${environmentName}'
   web: 'ca-web'
   dbinitJob: 'caj-dbinit'
+  migrateJob: 'caj-migrate'
   appIdentity: 'id-mottainai-web-${environmentName}'
   dbAdminIdentity: 'id-mottainai-dbadmin-${environmentName}'
   budget: 'budget-mottainai-${environmentName}'
@@ -170,6 +171,7 @@ module web 'modules/web-app.bicep' = {
     postgresFqdn: postgres.outputs.fqdn
     databaseName: postgres.outputs.databaseName
     appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
+    keyVaultUri: keyVault.outputs.keyVaultUri
     exists: webAppExists
     customDomain: customDomain
   }
@@ -192,6 +194,23 @@ module dbinit 'modules/dbinit-job.bicep' = {
   }
 }
 
+module migrate 'modules/migrate-job.bicep' = {
+  name: 'migrate-job'
+  params: {
+    location: location
+    tags: tags
+    jobName: names.migrateJob
+    environmentId: containerAppsEnvironment.outputs.environmentId
+    dbAdminIdentityId: identity.outputs.dbAdminIdentityId
+    dbAdminIdentityName: identity.outputs.dbAdminIdentityName
+    dbAdminIdentityClientId: identity.outputs.dbAdminIdentityClientId
+    appIdentityId: identity.outputs.appIdentityId
+    registryLoginServer: registry.outputs.loginServer
+    postgresFqdn: postgres.outputs.fqdn
+    databaseName: postgres.outputs.databaseName
+  }
+}
+
 module budget 'modules/budget.bicep' = {
   name: 'budget'
   params: {
@@ -208,6 +227,7 @@ output WEB_APP_NAME string = web.outputs.name
 output WEB_FQDN string = web.outputs.fqdn
 output CUSTOM_DOMAIN_VERIFICATION_ID string = containerAppsEnvironment.outputs.customDomainVerificationId
 output DBINIT_JOB_NAME string = dbinit.outputs.name
+output MIGRATE_JOB_NAME string = migrate.outputs.name
 output POSTGRES_SERVER_NAME string = postgres.outputs.serverName
 output POSTGRES_FQDN string = postgres.outputs.fqdn
 output KEY_VAULT_NAME string = keyVault.outputs.keyVaultName
