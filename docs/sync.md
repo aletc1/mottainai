@@ -39,7 +39,7 @@ The import engine itself (S6) is described in [enable-banking-client.md](enable-
 
 A bank may refuse more than a few accesses a day when **no person is present** (PSD2: four per day by default). Mottainai therefore counts them per connection.
 
-- **One unattended run is one access.** A run is marked `unattended` when it is claimed with no PSU context: scheduled and retry runs, a run resumed by another replica, a family Owner syncing somebody
+- **One unattended run is one access.** (Every run still calls `details` for each account; skipping it for known accounts was considered and not built.) A run is marked `unattended` when it is claimed with no PSU context: scheduled and retry runs, a run resumed by another replica, a family Owner syncing somebody
   else's connection, or a run whose PSU headers the bank rejected. The mark is saved **before the first bank call**, so a crash cannot make the count run short.
 - **"Sync now" by the connection's owner sends the PSU headers and does not count.**
 - Before enqueueing, the scheduler counts the connection's unattended runs (and waiting scheduled or retry runs) in the last 24 h; at `UnattendedDailyLimit` the connection is skipped with the
@@ -49,13 +49,14 @@ A bank may refuse more than a few accesses a day when **no person is present** (
   failures in a row. Until then the scheduler skips the connection (`backoff`); once it is due, the **retry sweep** of the same tick queues one `Retry` run if the budget allows.
   A success resets the counter. A manual "Sync now" is the person's own call and is not held back.
 - A session that expired or was revoked is not retried: the status changes and a person must reconnect. A reconnect resets failures and the wait.
+- **Non-transient failures other than those** (for example `consent-invalid`-type codes or `unexpected`) are counted as failures in a row but set no wait: the connection stays usable and the **next scheduled window tries again**, which spends one of the day's accesses. After three in a row the status shows Error and the banner asks for attention; a reconnect clears it. Nothing is stored as Error by a sync.
 
 ## 3. What one run does
 
 1. **Claim** (`Queued` → `Running`): the unique index `ux_sync_runs_running` allows one running run per connection. If another run of the connection is running, the claim loses and the row stays `Queued`
    until the other ends. A *scheduled* or *retry* run is skipped when one is already active; a *manual* one is refused (`import-in-progress`); a *callback* (first import or reconnect) always waits its turn.
 2. **Incremental fetch**: balances every run (a snapshot is stored only when a value changed), booked movements from `last booked date − OverlapDays`, and the pending movements from the
-   oldest open pending one (at most 90 days back). Unattended incremental runs skip `details` when the account already has its name and IBAN hash.
+   oldest open pending one (at most 90 days back).
 3. **Upsert** with the S6 deduplication ([0001](decisions/0001-transaction-deduplication.md)): nothing the bank already told us is inserted twice.
 4. **Reconcile** pending to booked (section 4), cancel stale pending, flag vanished booked movements.
 5. **Post-sync hook** (`IPostSyncPipeline`): today one step, `MovementTypeStep`, sets Income or Expense by sign on rows nobody classified by hand, and heals `Unknown` ones. It is idempotent and never
@@ -113,7 +114,7 @@ runs with their counters (new, updated, skipped, reconciled, cancelled, missing)
 | `bank-unavailable` | 5xx or a timeout at the bank | Nothing: the backoff retries |
 | `time-budget` | The run exceeded `Sync:RunTimeBudget` | Check the bank's speed; the next window tries again |
 | `psu-headers-rejected` | The bank wanted PSU headers on an unattended call | The run continues without them and counts against the budget |
-| `period-rejected` | The bank rejected the date window | The importer shortens it; if it persists, see the run's per-account strategy |
+| `period-rejected` | The bank rejected the date window | The first import tries shorter windows; an incremental run does not, and fails with this code (a failure in a row, no backoff). Rare: the window is only 7 days plus the gap since the last run |
 | `duplicate-account` | Two accounts share an IBAN hash | See the S6 notes in the connectors guide |
 | `post-sync-failed` | The hook failed | The import itself succeeded; look at the logs by run id |
 | anything else | Kebab-case of the bank's own error code | [enable-banking-client.md](enable-banking-client.md) error table |

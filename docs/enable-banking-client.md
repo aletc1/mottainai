@@ -110,7 +110,7 @@ The flow around the client; the code is in `Application/Commands/{Connectors,Ban
 | `UNAUTHORIZED_ACCESS`, `UNAUTHORIZED_IP`, `REDIRECT_URI_NOT_ALLOWED`, `INVALID_HOST`, `AUTHORIZATION_NOT_PROVIDED` | `ConnectorMisconfigured` | documented codes; that `UNAUTHORIZED_ACCESS` means this is **unverified** |
 | Key unusable, Key Vault refuses | `ConnectorMisconfigured` (`KEY_UNAVAILABLE`, `KEY_VAULT_FORBIDDEN`, `KEY_VAULT_NOT_CONFIGURED`) | ours |
 | `PSU_HEADER_NOT_PROVIDED`, `PSU_HEADER_INVALID` | `PsuHeadersRejected` (a `ProviderError`) | documented; an S7 run stops sending the headers for the rest of the run and, being unattended from then on, counts against the daily budget ([sync.md](sync.md)) |
-| `WRONG_TRANSACTIONS_PERIOD`, `WRONG_DATE_INTERVAL`, `DATE_FROM_IN_FUTURE` | `TransactionsPeriodRejected` (a `ProviderError`) | documented; the importer tries a shorter window |
+| `WRONG_TRANSACTIONS_PERIOD`, `WRONG_DATE_INTERVAL`, `DATE_FROM_IN_FUTURE` | `TransactionsPeriodRejected` (a `ProviderError`) | documented; the first import tries a shorter window (an incremental run fails with `period-rejected`) |
 | any other code, any other status | `ProviderError` | generic |
 | 2xx whose body cannot be read | `ProviderError` (`MALFORMED_RESPONSE`) | ours |
 | `TransactionPaging`: a key that comes back, more than 500 pages | `ProviderError` (`REPEATED_CONTINUATION_KEY`, `TOO_MANY_PAGES`) | ours |
