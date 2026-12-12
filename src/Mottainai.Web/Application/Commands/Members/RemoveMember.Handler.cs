@@ -10,7 +10,8 @@ namespace Mottainai.Web.Application.Commands.Members;
 /// <summary>
 /// Removes a member. Their sessions and external logins are revoked first and always, so they are out at once. The membership and the user are then
 /// deleted unless something still refers to them (a share of a joint account, a connector or a connection they own): that is a 409 until those are
-/// reassigned, and the access stays revoked meanwhile.
+/// reassigned, and the access stays revoked meanwhile. A platform administrator is a global account that a family Owner must not be able to destroy: for them only
+/// the membership (and their sessions) go; the user, the logins and the administrator grant stay.
 /// </summary>
 public sealed class RemoveMemberHandler(IAppDbContext db, IUserAccountStore users, ISessionRevoker sessions, ICurrentUser current, TimeProvider clock)
     : IRequestHandler<RemoveMember, ValueTask<Result>>
@@ -34,8 +35,13 @@ public sealed class RemoveMemberHandler(IAppDbContext db, IUserAccountStore user
         }
 
         var now = clock.GetUtcNow();
+        var isPlatformAdmin = await users.IsPlatformAdminAsync(member.UserId, cancellationToken);
         await sessions.RevokeAllAsync(member.UserId, cancellationToken);
-        await users.RemoveAllLoginsAsync(member.UserId, cancellationToken);
+        if (!isPlatformAdmin)
+        {
+            await users.RemoveAllLoginsAsync(member.UserId, cancellationToken);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
 
         var inUse = await db.BankAccountHolders.AnyAsync(h => h.UserId == member.UserId, cancellationToken)
@@ -49,7 +55,11 @@ public sealed class RemoveMemberHandler(IAppDbContext db, IUserAccountStore user
         }
 
         db.TenantMembers.Remove(member);
-        await users.DeleteUserAsync(member.UserId, cancellationToken);
+        if (!isPlatformAdmin)
+        {
+            await users.DeleteUserAsync(member.UserId, cancellationToken);
+        }
+
         db.AuditLog.Add(AuditEntries.Create(current.UserId, "member.removed", now, nameof(TenantMember), member.UserId.ToString()));
         await db.SaveChangesAsync(cancellationToken);
 
