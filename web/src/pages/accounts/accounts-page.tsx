@@ -26,7 +26,11 @@ function AccountCard({ account }: { account: BankAccount }) {
           {accountLabel(account)}
           <Badge variant="secondary">{account.kind}</Badge>
           {!account.isActive && <Badge variant="outline">Inactive</Badge>}
-          {account.connectionStatus !== 'Active' && <Badge variant="destructive">{account.connectionStatus}</Badge>}
+          {account.connectionStatus !== 'Active' && (
+            <Badge variant={['Expiring', 'RateLimited'].includes(account.connectionStatus) ? 'outline' : 'destructive'}>
+              {account.connectionStatus}
+            </Badge>
+          )}
         </CardTitle>
         <CardDescription>
           {account.bankName} · {account.ibanMasked ?? 'no IBAN'} · {holderNames(account)}

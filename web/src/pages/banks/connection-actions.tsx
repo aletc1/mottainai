@@ -16,7 +16,8 @@ export function ConnectionActions({ connection, onRevoked }: { connection: BankC
   const revoke = useRevokeBankConnection();
   const [confirming, setConfirming] = useState(false);
 
-  const usable = connection.status === 'Active' || connection.status === 'Expiring';
+  // The statuses a person can still sync: the access works, even when it expires soon or the bank asked us to wait (a manual sync is the person's own call).
+  const usable = ['Active', 'Expiring', 'ExpiringSoon', 'RateLimited'].includes(connection.status);
   const running = isRunning(connection.latestRun?.status);
 
   return (

@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text.Json.Nodes;
+using Mottainai.IntegrationTests.EnableBanking;
 using Mottainai.IntegrationTests.Fixtures;
 
 namespace Mottainai.IntegrationTests.Banking;
@@ -9,8 +11,9 @@ public class SyncReconciliationTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
 
-    private const string Hold = """{"transaction_amount":{"currency":"DKK","amount":"9.99"},"credit_debit_indicator":"DBIT","status":"PDNG","booking_date":"2021-09-15","remittance_information":["Reserva Hotel Miramar"]}""";
-    private const string Booked = """{"entry_reference":"B-1","transaction_amount":{"currency":"DKK","amount":"9.99"},"credit_debit_indicator":"DBIT","status":"BOOK","booking_date":"2021-09-16","value_date":"2021-09-16","remittance_information":["Reserva Hotel Miramar"]}""";
+    // Synthetic pair (tests/fixtures/enablebanking/synthetic): a hold with no reference, then the booked movement under a new one.
+    private static readonly string HoldPage = FixturePaths.Read("synthetic", "pending-hold.json");
+    private static readonly string Booked = JsonNode.Parse(FixturePaths.Read("synthetic", "booked-after-pending.json"))!["transactions"]![0]!.ToJsonString();
 
     private static async Task SyncAsync(BankingTestHost host, TestBrowser owner, Guid connectionId)
     {
@@ -28,7 +31,7 @@ public class SyncReconciliationTests(PostgresFixture postgres)
         var owner = await host.SignInAsync(family.OwnerUserId, family.TenantId);
         var connector = await host.ActivateConnectorAsync(owner);
         host.ServeMockAspsp();
-        host.PendingPage = $$"""{"transactions":[{{Hold}}]}""";
+        host.PendingPage = HoldPage;
         var connectionId = await host.ConnectBankAsync(owner, connector);
         await host.Processor.ProcessDueAsync(Ct);
         (await host.Database.ScalarAsync<string>("SELECT status FROM transactions WHERE description = 'Reserva Hotel Miramar'")).ShouldBe("Pending");
