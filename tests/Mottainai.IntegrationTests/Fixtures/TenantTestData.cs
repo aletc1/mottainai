@@ -18,7 +18,10 @@ public sealed record Family(
     Guid JointAccountId,
     Guid CategoryId,
     Guid TransactionId,
-    Guid SyncRunId);
+    Guid SyncRunId,
+    Guid TagId,
+    Guid RuleId,
+    Guid ChangeSetId);
 
 public static class TenantTestData
 {
@@ -65,20 +68,35 @@ public static class TenantTestData
         tenantDb.Balances.Add(new Balance { BankAccountId = personal.Id, BalanceType = "ITAV", Amount = new Money(12452.09m, Eur), FetchedAt = DateTimeOffset.UtcNow });
 
         var parent = new Category { Key = "housing", Name = "Vivienda", Kind = CategoryKind.Expense, Nature = CategoryNature.Fixed };
+        parent.Path = TreePaths.Root(parent.Id);
         tenantDb.Categories.Add(parent);
         await tenantDb.SaveChangesAsync();
-        var child = new Category { Key = "housing.rent", Name = "Alquiler", ParentId = parent.Id, Kind = CategoryKind.Expense, Nature = CategoryNature.Fixed };
+        var child = new Category { Key = "housing.rent", Name = "Alquiler", ParentId = parent.Id, Kind = CategoryKind.Expense };
+        child.Path = TreePaths.Child(parent.Path, child.Id);
         tenantDb.Categories.Add(child);
         await tenantDb.SaveChangesAsync();
 
         var transaction = NewTransaction(personal.Id, "ref-1", -42.50m, new DateOnly(2026, 12, 1));
         transaction.CategoryId = child.Id;
         tenantDb.Transactions.Add(transaction);
-        tenantDb.ClassificationRules.Add(new ClassificationRule { Priority = 10, Conditions = "{}", Actions = "{}", IsSystem = true });
+        var rule = new ClassificationRule { Name = "Fixture rule", Priority = 10, Conditions = "{}", Actions = "{}", IsSystem = true };
+        tenantDb.ClassificationRules.Add(rule);
+        var tag = new Tag { Name = "Fixture tag" };
+        tag.Path = TreePaths.Root(tag.Id);
+        tenantDb.Tags.Add(tag);
         var syncRun = new SyncRun { BankConnectionId = connection.Id, Trigger = SyncTrigger.Manual, StartedAt = DateTimeOffset.UtcNow, Status = SyncRunStatus.Succeeded };
         tenantDb.SyncRuns.Add(syncRun);
         tenantDb.AuditLog.Add(new AuditEntry { UserId = owner.Id, Action = "test", At = DateTimeOffset.UtcNow });
         tenantDb.Invitations.Add(new Invitation { TokenHash = Mottainai.Web.Domain.Invitations.InvitationToken.Generate().Hash, Role = MemberRole.Member, CreatedByUserId = owner.Id, CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddHours(72) });
+        await tenantDb.SaveChangesAsync();
+
+        var changeSet = new ChangeSet { Status = ChangeSetStatus.Applied, Origin = ChangeOrigin.System, Kind = ChangeSetKind.PostSync, SyncRunId = syncRun.Id, RuleId = rule.Id, Summary = "{}", ItemCount = 1, CreatedAt = DateTimeOffset.UtcNow };
+        tenantDb.ChangeSets.Add(changeSet);
+        tenantDb.ClassificationRuleVersions.Add(new ClassificationRuleVersion { RuleId = rule.Id, Version = 1, Name = rule.Name, Priority = 10, IsActive = true, Conditions = "{}", Actions = "{}", CreatedAt = DateTimeOffset.UtcNow });
+        await tenantDb.SaveChangesAsync();
+
+        tenantDb.ChangeSetItems.Add(new ChangeSetItem { ChangeSetId = changeSet.Id, TransactionId = transaction.Id, Before = "{}", After = "{}", Outcome = ItemOutcome.Applied });
+        tenantDb.TransactionTags.Add(new TransactionTag { TransactionId = transaction.Id, TagId = tag.Id, Source = TagSource.Rule, RuleId = rule.Id, ChangeSetId = changeSet.Id, CreatedAt = DateTimeOffset.UtcNow });
         await tenantDb.SaveChangesAsync();
 
         tenantDb.SyncRunAccounts.Add(new SyncRunAccount { SyncRunId = syncRun.Id, BankAccountId = personal.Id, Status = SyncRunStatus.Succeeded, StartedAt = DateTimeOffset.UtcNow, Strategy = "longest" });
@@ -99,7 +117,7 @@ public static class TenantTestData
         });
         await tenantDb.SaveChangesAsync();
 
-        return new Family(tenant.Id, owner.Id, member.Id, application.Id, connection.Id, personal.Id, joint.Id, child.Id, transaction.Id, syncRun.Id);
+        return new Family(tenant.Id, owner.Id, member.Id, application.Id, connection.Id, personal.Id, joint.Id, child.Id, transaction.Id, syncRun.Id, tag.Id, rule.Id, changeSet.Id);
     }
 
     public static ApplicationUser NewUser(string name) => new() { UserName = name, NormalizedUserName = name.ToUpperInvariant() };

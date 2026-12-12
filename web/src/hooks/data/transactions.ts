@@ -13,6 +13,16 @@ export interface Transaction {
   missingFromSource: boolean;
   counterpartyName: string | null;
   description: string | null;
+  categoryId: string | null;
+  /** The full path of the category, e.g. `Housekeeping/Taxes`; null is uncategorised. */
+  categoryPath: string | null;
+  movementType: string;
+  /** Who decided the classification: `Manual`, `Rule`, `Mcc`, `System`, or null when nobody did. */
+  classificationSource: string | null;
+  /** A person decided: rules never change the category or the type of this movement. */
+  manualLocked: boolean;
+  ruleId: string | null;
+  tags: { id: string; path: string; source: 'Manual' | 'Rule' | 'System' }[];
 }
 
 export interface TransactionPage {
@@ -42,14 +52,43 @@ export interface TransactionFilters {
   q: string;
   status: string;
   flag: string;
+  categoryId: string;
+  uncategorised: string;
+  tagId: string;
+  minAmount: string;
+  maxAmount: string;
+  sign: string;
+  movementType: string;
+  sort: string;
+  ascending: string;
   page: number;
 }
+
+/** The filter keys that travel in the address and to the API as they are. */
+export const filterKeys = [
+  'accountId',
+  'holderId',
+  'from',
+  'to',
+  'q',
+  'status',
+  'flag',
+  'categoryId',
+  'uncategorised',
+  'tagId',
+  'minAmount',
+  'maxAmount',
+  'sign',
+  'movementType',
+  'sort',
+  'ascending'
+] as const;
 
 export const pageSize = 50;
 
 export function useTransactions(filters: TransactionFilters) {
   const params = new URLSearchParams();
-  for (const key of ['accountId', 'holderId', 'from', 'to', 'q', 'status', 'flag'] as const) {
+  for (const key of filterKeys) {
     if (filters[key]) params.set(key, filters[key]);
   }
   params.set('page', String(filters.page));

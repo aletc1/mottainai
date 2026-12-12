@@ -27,8 +27,8 @@ Ideation plan ticks S1b to S6 once the code exists). Where the code exists but t
 | S5 | Tested Enable Banking client (**done in the repository; its proof in Azure is pending**: re-run the bootstrap, deploy, call the diagnostic) |
 | S6 | Connectors, connecting banks, first import and minimal views (**done in the repository; not ✅ until a person has connected a real bank in production and checked the import**) |
 | S7 | 🔄 Scheduled and robust sync: twice a day, bank limits, pending-to-booked reconciliation, connection statuses, an attention area |
-| S8 | ⏳ Classification: hierarchical categories and tags, rules engine with preview, undoable change sets |
-| S9 | ⏳ MCP server for Claude (own OAuth 2.1 server) |
+| S8 | Classification: hierarchical categories and tags, rules engine with preview, undoable change sets (**done in the repository; not ✅ until the Housekeeping scenario has run on the real history in production**, [classification.md](classification.md)) |
+| S9 | 🔄 MCP server for Claude (own OAuth 2.1 server): next; the S8 handlers it calls exist (mapping in [mcp.md](mcp.md)) |
 | S10 | ⏳ Dashboard with hierarchical totals and basic evolution, installable PWA |
 | S11 | ⏳ Hardening (including the MCP security review), observability and go-live |
 
@@ -185,12 +185,17 @@ when something needs attention.
 - One run per connection at a time (a unique index), whatever started it; the unattended bank budget (4 per rolling 24 h by default) and per-connection exponential backoff.
 - Incremental fetch with a 7-day overlap; pending movements reconciled to booked ones and kept for audit, pending that never books is cancelled, a booked movement that vanishes is flagged and never deleted.
 - Connection statuses (Active, Expiring, Expiring soon, Expired, Revoked, Rate-limited, Error), an attention banner in the app, a balance snapshot when a balance changes, run metrics.
-- A post-sync hook (`IPostSyncPipeline`) that S8 will extend with the rules engine; metrics and the log events S11 will alert on.
+- A post-sync hook (`IPostSyncPipeline`) that S8 extends with the rules engine (`ClassificationStep`); metrics and the log events S11 will alert on.
 
 Done when: in production the scheduler has run at least two windows, every connection shows the right status, a second consecutive run changes nothing, and one real pending-to-booked
 transition has been reconciled correctly. How it works and how to check it: [sync.md](sync.md).
 
 ## S8 · Classification: hierarchical categories and tags, rules, reclassification
+
+> **Status**: implemented and tested locally; not yet run in production. How it works, the rule language, the precedence, the change-set lifecycle, the query semantics and the 50,000-movement
+> measurement: [classification.md](classification.md). Decisions: [0011](decisions/0011-ltree-hierarchies.md), [0012](decisions/0012-classification-precedence.md), [0013](decisions/0013-change-sets.md).
+> Needs `caj-dbinit` to create the `ltree` extension before `caj-migrate` ([infra.md](infra.md#5-database-roles-and-migrations)). The check that closes it: run the Housekeeping scenario on the real
+> history and read the uncategorised share (count and amount) from the root summary.
 
 **Goal**: classify any transaction as you wish, with hierarchies and rolled-up totals, reusable from the UI and from the MCP (S9).
 

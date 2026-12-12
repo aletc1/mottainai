@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Application.Commands.Tenants;
+using Microsoft.Extensions.DependencyInjection;
+using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Categories;
+using Mottainai.Web.Domain.Classification;
 using Mottainai.Web.Domain.Enums;
 using Mottainai.Web.Infrastructure.Persistence;
 using Mottainai.Web.Infrastructure.Persistence.Seeds;
@@ -49,7 +52,7 @@ public class SeedAndMigrationTests(PostgresFixture postgres) : TwoFamiliesTestBa
     public async Task CreateTenant_CopiesTheTemplate_IntoThatTenantOnly()
     {
         await using var db = Database.NewContext();
-        var tenantId = await new CreateTenantHandler(db, Database.Tenancy).Handle(new CreateTenant("  Familia Nueva  "), TestContext.Current.CancellationToken);
+        var tenantId = await new CreateTenantHandler(db, Database.Tenancy, TimeProvider.System).Handle(new CreateTenant("  Familia Nueva  "), TestContext.Current.CancellationToken);
 
         using var scope = Database.AsTenant(tenantId);
         await using var reader = Database.NewContext();
@@ -72,9 +75,9 @@ public class SeedAndMigrationTests(PostgresFixture postgres) : TwoFamiliesTestBa
     public async Task CreateTenant_GivesEachTenantItsOwnEditableCopy()
     {
         await using var db = Database.NewContext();
-        var first = await new CreateTenantHandler(db, Database.Tenancy).Handle(new CreateTenant("Primera"), TestContext.Current.CancellationToken);
+        var first = await new CreateTenantHandler(db, Database.Tenancy, TimeProvider.System).Handle(new CreateTenant("Primera"), TestContext.Current.CancellationToken);
         await using var db2 = Database.NewContext();
-        var second = await new CreateTenantHandler(db2, Database.Tenancy).Handle(new CreateTenant("Segunda"), TestContext.Current.CancellationToken);
+        var second = await new CreateTenantHandler(db2, Database.Tenancy, TimeProvider.System).Handle(new CreateTenant("Segunda"), TestContext.Current.CancellationToken);
 
         using (Database.AsTenant(first))
         {
@@ -99,11 +102,57 @@ public class SeedAndMigrationTests(PostgresFixture postgres) : TwoFamiliesTestBa
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task CreateTenant_InstallsTheSeedRules_WithTheirFirstVersion_AndPathsForEveryCategory()
+    {
+        await using var db = Database.NewContext();
+        var tenantId = await new CreateTenantHandler(db, Database.Tenancy, TimeProvider.System).Handle(new CreateTenant("Con reglas"), TestContext.Current.CancellationToken);
+
+        using var scope = Database.AsTenant(tenantId);
+        await using var reader = Database.NewContext();
+        var rules = await reader.ClassificationRules.ToListAsync(TestContext.Current.CancellationToken);
+
+        rules.Count.ShouldBe(SeedRules.All.Count);
+        rules.ShouldAllBe(r => r.IsSystem && r.IsActive && r.SeedKey != null && r.TenantId == tenantId);
+        (await reader.ClassificationRuleVersions.CountAsync(TestContext.Current.CancellationToken)).ShouldBe(rules.Count);
+        (await reader.Categories.AllAsync(c => c.Path != "", TestContext.Current.CancellationToken)).ShouldBeTrue();
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task SeedRuleBackfill_GivesExistingFamiliesTheirRules_OnlyOnce_AndLeavesEditedOnesAlone()
+    {
+        await using var db = Database.NewContext();
+        var tenantId = await new CreateTenantHandler(db, Database.Tenancy, TimeProvider.System).Handle(new CreateTenant("Antigua"), TestContext.Current.CancellationToken);
+
+        // A family created before S8: no seed rules at all. One of them comes back disabled by the family later.
+        await Database.ExecuteAsync($"DELETE FROM classification_rule_versions WHERE tenant_id = '{tenantId}'; DELETE FROM classification_rules WHERE tenant_id = '{tenantId}'");
+        var services = new ServiceCollection()
+            .AddSingleton<ITenantScopeFactory>(Database.Tenancy)
+            .AddSingleton(TimeProvider.System)
+            .AddScoped(_ => Database.NewContext())
+            .BuildServiceProvider();
+
+        var first = await SeedRuleBackfill.ApplyAsync(services, TestContext.Current.CancellationToken);
+        await Database.ExecuteAsync($"UPDATE classification_rules SET is_active = false, name = 'Editada' WHERE tenant_id = '{tenantId}' AND seed_key = 'seed.supermarkets'");
+        var second = await SeedRuleBackfill.ApplyAsync(services, TestContext.Current.CancellationToken);
+
+        first.ShouldBe(SeedRules.All.Count);
+        second.ShouldBe(0);
+        (await Database.ScalarAsync<long>($"SELECT count(*) FROM classification_rules WHERE tenant_id = '{tenantId}'")).ShouldBe(SeedRules.All.Count);
+        (await Database.ScalarAsync<long>($"SELECT count(*) FROM classification_rules WHERE tenant_id = '{tenantId}' AND NOT is_active AND name = 'Editada'")).ShouldBe(1);
+        (await Database.ScalarAsync<long>($"SELECT count(*) FROM audit_log WHERE tenant_id = '{tenantId}' AND action = 'classification.seed-rules.installed'")).ShouldBe(1);
+
+        // The fixture families have no category with a seed key, so they get none, and nothing leaks across.
+        (await Database.ScalarAsync<long>($"SELECT count(*) FROM classification_rules WHERE tenant_id IN ('{A.TenantId}', '{B.TenantId}') AND seed_key IS NOT NULL")).ShouldBe(0);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task CreateTenant_WithABlankName_Throws()
     {
         await using var db = Database.NewContext();
 
-        await Should.ThrowAsync<ArgumentException>(async () => await new CreateTenantHandler(db, Database.Tenancy).Handle(new CreateTenant(" "), TestContext.Current.CancellationToken));
+        await Should.ThrowAsync<ArgumentException>(async () => await new CreateTenantHandler(db, Database.Tenancy, TimeProvider.System).Handle(new CreateTenant(" "), TestContext.Current.CancellationToken));
     }
 
     [Fact]

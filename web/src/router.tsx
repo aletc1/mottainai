@@ -10,6 +10,7 @@ import { BanksPage } from '@/pages/banks/banks-page';
 import { ConnectionPage } from '@/pages/banks/connection-page';
 import { ConnectPage } from '@/pages/banks/connect-page';
 import { FinishPage } from '@/pages/banks/finish-page';
+import { ChangeSetPage, ChangeSetsPage } from '@/pages/change-sets/change-sets-page';
 import { ConnectorWizard } from '@/pages/connectors/connector-wizard';
 import { ConnectorsPage } from '@/pages/connectors/connectors-page';
 import { HomePage } from '@/pages/home/home-page';
@@ -19,6 +20,10 @@ import { TermsPage } from '@/pages/legal/terms-page';
 import { LoginPage } from '@/pages/login/login-page';
 import { MembersPage } from '@/pages/members/members-page';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
+import { RuleEditorPage } from '@/pages/rules/rule-editor-page';
+import { RulesPage } from '@/pages/rules/rules-page';
+import { NodePage } from '@/pages/trees/node-page';
+import { TreesPage } from '@/pages/trees/trees-page';
 import { TransactionsPage } from '@/pages/transactions/transactions-page';
 
 export const router = createBrowserRouter([
@@ -55,6 +60,14 @@ export const router = createBrowserRouter([
           { path: '/banks/:id', element: <ConnectionPage /> },
           { path: '/accounts', element: <AccountsPage /> },
           { path: '/transactions', element: <TransactionsPage /> },
+          { path: '/categories', element: <TreesPage kind="categories" /> },
+          { path: '/categories/:id', element: <NodePage kind="categories" /> },
+          { path: '/tags', element: <TreesPage kind="tags" /> },
+          { path: '/tags/:id', element: <NodePage kind="tags" /> },
+          { path: '/rules', element: <RulesPage /> },
+          { path: '/rules/:id', element: <RuleEditorPage /> },
+          { path: '/change-sets', element: <ChangeSetsPage /> },
+          { path: '/change-sets/:id', element: <ChangeSetPage /> },
           { path: '/account', element: <AccountPage /> },
           { element: <RequireOwner />, children: [{ path: '/members', element: <MembersPage /> }] },
           { element: <RequirePlatformAdmin />, children: [{ path: '/admin', element: <AdminPage /> }] },

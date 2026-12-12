@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage;
 using Mottainai.Web.Application;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Entities;
@@ -44,6 +45,16 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<ClassificationRule> ClassificationRules => Set<ClassificationRule>();
+
+    public DbSet<ClassificationRuleVersion> ClassificationRuleVersions => Set<ClassificationRuleVersion>();
+
+    public DbSet<Tag> Tags => Set<Tag>();
+
+    public DbSet<TransactionTag> TransactionTags => Set<TransactionTag>();
+
+    public DbSet<ChangeSet> ChangeSets => Set<ChangeSet>();
+
+    public DbSet<ChangeSetItem> ChangeSetItems => Set<ChangeSetItem>();
 
     public DbSet<MccRange> MccMap => Set<MccRange>();
 
@@ -92,6 +103,11 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
         configurationBuilder.Properties<ClassificationSource>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<CategoryKind>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<CategoryNature>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ChangeSetStatus>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ChangeOrigin>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ChangeSetKind>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<TagSource>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ItemOutcome>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<SyncTrigger>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<SyncRunStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<AccountKind>().HaveConversion<string>().HaveMaxLength(20);
@@ -101,6 +117,9 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
     {
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(MottainaiDbContext).Assembly);
+
+        // Category and tag paths are ltree. dbinit creates the extension (the migration owner cannot); this keeps the model honest.
+        builder.HasPostgresExtension("ltree");
 
         // Layer 1 and 2: every tenant-scoped entity gets a tenant foreign key and the global filter.
         foreach (var type in builder.Model.GetEntityTypes().Select(t => t.ClrType).Where(t => typeof(ITenantScoped).IsAssignableFrom(t)).ToList())
@@ -123,6 +142,8 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
             foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
         }
     }
+
+    public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) => Database.BeginTransactionAsync(cancellationToken);
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

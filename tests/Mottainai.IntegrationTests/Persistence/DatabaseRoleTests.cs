@@ -62,6 +62,14 @@ public class DatabaseRoleTests(PostgresFixture postgres)
         await ExecuteAsync(app, $"INSERT INTO classification_rules (id, tenant_id, priority, conditions, actions, is_system, is_active) VALUES ('{Guid.CreateVersion7()}', '{tenantId}', 1, '{{}}', '{{}}', false, true)");
         await ExecuteAsync(app, $"DELETE FROM classification_rules WHERE tenant_id = '{tenantId}'");
 
+        // The previous revision inserts categories without a path: the trigger of the S8 migration fills it, and the ltree extension came from roles.sql.
+        (await ScalarAsync<long>(app, "SELECT count(*) FROM pg_extension WHERE extname = 'ltree'")).ShouldBe(1);
+        var rootId = Guid.CreateVersion7();
+        var childId = Guid.CreateVersion7();
+        await ExecuteAsync(app, $"INSERT INTO categories (id, tenant_id, key, name, kind, sort_order, is_active) VALUES ('{rootId}', '{tenantId}', 'r', 'Root', 'Expense', 0, true)");
+        await ExecuteAsync(app, $"INSERT INTO categories (id, tenant_id, parent_id, key, name, kind, sort_order, is_active) VALUES ('{childId}', '{tenantId}', '{rootId}', 'r.c', 'Child', 'Expense', 0, true)");
+        (await ScalarAsync<string>(app, $"SELECT path::text FROM categories WHERE id = '{childId}'")).ShouldBe($"{rootId:N}.{childId:N}");
+
         // No DDL, no ownership, no migration history, no change to reference data, an append-only audit trail.
         await ShouldBeDeniedAsync(app, "CREATE TABLE should_not_exist (a int)");
         await ShouldBeDeniedAsync(app, "DROP TABLE tenants");

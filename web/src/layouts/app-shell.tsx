@@ -1,13 +1,17 @@
 import {
   Building2,
   CalendarRange,
+  FolderTree,
+  History,
   Home,
   KeyRound,
   Landmark,
   LogOut,
   ReceiptText,
+  Tags,
   UserCog,
   Users,
+  Wand2,
   Wallet,
   type LucideIcon
 } from 'lucide-react';
@@ -37,6 +41,10 @@ export function AppShell() {
     { to: '/', label: 'Home', icon: Home, show: true },
     { to: '/accounts', label: 'Accounts', icon: Wallet, show: true },
     { to: '/transactions', label: 'Transactions', icon: ReceiptText, show: true },
+    { to: '/categories', label: 'Categories', icon: FolderTree, show: true },
+    { to: '/tags', label: 'Tags', icon: Tags, show: true },
+    { to: '/rules', label: 'Rules', icon: Wand2, show: true },
+    { to: '/change-sets', label: 'Change history', icon: History, show: true },
     { to: '/banks', label: 'Banks', icon: Landmark, show: true },
     { to: '/connectors', label: 'Connectors', icon: KeyRound, show: true },
     { to: '/members', label: 'Members', icon: Users, show: session?.role === 'Owner' },

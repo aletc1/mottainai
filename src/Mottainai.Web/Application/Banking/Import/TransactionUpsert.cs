@@ -194,11 +194,20 @@ public static class TransactionUpsert
             var (pending, replacement) = (match.Pending, match.Booked);
             pending.Status = TransactionStatus.Superseded;
             pending.SupersededById = replacement.Id;
-            if (pending.ClassificationSource == ClassificationSource.Manual && pending.CategoryId is not null && replacement.CategoryId is null)
+            if (pending.ManualLocked && !replacement.ManualLocked)
             {
-                // What a person decided about the hold is not lost when the booked row takes its place.
-                replacement.CategoryId = pending.CategoryId;
-                replacement.ClassificationSource = pending.ClassificationSource;
+                // What a person decided about the hold (its category or its type) is not lost when the booked row takes its place, and it stays locked against the rules.
+                // A category is carried only if the booked row has none; the person's tags are carried by the importer, which saves them.
+                if (pending.CategoryId is not null && replacement.CategoryId is null)
+                {
+                    replacement.CategoryId = pending.CategoryId;
+                    replacement.ClassificationSource = pending.ClassificationSource;
+                    replacement.RuleId = null;
+                }
+
+                replacement.MovementType = pending.MovementType;
+                replacement.ManualLocked = true;
+                replacement.ChangeSetId = pending.ChangeSetId;
             }
 
             matched.Add(pending.Id);

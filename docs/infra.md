@@ -236,6 +236,12 @@ step is idempotent, so a failed or repeated run is safe. It never runs at applic
 `azd deploy web --from-package <image>` → smoke test. The same image is migrated and deployed. Because migrations run **before** the new revision
 while the old one still serves, each one must work for both (expand, then contract).
 
+**The `ltree` extension (S8).** The owner role has no `CREATE` on the database, so `caj-dbinit` creates the extension as the administrator (`CREATE EXTENSION IF NOT EXISTS ltree` in
+`roles.sql`), and `infra/modules/postgres.bicep` allow-lists it (`azure.extensions = LTREE`, a dynamic setting that needs no restart). The pipeline already provisions, runs `caj-dbinit` and only then
+`caj-migrate`, so the migration finds it in place. The S8 migration is expand-only (the S7 revision keeps working: a trigger fills the new `path` of a category the old code inserts);
+the trigger is dropped by a later migration. `migrate` also installs the default classification rules for every existing family, in the explicit system scope. **First run in Azure** (what tests
+cannot prove): `caj-dbinit` succeeds, `SELECT extname FROM pg_extension` lists `ltree` (from a one-off job), `caj-migrate` ends `Succeeded`.
+
 **Manual steps and caveats**
 
 - The IBAN key (section 3, step 3), once. **Done for `prod` on 2026-12-12.**

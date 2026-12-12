@@ -11,7 +11,7 @@ public sealed class MovementTypeStep(IAppDbContext db) : IPostSyncStep
 {
     private const int Chunk = 1000;
 
-    public async Task ApplyAsync(Guid accountId, IReadOnlyCollection<Guid> transactionIds, CancellationToken cancellationToken)
+    public async Task ApplyAsync(Guid accountId, IReadOnlyCollection<Guid> transactionIds, Guid? syncRunId, CancellationToken cancellationToken)
     {
         var undecided = new[] { MovementType.Unknown, MovementType.Income, MovementType.Expense };
         foreach (var ids in transactionIds.Chunk(Chunk).DefaultIfEmpty([]))

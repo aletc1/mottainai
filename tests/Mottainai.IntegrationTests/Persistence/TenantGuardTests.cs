@@ -77,8 +77,9 @@ public class TenantGuardTests(PostgresFixture postgres) : TwoFamiliesTestBase(po
     {
         using var scope = Database.AsTenant(A.TenantId);
         await using var db = Database.NewContext();
-        var rule = await db.ClassificationRules.FirstAsync(TestContext.Current.CancellationToken);
-        rule.TenantId = B.TenantId;
+        // An entity with no alternate key on (tenant_id, id): for one that has it, EF itself refuses to change the key before the guard is reached.
+        var entry = await db.AuditLog.FirstAsync(TestContext.Current.CancellationToken);
+        entry.TenantId = B.TenantId;
 
         await Should.ThrowAsync<TenantViolationException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
     }

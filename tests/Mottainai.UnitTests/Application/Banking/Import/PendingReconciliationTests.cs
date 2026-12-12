@@ -280,6 +280,7 @@ public class PendingReconciliationTests
         var hold = db.Rows.Single();
         hold.CategoryId = category;
         hold.ClassificationSource = ClassificationSource.Manual;
+        hold.ManualLocked = true;
 
         db.Now = Start.AddDays(1);
         db.Run([Item("B-9", -25m, "2026-12-03", "Restaurante Casa Pepe")]);
@@ -287,6 +288,37 @@ public class PendingReconciliationTests
         var booked = db.Rows.Single(r => r.EntryReference == "B-9");
         booked.CategoryId.ShouldBe(category);
         booked.ClassificationSource.ShouldBe(ClassificationSource.Manual);
+        booked.ManualLocked.ShouldBeTrue(); // still locked against the rules
+    }
+
+    [Fact]
+    public void AMovementTypeChosenOnThePendingMovement_IsCarriedAndLocked_WithoutACategory()
+    {
+        var db = new Database();
+        db.Run([Pending("P-1", -25m, "2026-12-02", "Restaurante Casa Pepe")]);
+        var hold = db.Rows.Single();
+        hold.MovementType = MovementType.Saving;
+        hold.ManualLocked = true;
+
+        db.Now = Start.AddDays(1);
+        db.Run([Item("B-9", -25m, "2026-12-03", "Restaurante Casa Pepe")]);
+
+        var booked = db.Rows.Single(r => r.EntryReference == "B-9");
+        (booked.MovementType, booked.ManualLocked, booked.CategoryId).ShouldBe((MovementType.Saving, true, null));
+    }
+
+    [Fact]
+    public void AnUnlockedPendingMovement_CarriesNothingToTheBookedOne()
+    {
+        var db = new Database();
+        db.Run([Pending("P-1", -25m, "2026-12-02", "Restaurante Casa Pepe")]);
+        db.Rows.Single().CategoryId = Guid.NewGuid();
+
+        db.Now = Start.AddDays(1);
+        db.Run([Item("B-9", -25m, "2026-12-03", "Restaurante Casa Pepe")]);
+
+        var booked = db.Rows.Single(r => r.EntryReference == "B-9");
+        (booked.CategoryId, booked.ManualLocked).ShouldBe((null, false));
     }
 
     [Fact]

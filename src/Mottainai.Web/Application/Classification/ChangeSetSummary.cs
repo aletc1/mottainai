@@ -1,0 +1,7 @@
+namespace Mottainai.Web.Application.Classification;
+
+/// <summary>
+/// The diff a draft shows before anyone applies it: how many movements change, the total of each category before and after (per currency: amounts of different currencies are never added),
+/// how many tags are added and removed, how many movement types change, and a sample. Ids, counts and amounts only; no descriptions.
+/// </summary>
+public sealed record ChangeSetSummary(int Items, IReadOnlyList<CategoryDiff> Categories, IReadOnlyList<TagDiff> Tags, int MovementTypeChanges, IReadOnlyList<Guid> Sample);

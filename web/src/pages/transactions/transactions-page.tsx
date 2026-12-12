@@ -6,10 +6,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TreeSelect } from '@/components/tree-select';
+import type { TransactionFilterBody } from '@/hooks/data/changeSets';
 import { accountLabel, useAccounts } from '@/hooks/data/accounts';
 import { useMembers } from '@/hooks/data/members';
+import { useTree } from '@/hooks/data/trees';
 import { pageSize, useTransactions, type TransactionFilters } from '@/hooks/data/transactions';
 import { formatDate, formatMoney } from '@/lib/format';
+import { movementTypes } from '@/pages/rules/rule-model';
+import { BulkChangeDialog } from '@/pages/transactions/bulk-change-dialog';
 import { TransactionDrawer } from '@/pages/transactions/transaction-drawer';
 
 const statusLabel: Record<string, string> = { Pending: 'Pending', Superseded: 'Replaced', Cancelled: 'Cancelled' };
@@ -23,6 +28,10 @@ export function TransactionsPage() {
   const { data: members } = useMembers();
   const [opened, setOpened] = useState<string | null>(null);
   const [search, setSearch] = useState(params.get('q') ?? '');
+  const { data: categories } = useTree('categories');
+  const { data: tags } = useTree('tags');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulk, setBulk] = useState<'selected' | 'filter' | null>(null);
 
   const filters: TransactionFilters = {
     accountId: params.get('accountId') ?? '',
@@ -32,6 +41,15 @@ export function TransactionsPage() {
     q: params.get('q') ?? '',
     status: params.get('status') ?? '',
     flag: params.get('flag') ?? '',
+    categoryId: params.get('categoryId') ?? '',
+    uncategorised: params.get('uncategorised') ?? '',
+    tagId: params.get('tagId') ?? '',
+    minAmount: params.get('minAmount') ?? '',
+    maxAmount: params.get('maxAmount') ?? '',
+    sign: params.get('sign') ?? '',
+    movementType: params.get('movementType') ?? '',
+    sort: params.get('sort') ?? '',
+    ascending: params.get('ascending') ?? '',
     page: Math.max(1, Number(params.get('page') ?? 1) || 1)
   };
   const { data, isPending, error } = useTransactions(filters);
@@ -45,6 +63,34 @@ export function TransactionsPage() {
   }
 
   const pages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
+
+  // The same filter, as the bulk change takes it ("change everything that matches").
+  const filterBody: TransactionFilterBody = {
+    text: filters.q || undefined,
+    from: filters.from || undefined,
+    to: filters.to || undefined,
+    accountId: filters.accountId || undefined,
+    holderId: filters.holderId || undefined,
+    categoryId: filters.categoryId || undefined,
+    uncategorised: filters.uncategorised === 'true' || undefined,
+    tagId: filters.tagId || undefined,
+    minAmount: filters.minAmount === '' ? undefined : Number(filters.minAmount),
+    maxAmount: filters.maxAmount === '' ? undefined : Number(filters.maxAmount),
+    sign: filters.sign || undefined,
+    movementType: filters.movementType || undefined,
+    status: filters.status || undefined,
+    missingFromSource: filters.flag === 'missing' || undefined
+  };
+  const rows = data?.items ?? [];
+  const allOnPage = rows.length > 0 && rows.every((t) => selected.has(t.id));
+  function toggle(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -132,21 +178,159 @@ export function TransactionsPage() {
         </div>
       </form>
 
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="space-y-1.5">
+          <Label htmlFor="f-category">Category</Label>
+          <TreeSelect
+            id="f-category"
+            nodes={categories}
+            value={filters.categoryId}
+            onChange={(v) => change('categoryId', v)}
+            emptyLabel="Any"
+          />
+          <label className="flex items-center gap-2 pt-1 text-sm">
+            <input
+              type="checkbox"
+              checked={filters.uncategorised === 'true'}
+              onChange={(e) => change('uncategorised', e.target.checked ? 'true' : '')}
+            />
+            Uncategorised
+          </label>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="f-tag">Tag</Label>
+          <TreeSelect
+            id="f-tag"
+            nodes={tags}
+            value={filters.tagId}
+            onChange={(v) => change('tagId', v)}
+            emptyLabel="Any"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="f-sign">Direction</Label>
+          <select
+            id="f-sign"
+            className={selectClass}
+            value={filters.sign}
+            onChange={(e) => change('sign', e.target.value)}
+          >
+            <option value="">Any</option>
+            <option value="debit">Money out</option>
+            <option value="credit">Money in</option>
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="f-type">Type</Label>
+          <select
+            id="f-type"
+            className={selectClass}
+            value={filters.movementType}
+            onChange={(e) => change('movementType', e.target.value)}
+          >
+            <option value="">Any</option>
+            <option value="Unknown">Unknown</option>
+            {movementTypes.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="f-min">Amount from</Label>
+          <Input
+            id="f-min"
+            type="number"
+            value={filters.minAmount}
+            onChange={(e) => change('minAmount', e.target.value)}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="f-max">Amount to</Label>
+          <Input
+            id="f-max"
+            type="number"
+            value={filters.maxAmount}
+            onChange={(e) => change('maxAmount', e.target.value)}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="f-sort">Sort by</Label>
+          <select
+            id="f-sort"
+            className={selectClass}
+            value={`${filters.sort || 'date'}-${filters.ascending === 'true' ? 'asc' : 'desc'}`}
+            onChange={(e) => {
+              const [sort, direction] = e.target.value.split('-');
+              const next = new URLSearchParams(params);
+              next.delete('page');
+              if (sort === 'date') next.delete('sort');
+              else next.set('sort', sort);
+              if (direction === 'asc') next.set('ascending', 'true');
+              else next.delete('ascending');
+              setParams(next, { replace: true });
+            }}
+          >
+            <option value="date-desc">Newest first</option>
+            <option value="date-asc">Oldest first</option>
+            <option value="amount-asc">Amount, most spent first</option>
+            <option value="amount-desc">Amount, most received first</option>
+          </select>
+        </div>
+      </div>
+
       <ErrorNotice error={error} />
       {isPending && <Skeleton className="h-48 w-full" />}
       {data && (
         <>
-          <p className="text-sm text-muted-foreground">
-            {data.total} movement{data.total === 1 ? '' : 's'}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-muted-foreground">
+              {data.total} movement{data.total === 1 ? '' : 's'}
+              {selected.size > 0 && ` · ${selected.size} selected`}
+            </p>
+            {selected.size > 0 && (
+              <>
+                <Button size="sm" onClick={() => setBulk('selected')}>
+                  Change {selected.size} selected…
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+                  Clear selection
+                </Button>
+              </>
+            )}
+            {data.total > 0 && (
+              <Button size="sm" variant="outline" onClick={() => setBulk('filter')}>
+                Change all {data.total} that match…
+              </Button>
+            )}
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
+                  <th className="py-2 pr-2">
+                    <input
+                      type="checkbox"
+                      aria-label="Select this page"
+                      checked={allOnPage}
+                      onChange={(e) =>
+                        setSelected((current) => {
+                          const next = new Set(current);
+                          for (const t of rows) {
+                            if (e.target.checked) next.add(t.id);
+                            else next.delete(t.id);
+                          }
+                          return next;
+                        })
+                      }
+                    />
+                  </th>
                   <th className="py-2 pr-3 font-medium">Date</th>
                   <th className="py-2 pr-3 text-right font-medium">Amount</th>
                   <th className="py-2 pr-3 font-medium">Counterparty</th>
                   <th className="py-2 pr-3 font-medium">Description</th>
+                  <th className="py-2 pr-3 font-medium">Category</th>
                   <th className="py-2 pr-3 font-medium">Account</th>
                   <th className="py-2 font-medium">Status</th>
                 </tr>
@@ -160,6 +344,14 @@ export function TransactionsPage() {
                     onKeyDown={(event) => event.key === 'Enter' && setOpened(t.id)}
                     className="cursor-pointer border-b hover:bg-muted/50 focus-visible:bg-muted/50"
                   >
+                    <td className="py-2 pr-2" onClick={(event) => event.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label="Select movement"
+                        checked={selected.has(t.id)}
+                        onChange={() => toggle(t.id)}
+                      />
+                    </td>
                     <td className="py-2 pr-3 whitespace-nowrap">{formatDate(t.bookingDate)}</td>
                     <td
                       className={`py-2 pr-3 text-right whitespace-nowrap tabular-nums ${t.amount < 0 ? '' : 'text-emerald-700'}`}
@@ -168,6 +360,16 @@ export function TransactionsPage() {
                     </td>
                     <td className="max-w-40 truncate py-2 pr-3">{t.counterpartyName}</td>
                     <td className="max-w-56 truncate py-2 pr-3">{t.description}</td>
+                    <td className="max-w-48 py-2 pr-3">
+                      <span className={`block truncate ${t.categoryPath ? '' : 'text-muted-foreground'}`}>
+                        {t.categoryPath ?? 'Uncategorised'}
+                      </span>
+                      {t.tags.length > 0 && (
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {t.tags.map((x) => x.path).join(', ')}
+                        </span>
+                      )}
+                    </td>
                     <td className="max-w-32 truncate py-2 pr-3">{t.accountName}</td>
                     <td className="space-x-1 py-2 whitespace-nowrap">
                       {t.status !== 'Booked' && <Badge variant="outline">{statusLabel[t.status]}</Badge>}
@@ -201,6 +403,17 @@ export function TransactionsPage() {
             </Button>
           </div>
         </>
+      )}
+      {bulk && data && (
+        <BulkChangeDialog
+          ids={bulk === 'selected' ? [...selected] : undefined}
+          filter={bulk === 'filter' ? filterBody : undefined}
+          count={bulk === 'selected' ? selected.size : data.total}
+          onClose={() => {
+            setBulk(null);
+            setSelected(new Set());
+          }}
+        />
       )}
       {opened && <TransactionDrawer id={opened} onClose={() => setOpened(null)} />}
     </div>

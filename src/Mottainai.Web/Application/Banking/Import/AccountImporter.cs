@@ -131,12 +131,14 @@ public sealed partial class AccountImporter(IAppDbContext db, IBankDataProvider 
             db.AuditLog.Add(AuditEntries.Create(null, "transaction.reconciled", now, nameof(Transaction), match.Booked.Id.ToString(), new { pendingId = match.Pending.Id, bookedId = match.Booked.Id, rule = match.Rule, dayDelta = match.DayDelta }));
         }
 
+        // The tags a person put on a hold go to the booked row that replaces it.
+        await CarryManualTagsAsync(plan.Reconciliations, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
         // The classification hook, on what this sync changed. Its failure never costs the import: the rows are stored, and a type still missing is found again by the next run.
         try
         {
-            await postSync.RunAsync(account.Id, [.. plan.ChangedBooked.Select(t => t.Id)], cancellationToken);
+            await postSync.RunAsync(account.Id, [.. plan.ChangedBooked.Select(t => t.Id)], request.RunId, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -149,6 +151,38 @@ public sealed partial class AccountImporter(IAppDbContext db, IBankDataProvider 
         return new AccountImportResult(
             plan.New, plan.Updated, skipped, dates.Count == 0 ? null : dates.Min(), dates.Count == 0 ? null : dates.Max(), strategy, soft,
             Reconciled: plan.Reconciled, Cancelled: plan.Cancelled, Missing: plan.Missing, ChangedBooked: [.. plan.ChangedBooked.Select(t => t.Id)]);
+    }
+
+    private async Task CarryManualTagsAsync(List<PendingMatch> matches, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (matches.Count == 0)
+        {
+            return;
+        }
+
+        // A pending row that turned booked in place is the same row: it already has its tags.
+        var moved = matches.Where(m => m.Pending.Id != m.Booked.Id).ToList();
+        if (moved.Count == 0)
+        {
+            return;
+        }
+
+        var pendingIds = moved.Select(m => m.Pending.Id).ToList();
+        var bookedIds = moved.Select(m => m.Booked.Id).Distinct().ToList();
+        var carried = (await db.TransactionTags.Where(t => pendingIds.Contains(t.TransactionId) && t.Source == TagSource.Manual).ToListAsync(cancellationToken)).ToLookup(t => t.TransactionId);
+        // The booked row may already carry the tag (and two holds can end on one booked row): the key (movement, tag) is unique.
+        var present = (await db.TransactionTags.Where(t => bookedIds.Contains(t.TransactionId)).Select(t => new { t.TransactionId, t.TagId }).ToListAsync(cancellationToken))
+            .Select(t => (t.TransactionId, t.TagId)).ToHashSet();
+        foreach (var match in moved)
+        {
+            foreach (var tag in carried[match.Pending.Id])
+            {
+                if (present.Add((match.Booked.Id, tag.TagId)))
+                {
+                    db.TransactionTags.Add(new TransactionTag { TransactionId = match.Booked.Id, TagId = tag.TagId, Source = TagSource.Manual, ChangeSetId = tag.ChangeSetId, CreatedAt = now });
+                }
+            }
+        }
     }
 
     /// <summary>
