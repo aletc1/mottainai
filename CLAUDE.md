@@ -153,7 +153,8 @@ Handlers are discovered by scanning the assembly (`AddApplication()`); there is 
 ### Authentication (S4)
 
 - Routes: `/auth/*` (login, `/auth/callback/{google|microsoft}`, providers, logout, logout-all, me, csrf, invitation, link), `/api/{invitations,members,account,admin}`; SPA
-  routes `/login`, `/invite` (the token is in the URL fragment), `/members`, `/account`, `/admin`.
+  routes `/login`, `/invite` (the token is in the URL fragment), `/members`, `/account`, `/admin`, and the public `/privacy` and `/terms` (English and Spanish, no personal data of the
+  operator: the repository is public; change them together with the behaviour they describe).
 - Providers are `AddOpenIdConnect` schemes, each registered only when configured (the SPA asks `GET /auth/providers` which buttons to show) (`ExternalSignInEvents` hands the validated identity to `CompleteExternalSignIn`); the identity key is
   `sub` (Google) or `tid:oid` (Microsoft, issuer validated with the token's own `tid`). The session store is `PostgresTicketStore` (`auth_sessions`).
 - Authorization: fallback policy = Member; `Owner`, `Authenticated` and `PlatformAdmin` are named policies. A new endpoint is protected by default; anonymous
@@ -189,7 +190,7 @@ resources. One environment, `prod`, in one resource group, at resource-group sco
   work with the previous revision still serving. A plain `azd up` skips migrations. [docs/decisions/0004](docs/decisions/0004-migrations-and-database-roles.md).
 - **The IBAN HMAC key is created once by hand** (`infra/keyvault/create-iban-key.sh`) and never rotated casually: the app does not start without it.
 - **Least privilege**: each role is assigned on one resource. The only roles the app has are `AcrPull`, Key Vault
-  `Crypto User` and `Secrets User`, and `Monitoring Metrics Publisher`. A new role needs a reason in the PR and an update to
+  `Crypto User`, `Secrets User` and `Certificates Officer` (S5: the `eb-*` connector certificates), and `Monitoring Metrics Publisher`. A new role needs a reason in the PR and an update to
   `docs/infra.md`, the roles table and the conditioned role in `infra/bootstrap/bootstrap.sh`.
 - **Every resource is tagged** (`app`, `env`, `owner`) and named `<abbreviation>-mottainai-<env>` (see `infra/main.bicep`).
 - `ca-web` keeps `minReplicas >= 1` (Quartz, S7). Probes: start-up and readiness on `/api/health`, liveness on TCP.
@@ -199,10 +200,22 @@ resources. One environment, `prod`, in one resource group, at resource-group sco
 - Whoever can push to `main` can deploy code that runs as the app identity: review `infra/` and `.github/` accordingly.
 - The public hostname is served by a **shared** Front Door (`infra/frontdoor/add-site.sh`, run by a person, section 4 of docs/infra.md). Keep its route uncached, never enable its access log, and never add WAF rules that match `/banking/callback` or `/auth/callback/*`: the one-time code and `state` of the redirects are in those URLs' query strings.
 
+## Enable Banking client (S5)
+
+Details in [docs/enable-banking-client.md](docs/enable-banking-client.md) and [docs/decisions/0006](docs/decisions/0006-jwt-signing-in-key-vault.md). The rules that matter when touching it:
+
+- Use `IBankDataProvider` (Application) with a `BankCall(connector, aspsp, psu)`; the PSU context is passed by the caller only when the user is present, never inferred.
+- **Private keys never leave Key Vault**: a connector's key is a non-exportable certificate key `eb-<id>`, signed with through `IJwtSigner` (`KeyVaultJwtSigner`; `PemJwtSigner` only for local development). Never store a connector key as a secret, never add a lifetime action to its policy.
+- Errors are `BankProviderException`s built from technical fields only; the response `message` and `detail` are never copied. Map new codes in `EnableBankingErrorMapper` and its table in the client doc.
+- Retry only GETs; never `POST /auth`, `POST /sessions` or `DELETE`. No circuit breaker (one client serves every bank).
+- A `Normalized*` DTO never holds a clear IBAN; its `RawJson` is as received and must go through `RawPayloadSanitizer` before it is stored. Bank-specific behaviour goes in an `IAspspAdapter`, not in the mapper.
+- No log line, exception or trace tag may carry financial data or the URL query: `EnableBankingLogGuardTests` must stay green and gets a sentinel for anything new.
+- `POST /api/admin/diagnostics/connector-key` is temporary (S5's proof in Azure): remove it, its handler and `ConnectorKeyDiagnostics` once it has passed.
+
 ## Enable Banking spike (S1b)
 
-Throwaway code that downloads real bank data to learn what the banks return. It is deleted in S6; only
-`Infrastructure/EnableBanking` (JWT signer, raw-body client, models) is meant to be reused.
+Throwaway code that downloads real bank data to learn what the banks return. It is deleted in S6; it runs on the S5 client
+(`Infrastructure/EnableBanking`), which is what stays.
 
 - Apps are configured with `dotnet user-secrets --project src/Mottainai.Web` under `EnableBanking:Apps:N:{Name,AppId,
   PrivateKeyPath,Environment}`; private keys live in `~/.secrets/enablebanking/`, never in the repo.

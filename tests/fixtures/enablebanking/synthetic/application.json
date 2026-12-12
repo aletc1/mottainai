@@ -1,0 +1,10 @@
+{
+  "name": "Synthetic connector",
+  "description": "synthetic",
+  "kid": "app-id-1",
+  "environment": "SANDBOX",
+  "redirect_urls": [ "https://localhost:7443/banking/callback" ],
+  "active": true,
+  "countries": [ "ES", "FR" ],
+  "services": [ "AIS", "PIS" ]
+}

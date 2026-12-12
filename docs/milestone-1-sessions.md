@@ -16,8 +16,8 @@ S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 D
 | S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (**done: deployed, live, and the pipeline has deployed `main`**) |
 | S3 | Core schema and per-tenant isolation proven by tests (**done in the repository; the pipeline's first migration run in Azure is pending**) |
 | S4 | Google and Microsoft login (OIDC, BFF), a family tenant with two users, invitations |
-| S5 | Tested Enable Banking client |
-| S6 | Connectors and connecting banks |
+| S5 | Tested Enable Banking client (**done in the repository; its proof in Azure is pending**: re-run the bootstrap, deploy, call the diagnostic) |
+| S6 | Connectors and connecting banks (**next**) |
 | S7 | Full history and scheduled sync (Quartz) |
 | S8 | Classification, basic dashboard, installable PWA |
 | S9 | Hardening, alerts, restore test, runbook |
@@ -129,7 +129,24 @@ provider, both see the same (still empty) app, an uninvited account is rejected,
 
 ## S5 · Enable Banking client
 
-`IBankDataProvider` and a typed client signing RS256 JWTs (Key Vault `sign`), pagination with `continuation_key`, PSU headers, error mapping and resilience, tested against the S1b fixtures.
+> **Status**: implemented and tested locally (unit tests, WireMock contract tests over the Mock ASPSP capture and synthetic fixtures, a log guard). **Not yet proven in Azure**: that needs
+> `infra/bootstrap/bootstrap.sh` re-run by a person (a new role is allowed), a deployment, and one call to the temporary diagnostic ([enable-banking-client.md](enable-banking-client.md#proving-it-in-azure-temporary)).
+> The sandbox smoke test and the real-Key-Vault test exist but are skipped unless their variables are set.
+
+**Goal**: a robust client and the key service behind it, independent of the UI, for S6 and S7.
+
+Delivered ([enable-banking-client.md](enable-banking-client.md), [0006](decisions/0006-jwt-signing-in-key-vault.md)):
+
+- `IBankDataProvider` and provider-neutral DTOs (the raw JSON of each item kept byte for byte, never stored unsanitised), the domain exceptions with the error mapping, `TransactionPaging`.
+- The typed client: JWT per connector signed in Key Vault (non-exportable key) or from a local PEM, PSU headers passed explicitly, retries only for GETs, `Retry-After` honoured briefly, no circuit breaker, one log line per call and nothing financial in logs or traces.
+- Pure mappers to the internal model with the IBAN masked and hashed, and an adapter seam per bank with the Mock ASPSP adapter. No real-bank adapter: no real bank has been captured yet.
+- `IConnectorKeyService` (create a non-exportable key and return the public certificate, import a PEM, delete) and the `Key Vault Certificates Officer` role for the app.
+- The S1b spike now runs on the new client, with the same URLs and behaviour (Development only), so the deferred real-bank run is unaffected.
+- A temporary platform-administrator diagnostic that creates a key, signs a JWT, verifies it and deletes the key, to prove the Azure path; to be removed after it passes.
+
+Not in S5: connector management and the bank connection flow (S6), the sync engine (S7).
+
+Done when: the contract, mapping and signer tests pass against the fixtures; the sandbox smoke test passes when enabled; in Azure the app creates a connector key and signs with it (the diagnostic).
 
 ## S6 · Connectors and bank connection
 

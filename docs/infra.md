@@ -77,11 +77,14 @@ schedules to fire ([architecture.md](architecture.md)).
 | app | `AcrPull` | registry | pull images |
 | app | `Key Vault Crypto User` | Key Vault | S4: wrap and unwrap the Data Protection keys with the `dataprotection` key (same role as the S5/S6 JWT signing; no new role) |
 | app | `Key Vault Secrets User` | Key Vault | S3/S4: read the `Iban--` and `Auth--` secrets |
+| app | `Key Vault Certificates Officer` | Key Vault | S5: create, import and delete the certificate `eb-<connector id>` of each connector, whose non-exportable key signs the Enable Banking JWTs (section 6) |
 | app | `Monitoring Metrics Publisher` | Application Insights | needed because local authentication is off (one role more than the original list) |
 | CI and the person running `azd` | `AcrPush` | registry | push the image |
 
-`Crypto User` can sign but not create keys. If S6 has the app create one key per connector, it needs `Crypto Officer` or a
-custom role: decide then.
+`Crypto User` can sign but not create keys. S5 decided how the app gets one key per connector: it creates a Key Vault
+**certificate** with a non-exportable key, which needs `Certificates Officer` (certificates only: it cannot create keys or
+read secrets by itself) in addition to `Crypto User`, which does the signing. A custom role would be tighter but is one more
+role definition to own; the built-in one is enough while the vault holds nothing else sensitive to certificates.
 
 ### Who can deploy (read this)
 
@@ -92,8 +95,8 @@ protected by:
   accepts jobs of that environment (pull requests and forks cannot sign in; they run a workflow without any secret);
 - a custom role, *Mottainai deployer*, equal to Contributor on the resource group **minus writing federated credentials**
   (otherwise a compromised pipeline could add a credential to an identity and sign in as it from anywhere);
-- a conditioned *Role Based Access Control Administrator* that can only assign `AcrPull`, `Crypto User`, `Secrets User` and
-  `Metrics Publisher` to the app identity and `AcrPush` to itself;
+- a conditioned *Role Based Access Control Administrator* that can only assign `AcrPull`, `Crypto User`, `Secrets User`,
+  `Certificates Officer` and `Metrics Publisher` to the app identity and `AcrPush` to itself;
 - protecting `main` and reviewing changes to `infra/` and `.github/` like code that runs in production.
 
 It cannot be made smaller than that without breaking the deployment: the Bicep needs to assign the identity to the app and
@@ -257,7 +260,13 @@ Trade-off (chosen to save about 8 USD/month, [section 9](#9-estimated-monthly-co
   `KeyVault:Uri` (local) those keys are stored unwrapped in the development database.
 - Secrets: `Iban--HmacKey` (S3) and the sign-in settings `Auth--*` (S4, section 12), which the app reads at start-up with its identity (`Secrets User`); the
   configuration provider only loads secrets with the `Iban--` and `Auth--` prefixes.
-- Nothing else needs the vault until S6. From your machine the **data plane** (secrets, keys) is refused; the control plane (ARM)
+- Connector keys (S5): the app creates one certificate per connector, named `eb-<connector id>`, with an RSA 2048 key that is **non-exportable** (`Certificates
+  Officer` for the create and delete, `Crypto User` to sign). The vault signs, the private key never leaves it, and the app gets back only the public certificate,
+  which is uploaded to Enable Banking. The policy has no lifetime action, because an automatic renewal would create a new key version that Enable Banking would reject.
+  Names are unique per connector on purpose: purge protection keeps a deleted certificate's name for 90 days. An existing PEM key can be imported
+  as non-exportable instead (`ImportPemAsync`), so a connector registered with a local key keeps working without registering a new certificate.
+  [0006](decisions/0006-jwt-signing-in-key-vault.md).
+- From your machine the **data plane** (secrets, keys) is refused; the control plane (ARM)
   is not affected. When you need it, add a temporary rule with
   `az keyvault network-rule add -n <vault> --ip-address <your-ip>/32` and remove it afterwards.
 
@@ -316,6 +325,8 @@ on for Quartz. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 USD; th
 5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do.
 6. Create the IBAN hashing key in Key Vault, once, before the first S3 deployment (section 3, step 3). Needs a control-plane role on the vault.
 7. S4: create the `dataprotection` key, register the Microsoft and/or Google applications, set the `Auth--` secrets and `PUBLIC_HOSTNAME` in the azd environment (section 12).
+8. S5: **re-run `infra/bootstrap/bootstrap.sh` before the deployment that adds the `Certificates Officer` assignment**. It widens the condition of the CI identity's
+   role-assignment rights by one role; without it the deployment of `keyvault.bicep` is refused. Needs Owner on the subscription, like the first run; it changes nothing else.
 
 ## 11. Evidence checklist
 

@@ -1,0 +1,10 @@
+{
+  "status": "AUTHORIZED",
+  "authorized": "2026-03-01T10:00:00Z",
+  "created": "2026-03-01T09:58:00Z",
+  "access": { "valid_until": "2026-08-28T10:00:00Z" },
+  "aspsp": { "name": "Mock ASPSP", "country": "ES" },
+  "psu_type": "personal",
+  "accounts": [ "11111111-1111-1111-1111-111111111111" ],
+  "accounts_data": [ { "uid": "11111111-1111-1111-1111-111111111111", "identification_hash": "SYNTHETICHASH==" } ]
+}

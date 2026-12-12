@@ -31,6 +31,32 @@ public class AdminAndAccountTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task TheConnectorKeyDiagnostic_NeedsASignedInPlatformAdmin()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+
+        (await host.NewBrowser().PostAsync("/api/admin/diagnostics/connector-key")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheConnectorKeyDiagnostic_WithoutAKeyVault_SaysSoAndReturnsOnlyTechnicalFields()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        var admin = await SignInAdminAsync(host);
+
+        var response = await admin.PostAsync("/api/admin/diagnostics/connector-key");
+        var json = await TestBrowser.ReadJsonAsync(response);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        json.EnumerateObject().Select(p => p.Name).Order().ShouldBe(["created", "createMs", "deleted", "deleteMs", "failure", "jwtSigned", "signMs", "verified"]);
+        json.GetProperty("created").GetBoolean().ShouldBeFalse();
+        json.GetProperty("failure").GetString().ShouldBe("KEY_VAULT_NOT_CONFIGURED");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task TheTenantListing_IsMetadataOnly()
     {
         await using var host = await AuthTestHost.CreateAsync(postgres);

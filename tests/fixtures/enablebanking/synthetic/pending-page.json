@@ -1,0 +1,22 @@
+{
+  "transactions": [
+    {
+      "entry_reference": null,
+      "merchant_category_code": "5411",
+      "transaction_amount": { "currency": "EUR", "amount": "23.40" },
+      "creditor": { "name": "COMERCIO FICTICIO 03" },
+      "creditor_account": null,
+      "debtor": null,
+      "debtor_account": null,
+      "bank_transaction_code": { "description": null, "code": null, "sub_code": null },
+      "credit_debit_indicator": "DBIT",
+      "status": "PDNG",
+      "booking_date": null,
+      "value_date": null,
+      "transaction_date": "2026-03-02",
+      "remittance_information": [ "COMPRA TARJETA COMERCIO FICTICIO 03" ],
+      "transaction_id": null
+    }
+  ],
+  "continuation_key": null
+}

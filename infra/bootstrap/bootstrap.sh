@@ -8,7 +8,7 @@
 #      with POSTGRES_ADMIN_TYPE=User, that person directly (for tenants where groups cannot be created)
 #   4. the three user-assigned identities, and what the one GitHub Actions signs in as (OIDC federated credential: no
 #      secret) may do: a custom "Contributor without federated credential writes" on the resource group, and a CONDITIONED
-#      "Role Based Access Control Administrator" that can only hand out five roles, only to two named identities
+#      "Role Based Access Control Administrator" that can only hand out six roles, only to two named identities
 #   5. the GitHub environment "prod" (deployments only from main) with the values the deploy workflow needs
 #
 # Idempotent: running it again changes nothing that already exists. It never prints a secret: there is none to print.
@@ -170,10 +170,10 @@ assign "$DEPLOYER_ROLE"
 
 # The infrastructure assigns roles to its own identities, which the role above cannot do. This grants it, limited by an ABAC
 # condition that ties each role to the one principal it is for (a role is never allowed for a principal it was not meant for):
-#   app identity: AcrPull, Key Vault Crypto User, Key Vault Secrets User, Monitoring Metrics Publisher
+#   app identity: AcrPull, Key Vault Crypto User, Key Vault Secrets User, Key Vault Certificates Officer, Monitoring Metrics Publisher
 #   CI identity : AcrPush (to push its own images)
 # Both writes and deletes are covered. Nothing else can be granted: no Owner, no Contributor, nobody new.
-APP_ROLES="7f951dda-4ed3-4680-a7ca-43fe172d538d, 12338af0-0e69-4776-bea7-57ae8d297424, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb"
+APP_ROLES="7f951dda-4ed3-4680-a7ca-43fe172d538d, 12338af0-0e69-4776-bea7-57ae8d297424, 4633458b-17de-408a-b874-0445c86b69e6, a4417e6f-fecd-4de8-b567-7b0420556985, 3913510d-42f4-4e42-8a64-420c390055eb"
 PUSH_ROLE="8311e382-0749-4cb8-b61a-304f252e45ec"
 pairs() { # Request|Resource: the two allowed (roles, principal) pairs
   local scope="$1"
