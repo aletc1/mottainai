@@ -293,7 +293,7 @@ What exists:
 
 - S2: the root `Dockerfile` (one image with the API and the built SPA), `infra/` (Bicep for the whole Azure environment, the bootstrap script, the database-role job), `azure.yaml`, `.github/workflows` (CI on pull requests, deploy on `main` with OIDC), passwordless PostgreSQL (`Aspire.Azure.Npgsql`), the Azure Monitor exporter and HSTS behind the ingress. Deployed once by hand; see [infra.md](infra.md) for what was verified.
 
-- S3: the data model of section 4 (`MottainaiDbContext`, the initial migration, tenant scopes, seeds, `CreateTenant` and `SetAccountHolders`), the `migrate` verb and `caj-migrate`, the `mottainai_owner`/`mottainai_app` database roles, the IBAN HMAC key from Key Vault, and tests that prove the isolation. Its first pipeline run in Azure is pending; see [infra.md](infra.md#5-database-roles-and-migrations).
+- S3: the data model of section 4 (`MottainaiDbContext`, the initial migration, tenant scopes, seeds, `CreateTenant` and `SetAccountHolders`), the `migrate` verb and `caj-migrate`, the `mottainai_owner`/`mottainai_app` database roles, the IBAN HMAC key from Key Vault, and tests that prove the isolation. Its first run in Azure is pending; see [infra.md](infra.md#5-database-roles-and-migrations).
 
 What does not exist yet: authentication (S4: the Identity tables exist, nothing signs in and nothing sets the tenant scope from a request), the real banking flow, Quartz jobs, any endpoint that reads or writes tenant data.
 

@@ -17,6 +17,9 @@ amount, in the same place, on the same day. A plain content hash would merge the
    The date is part of it, so the occurrence counter below is per day.
 3. **Identical rows** are told apart by `occurrence` (0, 1, 2, …): unique partial index
    `(bank_account_id, content_hash, occurrence) WHERE entry_reference IS NULL AND status = 'Booked'`.
+   **The hash is computed once, at ingest, from the bank's original text** (normalised as above), and never recomputed from what the database stores: the
+   stored `description` and `raw` have their IBANs masked, so a recomputation would differ. Whenever the input or the normalisation changes, bump the
+   version prefix (`v1` → `v2`) and handle old rows explicitly; a silent change would break deduplication of everything already loaded.
 4. Which row is "the nth" does not matter: identical rows are interchangeable. Sync only compares counts. If the bank returned `k` rows with
    hash H on a day and the database has `m`, it inserts occurrences `m … k-1`. This is only right if the window is complete, so **S7 must fetch
    whole-day windows** per account.

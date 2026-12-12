@@ -30,9 +30,13 @@ leak financial data, so isolation cannot depend on every query being written cor
 
 ## What it does not cover
 
-`IgnoreQueryFilters()`, `ExecuteUpdate`/`ExecuteDelete` (filters apply, the guard does not) and raw SQL through `NpgsqlDataSource` (neither applies)
+`IgnoreQueryFilters()`, `ExecuteUpdate`/`ExecuteDelete` (filters apply, the guard does not), `ExecuteSql*`/`SqlQuery` and raw SQL through `NpgsqlDataSource` (neither applies)
 step around the guard. A unit test rejects them in the product code, with a short allowlist reviewed in the PR (the migrate step runs as the owner
 and applies migrations and the global MCC seed only). The ASP.NET Identity tables are global on purpose: a user is looked up before any tenant is known.
+
+**One DbContext per unit of work, never reused across a scope change.** The change tracker is not scoped: `Find`/`FindAsync` returns an entity that is
+already tracked without applying the filter, so a context that loaded tenant B's row under the system scope would hand it back later under tenant A (a test,
+`Find_ReturnsAnAlreadyTrackedEntity_...`, documents it). The sync job therefore opens a new context (from the DI scope) for each tenant it works on.
 
 ## People inside a tenant
 

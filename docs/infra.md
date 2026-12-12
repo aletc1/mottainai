@@ -5,7 +5,7 @@ Azure Developer CLI (`azd`) and, on every push to `main`, by GitHub Actions. The
 only: `infra/` and the root `Dockerfile` are the source of truth for Azure.
 
 > **Status:** deployed once from a developer machine on 2026-12-11 and reachable on its public hostname through the shared
-> Front Door (`/api/health` healthy with PostgreSQL connected). The first pipeline run on `main` is pending. See
+> Front Door (`/api/health` healthy with PostgreSQL connected). The pipeline has deployed `main` successfully (two runs on 2026-12-11, smoke test included). See
 > the [state of the first deployment](#state-of-the-first-deployment) at the end, including what differed from the design.
 > **S3 added** `caj-migrate`, the database group roles and the Key Vault key for IBAN hashing (sections 3, 5, 6 and 10); none of that has run in Azure yet.
 
@@ -144,7 +144,9 @@ live in your shell and in the azd and GitHub environments, never in the reposito
    KEY_VAULT_NAME=$(azd env get-value KEY_VAULT_NAME) AZURE_RESOURCE_GROUP=$(azd env get-value AZURE_RESOURCE_GROUP) infra/keyvault/create-iban-key.sh
    ```
 
-   Needs a role on the vault's control plane (the subscription Owner has it). Without the secret the new revision never becomes
+   Needs a role on the vault's control plane (the subscription Owner has it). **Unverified:** creating a secret through ARM when the vault's network ACL
+   denies everything (`bypass: None`). If ARM refuses it, add a temporary IP rule as section 6 describes, run
+   `az keyvault secret set --vault-name <vault> --name Iban--HmacKey --value "$(openssl rand -base64 32)"`, and remove the rule. Without the secret the new revision never becomes
    ready, so `azd deploy` fails and the previous revision keeps serving.
 
 4. **Custom domain** (section 4).
@@ -226,7 +228,7 @@ while the old one still serves, each one must work for both (expand, then contra
 - The IBAN key (section 3, step 3), once.
 - Deploying from a laptop with a plain `azd up` skips the migrations. After `azd publish`, run them yourself:
   `AZURE_RESOURCE_GROUP=<group> sh infra/hooks/run-job.sh caj-migrate <image>` and then `azd deploy web --from-package <image>`.
-- **Checklist for the first pipeline run** (what tests cannot prove from a laptop): `caj-dbinit` succeeds with the new `roles.sql` (the Entra administrator
+- **Checklist for the first run with S3** (what tests cannot prove from a laptop): `caj-dbinit` succeeds with the new `roles.sql` (the Entra administrator
   must be allowed to `CREATE ROLE`, `GRANT` and `ALTER DEFAULT PRIVILEGES FOR ROLE`); `caj-migrate` ends `Succeeded`
   (`az containerapp job execution list -g <rg> -n caj-migrate`); `GET /api/health` stays healthy; and the app identity cannot create tables.
   If `azd deploy --from-package` rejects a registry reference on the azd version CI installs, build and push with `az acr login` + `docker push`

@@ -8,6 +8,9 @@
 # The key is generated here, never printed and never stored on disk beyond a private temporary file that is deleted on exit.
 # It refuses to overwrite an existing key: rotating it means re-hashing every account and transaction (the ADR explains).
 #
+# Unverified: an ARM secret write against a vault whose network ACL denies everything. Fallback (docs/infra.md): a temporary IP rule, then
+# `az keyvault secret set --vault-name <vault> --name Iban--HmacKey --value "$(openssl rand -base64 32)"`, then remove the rule.
+#
 # usage: KEY_VAULT_NAME=<vault> AZURE_RESOURCE_GROUP=<group> infra/keyvault/create-iban-key.sh
 #   (both values: `azd env get-value KEY_VAULT_NAME`, `azd env get-value AZURE_RESOURCE_GROUP`)
 set -euo pipefail

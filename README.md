@@ -12,11 +12,11 @@ your bank (through [Enable Banking](https://enablebanking.com), PSD2 account inf
 
 ## Status
 
-Milestone 1 is under construction. **S1 (local scaffolding) is done; S2 (Azure infrastructure and CI/CD) is deployed and live on its public hostname; S3 (data model and multi-tenancy) is implemented and tested; the pipeline's first run on `main`, which also runs the first migrations, is pending.**
+Milestone 1 is under construction. **S1 (local scaffolding) is done; S2 (Azure infrastructure and CI/CD) is live on its public hostname and its pipeline deploys `main`; S3 (data model and multi-tenancy) is implemented and tested, and its first run in Azure, which is also the first run of the migrations, is pending.**
 
 | Milestone | Outcome | State |
 |---|---|---|
-| **M1** | Deployed and connected: PWA on Azure, passkey login for two users, N Enable Banking connectors, full history plus daily sync, basic dashboard | In progress (S1 done, S2 deployed, S3 implemented, pipeline run pending) |
+| **M1** | Deployed and connected: PWA on Azure, passkey login for two users, N Enable Banking connectors, full history plus daily sync, basic dashboard | In progress (S1, S2 done; S3 implemented, first migration run in Azure pending) |
 | M2 | Complete, clean data: file imports (5 years, cards), rule engine, paired transfers, review inbox | Planned |
 | M3 | Evolution and analysis: multi-year tracking (insurance, property tax), per-category trends, inflation | Planned |
 | M4 | Savings opportunities in €/year, push alerts, AI | Planned |

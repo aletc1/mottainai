@@ -9,7 +9,7 @@ data, Enable Banking (PSD2 AIS) for bank data, Azure for hosting. One tenant is 
 tenant's data. See [README.md](README.md) and [docs/architecture.md](docs/architecture.md).
 
 **Session plan**: [docs/milestone-1-sessions.md](docs/milestone-1-sessions.md). Work is done one session at a time
-(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is deployed once by hand and live on its public hostname through the shared Front Door; S3 (data model and multi-tenancy) is implemented and tested locally; the pipeline's first run on `main`, which is also the first run of `caj-migrate`, is pending** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
+(S1, S1b, S2…S9). **S1 (scaffolding) is done; S1b (Enable Banking spike) is done for the sandbox, and its real-bank run is deferred until after S3 and S4; S2 (Azure infrastructure and CI/CD) is live on its public hostname through the shared Front Door and its pipeline has deployed `main` successfully (2026-12-11); S3 (data model and multi-tenancy) is implemented and tested locally, and its first run in Azure, which is also the first run of `caj-migrate`, is pending** (see [docs/infra.md](docs/infra.md)). Do only the session you were asked to do; the later ones (auth, data
 model, banking, sync) must not leak into earlier ones.
 
 ## Core invariants
@@ -138,6 +138,7 @@ Handlers are discovered by scanning the assembly (`AddApplication()`); there is 
   `(TenantId, X)` to `(TenantId, Id)` (an alternate key on the parent), and add a row for it to `TenantTestData.CreateFamilyAsync`.
 - Change the schema with `dotnet ef migrations add`; the migration must work with the previous revision running. Reference data (categories template,
   MCC map) is JSON embedded with `WithCulture="false"`; the `migrate` verb applies the MCC map.
+- **One DbContext per tenant unit of work; never reuse one across a scope change**: `Find` returns tracked entities without applying the filter ([0002](docs/decisions/0002-tenancy-model.md)).
 - Handlers that act for a tenant run inside `ITenantScopeFactory.BeginTenantScope` (S4 opens it per request). Only provisioning and the sync job's
   tenant listing use `BeginSystemScope`.
 

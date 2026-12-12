@@ -13,7 +13,7 @@ S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 D
 |---|---|
 | **S1** | Local solution with HTTPS and the banking callback (**done in this repo**) |
 | S1b | Spike: sandbox done (findings in `docs/spike-enable-banking.md`, anonymised sandbox fixtures); **the real-bank run is deferred until after S3 (real database) and S4 (authentication)** |
-| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (**deployed and live; pipeline run pending**) |
+| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (**done: deployed, live, and the pipeline has deployed `main`**) |
 | S3 | Core schema and per-tenant isolation proven by tests (**done in the repository; the pipeline's first migration run in Azure is pending**) |
 | S4 | Passkey login, a family tenant with two users |
 | S5 | Tested Enable Banking client |
@@ -68,7 +68,7 @@ Deliverables: the report `docs/spike-enable-banking.md` and anonymised JSON fixt
 ## S2 · Azure infrastructure and CI/CD
 
 > **Status**: deployed once by hand and live on its public hostname through the shared Front Door (health and the security
-> checks verified); the pipeline's first run on `main` is pending. Design, cost, manual steps and what differed from the design: [infra.md](infra.md).
+> checks verified); its pipeline has deployed `main` successfully (two runs on 2026-12-11). Design, cost, manual steps and what differed from the design: [infra.md](infra.md).
 
 **Goal**: the S1 solution in Azure, reproducibly and securely, with every push to `main` deploying.
 
@@ -87,7 +87,7 @@ Done when: a push to `main` deploys; `https://<domain>/api/health` is healthy wi
 ## S3 · Data model and multi-tenancy
 
 > **Status**: implemented and tested locally (unit tests and Testcontainers PostgreSQL). `caj-migrate`, the database roles and the IBAN key
-> have not run in Azure yet: the first pipeline run on `main` is also the first run of the migration step ([infra.md](infra.md#5-database-roles-and-migrations)).
+> have not run in Azure yet: the first pipeline run with S3 is also the first run of the migration step ([infra.md](infra.md#5-database-roles-and-migrations)).
 
 **Goal**: the core schema, tenant isolation proven by tests, and migrations applied by the pipeline.
 
