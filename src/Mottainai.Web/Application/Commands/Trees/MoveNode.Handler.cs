@@ -61,23 +61,7 @@ public sealed class MoveNodeHandler(IAppDbContext db, ICurrentUser current, Time
             return Result.Fail(ErrorKind.Invalid, "max-depth");
         }
 
-        var oldPath = node.Path;
-        var newPath = parent is null ? TreePaths.Root(node.Id) : TreePaths.Child(parent.Path, node.Id);
-        foreach (var member in subtree)
-        {
-            member.Path = newPath + member.Path[oldPath.Length..];
-        }
-
-        node.ParentId = request.NewParentId;
-
-        // A category always has the kind of the root of its tree: the moved subtree follows its new parent (a top-level node keeps its own).
-        if (parent is Category newParent)
-        {
-            foreach (var category in subtree.OfType<Category>())
-            {
-                category.Kind = newParent.Kind;
-            }
-        }
+        TreeMutations.Reparent(index, node, parent);
 
         db.AuditLog.Add(AuditEntries.Create(current.UserId, "tree.node.moved", clock.GetUtcNow(), request.Kind.ToString(), node.Id.ToString(), new { origin = request.Origin.ToString(), parent = request.NewParentId, nodes = subtree.Count }));
 

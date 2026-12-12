@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage;
 using Mottainai.Web.Application;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Entities;
@@ -141,6 +142,8 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
             foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
         }
     }
+
+    public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) => Database.BeginTransactionAsync(cancellationToken);
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

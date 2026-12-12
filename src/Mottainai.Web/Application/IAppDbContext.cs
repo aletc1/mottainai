@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage;
 using Mottainai.Web.Domain.Entities;
 
 namespace Mottainai.Web.Application;
@@ -52,6 +54,12 @@ public interface IAppDbContext
 
     /// <summary>Global (not tenant-scoped): one row per scheduled window, counts only.</summary>
     DbSet<SyncWindow> SyncWindows { get; }
+
+    /// <summary>The tracker of the context; bulk work clears it between chunks so a 50,000-row change set never holds them all.</summary>
+    ChangeTracker ChangeTracker { get; }
+
+    /// <summary>A database transaction around several saves, for a change that must be all or nothing (applying or undoing a change set).</summary>
+    Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -75,7 +75,7 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
                 continue;
             }
 
-            var outcome = await ImportOneAsync(run, connection, new AccountImportRequest(accountId, bank, aspsp, psuState, initial), cancellationToken);
+            var outcome = await ImportOneAsync(run, connection, new AccountImportRequest(accountId, bank, aspsp, psuState, initial, run.Id), cancellationToken);
             sessionEnded = outcome.EndsRun;
             if (outcome.ImportAlso is { } extra)
             {

@@ -6,7 +6,7 @@ using Mottainai.Web.Application.Tenancy;
 
 namespace Mottainai.IntegrationTests.Banking;
 
-/// <summary>The classification hook that runs after each account's sync (S8 will add the rules engine as a step).</summary>
+/// <summary>The classification hook that runs after each account's sync (S8 adds the rules engine as a step).</summary>
 [Collection(PostgresCollectionDefinition.Name)]
 public class PostSyncPipelineTests(PostgresFixture postgres)
 {
@@ -16,7 +16,7 @@ public class PostSyncPipelineTests(PostgresFixture postgres)
     {
         public ConcurrentQueue<(Guid AccountId, Guid[] Ids)> Calls { get; } = [];
 
-        public Task ApplyAsync(Guid accountId, IReadOnlyCollection<Guid> transactionIds, CancellationToken cancellationToken)
+        public Task ApplyAsync(Guid accountId, IReadOnlyCollection<Guid> transactionIds, Guid? syncRunId, CancellationToken cancellationToken)
         {
             Calls.Enqueue((accountId, [.. transactionIds]));
 
@@ -26,7 +26,7 @@ public class PostSyncPipelineTests(PostgresFixture postgres)
 
     private sealed class FailingStep : IPostSyncStep
     {
-        public Task ApplyAsync(Guid accountId, IReadOnlyCollection<Guid> transactionIds, CancellationToken cancellationToken) => throw new InvalidOperationException("SENTINEL-PIPELINE-TEXT-1");
+        public Task ApplyAsync(Guid accountId, IReadOnlyCollection<Guid> transactionIds, Guid? syncRunId, CancellationToken cancellationToken) => throw new InvalidOperationException("SENTINEL-PIPELINE-TEXT-1");
     }
 
     private async Task<(BankingTestHost Host, Family Family, TestBrowser Owner, Guid ConnectionId)> StartAsync(Action<IServiceCollection>? services = null)
@@ -113,6 +113,6 @@ public class PostSyncPipelineTests(PostgresFixture postgres)
     {
         using var tenant = host.Auth.Factory.Services.GetRequiredService<ITenantScopeFactory>().BeginTenantScope(tenantId);
         await using var scope = host.Auth.Factory.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IPostSyncPipeline>().RunAsync(accountId, [], Ct);
+        await scope.ServiceProvider.GetRequiredService<IPostSyncPipeline>().RunAsync(accountId, [], null, Ct);
     }
 }

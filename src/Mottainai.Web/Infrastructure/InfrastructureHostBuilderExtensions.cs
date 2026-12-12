@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Mottainai.Web.Application;
 using Mottainai.Web.Application.Abstractions;
+using Mottainai.Web.Application.Classification;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Infrastructure.Banking;
+using Mottainai.Web.Infrastructure.Classification;
 using Mottainai.Web.Infrastructure.EnableBanking;
 using Mottainai.Web.Infrastructure.Persistence;
 using Mottainai.Web.Infrastructure.Security;
@@ -33,6 +35,15 @@ public static class InfrastructureHostBuilderExtensions
         builder.AddIbanHashing();
         builder.AddEnableBanking();
         builder.AddBankingSettings();
+        builder.AddClassificationSettings();
+
+        return builder;
+    }
+
+    public static IHostApplicationBuilder AddClassificationSettings(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<ClassificationOptions>().Bind(builder.Configuration.GetSection(ClassificationOptions.SectionName));
+        builder.Services.AddSingleton<IClassificationSettings, ClassificationSettings>();
 
         return builder;
     }

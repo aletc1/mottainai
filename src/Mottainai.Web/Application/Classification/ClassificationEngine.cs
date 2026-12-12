@@ -57,11 +57,12 @@ public static class ClassificationEngine
 
     private static MovementType ChooseMovementType(RuleInput row, Guid? category, List<CompiledRule> matches, ClassificationContext context)
     {
-        if (matches.FirstOrDefault(r => r.Actions.MovementType is not null)?.Actions.MovementType is { } byRule)
-        {
-            return byRule;
-        }
+        return matches.FirstOrDefault(r => r.Actions.MovementType is not null)?.Actions.MovementType is { } byRule ? byRule : DeriveMovementType(row, category, context);
+    }
 
+    /// <summary>What a movement is when nobody says so: a transfer, saving or refund category implies it, otherwise the sign decides.</summary>
+    public static MovementType DeriveMovementType(RuleInput row, Guid? category, ClassificationContext context)
+    {
         if (category is { } id && context.CategoryKinds.TryGetValue(id, out var kind))
         {
             switch (kind)

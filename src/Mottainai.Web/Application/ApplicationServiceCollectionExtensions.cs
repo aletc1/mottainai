@@ -1,5 +1,6 @@
 using DispatchR.Extensions;
 using Mottainai.Web.Application.Banking.Import;
+using Mottainai.Web.Application.Classification;
 using Mottainai.Web.Application.Banking.Sync;
 using Mottainai.Web.Application.Commands.BankConnections;
 
@@ -21,6 +22,16 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<UnattendedBudget>();
         services.AddScoped<IPostSyncPipeline, PostSyncPipeline>();
         services.AddScoped<IPostSyncStep, MovementTypeStep>();
+        services.AddScoped<IPostSyncStep, ClassificationStep>();
+
+        // Classification (S8): the services every entry point (the SPA, S9's MCP server and the post-sync hook) shares.
+        services.AddScoped<ClassificationLoader>();
+        services.AddScoped<TransactionScanner>();
+        services.AddScoped<ChangePlanner>();
+        services.AddScoped<ChangeSetService>();
+        services.AddScoped<RuleNormalizer>();
+        services.AddScoped<PlanPresenter>();
+        services.AddScoped<ManualChangeValidator>();
 
         return services;
     }

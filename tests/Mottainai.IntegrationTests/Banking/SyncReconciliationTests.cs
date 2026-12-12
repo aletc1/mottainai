@@ -63,6 +63,36 @@ public class SyncReconciliationTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task WhatAPersonDecidedAboutAHold_IsCarriedToTheBookedMovement_LockedAndWithItsTags()
+    {
+        var host = await BankingTestHost.CreateAsync(postgres);
+        await using var disposable = host;
+        var family = await TenantTestData.CreateFamilyAsync(host.Database, "fam");
+        var owner = await host.SignInAsync(family.OwnerUserId, family.TenantId);
+        var connector = await host.ActivateConnectorAsync(owner);
+        host.ServeMockAspsp();
+        host.PendingPage = HoldPage;
+        var connectionId = await host.ConnectBankAsync(owner, connector);
+        await host.Processor.ProcessDueAsync(Ct);
+
+        // The person classified the hold by hand and tagged it.
+        await host.Database.ExecuteAsync($"""
+            UPDATE transactions SET category_id = '{family.CategoryId}', classification_source = 'Manual', manual_locked = true, movement_type = 'Saving'
+            WHERE description = 'Reserva Hotel Miramar' AND status = 'Pending';
+            INSERT INTO transaction_tags (tenant_id, transaction_id, tag_id, source, created_at)
+            SELECT tenant_id, id, '{family.TagId}', 'Manual', now() FROM transactions WHERE description = 'Reserva Hotel Miramar' AND status = 'Pending';
+            """);
+        host.PendingPage = """{"transactions":[]}""";
+        host.ExtraBookedItems.Add(Booked);
+        await SyncAsync(host, owner, connectionId);
+
+        var booked = "FROM transactions WHERE entry_reference = 'B-1'";
+        (await host.Database.ScalarAsync<string>($"SELECT category_id::text || '/' || classification_source || '/' || manual_locked::text || '/' || movement_type {booked}")).ShouldBe($"{family.CategoryId}/Manual/true/Saving");
+        (await host.Database.ScalarAsync<long>($"SELECT count(*) FROM transaction_tags WHERE source = 'Manual' AND tag_id = '{family.TagId}' AND transaction_id = (SELECT id {booked})")).ShouldBe(1);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task ABookedMovementTheBankStopsReturning_IsFlaggedForReview_NotDeleted_AndStillCounts()
     {
         var host = await BankingTestHost.CreateAsync(postgres);

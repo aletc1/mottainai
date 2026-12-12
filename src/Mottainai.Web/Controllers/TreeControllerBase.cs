@@ -65,6 +65,14 @@ public abstract class TreeControllerBase(IMediator mediator, TreeKind kind) : Co
         return result.IsSuccess ? NoContent() : this.ToProblem(result);
     }
 
+    [HttpPost("{id:guid}/merge")]
+    public async Task<IActionResult> Merge(Guid id, [FromBody] MergeNodeRequest request, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new MergeNodes(kind, id, request.TargetId, Origin), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
     [HttpPut("{id:guid}/style")]
     public async Task<IActionResult> Style(Guid id, [FromBody] NodeStyleRequest request, CancellationToken cancellationToken)
     {
