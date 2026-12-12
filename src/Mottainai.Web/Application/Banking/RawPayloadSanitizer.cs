@@ -5,8 +5,10 @@ namespace Mottainai.Web.Application.Banking;
 
 /// <summary>
 /// Masks every IBAN in a raw bank payload before it is stored as <c>jsonb</c>, so the database never holds a full IBAN while the
-/// rest of the payload stays available for re-classification. Values of any property called <c>iban</c> are masked whatever they look
-/// like; IBAN-shaped text elsewhere (remittance information, free text) is masked in place.
+/// rest of the payload stays available for re-classification. Values of any property whose name contains <c>iban</c>, and the
+/// <c>identification</c> of an object whose <c>scheme_name</c> is IBAN, are masked whatever they look like; IBAN-shaped text elsewhere
+/// (remittance information, free text) is replaced by the first four characters and a fixed mask: the matcher can swallow a short word
+/// that follows the IBAN, so the last four characters of a text match cannot be trusted and are not kept.
 /// </summary>
 public static class RawPayloadSanitizer
 {
@@ -30,12 +32,14 @@ public static class RawPayloadSanitizer
         switch (node)
         {
             case JsonObject obj:
+                var identifiesAnIban = obj["scheme_name"] is JsonValue scheme && scheme.TryGetValue<string>(out var name) && name.Equals("IBAN", StringComparison.OrdinalIgnoreCase);
                 foreach (var key in obj.Select(p => p.Key).ToList())
                 {
                     var child = obj[key];
                     if (child is JsonValue leaf && leaf.TryGetValue<string>(out var text))
                     {
-                        obj[key] = JsonValue.Create(string.Equals(key, "iban", StringComparison.OrdinalIgnoreCase) ? MaskKnown(text) : MaskInText(text));
+                        var isIbanValue = key.Contains("iban", StringComparison.OrdinalIgnoreCase) || (identifiesAnIban && key == "identification");
+                        obj[key] = JsonValue.Create(isIbanValue ? MaskKnown(text) : MaskInText(text));
                     }
                     else
                     {
@@ -80,7 +84,7 @@ public static class RawPayloadSanitizer
         foreach (System.Text.RegularExpressions.Match match in matches)
         {
             result.Append(text, position, match.Index - position);
-            result.Append(MaskKnown(match.Value));
+            result.Append(Iban.Normalise(match.Value)[..4]).Append(" **** **** **** ****");
             position = match.Index + match.Length;
         }
 
