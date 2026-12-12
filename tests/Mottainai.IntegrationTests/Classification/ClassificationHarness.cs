@@ -22,7 +22,8 @@ namespace Mottainai.IntegrationTests.Classification;
 /// <summary>A clock a test can move, for draft expiry.</summary>
 public sealed class MutableClock : TimeProvider
 {
-    public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+    // Whole seconds: PostgreSQL keeps microseconds and a DateTimeOffset has 100 ns ticks, so a value read back would differ from the one written in its last digits.
+    public DateTimeOffset Now { get; set; } = new(DateTime.UtcNow.Ticks / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond, TimeSpan.Zero);
 
     public override DateTimeOffset GetUtcNow() => Now;
 }
