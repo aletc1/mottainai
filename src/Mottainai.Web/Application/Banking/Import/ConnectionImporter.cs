@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Mottainai.Web.Application.Accounts;
 using Mottainai.Web.Application.Banking.Errors;
+using Mottainai.Web.Application.Banking.Sync;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
 
@@ -12,21 +13,33 @@ namespace Mottainai.Web.Application.Banking.Import;
 /// connection's status says so. It runs inside an open tenant scope and is resumable: importing is idempotent, so an account that did not finish is simply imported again.
 /// Nothing financial is logged: ids, counts and technical codes only (an exception's message can carry a stored value, so only its type is).
 /// </summary>
-public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFactory scopes, TimeProvider clock, ILogger<ConnectionImporter> logger)
+public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFactory scopes, ISyncSettings settings, TimeProvider clock, ILogger<ConnectionImporter> logger)
 {
+    // The longest wait a bank asked for during this run (a run is one instance: the importer is scoped to it).
+    private TimeSpan? _retryAfter;
+
+    private DateTimeOffset _startedAt;
+
     public async Task<SyncRunStatus> RunAsync(Guid runId, PsuContext? psu, CancellationToken cancellationToken)
     {
         var run = await db.SyncRuns.AsNoTracking().SingleAsync(r => r.Id == runId, cancellationToken);
         var connection = await db.BankConnections.SingleAsync(c => c.Id == run.BankConnectionId, cancellationToken);
         var connector = await db.EbApplications.SingleAsync(a => a.Id == connection.EbApplicationId, cancellationToken);
         var now = clock.GetUtcNow();
+        _startedAt = now;
+
+        // Whether the bank will be called without a person present is decided, and stored, before the first call, so the daily count can never fall short.
+        if (psu is null && !run.Unattended)
+        {
+            await UpdateRunAsync(runId, tracked => tracked.Unattended = true, cancellationToken);
+        }
 
         db.AuditLog.Add(AuditEntries.Create(run.RequestedByUserId, "import.started", now, nameof(SyncRun), run.Id.ToString(), new { trigger = run.Trigger.ToString(), attempt = run.Attempt }));
         await db.SaveChangesAsync(cancellationToken);
 
         if (!connection.IsUsableAt(now) || connector is not { Status: EbApplicationStatus.Active, EbAppId: { } applicationId, KeyVaultKeyName: { } keyName })
         {
-            return await FinishAsync(run, connection, "connection-not-usable", sessionEnded: null, cancellationToken);
+            return await FinishAsync(run, connection, "connection-not-usable", sessionEnded: null, psuRejected: false, cancellationToken);
         }
 
         var bank = new BankConnector(applicationId, keyName);
@@ -65,7 +78,8 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
             }
         }
 
-        return await FinishAsync(run, connection, runCode: null, sessionEnded, cancellationToken);
+        // The bank rejected the PSU headers mid-run: what was asked after that was asked without a person present.
+        return await FinishAsync(run, connection, runCode: null, sessionEnded, psuRejected: psu is not null && psuState.Current is null, cancellationToken);
     }
 
     private async Task<(string? EndsRun, Guid? ImportAlso)> ImportOneAsync(SyncRun run, BankConnection connection, AccountImportRequest request, CancellationToken cancellationToken)
@@ -129,6 +143,11 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
             await db.SaveChangesAsync(cancellationToken);
 
             // The bank refuses everything for a while, or the session is over: the other accounts would only fail the same way.
+            if (exception is AspspRateLimitedException { RetryAfter: { } asked } && asked > (_retryAfter ?? TimeSpan.Zero))
+            {
+                _retryAfter = asked;
+            }
+
             return (ImportErrorCodes.EndsSession(exception) || exception is AspspRateLimitedException ? code : null, null);
         }
     }
@@ -191,7 +210,7 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<SyncRunStatus> FinishAsync(SyncRun run, BankConnection connection, string? runCode, string? sessionEnded, CancellationToken cancellationToken)
+    private async Task<SyncRunStatus> FinishAsync(SyncRun run, BankConnection connection, string? runCode, string? sessionEnded, bool psuRejected, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var rows = await db.SyncRunAccounts.AsNoTracking().Where(r => r.SyncRunId == run.Id).ToListAsync(cancellationToken);
@@ -207,6 +226,7 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
         }
 
         connection.LastErrorCode = code;
+        ConnectionBackoff.Record(connection, status, code, sessionEnded is "session-expired" or "session-revoked", _retryAfter, now, settings);
         if (sessionEnded is "session-expired")
         {
             connection.Status = ConnectionStatus.Expired;
@@ -239,6 +259,8 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
                 tracked.TxCancelled = rows.Sum(r => r.TxCancelled);
                 tracked.TxMissing = rows.Sum(r => r.TxMissing);
                 tracked.ErrorCode = code;
+                tracked.DurationMs = (int)Math.Min((now - _startedAt).TotalMilliseconds, int.MaxValue);
+                tracked.Unattended |= psuRejected;
             },
             cancellationToken);
         LogRunFinished(logger, run.Id, status, rows.Count, failures.Count);

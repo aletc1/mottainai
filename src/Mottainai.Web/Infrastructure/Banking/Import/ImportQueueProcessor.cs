@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Npgsql;
 using Mottainai.Web.Application;
 using Mottainai.Web.Application.Banking.Import;
+using Mottainai.Web.Application.Banking.Sync;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
@@ -92,6 +93,7 @@ public sealed partial class ImportQueueProcessor(
             // Not requeued: a run that cannot finish in its budget would only exceed it again. The connection backs off and the next window tries.
             LogBudgetExceeded(logger, runId);
             await FailAsync(runId, "time-budget");
+            await RecordFailureAsync(runId, "time-budget");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -210,6 +212,23 @@ public sealed partial class ImportQueueProcessor(
                 run.LeaseUntil = null;
             }
         });
+
+    /// <summary>A run that ended outside the importer (its budget ran out) still counts against the connection: it waits before the next try.</summary>
+    private async Task RecordFailureAsync(Guid runId, string code)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var run = await db.SyncRuns.AsNoTracking().SingleOrDefaultAsync(r => r.Id == runId, CancellationToken.None);
+        if (run is null)
+        {
+            return;
+        }
+
+        var connection = await db.BankConnections.SingleAsync(c => c.Id == run.BankConnectionId, CancellationToken.None);
+        ConnectionBackoff.Record(connection, SyncRunStatus.Failed, code, sessionEnded: false, retryAfter: null, clock.GetUtcNow(), scope.ServiceProvider.GetRequiredService<ISyncSettings>());
+        connection.LastErrorCode = code;
+        await db.SaveChangesAsync(CancellationToken.None);
+    }
 
     private async Task FailAsync(Guid runId, string code)
     {

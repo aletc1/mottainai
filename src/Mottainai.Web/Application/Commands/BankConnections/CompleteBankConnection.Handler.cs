@@ -138,6 +138,8 @@ public sealed class CompleteBankConnectionHandler(
         connection.ValidUntil = session.ValidUntil ?? authorisation.ValidUntil;
         connection.Status = ConnectionStatus.Active;
         connection.LastErrorCode = null;
+        connection.ConsecutiveFailures = 0;
+        connection.NextAttemptAt = null;
 
         var (accounts, duplicates, skipped) = await LinkAccountsAsync(connection, session, userId, connector.TenantId, now, cancellationToken);
 
