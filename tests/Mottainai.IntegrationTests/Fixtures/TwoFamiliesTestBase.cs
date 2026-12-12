@@ -6,6 +6,8 @@ namespace Mottainai.IntegrationTests.Fixtures;
 /// <summary>A migrated database with two families (A and B), each with a row in every tenant-scoped table.</summary>
 public abstract class TwoFamiliesTestBase(PostgresFixture postgres) : IAsyncLifetime
 {
+    protected PostgresFixture Postgres { get; } = postgres;
+
     protected TestDatabase Database { get; private set; } = null!;
 
     protected Family A { get; private set; } = null!;
@@ -14,7 +16,7 @@ public abstract class TwoFamiliesTestBase(PostgresFixture postgres) : IAsyncLife
 
     public async ValueTask InitializeAsync()
     {
-        Database = await TestDatabase.CreateAsync(postgres);
+        Database = await TestDatabase.CreateAsync(Postgres);
         A = await TenantTestData.CreateFamilyAsync(Database, "family-a");
         B = await TenantTestData.CreateFamilyAsync(Database, "family-b");
     }

@@ -19,7 +19,7 @@ public static class RawPayloadSanitizer
         var root = JsonNode.Parse(rawJson);
         if (root is JsonValue value && value.TryGetValue<string>(out var text))
         {
-            return JsonValue.Create(MaskInText(text)).ToJsonString();
+            return JsonValue.Create(MaskIbansInText(text)).ToJsonString();
         }
 
         Walk(root);
@@ -39,7 +39,7 @@ public static class RawPayloadSanitizer
                     if (child is JsonValue leaf && leaf.TryGetValue<string>(out var text))
                     {
                         var isIbanValue = key.Contains("iban", StringComparison.OrdinalIgnoreCase) || (identifiesAnIban && key == "identification");
-                        obj[key] = JsonValue.Create(isIbanValue ? MaskKnown(text) : MaskInText(text));
+                        obj[key] = JsonValue.Create(isIbanValue ? MaskKnown(text) : MaskIbansInText(text));
                     }
                     else
                     {
@@ -53,7 +53,7 @@ public static class RawPayloadSanitizer
                 {
                     if (array[i] is JsonValue leaf && leaf.TryGetValue<string>(out var text))
                     {
-                        array[i] = JsonValue.Create(MaskInText(text));
+                        array[i] = JsonValue.Create(MaskIbansInText(text));
                     }
                     else
                     {
@@ -71,7 +71,8 @@ public static class RawPayloadSanitizer
         return Iban.IsWellFormed(normalised) ? MaskedIban.From(normalised).Value : Redacted;
     }
 
-    private static string MaskInText(string text)
+    /// <summary>Also for the plain-text columns (remittance information, counterparty name): free text can carry an IBAN too.</summary>
+    public static string MaskIbansInText(string text)
     {
         var matches = Iban.FindInText(text);
         if (matches.Count == 0)
