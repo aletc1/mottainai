@@ -8,7 +8,10 @@ namespace Mottainai.Web.Application.Classification;
 /// </summary>
 public static class TotalsQuery
 {
-    public static IQueryable<AmountRow> Rows(IAppDbContext db, TransactionStatus status, DateOnly? from, DateOnly? to, Guid? accountId, Guid? holderUserId, bool keepTransfers, bool jointOnly = false)
+    public static IQueryable<AmountRow> Rows(IAppDbContext db, TransactionStatus status, DateOnly? from, DateOnly? to, Guid? accountId, Guid? holderUserId, bool keepTransfers) =>
+        Rows(db, status, from, to, accountId, holderUserId, keepTransfers, jointOnly: false);
+
+    public static IQueryable<AmountRow> Rows(IAppDbContext db, TransactionStatus status, DateOnly? from, DateOnly? to, Guid? accountId, Guid? holderUserId, bool keepTransfers, bool jointOnly)
     {
         var query = db.Transactions.Where(t => t.Status == status);
         if (from is { } start)

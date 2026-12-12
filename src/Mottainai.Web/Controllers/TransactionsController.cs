@@ -32,7 +32,7 @@ public sealed class TransactionsController(IMediator mediator) : ControllerBase
         [FromQuery] int pageSize = 50,
         CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new ListTransactions(accountId, holderId, from, to, q, status, page, pageSize, flag, categoryId, uncategorised, tagId, minAmount, maxAmount, sign, movementType, sort, ascending, joint), cancellationToken);
+        var result = await mediator.Send(new ListTransactions(accountId, holderId, from, to, q, status, page, pageSize, flag, categoryId, uncategorised, tagId, minAmount, maxAmount, sign, movementType, sort, ascending) { Joint = joint }, cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }

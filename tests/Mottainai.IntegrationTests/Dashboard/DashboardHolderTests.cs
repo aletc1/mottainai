@@ -55,7 +55,7 @@ public class DashboardHolderTests(PostgresFixture postgres) : DashboardTestBase(
         var jointMovement = await AddAsync(-200m, "2026-03-06", groceries, account: joint);
 
         var summary = await H.AskAsync(m => m.Send(new GetNodeSummary(new TotalsScope(TreeKind.Category, groceries, null, null, null, null) { JointOnly = true }), Ct));
-        var list = await H.AskAsync(m => m.Send(new ListTransactions(null, null, null, null, null, null, 1, 50, Joint: true), Ct));
+        var list = await H.AskAsync(m => m.Send(new ListTransactions(null, null, null, null, null, null, 1, 50) { Joint = true }, Ct));
 
         summary.Value!.Totals.Single().Total.ShouldBe(-200m);
         list.Value!.Items.Select(t => t.Id).ShouldBe([jointMovement]);

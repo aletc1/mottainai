@@ -82,6 +82,40 @@ public class DashboardApiTests(PostgresFixture postgres)
         overviewB.GetProperty("currencies").GetArrayLength().ShouldBeGreaterThanOrEqualTo(0);
     }
 
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task ABulkChangeByTheJointFilter_ProposesOnlyTheRowsOfTheJointAccounts()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        var family = await TenantTestData.CreateFamilyAsync(host.Database, "fam");
+        var browser = host.NewBrowser();
+        await host.OpenSessionAsync(browser, family.MemberUserId, family.TenantId);
+
+        // The fixture has one movement on the personal account; add one on the account the two members share.
+        Guid jointMovement;
+        using (host.Database.AsTenant(family.TenantId))
+        {
+            await using var db = host.Database.NewContext();
+            var transaction = TenantTestData.NewTransaction(family.JointAccountId, "joint-1", -10m, new DateOnly(2026, 12, 2));
+            transaction.MovementType = Web.Domain.Enums.MovementType.Unknown;
+            db.Transactions.Add(transaction);
+            await db.SaveChangesAsync(Ct);
+            jointMovement = transaction.Id;
+        }
+
+        // The body is exactly what the SPA sends for "change everything that matches" under the joint filter.
+        var draft = await Read(await browser.PostAsync("/api/change-sets/reclassify", new { filter = new { joint = true }, change = new { categoryId = family.CategoryId } }));
+
+        draft.GetProperty("itemCount").GetInt32().ShouldBe(1);
+        var items = await Read(await browser.GetAsync($"/api/change-sets/{draft.GetProperty("id").GetGuid()}/items?page=1&pageSize=50"));
+        items.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("transactionId").GetGuid()).ShouldBe([jointMovement]);
+
+        // And the list the person was looking at shows the same single row.
+        var list = await Read(await browser.GetAsync("/api/transactions?joint=true"));
+        list.GetProperty("items").EnumerateArray().Select(t => t.GetProperty("id").GetGuid()).ShouldBe([jointMovement]);
+        (await host.Database.ScalarAsync<long>($"SELECT count(*) FROM transactions WHERE tenant_id = '{family.TenantId}' AND bank_account_id = '{family.PersonalAccountId}' AND change_set_id IS NOT NULL AND change_set_id <> '{family.ChangeSetId}'")).ShouldBe(0);
+    }
+
     private static async Task<JsonElement> Read(HttpResponseMessage response)
     {
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
