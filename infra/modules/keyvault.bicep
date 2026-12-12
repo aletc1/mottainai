@@ -42,20 +42,9 @@ resource keyVault 'Microsoft.KeyVault/vaults@2024-11-01' = {
   }
 }
 
-// The key that wraps the ASP.NET Data Protection key ring (S4). The key ring is stored in PostgreSQL, where it encrypts the session cookies; wrapped with this
-// key, a copy of the database alone cannot unprotect anything. ARM creates the key only when it does not exist and never adds a version to an existing one,
-// so re-provisioning cannot change the key under the stored key ring. The app only wraps and unwraps (Crypto User); it cannot create or delete keys.
-resource dataProtectionKey 'Microsoft.KeyVault/vaults/keys@2024-11-01' = {
-  parent: keyVault
-  name: 'dataprotection'
-  properties: {
-    kty: 'RSA'
-    keySize: 2048
-    keyOps: ['wrapKey', 'unwrapKey']
-    attributes: { enabled: true }
-  }
-}
-
+// The Data Protection wrapping key `dataprotection` is NOT created here: ARM creates keys through the vault's data plane, which the network rules deny
+// (ForbiddenByFirewall from the pipeline). A person creates it once with infra/keyvault/create-dataprotection-key.sh (docs/infra.md section 12). The app only
+// wraps and unwraps with it (Crypto User); it cannot create or delete keys.
 resource cryptoUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   scope: keyVault
   name: guid(keyVault.id, appIdentityPrincipalId, cryptoUserRoleId)

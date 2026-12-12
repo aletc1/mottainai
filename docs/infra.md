@@ -8,7 +8,7 @@ only: `infra/` and the root `Dockerfile` are the source of truth for Azure.
 > Front Door (`/api/health` healthy with PostgreSQL connected). The pipeline has deployed `main` successfully (two runs on 2026-12-11, smoke test included). See
 > the [state of the first deployment](#state-of-the-first-deployment) at the end, including what differed from the design.
 > **S3 added** `caj-migrate`, the database group roles and the Key Vault key for IBAN hashing (sections 3, 5, 6 and 10); none of that has run in Azure yet.
-> **S4 added** the Key Vault key `dataprotection`, the `Auth__PublicOrigin` setting and the sign-in secrets (sections 6 and 12); the provider registrations and
+> **S4 added** the Key Vault key `dataprotection` (created by hand), the `Auth__PublicOrigin` setting and the sign-in secrets (sections 6 and 12); the provider registrations and
 > secrets are manual and **not done yet**: until they are, the app starts but nobody can sign in.
 
 ## 1. What is deployed
@@ -252,7 +252,7 @@ Trade-off (chosen to save about 8 USD/month, [section 9](#9-estimated-monthly-co
 
 - The public name still resolves; with a **private endpoint** it would not. Moving to one later needs no app change.
 - *Disabled* would also block the service endpoint, so it is not an option without a private endpoint.
-- The vault holds one key, `dataprotection` (RSA 2048, wrap/unwrap only, created by Bicep, which does not make a new version when it exists): it wraps the
+- The vault holds one key, `dataprotection` (RSA 2048, wrap/unwrap only, created once by hand with `infra/keyvault/create-dataprotection-key.sh`: ARM creates keys through the data plane, which the network rules deny, so Bicep cannot; the script gives you an IP rule and the Crypto Officer role on the vault for a few minutes and takes both back, also on failure): it wraps the
   ASP.NET Data Protection keys that the app stores in PostgreSQL (`data_protection_keys`), which protect the session cookie and the OIDC state. Without
   `KeyVault:Uri` (local) those keys are stored unwrapped in the development database.
 - Secrets: `Iban--HmacKey` (S3) and the sign-in settings `Auth--*` (S4, section 12), which the app reads at start-up with its identity (`Secrets User`); the
@@ -315,7 +315,7 @@ on for Quartz. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 USD; th
 4. Enable Banking redirect URL for the domain (S6).
 5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do.
 6. Create the IBAN hashing key in Key Vault, once, before the first S3 deployment (section 3, step 3). Needs a control-plane role on the vault.
-7. S4: register the Microsoft and Google applications, set the five `Auth--` secrets and `PUBLIC_HOSTNAME` in the azd environment (section 12).
+7. S4: create the `dataprotection` key, register the Microsoft and/or Google applications, set the `Auth--` secrets and `PUBLIC_HOSTNAME` in the azd environment (section 12).
 
 ## 11. Evidence checklist
 
@@ -362,6 +362,14 @@ the registrations and secrets below are created by a person, and none of the val
 **Providers are optional, one at a time.** A provider whose `ClientId` secret is missing is not registered, and `GET /auth/providers` (public, no secret in
 it) tells the SPA which ones exist, so the login, invitation and account pages show only those. Google alone is a valid setup; add the two `Auth--Microsoft--*`
 secrets and restart to enable Microsoft. Anyone who already signs in with a provider you later remove cannot use it until it is configured again.
+
+**Data Protection key (once, before the first S4 deployment):**
+
+```bash
+KEY_VAULT_NAME=$(azd env get-value KEY_VAULT_NAME) AZURE_RESOURCE_GROUP=$(azd env get-value AZURE_RESOURCE_GROUP) infra/keyvault/create-dataprotection-key.sh
+```
+
+It needs Owner or User Access Administrator on the vault, and does nothing when the key exists. **Done for `prod` on 2026-12-12.** Never create a second version: the stored Data Protection key ring could not be unwrapped any more.
 
 **Key Vault secrets** (the vault's data plane is closed, so the script writes them through ARM; the value is typed at a hidden prompt, never an argument):
 
