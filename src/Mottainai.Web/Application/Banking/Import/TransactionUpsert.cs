@@ -94,7 +94,16 @@ public static class TransactionUpsert
         foreach (var (hash, items) in pending)
         {
             var rows = existing.Where(e => e.EntryReference is null && e.Status == TransactionStatus.Pending && e.ContentHash == hash).ToList();
-            kept.UnionWith(rows.Take(items.Count).Select(e => e.Id));
+            foreach (var row in rows.Take(items.Count))
+            {
+                kept.Add(row.Id);
+                if (row.MissingFromSourceAt is not null)
+                {
+                    row.MissingFromSourceAt = null; // Back in the bank's answer: the wait to cancel it starts over, as for a row with a reference.
+                    plan.Updated++;
+                }
+            }
+
             foreach (var item in items.Skip(rows.Count))
             {
                 plan.Insert.Add(ToEntity(accountId, item, null, occurrence: 0));

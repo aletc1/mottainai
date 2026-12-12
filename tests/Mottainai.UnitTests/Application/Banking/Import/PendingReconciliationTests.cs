@@ -221,6 +221,30 @@ public class PendingReconciliationTests
     }
 
     [Fact]
+    public void AHoldWithNoReference_ThatTheBankReturnsAgain_HasItsFlagCleared_SoTheWaitToCancelStartsOver()
+    {
+        var db = new Database();
+        var hold = Pending(null, -75m, "2026-12-02", "Hotel Miramar");
+        db.Run([hold]);
+        db.Now = Start.AddDays(1);
+        db.Run([]);
+        var row = db.Rows.Single();
+        row.MissingFromSourceAt.ShouldBe(Start.AddDays(1));
+
+        db.Now = Start.AddDays(2);
+        db.Run([hold]).Updated.ShouldBe(1);
+        row.MissingFromSourceAt.ShouldBeNull();
+
+        // It vanishes again eleven days after the first time: a new wait, not an immediate cancellation.
+        db.Now = Start.AddDays(12);
+        var plan = db.Run([]);
+
+        plan.Cancelled.ShouldBe(0);
+        row.Status.ShouldBe(TransactionStatus.Pending);
+        row.MissingFromSourceAt.ShouldBe(Start.AddDays(12));
+    }
+
+    [Fact]
     public void ACancelledPending_WhoseReferenceComesBackBooked_BecomesTheBankRowAgain()
     {
         var db = new Database();

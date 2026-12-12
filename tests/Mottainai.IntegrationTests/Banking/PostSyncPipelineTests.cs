@@ -95,8 +95,12 @@ public class PostSyncPipelineTests(PostgresFixture postgres)
         await host.Database.ExecuteAsync($"UPDATE transactions SET movement_type = 'Unknown' WHERE id = (SELECT id FROM transactions WHERE bank_account_id = '{account}' AND amount < 0 LIMIT 1)");
         await host.Database.ExecuteAsync($"UPDATE transactions SET movement_type = 'Saving' WHERE id = (SELECT id FROM transactions WHERE bank_account_id = '{account}' AND amount < 0 AND movement_type = 'Expense' LIMIT 1)");
 
+        // A person who re-typed a movement against its sign and so set a classification source: the next sync must leave it.
+        await host.Database.ExecuteAsync($"UPDATE transactions SET movement_type = 'Income', classification_source = 'Manual' WHERE id = (SELECT id FROM transactions WHERE bank_account_id = '{account}' AND amount < 0 AND movement_type = 'Expense' LIMIT 1)");
+
         await RunAsync(host, family.TenantId, account);
 
+        (await host.Database.ScalarAsync<long>($"SELECT count(*) FROM transactions WHERE bank_account_id = '{account}' AND classification_source = 'Manual' AND movement_type = 'Income' AND amount < 0")).ShouldBe(1);
         (await host.Database.ScalarAsync<long>($"SELECT count(*) FROM transactions WHERE bank_account_id = '{account}' AND movement_type = 'Unknown'")).ShouldBe(0);
         (await host.Database.ScalarAsync<long>($"SELECT count(*) FROM transactions WHERE bank_account_id = '{account}' AND movement_type = 'Saving'")).ShouldBe(1); // a decision, not overwritten
 

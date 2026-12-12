@@ -50,6 +50,16 @@ public static class ConnectionBackoff
             return;
         }
 
+        if (status == SyncRunStatus.Partial && !IsTransient(code))
+        {
+            // Some accounts imported and one keeps failing for its own reasons (closed, not accessible): the connection works, and the run lists that account's code.
+            // Counting it would turn a healthy connection into "Error" after three runs, for good.
+            connection.ConsecutiveFailures = 0;
+            connection.NextAttemptAt = null;
+
+            return;
+        }
+
         connection.ConsecutiveFailures++;
         if (!IsTransient(code))
         {

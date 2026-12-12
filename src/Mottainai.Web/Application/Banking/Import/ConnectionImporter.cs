@@ -32,7 +32,9 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
         _unattended = run.Unattended || psu is null;
 
         // Whether the bank will be called without a person present is decided, and stored, before the first call, so the daily count can never fall short.
-        if (psu is null && !run.Unattended)
+        // A run that ends at once because the connection cannot be used makes no bank call, so it spends none of the budget.
+        var canCallBank = connection.IsUsableAt(now) && connector is { Status: EbApplicationStatus.Active, EbAppId: not null, KeyVaultKeyName: not null };
+        if (psu is null && !run.Unattended && canCallBank)
         {
             await UpdateRunAsync(runId, tracked => tracked.Unattended = true, cancellationToken);
         }
@@ -228,7 +230,11 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
             connection.LastSyncAt = now;
         }
 
-        connection.LastErrorCode = code;
+        if (code != "connection-not-usable")
+        {
+            connection.LastErrorCode = code; // A run queued before the bank ended the session must not hide why (the attention list reads session-revoked).
+        }
+
         ConnectionBackoff.Record(connection, status, code, sessionEnded is "session-expired" or "session-revoked", _retryAfter, now, settings);
         if (sessionEnded is "session-expired")
         {

@@ -80,6 +80,17 @@ public class ConnectionBackoffTests
     }
 
     [Fact]
+    public void ARunThatImportedSomeAccounts_AndFailsOneForItsOwnReasons_IsNotAFailureOfTheConnection()
+    {
+        var connection = Connection(failures: 2);
+
+        ConnectionBackoff.Record(connection, SyncRunStatus.Partial, "consent-invalid", sessionEnded: false, retryAfter: null, Now, Settings());
+
+        connection.ConsecutiveFailures.ShouldBe(0);
+        connection.NextAttemptAt.ShouldBeNull();
+    }
+
+    [Fact]
     public void ASessionThatIsOver_IsNotRetried_AndNotCountedAsAFailure()
     {
         var connection = Connection(failures: 2);

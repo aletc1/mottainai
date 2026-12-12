@@ -39,7 +39,8 @@ public sealed class GetAccountSummaryHandler(IAppDbContext db, TimeProvider cloc
         var credits = await booked.Where(t => t.Amount.Amount > 0).SumAsync(t => (decimal?)t.Amount.Amount, cancellationToken) ?? 0m;
         var debits = await booked.Where(t => t.Amount.Amount < 0).SumAsync(t => (decimal?)t.Amount.Amount, cancellationToken) ?? 0m;
 
-        var all = db.Transactions.Where(t => t.BankAccountId == account.Id);
+        // Superseded and cancelled rows are history of a pending movement, not movements: they must not stretch "how far back the import reached".
+        var all = db.Transactions.Where(t => t.BankAccountId == account.Id && (t.Status == TransactionStatus.Booked || t.Status == TransactionStatus.Pending));
         var overall = new AccountOverallDto(
             await all.CountAsync(t => t.Status == TransactionStatus.Booked, cancellationToken),
             await all.CountAsync(t => t.Status == TransactionStatus.Pending, cancellationToken),

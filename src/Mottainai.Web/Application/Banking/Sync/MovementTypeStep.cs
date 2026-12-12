@@ -5,7 +5,7 @@ namespace Mottainai.Web.Application.Banking.Sync;
 
 /// <summary>
 /// The only classification S7 does: what the sign of a movement says, income or expense. It handles the ids it is given and, so a failed run heals itself, every row of the account that has no
-/// type yet. A type that is anything else (a transfer, a refund, a saving, a debt payment) is a decision beyond the sign, made by a person or a later step, and is never touched. Idempotent.
+/// type yet. A row with a <c>ClassificationSource</c> (a person or a rule decided it) and a type that is anything else (a transfer, a refund, a saving, a debt payment) are never touched. Idempotent.
 /// </summary>
 public sealed class MovementTypeStep(IAppDbContext db) : IPostSyncStep
 {
@@ -17,7 +17,7 @@ public sealed class MovementTypeStep(IAppDbContext db) : IPostSyncStep
         foreach (var ids in transactionIds.Chunk(Chunk).DefaultIfEmpty([]))
         {
             var rows = await db.Transactions
-                .Where(t => t.BankAccountId == accountId && undecided.Contains(t.MovementType) && (ids.Contains(t.Id) || t.MovementType == MovementType.Unknown))
+                .Where(t => t.BankAccountId == accountId && t.ClassificationSource == null && undecided.Contains(t.MovementType) && (ids.Contains(t.Id) || t.MovementType == MovementType.Unknown))
                 .ToListAsync(cancellationToken);
             foreach (var row in rows)
             {
