@@ -12,9 +12,11 @@ import { accountLabel, useAccounts } from '@/hooks/data/accounts';
 import { useMembers } from '@/hooks/data/members';
 import { useTree } from '@/hooks/data/trees';
 import { pageSize, useTransactions, type TransactionFilters } from '@/hooks/data/transactions';
+import { activeChips } from '@/lib/filter-chips';
 import { formatDate, formatMoney } from '@/lib/format';
 import { movementTypes } from '@/pages/rules/rule-model';
 import { BulkChangeDialog } from '@/pages/transactions/bulk-change-dialog';
+import { FilterChips } from '@/pages/transactions/filter-chips';
 import { TransactionDrawer } from '@/pages/transactions/transaction-drawer';
 
 const statusLabel: Record<string, string> = { Pending: 'Pending', Superseded: 'Replaced', Cancelled: 'Cancelled' };
@@ -126,8 +128,16 @@ export function TransactionsPage() {
           <select
             id="f-holder"
             className={selectClass}
-            value={filters.holderId}
-            onChange={(e) => change('holderId', e.target.value)}
+            value={filters.joint === 'true' ? 'joint' : filters.holderId}
+            onChange={(e) => {
+              const next = new URLSearchParams(params);
+              next.delete('page');
+              next.delete('holderId');
+              next.delete('joint');
+              if (e.target.value === 'joint') next.set('joint', 'true');
+              else if (e.target.value) next.set('holderId', e.target.value);
+              setParams(next, { replace: true });
+            }}
           >
             <option value="">Everyone</option>
             {members?.map((m) => (
@@ -135,6 +145,7 @@ export function TransactionsPage() {
                 {m.isCurrent ? 'Me' : (m.displayName ?? m.email ?? 'Member')}
               </option>
             ))}
+            <option value="joint">Joint accounts</option>
           </select>
         </div>
         <div className="space-y-1.5">
@@ -282,6 +293,24 @@ export function TransactionsPage() {
         </div>
       </div>
 
+      <FilterChips
+        chips={activeChips(filters, { categories, tags, members })}
+        onClear={(key) => {
+          const next = new URLSearchParams(params);
+          next.delete('page');
+          next.delete(key);
+          if (key === 'from') next.delete('to');
+          if (key === 'q') setSearch('');
+          setParams(next, { replace: true });
+        }}
+      />
+      {filters.holderId && (
+        <p className="text-sm text-muted-foreground">
+          A person&apos;s movements include everything in the accounts they hold, joint accounts in full; the dashboard
+          counts their share of each.
+        </p>
+      )}
+
       <ErrorNotice error={error} />
       {isPending && <Skeleton className="h-48 w-full" />}
       {data && (
@@ -307,7 +336,42 @@ export function TransactionsPage() {
               </Button>
             )}
           </div>
-          <div className="overflow-x-auto">
+          <ul className="space-y-2 sm:hidden" aria-label="Movements">
+            {data.items.map((t) => (
+              <li key={t.id} className="flex items-start gap-3 rounded-lg border p-3">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  aria-label="Select movement"
+                  checked={selected.has(t.id)}
+                  onChange={() => toggle(t.id)}
+                />
+                <button type="button" onClick={() => setOpened(t.id)} className="min-w-0 flex-1 space-y-0.5 text-left">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-sm font-medium">{t.counterpartyName ?? t.description ?? '—'}</span>
+                    <span
+                      className={`shrink-0 text-sm font-medium tabular-nums ${t.amount < 0 ? '' : 'text-emerald-700 dark:text-emerald-400'}`}
+                    >
+                      {formatMoney(t.amount, t.currency)}
+                    </span>
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {formatDate(t.bookingDate)} · {t.accountName}
+                  </span>
+                  <span className={`block truncate text-xs ${t.categoryPath ? '' : 'text-muted-foreground'}`}>
+                    {t.categoryPath ?? 'Uncategorised'}
+                  </span>
+                  {(t.status !== 'Booked' || t.missingFromSource) && (
+                    <span className="flex gap-1 pt-0.5">
+                      {t.status !== 'Booked' && <Badge variant="outline">{statusLabel[t.status]}</Badge>}
+                      {t.missingFromSource && <Badge variant="destructive">Review</Badge>}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
@@ -356,7 +420,7 @@ export function TransactionsPage() {
                     </td>
                     <td className="py-2 pr-3 whitespace-nowrap">{formatDate(t.bookingDate)}</td>
                     <td
-                      className={`py-2 pr-3 text-right whitespace-nowrap tabular-nums ${t.amount < 0 ? '' : 'text-emerald-700'}`}
+                      className={`py-2 pr-3 text-right whitespace-nowrap tabular-nums ${t.amount < 0 ? '' : 'text-emerald-700 dark:text-emerald-400'}`}
                     >
                       {formatMoney(t.amount, t.currency)}
                     </td>
