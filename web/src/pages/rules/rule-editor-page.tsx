@@ -88,6 +88,8 @@ function RuleForm({
   const [tagToAdd, setTagToAdd] = useState('');
   const [applying, setApplying] = useState<string | null>(null);
   const [dirty, setDirty] = useState(ruleId === null);
+  // The edit the shown preview answers: while it is not the current one, the preview is out of date.
+  const [previewedKey, setPreviewedKey] = useState<string | null>(null);
 
   let document: RuleDocument | null = null;
   if (jsonMode) {
@@ -113,7 +115,10 @@ function RuleForm({
   const mutate = preview.mutate;
   useEffect(() => {
     if (!rule) return;
-    const timer = setTimeout(() => mutate({ ruleId, rule: JSON.parse(ruleKey) as RuleInput }), 600);
+    const timer = setTimeout(
+      () => mutate({ ruleId, rule: JSON.parse(ruleKey) as RuleInput }, { onSuccess: () => setPreviewedKey(ruleKey) }),
+      600
+    );
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ruleKey, ruleId, mutate]);
@@ -252,7 +257,10 @@ function RuleForm({
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Preview</h2>
         <ErrorNotice error={preview.error} />
-        <RulePreviewPanel preview={preview.data} pending={preview.isPending} />
+        <RulePreviewPanel
+          preview={preview.data}
+          pending={preview.isPending || (rule !== null && previewedKey !== ruleKey)}
+        />
       </section>
 
       <ErrorNotice error={save.error ?? proposeApply.error} />

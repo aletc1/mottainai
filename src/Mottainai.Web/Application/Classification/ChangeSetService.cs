@@ -70,6 +70,15 @@ public sealed class ChangeSetService(IAppDbContext db, IClassificationSettings s
         if (applyNow)
         {
             var skipped = await WriteItemsAsync(set.Id, apply: true, now, cancellationToken);
+            if (plan.Kind == ChangeSetKind.Merge && skipped.Count > 0)
+            {
+                // A movement changed after the plan was made: archiving the source now would leave it under an archived node, and a merge cannot be undone. Nothing is kept; try again.
+                await transaction.RollbackAsync(cancellationToken);
+                db.ChangeTracker.Clear();
+
+                return Result.Fail<ChangeSetDto>(ErrorKind.Conflict, "changed-since-draft");
+            }
+
             await RecordSkippedAsync(set.Id, skipped, cancellationToken);
         }
 

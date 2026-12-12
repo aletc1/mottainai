@@ -14,7 +14,7 @@ How the family's movements get a category and tags, how rules decide, and how bu
 - Both are N-level trees per family, stored with `parent_id` and a materialised `ltree` path whose labels are ids (a rename never rewrites paths). Depth 8, 5,000 nodes per tree.
 - Operations (both trees): create (under a parent, or by **path** such as `Housekeeping/Taxes`, creating the missing levels), rename, move (descendants and cycle check), merge, archive and
   restore, style. Names are unique among siblings. The four built-in roots (`internal_transfer`, `savings_investments`, `refunds`, `uncategorised`) can be renamed and extended, never moved, merged
-  away or archived. Archiving keeps every movement where it is.
+  away or archived. Archiving hides the node and its whole subtree and keeps every movement where it is; restoring brings back the node itself only (its children stay archived until each is restored, so one archived on its own earlier is never reactivated by surprise). A category takes the kind of the tree it is moved into; a move that would change a category with movements between an ordinary kind and a transfer, saving or refund one is refused (`kind-change-has-movements`): merge it into a category of that kind instead.
 - Owner **and** Member may classify and manage the trees and rules; every change records its origin (`Ui` today, `Mcp` in S9) in the audit log with ids and counts only.
 - A movement has a `classification_source` (`Manual`, `Rule`, `Mcc`, `System`, null), the `rule_id` that set it, `manual_locked` (a person decided: rules leave its category and type alone) and the
   `change_set_id` that last wrote it.
@@ -92,6 +92,7 @@ removed or edited one back. Source: `src/Mottainai.Web/Domain/Classification/rul
 - **Apply** runs in one database transaction in chunks of 1,000 tracked entities, claims the set with the row version, and writes a row only if it still equals its `before`; the others are
   skipped with `changed-since-draft`. Applying an applied set returns it unchanged.
 - **Undo** restores a row only if it still equals its `after` (`changed-since-apply` otherwise) and lists the skipped ones. A merge cannot be undone as a whole.
+- **Merge** moves the movements (a movement whose type was the one its old category implied takes the one its new category implies; a type somebody chose stays), then the children and rules, and archives the source, all in one transaction. If a movement changed after the plan was made the merge keeps nothing (`changed-since-draft`) and the source stays active.
 - **Size limit** counts rows that would change: `Ui` 50,000, `Mcp` 2,000, `System` unlimited (`Classification:{DraftLifetime,MaxItemsUi,MaxItemsMcp}`); over it the request is refused with
   `change-set-too-large` so it can be narrowed.
 - A single manual change is applied at once as a one-row `Manual` set. A sync that classifies new rows records one `PostSync` set per run and account, applied.

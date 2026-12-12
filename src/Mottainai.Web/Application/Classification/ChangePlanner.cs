@@ -110,6 +110,8 @@ public sealed class ChangePlanner(IAppDbContext db, ClassificationLoader loader,
     {
         var runtime = await loader.LoadAsync(cancellationToken);
         var plan = new ChangePlan(ChangeSetKind.Merge, runtime);
+        var kinds = runtime.Context.CategoryKinds;
+        var kindsDiffer = kind == TreeKind.Category && kinds.TryGetValue(sourceId, out var sourceKind) && kinds.TryGetValue(targetId, out var targetKind) && sourceKind != targetKind;
         var source = kind == TreeKind.Category
             ? db.Transactions.Where(t => t.CategoryId == sourceId)
             : db.Transactions.Where(t => db.TransactionTags.Any(tt => tt.TransactionId == t.Id && tt.TagId == sourceId));
@@ -123,6 +125,12 @@ public sealed class ChangePlanner(IAppDbContext db, ClassificationLoader loader,
                 if (kind == TreeKind.Category)
                 {
                     after = row.State with { CategoryId = targetId };
+                    // A transfer, saving or refund category implies its movement type: moving into or out of one must not leave the type of the other. A type that is not the one the source
+                    // category implied (a person or a rule chose it) stays.
+                    if (kindsDiffer && row.State.MovementType == ClassificationEngine.DeriveMovementType(row.Input, sourceId, runtime.Context))
+                    {
+                        after = after with { MovementType = ClassificationEngine.DeriveMovementType(row.Input, targetId, runtime.Context) };
+                    }
                 }
                 else
                 {

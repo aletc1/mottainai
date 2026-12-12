@@ -110,4 +110,70 @@ public class MergeTests(PostgresFixture postgres) : ClassificationTestBase(postg
         (await H.TagsOfAsync(both)).Select(t => t.TagId).ShouldBe([target]);
         (await H.AskAsync(m => m.Send(new Web.Application.Commands.Rules.GetRule(rule.Id), Ct))).Value!.Rule.Actions.GetProperty("addTags")[0].GetGuid().ShouldBe(target);
     }
+
+    private async Task<Guid> ChildOfAsync(string parentKey, string name)
+    {
+        var parent = await CategoryIdAsync(parentKey);
+        var created = await H.AskAsync(m => m.Send(new CreateNode(TreeKind.Category, parent, name, null, null, null, null, Ui), Ct));
+        created.IsSuccess.ShouldBeTrue(created.Code);
+
+        return created.Value!.Id;
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task MergingATransferCategoryIntoAnExpenseOne_GivesItsMovementsTheTypeOfTheirNewCategory()
+    {
+        var cardPayments = await ChildOfAsync("internal_transfer", "Pagos de tarjeta");
+        var groceries = await CategoryIdAsync("groceries");
+        var viaRule = await H.AddTransactionAsync("liquidacion", -300m);
+        var byHand = await H.AddTransactionAsync("otro", -20m);
+        await ClassifyAsync(viaRule, category: cardPayments);
+        await ClassifyAsync(byHand, category: cardPayments, type: MovementType.Saving); // a type somebody chose is not the one the category implied
+        (await H.TransactionAsync(viaRule)).MovementType.ShouldBe(MovementType.InternalTransfer);
+
+        (await MergeAsync(TreeKind.Category, cardPayments, groceries)).IsSuccess.ShouldBeTrue();
+
+        (await H.TransactionAsync(viaRule)).MovementType.ShouldBe(MovementType.Expense);
+        (await H.TransactionAsync(byHand)).MovementType.ShouldBe(MovementType.Saving);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AMoveThatChangesTheKindOfACategoryWithMovements_IsRefused_ButAnEmptyOneMoves()
+    {
+        var extras = await NodeAsync(TreeKind.Category, "Extras");
+        var empty = await NodeAsync(TreeKind.Category, "Vacia");
+        var transfers = await CategoryIdAsync("internal_transfer");
+        await ClassifyAsync(await H.AddTransactionAsync("x", -5m), category: extras);
+
+        (await H.AskAsync(m => m.Send(new MoveNode(TreeKind.Category, extras, transfers, Ui), Ct))).Code.ShouldBe("kind-change-has-movements");
+        (await H.AskAsync(m => m.Send(new MoveNode(TreeKind.Category, empty, transfers, Ui), Ct))).IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AMergeWhoseMovementChangedAfterThePlan_KeepsNothing_AndLeavesTheSourceActive()
+    {
+        var source = await NodeAsync(TreeKind.Category, "Origen");
+        var target = await NodeAsync(TreeKind.Category, "Destino");
+        var id = await H.AddTransactionAsync("x", -5m);
+        await ClassifyAsync(id, category: source);
+        var plan = await H.WithServiceAsync<Web.Application.Classification.ChangePlanner, Web.Application.Classification.ChangePlan>(p => p.PlanMergeAsync(TreeKind.Category, source, target, Ct));
+        // Somebody recategorises the movement between the plan and the apply.
+        await ClassifyAsync(id, category: await CategoryIdAsync("groceries"));
+        var mutated = false;
+
+        var result = await H.WithServiceAsync<Web.Application.Classification.ChangeSetService, Result<ChangeSetDto>>(s =>
+            s.CreateAsync(plan, new Web.Application.Classification.ChangeActor(null, Ui), applyNow: true, Ct, _ =>
+            {
+                mutated = true;
+                return Task.CompletedTask;
+            }));
+
+        result.Code.ShouldBe("changed-since-draft");
+        mutated.ShouldBeFalse(); // the source was not archived
+        (await H.TransactionAsync(id)).CategoryId.ShouldBe(await CategoryIdAsync("groceries"));
+        (await H.QueryAsync(db => db.ChangeSets.CountAsync(c => c.Kind == ChangeSetKind.Merge, Ct))).ShouldBe(0);
+    }
 }

@@ -26,6 +26,11 @@ export function RulePreviewPanel({ preview, pending }: { preview: RulePreview | 
       </p>
     );
 
+  // An error shown for an earlier state of the rule (a condition still half typed) would only flash: wait for the answer to the current one.
+  if (preview.errors.length > 0 && pending) {
+    return <p className="text-sm text-muted-foreground">Checking…</p>;
+  }
+
   if (preview.errors.length > 0) {
     return (
       <Alert variant="destructive">
@@ -43,7 +48,7 @@ export function RulePreviewPanel({ preview, pending }: { preview: RulePreview | 
   }
 
   return (
-    <div className="space-y-3" aria-busy={pending}>
+    <div className={`space-y-3 ${pending ? 'opacity-60' : ''}`} aria-busy={pending}>
       <p className="text-sm">
         Matches <strong>{preview.matched}</strong> of {preview.scanned} movements
         {preview.matchedTotals.length > 0 && (

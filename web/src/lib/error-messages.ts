@@ -92,6 +92,8 @@ const messages: Record<string, string> = {
   'invalid-name': 'Check the name: up to 200 characters, without "/".',
   'invalid-node': 'Check the values of the new item.',
   'invalid-style': 'Check the colour (like #1a2b3c) and the nature.',
+  'kind-change-has-movements':
+    'That would turn the category into a different kind (a transfer, saving or refund one) while it holds movements. Merge it into a category of that kind instead.',
   'node-protected': 'This one is built in and cannot be moved, merged or archived.',
   'same-node': 'Choose a different destination.',
   'max-depth': 'That is too many levels deep.',
@@ -113,6 +115,7 @@ const messages: Record<string, string> = {
   'change-set-not-applicable': 'This change can no longer be applied.',
   'change-set-not-applied': 'This change was not applied, so there is nothing to undo.',
   'change-set-not-undoable': 'A merge cannot be undone as a whole.',
+  'changed-since-draft': 'A movement changed while this was being applied. Nothing was changed: try again.',
   'change-set-too-large': 'That would change too many movements at once. Narrow the filter.'
 };
 

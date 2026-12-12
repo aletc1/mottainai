@@ -248,7 +248,7 @@ public class TreeOperationsTests(PostgresFixture postgres) : TwoFamiliesTestBase
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task Archiving_HidesTheSubtree_Unarchiving_RestoresIt_AndNeedsAnActiveParent()
+    public async Task Archiving_HidesTheSubtree_Unarchiving_RestoresOnlyTheNode_AndNeedsAnActiveParent()
     {
         var (tenant, _) = await TemplateFamilyAsync();
         var social = (await CreateAsync(tenant, TreeKind.Category, path: "Housekeeping/Taxes/Social")).Value!;
@@ -263,6 +263,12 @@ public class TreeOperationsTests(PostgresFixture postgres) : TwoFamiliesTestBase
         (await CreateAsync(tenant, TreeKind.Category, path: "Housekeeping/Taxes/New")).Code.ShouldBe("node-archived");
 
         (await ArchiveAsync(tenant, TreeKind.Category, housekeeping.Id, archive: false)).IsSuccess.ShouldBeTrue();
+        // Only the node comes back: the children stay archived until each is restored, so one archived on its own earlier is never reactivated by surprise.
+        var after = await TreeAsync(tenant, TreeKind.Category, archived: true);
+        after.Single(n => n.Id == housekeeping.Id).IsActive.ShouldBeTrue();
+        after.Single(n => n.Id == taxes.Id).IsActive.ShouldBeFalse();
+        (await ArchiveAsync(tenant, TreeKind.Category, taxes.Id, archive: false)).IsSuccess.ShouldBeTrue();
+        (await ArchiveAsync(tenant, TreeKind.Category, social.Id, archive: false)).IsSuccess.ShouldBeTrue();
         (await TreeAsync(tenant, TreeKind.Category)).Single(n => n.Id == social.Id).IsActive.ShouldBeTrue();
     }
 

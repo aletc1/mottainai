@@ -38,6 +38,13 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
   const summary = useNodeSummary(tree, id, from, to);
   const evolution = useNodeEvolution(tree, id, 'year');
 
+  // The series runs up to today; years without a single movement at either end say nothing.
+  const buckets = (() => {
+    const all = evolution.data?.buckets ?? [];
+    const filled = all.map((b, i) => (b.totals.length > 0 ? i : -1)).filter((i) => i >= 0);
+    return filled.length === 0 ? [] : all.slice(filled[0], filled[filled.length - 1] + 1);
+  })();
+
   const link = (nodeId: string | null) => (nodeId && nodeId !== id ? `${route}/${nodeId}` : null);
 
   return (
@@ -118,7 +125,7 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
         </section>
       )}
 
-      {evolution.data && evolution.data.buckets.length > 0 && (
+      {evolution.data && buckets.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-lg font-medium">By year</h2>
           <div className="overflow-x-auto">
@@ -127,7 +134,7 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
                 <tr className="border-b text-left text-muted-foreground">
                   <th className="py-1.5 pr-3 font-medium">Year</th>
                   <th className="py-1.5 pr-3 text-right font-medium">Total</th>
-                  {evolution.data.buckets[0].breakdown.map((b) => (
+                  {buckets[0].breakdown.map((b) => (
                     <th key={`${b.role}-${b.nodeId}`} className="py-1.5 pr-3 text-right font-medium">
                       {b.role === 'Self' ? 'On this node' : b.name || 'Uncategorised'}
                     </th>
@@ -135,7 +142,7 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
                 </tr>
               </thead>
               <tbody>
-                {evolution.data.buckets.map((bucket) => (
+                {buckets.map((bucket) => (
                   <tr key={bucket.period} className="border-b">
                     <td className="py-1.5 pr-3 whitespace-nowrap">
                       {bucket.period}
