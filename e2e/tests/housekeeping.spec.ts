@@ -170,14 +170,16 @@ test('Housekeeping shows its total for the period split into Salary and Taxes, a
   await expect(page).toHaveURL(new RegExp(`/categories/${housekeepingId}$`));
   await expect(page.getByRole('heading', { name: 'Housekeeping', level: 1 })).toBeVisible();
 
-  const period = page.locator('section', { hasText: 'Total for the period' }).first();
+  // The page is about the current month unless the address says otherwise; the fake bank's movements are all of 2021.
+  await page.goto(`/categories/${housekeepingId}?p=2021`);
+  const period = page.getByRole('region', { name: 'Total for the period' });
   await expect(period.locator('p').first()).toContainText(await money(salary + taxes));
   await expect(period.getByRole('row', { name: /Salary/ })).toContainText(await money(salary));
   await expect(period.getByRole('row', { name: /Taxes/ })).toContainText(await money(taxes));
 
-  // The fake bank's movements are all of 2021: that year's row adds up too.
-  const years = page.locator('section', { hasText: 'By year' }).first();
-  await expect(years.getByRole('row', { name: /^2021/ })).toContainText(await money(salary + taxes));
+  // That year's row adds up too: the evolution shows money out as a positive amount, as the chart does.
+  const years = page.getByRole('region', { name: 'Evolution' });
+  await expect(years.getByRole('row', { name: /^2021/ })).toContainText(await money(-(salary + taxes)));
 });
 
 test('the explorer shows the category of a movement the rule classified', async () => {
@@ -194,8 +196,8 @@ test('undoing the taxes application leaves the salary where it is', async () => 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('Undone', { exact: true }).first()).toBeVisible();
 
-  await page.goto(`/categories/${housekeepingId}`);
-  const period = page.locator('section', { hasText: 'Total for the period' }).first();
+  await page.goto(`/categories/${housekeepingId}?p=2021`);
+  const period = page.getByRole('region', { name: 'Total for the period' });
   await expect(period.locator('p').first()).toContainText(await money(salary));
   await expect(period.getByRole('row', { name: /Taxes/ })).toContainText('—');
 });
