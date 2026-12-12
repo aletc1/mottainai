@@ -9,7 +9,8 @@ public sealed class MottainaiWebApplicationFactory(
     string environment,
     string connectionString,
     string? applicationInsightsConnectionString = null,
-    string? ibanHmacKey = null)
+    string? ibanHmacKey = null,
+    IReadOnlyDictionary<string, string?>? settings = null)
     : WebApplicationFactory<Program>
 {
     /// <summary>A connection string nobody listens on, for tests that must not depend on a database.</summary>
@@ -38,6 +39,11 @@ public sealed class MottainaiWebApplicationFactory(
 
         // The IBAN key is required at start-up. A throwaway value that only exists in tests (32 bytes, base64).
         builder.UseSetting("Iban:HmacKey", ibanHmacKey ?? TestIbanHmacKey);
+
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+        {
+            builder.UseSetting(key, value);
+        }
 
         if (applicationInsightsConnectionString is not null)
         {
