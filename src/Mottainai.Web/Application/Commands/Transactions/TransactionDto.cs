@@ -2,7 +2,8 @@ namespace Mottainai.Web.Application.Commands.Transactions;
 
 /// <summary>
 /// A movement as the screens show it: the mapped fields only. The raw bank payload stays on the server. <paramref name="Amount"/> is signed (credits positive) and <paramref name="Currency"/> is
-/// the movement's own, never assumed. <paramref name="MissingFromSource"/> says the bank stopped returning it and a person should look (it still counts).
+/// the movement's own, never assumed. <paramref name="MissingFromSource"/> says the bank stopped returning it and a person should look (it still counts). The classification fields say where the
+/// movement stands: its category (null is uncategorised), its type, who decided (<c>Manual</c>, <c>Rule</c>, <c>Mcc</c>, <c>System</c>, or null), whether a person locked it against rules, and its tags.
 /// </summary>
 public sealed record TransactionDto(
     Guid Id,
@@ -15,4 +16,11 @@ public sealed record TransactionDto(
     string Status,
     string? CounterpartyName,
     string? Description,
-    bool MissingFromSource);
+    bool MissingFromSource,
+    Guid? CategoryId,
+    string? CategoryPath,
+    string MovementType,
+    string? ClassificationSource,
+    bool ManualLocked,
+    Guid? RuleId,
+    IReadOnlyList<TransactionTagDto> Tags);

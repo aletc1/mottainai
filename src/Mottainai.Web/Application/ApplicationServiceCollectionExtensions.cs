@@ -31,6 +31,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ChangeSetService>();
         services.AddScoped<RuleNormalizer>();
         services.AddScoped<PlanPresenter>();
+        services.AddScoped<NodeTotals>();
         services.AddScoped<ManualChangeValidator>();
 
         return services;
