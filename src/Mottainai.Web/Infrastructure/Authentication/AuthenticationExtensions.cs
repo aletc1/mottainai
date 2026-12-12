@@ -39,13 +39,21 @@ public static class AuthenticationExtensions
         AddDataProtectionKeys(builder);
         AddAuthorizationPolicies(services);
 
-        // Antiforgery: the token comes from GET /auth/csrf and is sent in a header; the cookie is __Host-, Strict.
+        // Local development and the end-to-end tests run over plain http://localhost with a mock provider. That is only ever allowed for a localhost origin, so a
+        // deployed instance can never be started in this mode by a stray setting.
+        if (auth.AllowInsecureProviders && auth.PublicOrigin?.StartsWith("http://localhost", StringComparison.OrdinalIgnoreCase) != true)
+        {
+            throw new InvalidOperationException("Auth:AllowInsecureProviders is only valid with Auth:PublicOrigin on http://localhost.");
+        }
+
+        // Antiforgery: the token comes from GET /auth/csrf and is sent in a header; the cookie is __Host- and Strict. (The framework refuses a Secure antiforgery
+        // cookie on a plain-http request, so in the local mode it is a plain Strict cookie without the prefix.)
         services.AddAntiforgery(options =>
         {
             options.HeaderName = AuthSchemes.AntiforgeryHeaderName;
-            options.Cookie.Name = AuthSchemes.AntiforgeryCookieName;
+            options.Cookie.Name = auth.AllowInsecureProviders ? "mottainai-xsrf" : AuthSchemes.AntiforgeryCookieName;
             options.Cookie.HttpOnly = true;
-            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SecurePolicy = auth.AllowInsecureProviders ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.Cookie.Path = "/";
         });
@@ -119,16 +127,14 @@ public static class AuthenticationExtensions
             options.NonceCookie.SecurePolicy = CookieSecurePolicy.Always;
 
             options.TokenValidationParameters.NameClaimType = "name";
-            options.TokenValidationParameters.IssuerValidator = (issuer, token, parameters) =>
+            // The issuer comes from the provider's discovery document (its metadata), which the handler passes in as the configuration. For Microsoft's /common
+            // endpoint that is a template ({tenantid}), so the check needs the token's own tid. Without a configuration there is nothing to compare: fail closed.
+            options.TokenValidationParameters.IssuerValidatorUsingConfiguration = (issuer, token, _, configuration) =>
             {
                 var tenant = token is JsonWebToken jwt && jwt.TryGetPayloadValue<string>("tid", out var tid) ? tid : null;
-                var configured = parameters.ValidIssuers ?? [parameters.ValidIssuer];
-                if (scheme == AuthProviders.Google && string.Equals(issuer, "accounts.google.com", StringComparison.Ordinal) && provider.Authority == "https://accounts.google.com")
-                {
-                    return issuer;
-                }
+                var legacyGoogleIssuer = scheme == AuthProviders.Google && issuer == "accounts.google.com" && configuration?.Issuer == "https://accounts.google.com";
 
-                return TenantIssuerValidator.IsValid(issuer, tenant, configured)
+                return legacyGoogleIssuer || TenantIssuerValidator.IsValid(issuer, tenant, [configuration?.Issuer])
                     ? issuer
                     : throw new SecurityTokenInvalidIssuerException("The token issuer is not valid for this provider.") { InvalidIssuer = issuer };
             };

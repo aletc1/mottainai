@@ -308,4 +308,14 @@ public class ApiProtectionTests(PostgresFixture postgres)
         columns.ShouldBe("absolute_expires_at,created_at,expires_at,id,ticket,user_id");
         (await host.SessionsOfAsync(family.OwnerUserId)).ShouldBe(1);
     }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheLocalInsecureMode_RefusesToStart_UnlessTheOriginIsLocalhost()
+    {
+        // The mock-provider mode (plain http, no __Host- antiforgery cookie) must never be reachable on a deployed origin by a stray setting.
+        await using var host = await AuthTestHost.CreateAsync(postgres, new Dictionary<string, string?> { ["Auth:AllowInsecureProviders"] = "true" });
+
+        Should.Throw<Exception>(() => host.NewBrowser()).ToString().ShouldContain("AllowInsecureProviders");
+    }
 }

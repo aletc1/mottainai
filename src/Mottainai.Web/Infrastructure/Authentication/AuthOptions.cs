@@ -18,7 +18,10 @@ public sealed class AuthOptions
     /// <summary>Addresses that may become the platform administrator at their first verified sign-in. Never committed.</summary>
     public List<string> PlatformAdminEmails { get; set; } = [];
 
-    /// <summary>Allows plain-HTTP provider metadata, for the mock OIDC provider of local development and the end-to-end tests only.</summary>
+    /// <summary>
+    /// Local mode for development and the end-to-end tests: plain-HTTP provider metadata (the mock OIDC provider) and a non-prefixed antiforgery cookie.
+    /// Startup refuses it unless <see cref="PublicOrigin"/> is on <c>http://localhost</c>.
+    /// </summary>
     public bool AllowInsecureProviders { get; set; }
 
     /// <summary>Sliding idle timeout of a session.</summary>
@@ -27,7 +30,9 @@ public sealed class AuthOptions
     /// <summary>Absolute maximum life of a session, however active.</summary>
     public int SessionAbsoluteDays { get; set; } = 30;
 
-    public int AuthRequestsPerMinute { get; set; } = 30;
+    /// <summary>Per client address, for every <c>/auth</c> request (the session check of every page load counts, so a family behind one address needs room).</summary>
+    public int AuthRequestsPerMinute { get; set; } = 120;
 
+    /// <summary>Per client address, for creating and previewing invitations: tight, because this is where a token could be guessed.</summary>
     public int InvitationRequestsPerMinute { get; set; } = 10;
 }
