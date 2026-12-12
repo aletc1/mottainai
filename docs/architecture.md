@@ -18,7 +18,7 @@ architecture as it is intended to be built; the **Current state** section says w
 | Azure hosting | Container Apps (workload profiles) in a VNet, private PostgreSQL, Key Vault, deployed from `infra/` (Bicep) with `azd` and GitHub Actions (OIDC) | See [infra.md](infra.md) |
 | Secrets | Azure Key Vault + Managed Identity | One Enable Banking key per connector, preferably non-exportable |
 | Observability | OpenTelemetry (ServiceDefaults) → Application Insights in Azure | |
-| Authentication | ASP.NET Core Identity with passkeys and a cookie (S4) | No external IdP dependency |
+| Authentication | **Google and Microsoft through OpenID Connect, BFF** (S4): ASP.NET Core is the confidential client, server-side sessions, one `__Host-` cookie, no token in the browser. ASP.NET Core Identity only stores users and external logins; no passwords | We run no credentials of our own ([0005](decisions/0005-external-identity-providers.md)) |
 
 ## 2. Backend layout (`src/Mottainai.Web`)
 
@@ -44,11 +44,12 @@ Dependency rule (enforced by review, namespaces `Mottainai.Web.*`):
 Browser ──HTTPS──► Mottainai.Web
                     ├─ /            static SPA (wwwroot), index.html fallback for client routes
                     ├─ /api/*       controllers → IMediator → handler → Infrastructure
+                    ├─ /auth/*      sign-in: login, OIDC callbacks (/auth/callback/{google|microsoft}), logout, me, csrf, invitation
                     ├─ /banking/callback   redirect target of Enable Banking
                     └─ /dev/*       Development-only spike endpoints (S1b)
 ```
 
-- Unknown `/api/*`, `/banking/*` and `/dev/*` paths return 404 and are never answered by the SPA fallback.
+- Unknown `/api/*`, `/auth/*`, `/banking/*` and `/dev/*` paths return 404 and are never answered by the SPA fallback.
 - In development the Vite dev server (port 5273) proxies `/api` and `/banking` to the Web project.
 
 ## 4. Data model (S3)
