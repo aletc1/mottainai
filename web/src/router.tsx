@@ -52,7 +52,7 @@ export const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <HomePage /> },
+          { index: true, element: <HomePage />, handle: { filters: true } },
           { path: '/connectors', element: <ConnectorsPage /> },
           { path: '/connectors/new', element: <ConnectorWizard /> },
           { path: '/banks', element: <BanksPage /> },
@@ -61,9 +61,9 @@ export const router = createBrowserRouter([
           { path: '/accounts', element: <AccountsPage /> },
           { path: '/transactions', element: <TransactionsPage /> },
           { path: '/categories', element: <TreesPage kind="categories" /> },
-          { path: '/categories/:id', element: <NodePage kind="categories" /> },
+          { path: '/categories/:id', element: <NodePage kind="categories" />, handle: { filters: true } },
           { path: '/tags', element: <TreesPage kind="tags" /> },
-          { path: '/tags/:id', element: <NodePage kind="tags" /> },
+          { path: '/tags/:id', element: <NodePage kind="tags" />, handle: { filters: true } },
           { path: '/rules', element: <RulesPage /> },
           { path: '/rules/:id', element: <RuleEditorPage /> },
           { path: '/change-sets', element: <ChangeSetsPage /> },
