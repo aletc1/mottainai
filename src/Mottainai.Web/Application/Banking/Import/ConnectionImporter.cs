@@ -92,7 +92,7 @@ public sealed partial class ConnectionImporter(IAppDbContext db, IServiceScopeFa
             var result = await scope.ServiceProvider.GetRequiredService<AccountImporter>().ImportAsync(request, cancellationToken);
             if (result.DuplicateOfAccountId is { } twinId)
             {
-                db.SyncRunAccounts.Remove(row);
+                // The merge removes this account's rows (this one included) only once it has worked; when it refuses (the new row holds data) the row stays and records the failure.
                 var importTwin = await MergeDuplicateAsync(connection, request.AccountId, twinId, cancellationToken);
                 await db.SaveChangesAsync(cancellationToken);
 

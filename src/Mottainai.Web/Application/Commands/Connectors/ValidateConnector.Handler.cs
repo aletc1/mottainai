@@ -36,6 +36,12 @@ public sealed class ValidateConnectorHandler(IAppDbContext db, ICurrentUser curr
             return Result.Fail<ConnectorDto>(ErrorKind.Invalid, "invalid-application-id");
         }
 
+        // Only a connector still being set up takes an application id; an active one has live connections signed for its own, so a typo must not replace it.
+        if (connector.Status != EbApplicationStatus.PendingValidation && !(connector.Status == EbApplicationStatus.Active && connector.EbAppId == applicationId))
+        {
+            return Result.Fail<ConnectorDto>(ErrorKind.Conflict, "connector-not-pending");
+        }
+
         if (await db.EbApplications.AnyAsync(a => a.Id != connector.Id && a.EbAppId == applicationId && a.Status != EbApplicationStatus.Deleted, cancellationToken))
         {
             return Result.Fail<ConnectorDto>(ErrorKind.Conflict, "application-id-in-use");

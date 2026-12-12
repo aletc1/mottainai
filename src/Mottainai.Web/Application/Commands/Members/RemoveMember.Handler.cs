@@ -62,6 +62,8 @@ public sealed class RemoveMemberHandler(IAppDbContext db, IUserAccountStore user
             return Result.Fail(ErrorKind.Conflict, "member-in-use");
         }
 
+        // A started or abandoned bank connection leaves a row that references the membership; it has no value without the person.
+        db.BankAuthorisations.RemoveRange(await db.BankAuthorisations.Where(a => a.UserId == member.UserId).ToListAsync(cancellationToken));
         db.TenantMembers.Remove(member);
         if (!isPlatformAdmin)
         {

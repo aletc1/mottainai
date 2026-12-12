@@ -30,7 +30,7 @@ public sealed class ListTransactionsHandler(IAppDbContext db) : IRequestHandler<
             return Result.Fail<TransactionPageDto>(ErrorKind.Invalid, "invalid-filter");
         }
 
-        var page = Math.Max(1, request.Page);
+        var page = Math.Clamp(request.Page, 1, 1_000_000); // keeps (page - 1) * pageSize inside an int
         var pageSize = Math.Clamp(request.PageSize, 1, MaxPageSize);
 
         // The tenant filter already limits everything to this family; an account or holder of another family simply matches nothing.

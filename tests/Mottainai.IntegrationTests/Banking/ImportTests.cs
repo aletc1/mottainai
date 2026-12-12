@@ -113,6 +113,27 @@ public class ImportTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task APendingMovementStoredUnderAnOlderDate_IsUpdatedWhenItComesBackBooked_NotInsertedAgain()
+    {
+        var (host, _, owner, connector) = await StartAsync();
+        await using var disposable = host;
+        var connectionId = await host.ConnectBankAsync(owner, connector);
+        await host.Processor.ProcessDueAsync(Ct);
+
+        // A card hold stored as pending under a date before everything the fake bank returns (it ignores date_from and answers the whole history), booked later under the same reference.
+        var id = await host.Database.ScalarAsync<Guid>($"SELECT id FROM transactions WHERE bank_account_id IN {Mine(connectionId)} AND entry_reference IS NOT NULL AND booking_date >= '2021-09-08' ORDER BY booking_date DESC LIMIT 1");
+        await host.Database.ExecuteAsync($"UPDATE transactions SET status = 'Pending', booking_date = '2020-12-01' WHERE id = '{id}'");
+
+        (await owner.PostAsync($"/api/bank-connections/{connectionId}/sync")).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        await host.Processor.ProcessDueAsync(Ct);
+
+        (await host.Database.ScalarAsync<string>($"SELECT status || '/' || tx_new::text || '/' || tx_updated::text FROM sync_runs WHERE trigger = 'Manual' AND bank_connection_id = '{connectionId}'")).ShouldBe("Succeeded/0/1");
+        (await CountAsync(host, $"SELECT count(*) FROM transactions WHERE bank_account_id IN {Mine(connectionId)}")).ShouldBe(55);
+        (await host.Database.ScalarAsync<string>($"SELECT status FROM transactions WHERE id = '{id}'")).ShouldBe("Booked");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task SyncNow_IsOneAtATime_AndNeedsAUsableConnection()
     {
         var (host, _, owner, connector) = await StartAsync();

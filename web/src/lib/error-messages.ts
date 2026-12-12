@@ -44,6 +44,7 @@ const messages: Record<string, string> = {
   'bank-provider-unavailable': 'Enable Banking is not answering right now. Try again in a few minutes.',
   'not-connector-owner': 'Only the person who created the connector can do that.',
   'not-allowed': 'You are not allowed to do that.',
+  'connector-not-pending': 'This connector is already active. To use another application, create a new connector.',
   'data-choice-required': 'Choose whether to keep or delete the imported data.',
   'connector-not-found': 'That connector does not exist any more.',
   'connector-not-active': 'The connector is not active yet. Finish its setup first.',

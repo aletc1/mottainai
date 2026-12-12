@@ -24,6 +24,7 @@ internal static class ImportErrorCodes
             ProviderErrorException provider => Kebab(provider.Reason) ?? Kebab(provider.Details.ProviderErrorCode) ?? "provider-error",
             BankProviderException => "provider-error",
             DbUpdateException => "database-error",
+            InvalidOperationException { Message: "duplicate-iban" } => "duplicate-account",
             _ => "unexpected",
         };
 

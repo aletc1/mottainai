@@ -128,6 +128,24 @@ public class ConnectorTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task AnActiveConnector_KeepsItsApplicationId_WhenSomeoneValidatesAnother()
+    {
+        await using var host = await BankingTestHost.CreateAsync(postgres);
+        var family = await TenantTestData.CreateFamilyAsync(host.Database, "fam");
+        var browser = await host.SignInAsync(family.OwnerUserId, family.TenantId);
+        var id = await host.ActivateConnectorAsync(browser);
+        var original = await host.Database.ScalarAsync<string>($"SELECT eb_app_id FROM eb_applications WHERE id = '{id}'");
+
+        // A typo or another application id must not replace the one the live connections are signed for, and must not even be stored.
+        (await ProblemAsync(await browser.PostAsync($"/api/connectors/{id}/validate", new { applicationId = "another-application-id" }))).ShouldBe("connector-not-pending");
+        (await host.Database.ScalarAsync<string>($"SELECT eb_app_id || '/' || status FROM eb_applications WHERE id = '{id}'")).ShouldBe($"{original}/Active");
+
+        // The same id can be checked again.
+        (await browser.PostAsync($"/api/connectors/{id}/validate", new { applicationId = original })).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task ASandboxApplication_IsRefusedWhereSandboxIsNotAllowed()
     {
         await using var host = await BankingTestHost.CreateAsync(postgres, allowSandbox: false);

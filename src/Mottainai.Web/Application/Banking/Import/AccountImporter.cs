@@ -96,8 +96,10 @@ public sealed class AccountImporter(IAppDbContext db, IBankDataProvider provider
             windowStart = pendingStart;
         }
 
+        // A hold stored as pending under its transaction date can come back booked under a later date, with the same reference: it must be found even if it is older than the window.
+        var references = incremental ? fetched.Select(t => t.EntryReference).Where(r => !string.IsNullOrEmpty(r)).Distinct().ToList() : [];
         var existing = windowStart is { } start
-            ? await db.Transactions.Where(t => t.BankAccountId == account.Id && t.BookingDate >= start).ToListAsync(cancellationToken)
+            ? await db.Transactions.Where(t => t.BankAccountId == account.Id && (t.BookingDate >= start || (t.EntryReference != null && references.Contains(t.EntryReference)))).ToListAsync(cancellationToken)
             : [];
         var plan = TransactionUpsert.Plan(account.Id, fetched, existing, pendingFrom);
 

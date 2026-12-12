@@ -228,6 +228,7 @@ public class ReadEndpointTests(PostgresFixture postgres)
         (await owner.GetAsync("/api/transactions?from=2021-05-01&to=2021-04-01")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await owner.GetAsync($"/api/transactions?q={new string('a', 101)}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await JsonAsync(owner, $"/api/transactions?accountId={account}&pageSize=100000")).GetProperty("pageSize").GetInt32().ShouldBe(200);
+        (await JsonAsync(owner, $"/api/transactions?accountId={account}&page=2147483647&pageSize=200")).GetProperty("items").GetArrayLength().ShouldBe(0);
 
         // Another family sees nothing of it, even asking for the account by id.
         (await JsonAsync(outsider, $"/api/transactions?accountId={account}")).GetProperty("total").GetInt32().ShouldBe(0);
