@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Mottainai.Web.Infrastructure.EnableBanking;
@@ -8,6 +9,7 @@ namespace Mottainai.Web.Spike.EnableBanking;
 
 /// <summary>Development-only endpoints to drive the Enable Banking spike from a browser. Output is counts and codes only.</summary>
 [ApiController]
+[AllowAnonymous] // Development only: DevelopmentOnly answers 404 elsewhere
 [Route("dev/eb")]
 [DevelopmentOnly]
 public sealed class DevEnableBankingController(

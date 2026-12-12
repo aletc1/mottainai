@@ -20,6 +20,9 @@ public static class Extensions
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
     private const string BankingCallbackPath = "/banking/callback";
+
+    // The OIDC callbacks carry a one-time authorisation code and the state in the query string, like the bank redirect.
+    private const string AuthCallbackPath = "/auth/callback";
     private const string ApplicationInsightsConnectionStringKey = "APPLICATIONINSIGHTS_CONNECTION_STRING";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
@@ -70,7 +73,7 @@ public static class Extensions
                         // which the instrumentation would otherwise record verbatim as url.query.
                         options.EnrichWithHttpRequest = (activity, request) =>
                         {
-                            if (request.Path.StartsWithSegments(BankingCallbackPath))
+                            if (request.Path.StartsWithSegments(BankingCallbackPath) || request.Path.StartsWithSegments(AuthCallbackPath))
                             {
                                 activity.SetTag("url.query", "[redacted]");
                             }
@@ -129,12 +132,12 @@ public static class Extensions
     {
         if (app.Environment.IsDevelopment())
         {
-            app.MapHealthChecks(HealthEndpointPath);
+            app.MapHealthChecks(HealthEndpointPath).AllowAnonymous();
 
             app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
             {
                 Predicate = r => r.Tags.Contains("live")
-            });
+            }).AllowAnonymous();
         }
 
         return app;

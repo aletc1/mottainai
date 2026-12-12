@@ -14,6 +14,16 @@ public class DatabaseRoleTests(PostgresFixture postgres)
 {
     private const string AccessDenied = "42501";
 
+    /// <summary>
+    /// roles.sql reaches caj-dbinit as an environment variable. Container Apps expands it like Kubernetes does, where a doubled dollar sign collapses to one,
+    /// which turned <c>DO $$</c> into <c>DO $</c> and failed the first S3 deployment. Named dollar-quote tags survive.
+    /// </summary>
+    [Fact]
+    public void RolesScript_HasNoDoubledDollarSign_BecauseTheJobEnvironmentWouldCollapseIt()
+    {
+        File.ReadAllText(Path.Combine(RepositoryRoot(), "infra", "dbinit", "roles.sql")).ShouldNotContain("$$");
+    }
+
     [Fact]
     [Trait("Category", "Integration")]
     public async Task ApplicationRole_HasDataRightsOnly_AndTablesBelongToTheOwnerRole()

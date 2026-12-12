@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -19,7 +20,7 @@ namespace Mottainai.Web.Infrastructure.Persistence;
 /// the SaveChanges guard below, composite foreign keys, and an explicit system scope.
 /// </summary>
 public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> options, ITenantContext tenantContext, TimeProvider clock)
-    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IAppDbContext
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IAppDbContext, IDataProtectionKeyContext
 {
     private static readonly MethodInfo TenantFilterMethod =
         typeof(MottainaiDbContext).GetMethod(nameof(ApplyTenantFilter), BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -49,6 +50,15 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
     public DbSet<SyncRun> SyncRuns => Set<SyncRun>();
 
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
+
+    public DbSet<Invitation> Invitations => Set<Invitation>();
+
+    // Global tables of S4 (read before a tenant is known; ADR 0005): sessions, platform admins and the Data Protection key ring.
+    public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
+
+    public DbSet<PlatformAdmin> PlatformAdmins => Set<PlatformAdmin>();
+
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     // Read by the query filters. They must be members of the context instance, never a captured service: EF caches the model once per
     // context type and re-evaluates these members on the current instance for every query.
@@ -89,6 +99,11 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
             builder.Entity(type).HasOne(typeof(Tenant)).WithMany().HasForeignKey(nameof(ITenantScoped.TenantId)).HasPrincipalKey(nameof(Tenant.Id));
             TenantFilterMethod.MakeGenericMethod(type).Invoke(this, [builder]);
         }
+
+        builder.Entity<DataProtectionKey>().ToTable("data_protection_keys");
+
+        // Sign-in is only through Google and Microsoft: there is no password, and the database refuses one.
+        builder.Entity<ApplicationUser>().ToTable(table => table.HasCheckConstraint("ck_users_no_password", "password_hash IS NULL"));
 
         // The tenant row is filtered by its own id.
         builder.Entity<Tenant>().HasQueryFilter(t => IsSystemScope || t.Id == FilterTenantId);

@@ -14,7 +14,7 @@ public static class SpaHostingExtensions
 
     // Path prefixes owned by the server. An unknown path under one of them is a real 404, never the SPA: otherwise a
     // probe or a client would get 200 and HTML. /dev, /health, /alive and /openapi only exist in Development.
-    private static readonly string[] ServerPrefixes = ["api", "banking", "dev", "health", "alive", "openapi"];
+    private static readonly string[] ServerPrefixes = ["api", "auth", "banking", "dev", "health", "alive", "openapi"];
 
     private static readonly StaticFileOptions SpaFileOptions = new()
     {
@@ -40,11 +40,12 @@ public static class SpaHostingExtensions
     {
         foreach (var prefix in ServerPrefixes)
         {
-            app.MapFallback($"/{prefix}/{{**path}}", () => Results.NotFound());
+            // The fallback authorization policy needs a family member; an unknown server path must stay a plain 404 for everyone.
+            app.MapFallback($"/{prefix}/{{**path}}", () => Results.NotFound()).AllowAnonymous();
         }
 
         // Same options as the static files, so index.html served as a fallback is also marked no-cache.
-        app.MapFallbackToFile("index.html", SpaFileOptions);
+        app.MapFallbackToFile("index.html", SpaFileOptions).AllowAnonymous();
 
         return app;
     }

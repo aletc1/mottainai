@@ -1,6 +1,6 @@
 # Milestone 1 sessions
 
-Milestone 1 delivers: PWA deployed to Azure, two users with passkeys, N Enable Banking connectors, full history plus
+Milestone 1 delivers: PWA deployed to Azure, two users signing in with Google or Microsoft, N Enable Banking connectors, full history plus
 daily sync, and a basic dashboard. It is split into sessions; each ends with code on `main` and green tests.
 
 ```
@@ -15,7 +15,7 @@ S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 D
 | S1b | Spike: sandbox done (findings in `docs/spike-enable-banking.md`, anonymised sandbox fixtures); **the real-bank run is deferred until after S3 (real database) and S4 (authentication)** |
 | S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (**done: deployed, live, and the pipeline has deployed `main`**) |
 | S3 | Core schema and per-tenant isolation proven by tests (**done in the repository; the pipeline's first migration run in Azure is pending**) |
-| S4 | Passkey login, a family tenant with two users |
+| S4 | Google and Microsoft login (OIDC, BFF), a family tenant with two users, invitations |
 | S5 | Tested Enable Banking client |
 | S6 | Connectors and connecting banks |
 | S7 | Full history and scheduled sync (Quartz) |
@@ -104,9 +104,28 @@ Not in S3: authentication and any endpoint (S4), the Enable Banking client (S5),
 
 Done when: the pipeline applies the migrations in Azure, the app is still healthy and the tests are green. The last two are verified on the first run.
 
-## S4 · Authentication and family tenant
+## S4 · Authentication, family tenant and invitations
 
-ASP.NET Core Identity with passkeys, invitation-only registration, `Owner` and `Member` roles, frontend login and protected routes, audit log.
+> **Decision change (2026-12-12)**: no local passwords or passkeys. Sign-in is only through Google and Microsoft with OpenID Connect, in a BFF
+> (the browser never receives a token). Design and reasons: [0005](decisions/0005-external-identity-providers.md).
+
+**Goal**: the two of you sign in, each with your own Google or Microsoft account, to the same family tenant.
+
+- ASP.NET Core as confidential OIDC client (code + PKCE, `state`/`nonce`, `SaveTokens = false`). Microsoft multi-tenant + personal accounts with a
+  `tid`-aware issuer validator, identified by `tid:oid`; Google by `sub`. **Never by e-mail**: no account is created, matched or linked by it.
+- Cookie `__Host-mottainai` (`Secure`, `HttpOnly`, `SameSite=Lax`), sessions in PostgreSQL (revocable: logout, all devices, member removal), sliding 7 days
+  and absolute 30. Data Protection keys in PostgreSQL wrapped with a Key Vault key. Forwarded headers and a configured public origin for `redirect_uri`.
+- No public sign-up. A **platform administrator**, nominated by e-mail in Key Vault configuration and promoted at the first verified sign-in, creates
+  families at `/admin`. Members join with a single-use, hashed, 72-hour invitation (`/invite#<token>`).
+- Roles `Owner` and `Member` through authorization policies; the tenant scope of S3 is opened per request from the session.
+- CSRF (antiforgery header + custom header + Origin/`Sec-Fetch-Site`), 401/403 JSON on `/api` and `/auth`, rate limiting including the callbacks, audit log.
+- Frontend: login page, app shell, invitation acceptance, platform admin, members (Owner), account (providers, link/unlink, sign out everywhere).
+- Tests: unit, integration (Testcontainers) and Playwright against a mock OIDC provider.
+
+Not in S4: banking (S5+), CSP (S9). MFA cannot be enforced on consumer accounts: the account page recommends it at the provider.
+
+Done when: in production the platform admin signs in with Google or Microsoft, creates the family, invites a second person who accepts with their own
+provider, both see the same (still empty) app, an uninvited account is rejected, and no token reaches the browser.
 
 ## S5 · Enable Banking client
 

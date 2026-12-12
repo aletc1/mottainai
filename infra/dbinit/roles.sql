@@ -5,13 +5,16 @@
 --   migrator  the login role that runs the migrations (in Azure, the identity of caj-dbinit/caj-migrate)
 --   app_role  the login role of the web application (in Azure, its managed identity)
 --
+-- Dollar quoting uses a named tag, never a doubled dollar sign: this file reaches the job as an environment variable, and Container Apps (like Kubernetes) collapses
+-- a doubled dollar sign to one before the shell sees it, which broke the first run of caj-dbinit with S3.
+--
 -- Two NOLOGIN group roles, so no SQL names an environment-specific role:
 --   mottainai_owner  owns every table (migrations run as it, through SET ROLE) and is the only role allowed to create objects
 --   mottainai_app    the application: data manipulation only, no DDL, never the owner. Because the application does not own the tables,
 --                    row-level security added in M2 will bind it (a table owner is exempt from it).
 \set ON_ERROR_STOP on
 
-DO $$
+DO $roles$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'mottainai_owner') THEN
     CREATE ROLE mottainai_owner NOLOGIN;
@@ -20,7 +23,7 @@ BEGIN
     CREATE ROLE mottainai_app NOLOGIN;
   END IF;
 END
-$$;
+$roles$;
 
 GRANT mottainai_owner TO :"migrator";
 GRANT mottainai_app TO :"app_role";

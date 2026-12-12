@@ -10,7 +10,7 @@ const apiTarget = process.env.WEB_HTTPS ?? process.env.WEB_HTTP ?? 'https://loca
 
 // Requests the SPA must never answer itself: they belong to the server.
 // Keep in sync with ServerPrefixes in Mottainai.Web/Hosting/SpaHostingExtensions.cs.
-const serverPaths = ['/api', '/banking', '/health', '/alive', '/openapi'];
+const serverPaths = ['/api', '/auth', '/banking', '/health', '/alive', '/openapi'];
 
 const proxy = Object.fromEntries(
   serverPaths.map((prefix) => [

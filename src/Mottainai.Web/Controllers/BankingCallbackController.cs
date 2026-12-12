@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mottainai.Web.Spike.EnableBanking;
 using Mottainai.Web.Views;
@@ -9,6 +10,7 @@ namespace Mottainai.Web.Controllers;
 /// completes the session and downloads the data (Development only); S6 replaces it with the real flow.
 /// </summary>
 [ApiController]
+[AllowAnonymous] // the Development-only spike: 404 elsewhere, and not part of the sign-in
 [Route("banking/callback")]
 [DevelopmentOnly]
 public sealed class BankingCallbackController(SpikeCallbackHandler handler) : ControllerBase

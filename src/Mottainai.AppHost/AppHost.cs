@@ -41,11 +41,35 @@ var migrate = builder.AddDotnetProject("migrate", "../Mottainai.Web/Mottainai.We
     .WithReference(database)
     .WaitFor(database);
 
+// ── Mock sign-in provider ──────────────────────────────────────────────────────────────────────────────────────
+// Sign-in is only through Google and Microsoft (docs/decisions/0005). Locally both are played by ONE mock OpenID Connect server with two issuers (/google and
+// /microsoft), so nobody needs a client id to run the app. Its login page asks for a subject and the claims the real provider would send, e.g.
+// {"email": "dev-admin@mottainai.local", "email_verified": true, "name": "Dev Admin"}. To try the real providers, run the Web project alone with the
+// Auth:Google:* and Auth:Microsoft:* values in user-secrets (docs/architecture.md).
+const int mockOidcPort = 8090;
+const string mockGoogleIssuer = "http://localhost:8090/google";
+const string mockMicrosoftIssuer = "http://localhost:8090/microsoft";
+var oidc = builder.AddContainer("oidc", "ghcr.io/navikt/mock-oauth2-server", "2.1.10")
+    .WithHttpEndpoint(port: mockOidcPort, targetPort: 8080, name: "http")
+    .WithEnvironment("JSON_CONFIG", """{"interactiveLogin": true}""");
+
 // ── Web (API + SPA host) ───────────────────────────────────────────────────────────────────────────────────────
 // Launch profile "https" pins https://localhost:7443 (see Mottainai.Web/Properties/launchSettings.json).
 var web = builder.AddDotnetProject("web", "../Mottainai.Web/Mottainai.Web.csproj", options => options.LaunchProfileName = "https")
     .WithReference(database)
     .WaitForCompletion(migrate)
+    // The browser only ever sees the Vite address (it proxies /auth and /api), so that is the origin the redirect_uri and the CSRF check use.
+    .WithEnvironment("Auth__PublicOrigin", "http://localhost:5273")
+    .WithEnvironment("Auth__AllowInsecureProviders", "true")
+    .WithEnvironment("Auth__Google__ClientId", "mottainai-dev")
+    .WithEnvironment("Auth__Google__ClientSecret", "dev-only-throwaway")
+    .WithEnvironment("Auth__Google__Authority", mockGoogleIssuer)
+    .WithEnvironment("Auth__Microsoft__ClientId", "mottainai-dev")
+    .WithEnvironment("Auth__Microsoft__ClientSecret", "dev-only-throwaway")
+    .WithEnvironment("Auth__Microsoft__Authority", mockMicrosoftIssuer)
+    // The first platform administrator; sign in through the mock with this e-mail (verified).
+    .WithEnvironment("Auth__PlatformAdminEmails__0", "dev-admin@mottainai.local")
+    .WaitFor(oidc)
     // /api/health exists in every environment (/health only in Development), so the probe cannot 404 if the environment changes.
     .WithHttpHealthCheck("/api/health")
     .WithExternalHttpEndpoints();

@@ -32,5 +32,7 @@ public interface IAppDbContext
 
     DbSet<AuditEntry> AuditLog { get; }
 
+    DbSet<Invitation> Invitations { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

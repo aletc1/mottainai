@@ -76,6 +76,7 @@ public static class TenantTestData
         tenantDb.ClassificationRules.Add(new ClassificationRule { Priority = 10, Conditions = "{}", Actions = "{}", IsSystem = true });
         tenantDb.SyncRuns.Add(new SyncRun { BankConnectionId = connection.Id, Trigger = SyncTrigger.Manual, StartedAt = DateTimeOffset.UtcNow, Status = SyncRunStatus.Succeeded });
         tenantDb.AuditLog.Add(new AuditEntry { UserId = owner.Id, Action = "test", At = DateTimeOffset.UtcNow });
+        tenantDb.Invitations.Add(new Invitation { TokenHash = Mottainai.Web.Domain.Invitations.InvitationToken.Generate().Hash, Role = MemberRole.Member, CreatedByUserId = owner.Id, CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddHours(72) });
         await tenantDb.SaveChangesAsync();
 
         return new Family(tenant.Id, owner.Id, member.Id, application.Id, connection.Id, personal.Id, joint.Id, child.Id, transaction.Id);

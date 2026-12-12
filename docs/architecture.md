@@ -18,7 +18,7 @@ architecture as it is intended to be built; the **Current state** section says w
 | Azure hosting | Container Apps (workload profiles) in a VNet, private PostgreSQL, Key Vault, deployed from `infra/` (Bicep) with `azd` and GitHub Actions (OIDC) | See [infra.md](infra.md) |
 | Secrets | Azure Key Vault + Managed Identity | One Enable Banking key per connector, preferably non-exportable |
 | Observability | OpenTelemetry (ServiceDefaults) → Application Insights in Azure | |
-| Authentication | ASP.NET Core Identity with passkeys and a cookie (S4) | No external IdP dependency |
+| Authentication | **Google and Microsoft through OpenID Connect, BFF** (S4): ASP.NET Core is the confidential client, server-side sessions, one `__Host-` cookie, no token in the browser. ASP.NET Core Identity only stores users and external logins; no passwords | We run no credentials of our own ([0005](decisions/0005-external-identity-providers.md)) |
 
 ## 2. Backend layout (`src/Mottainai.Web`)
 
@@ -44,12 +44,13 @@ Dependency rule (enforced by review, namespaces `Mottainai.Web.*`):
 Browser ──HTTPS──► Mottainai.Web
                     ├─ /            static SPA (wwwroot), index.html fallback for client routes
                     ├─ /api/*       controllers → IMediator → handler → Infrastructure
+                    ├─ /auth/*      sign-in: login, OIDC callbacks (/auth/callback/{google|microsoft}), logout, me, csrf, invitation
                     ├─ /banking/callback   redirect target of Enable Banking
                     └─ /dev/*       Development-only spike endpoints (S1b)
 ```
 
-- Unknown `/api/*`, `/banking/*` and `/dev/*` paths return 404 and are never answered by the SPA fallback.
-- In development the Vite dev server (port 5273) proxies `/api` and `/banking` to the Web project.
+- Unknown `/api/*`, `/auth/*`, `/banking/*` and `/dev/*` paths return 404 and are never answered by the SPA fallback.
+- In development the Vite dev server (port 5273) proxies `/api`, `/auth` and `/banking` to the Web project.
 
 ## 4. Data model (S3)
 
@@ -96,6 +97,10 @@ erDiagram
     tenants ||--o{ categories : isolates
     tenants ||--o{ classification_rules : isolates
     tenants ||--o{ audit_log : isolates
+    tenants ||--o{ invitations : isolates
+    AspNetUsers ||--o{ AspNetUserLogins : "google sub | microsoft tid:oid"
+    AspNetUsers ||--o{ auth_sessions : "server-side sessions"
+    AspNetUsers ||--o| platform_admins : "may administer families"
 
     tenants { uuid id PK
         text name
@@ -216,6 +221,25 @@ erDiagram
         text target_id
         timestamptz at
         jsonb details }
+    invitations { uuid id PK
+        uuid tenant_id FK
+        bytea token_hash "SHA-256 of 32 random bytes, unique; the token is never stored"
+        text role "Owner|Member"
+        text email_hint "nullable, display only"
+        uuid created_by_user_id "nullable = platform admin / system"
+        timestamptz created_at
+        timestamptz expires_at "72 h"
+        timestamptz accepted_at "nullable, single use (xmin concurrency)"
+        uuid accepted_by_user_id "nullable"
+        timestamptz revoked_at "nullable" }
+    auth_sessions { text id PK "256-bit random, the cookie references it"
+        uuid user_id FK
+        bytea ticket "Data Protection encrypted: user id and tenant id only"
+        timestamptz created_at
+        timestamptz expires_at "sliding 7 days"
+        timestamptz absolute_expires_at "30 days" }
+    platform_admins { uuid user_id PK
+        timestamptz granted_at }
 ```
 
 Indexes: on `transactions` `(tenant_id, booking_date)`, `(tenant_id, category_id, booking_date)` and `(tenant_id, bank_account_id, booking_date)` (dashboard and
@@ -223,6 +247,16 @@ multi-year evolution); unique partial `(bank_account_id, entry_reference) WHERE 
 `(bank_account_id, content_hash, occurrence) WHERE entry_reference IS NULL AND status = 'Booked'` (deduplication). Unique `(tenant_id, key)` on categories,
 `(tenant_id, eb_identification_hash)` and, when present, `(tenant_id, iban_hash)` on `bank_accounts` (one row per real account, whoever connected it). The
 `(tenant_id, merchant_id, booking_date)` index waits for M2, when merchants exist.
+
+### Authentication tables (S4)
+
+[0005](decisions/0005-external-identity-providers.md). Users are ASP.NET Identity rows with **no password** (a check constraint enforces `password_hash IS NULL`);
+their external logins (`AspNetUserLogins`: `google` + `sub`, `microsoft` + `tid:oid`) are the only way in, and no account is ever created, matched or linked by
+e-mail. `auth_sessions` (global: looked up before a tenant is known) holds the server-side sessions; deleting rows is the revocation (logout, logout of all
+devices, member removal). `platform_admins` (global) names who may create families at `/admin`; `invitations` is tenant-scoped like every business table.
+`data_protection_keys` (ASP.NET Data Protection, wrapped with a Key Vault key in Azure) is global and append-only for the application. All four are on the
+allowlist of the tenant-isolation test because they are reached before a tenant exists, through the explicit system scope in `IPreTenantLookups` and
+`IPlatformAdminQueries`, each on its own short-lived `DbContext`.
 
 ### Seeds
 
@@ -274,11 +308,15 @@ The spike data is sandbox-only (synthetic Danske data in DKK), so these changes 
 | Secrets | Never in the repository (`*.pem` and `*.key` are git-ignored) |
 | Database network | In Azure, PostgreSQL has no public endpoint and no firewall: VNet integration with a private DNS zone, Microsoft Entra authentication only (no password), the app's role is not an administrator ([infra.md](infra.md)) |
 | Database rights | The application has data rights only (`mottainai_app`): no DDL, no migration history, read-only reference data, append-only audit log. Tables belong to `mottainai_owner`, which only the migration step uses ([0004](decisions/0004-migrations-and-database-roles.md)) |
+| Sessions | Sign-in only through Google and Microsoft (OIDC code + PKCE, BFF). The browser never receives an access, ID or refresh token: only the encrypted `__Host-mottainai` cookie (Secure, HttpOnly, SameSite=Lax, path `/`) referencing a server-side session (7 days idle, 30 days absolute, revocable). Tokens are validated and discarded (`SaveTokens=false`) ([0005](decisions/0005-external-identity-providers.md)) |
+| CSRF | For every unsafe request under `/api` and `/auth`: same-origin check (`Sec-Fetch-Site` / `Origin`), the custom header `X-Mottainai-Request`, and an antiforgery token (`X-XSRF-TOKEN`, from `GET /auth/csrf`). `GET` has no side effects; `/api` and `/auth` answer `401`/`403` JSON, never a redirect |
+| Access | No public sign-up. An unknown identity is rejected and leaves no user row. Members join by invitation (random 32-byte token, stored hashed, single use, 72 h, revocable, link `/invite#<token>` so the token never reaches a server log). Roles Owner/Member by authorization policy; removing a member revokes their sessions at once |
+| Sign-in callbacks | `/auth/callback/*` carries the one-time `code` and `state` like the bank redirect: request logs are off and the trace `url.query` is redacted for it too; rate limited |
 | Tenant isolation | `tenant_id` everywhere, composite foreign keys, query filters that throw without a scope, a `SaveChanges` guard, an explicit system scope ([0002](decisions/0002-tenancy-model.md)) |
 | IBAN | Masked form plus HMAC-SHA256 with a key from Key Vault; raw payloads and free text are masked too ([0003](decisions/0003-iban-hashing.md)) |
 | Transport | Azure ingress redirects HTTP to HTTPS; the app adds HSTS behind it (forwarded headers) outside Development |
 
-## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository)
+## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository)
 
 What exists:
 
@@ -295,7 +333,9 @@ What exists:
 
 - S3: the data model of section 4 (`MottainaiDbContext`, the initial migration, tenant scopes, seeds, `CreateTenant` and `SetAccountHolders`), the `migrate` verb and `caj-migrate`, the `mottainai_owner`/`mottainai_app` database roles, the IBAN HMAC key from Key Vault, and tests that prove the isolation. Its first run in Azure is pending; see [infra.md](infra.md#5-database-roles-and-migrations).
 
-What does not exist yet: authentication (S4: the Identity tables exist, nothing signs in and nothing sets the tenant scope from a request), the real banking flow, Quartz jobs, any endpoint that reads or writes tenant data.
+- S4: sign-in with Google and Microsoft (`/auth/*`), server-side sessions, the tenant scope opened per request from the session, invitations and members (`/api/invitations`, `/api/members`), the account page (link and unlink providers), the platform administrator and `/admin`, CSRF and rate limiting, and the SPA pages (login, invitation, members, account, admin, app shell). Tested with unit and integration tests and with Playwright against a mock OIDC provider (`e2e/`). Not yet run in Azure: it needs the provider registrations and secrets of [infra.md](infra.md#12-sign-in-providers-s4).
+
+What does not exist yet: the real banking flow, Quartz jobs, any endpoint that reads or writes banking data.
 
 ### Local ports (fixed on purpose)
 

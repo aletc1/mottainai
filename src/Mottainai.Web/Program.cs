@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using Mottainai.Web.Application;
 using Mottainai.Web.Hosting;
 using Mottainai.Web.Infrastructure;
+using Mottainai.Web.Infrastructure.Authentication;
 using Mottainai.Web.Infrastructure.Persistence;
 using Mottainai.Web.Spike.EnableBanking;
 
@@ -14,11 +16,18 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddInfrastructure();
+builder.AddAuthenticationAndSessions();
 builder.AddEnableBankingSpike();
 builder.Services.AddApplication();
 
 builder.Services.AddTransportSecurity();
-builder.Services.AddControllers();
+builder.Services.AddSignInRateLimiting();
+builder.Services.AddControllers(options =>
+    {
+        // Third layer of CSRF protection: every unsafe action needs the antiforgery token (header X-XSRF-TOKEN), after the Origin and custom-header checks.
+        options.Filters.Add<AntiforgeryFilter>();
+    })
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
@@ -27,12 +36,20 @@ var app = builder.Build();
 app.UseTransportSecurity();
 app.UseExceptionHandler();
 
+// Before authentication: the provider callbacks are answered inside the authentication middleware, so only a global limiter reaches them.
+app.UseRateLimiter();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseSpaStaticFiles();
+
+app.UseAuthentication();
+app.UseMiddleware<CsrfProtectionMiddleware>();
+app.UseMiddleware<TenantScopeMiddleware>();
+app.UseAuthorization();
 
 app.MapControllers();
 app.MapDefaultEndpoints();
