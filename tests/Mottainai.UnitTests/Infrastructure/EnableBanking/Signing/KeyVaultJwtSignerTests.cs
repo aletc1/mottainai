@@ -25,6 +25,27 @@ public class KeyVaultJwtSignerTests
         signature.ShouldBe([9, 9]);
     }
 
+    [Theory]
+    [InlineData("dataprotection")]
+    [InlineData("iban-key")]
+    [InlineData("")]
+    [InlineData("../keys/eb-1")]
+    public async Task Sign_NeverUsesAKeyThatIsNotAConnectorKey(string keyReference)
+    {
+        var created = 0;
+        var signer = new KeyVaultJwtSigner(_ =>
+        {
+            created++;
+
+            return Substitute.For<CryptographyClient>();
+        });
+
+        var exception = await Should.ThrowAsync<ConnectorMisconfiguredException>(() => signer.SignRs256Async(keyReference, Digest, TestContext.Current.CancellationToken));
+
+        exception.Reason.ShouldBe("KEY_UNAVAILABLE");
+        created.ShouldBe(0);
+    }
+
     [Fact]
     public async Task Sign_CreatesOneClientPerKey()
     {
