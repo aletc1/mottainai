@@ -1,0 +1,115 @@
+using Microsoft.EntityFrameworkCore;
+using Mottainai.IntegrationTests.Fixtures;
+using Mottainai.Web.Domain.Entities;
+using Mottainai.Web.Domain.Enums;
+using Mottainai.Web.Infrastructure.Persistence;
+
+namespace Mottainai.IntegrationTests.Persistence;
+
+/// <summary>
+/// Cross-tenant references must be impossible in the database itself. These writes use the system scope with an explicit tenant, which the
+/// SaveChanges guard allows, so what rejects them here is PostgreSQL (SQLSTATE 23503, foreign key violation).
+/// </summary>
+[Collection(PostgresCollectionDefinition.Name)]
+public class CompositeForeignKeyTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
+{
+    private const string ForeignKeyViolation = "23503";
+
+    private async Task AssertRejectedAsync(Action<MottainaiDbContext> add)
+    {
+        using var scope = Database.AsSystem();
+        await using var db = Database.NewContext();
+        add(db);
+
+        await ShouldFailInDatabaseAsync(() => db.SaveChangesAsync(TestContext.Current.CancellationToken), ForeignKeyViolation);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task Transaction_OfTenantA_CannotPointAtAnAccountOfTenantB() =>
+        AssertRejectedAsync(db => db.Transactions.Add(TenantTestData.NewTransaction(B.PersonalAccountId, "x-1", -1m, new DateOnly(2026, 12, 2)).WithTenant(A.TenantId)));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task Transaction_OfTenantA_CannotPointAtACategoryOfTenantB() =>
+        AssertRejectedAsync(db =>
+        {
+            var transaction = TenantTestData.NewTransaction(A.PersonalAccountId, "x-2", -1m, new DateOnly(2026, 12, 2)).WithTenant(A.TenantId);
+            transaction.CategoryId = B.CategoryId;
+            db.Transactions.Add(transaction);
+        });
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task Transaction_OfTenantA_CannotBePairedWithATransactionOfTenantB() =>
+        AssertRejectedAsync(db =>
+        {
+            var transaction = TenantTestData.NewTransaction(A.PersonalAccountId, "x-3", -1m, new DateOnly(2026, 12, 2)).WithTenant(A.TenantId);
+            transaction.TransferPairId = B.TransactionId;
+            db.Transactions.Add(transaction);
+        });
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task AccountHolder_CannotBeAUserWhoIsAMemberOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.BankAccountHolders.Add(new BankAccountHolder { TenantId = A.TenantId, BankAccountId = A.PersonalAccountId, UserId = B.MemberUserId, Share = 0.5m }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task AccountHolder_CannotBelongToAnAccountOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.BankAccountHolders.Add(new BankAccountHolder { TenantId = A.TenantId, BankAccountId = B.PersonalAccountId, UserId = A.MemberUserId, Share = 0.5m }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task BankAccount_CannotUseAConnectionOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.BankAccounts.Add(TenantTestData.NewAccount(B.BankConnectionId, "hash-cross").WithTenant(A.TenantId)));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task BankConnection_CannotUseAConnectorOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.BankConnections.Add(new BankConnection { TenantId = A.TenantId, EbApplicationId = B.EbApplicationId, OwnerUserId = A.OwnerUserId, AspspName = "x", AspspCountry = "ES" }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task Connector_CannotBeOwnedByAUserOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.EbApplications.Add(new EbApplication { TenantId = A.TenantId, OwnerUserId = B.OwnerUserId, EbAppId = "cross", DisplayName = "x" }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task Category_CannotHaveAParentOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.Categories.Add(new Category { TenantId = A.TenantId, ParentId = B.CategoryId, Key = "cross", Name = "x", Kind = CategoryKind.Expense }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task SyncRun_CannotLogAConnectionOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.SyncRuns.Add(new SyncRun { TenantId = A.TenantId, BankConnectionId = B.BankConnectionId, Trigger = SyncTrigger.Manual, StartedAt = DateTimeOffset.UtcNow, Status = SyncRunStatus.Running }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task Row_CannotNameATenantThatDoesNotExist() =>
+        AssertRejectedAsync(db => db.ClassificationRules.Add(new ClassificationRule { TenantId = Guid.CreateVersion7(), Conditions = "{}", Actions = "{}" }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task ClearingTheOptionalCategoryAndPair_DoesNotTouchTheTenantId()
+    {
+        using var scope = Database.AsTenant(A.TenantId);
+        await using var db = Database.NewContext();
+        var other = TenantTestData.NewTransaction(A.PersonalAccountId, "pair", 42.50m, new DateOnly(2026, 12, 1));
+        db.Transactions.Add(other);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var transaction = await db.Transactions.SingleAsync(t => t.Id == A.TransactionId, TestContext.Current.CancellationToken);
+        transaction.TransferPairId = other.Id;
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        transaction.CategoryId = null;
+        transaction.TransferPairId = null;
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await using var reread = Database.NewContext();
+        var saved = await reread.Transactions.SingleAsync(t => t.Id == A.TransactionId, TestContext.Current.CancellationToken);
+        saved.TenantId.ShouldBe(A.TenantId);
+        saved.CategoryId.ShouldBeNull();
+        saved.TransferPairId.ShouldBeNull();
+    }
+}

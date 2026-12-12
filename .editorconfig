@@ -53,3 +53,7 @@ dotnet_diagnostic.CA1707.severity = none
 # xunit/test types are discovered by reflection and often only instantiated by the framework
 dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CA1861.severity = none
+
+# EF Core migrations are generated: the analyzers do not apply to them.
+[**/Infrastructure/Persistence/Migrations/*.cs]
+generated_code = true

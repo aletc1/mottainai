@@ -13,8 +13,8 @@ S1 Scaffolding ─► S1b Enable Banking spike ─► S2 Infra+CI/CD ─► S3 D
 |---|---|
 | **S1** | Local solution with HTTPS and the banking callback (**done in this repo**) |
 | S1b | Spike: sandbox done (findings in `docs/spike-enable-banking.md`, anonymised sandbox fixtures); **the real-bank run is deferred until after S3 (real database) and S4 (authentication)** |
-| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (**deployed and live; pipeline run pending**) |
-| S3 | Core schema and per-tenant isolation proven by tests |
+| S2 | Skeleton in Azure with CI/CD, private PostgreSQL, Key Vault (**done: deployed, live, and the pipeline has deployed `main`**) |
+| S3 | Core schema and per-tenant isolation proven by tests (**done in the repository; the pipeline's first migration run in Azure is pending**) |
 | S4 | Passkey login, a family tenant with two users |
 | S5 | Tested Enable Banking client |
 | S6 | Connectors and connecting banks |
@@ -68,7 +68,7 @@ Deliverables: the report `docs/spike-enable-banking.md` and anonymised JSON fixt
 ## S2 · Azure infrastructure and CI/CD
 
 > **Status**: deployed once by hand and live on its public hostname through the shared Front Door (health and the security
-> checks verified); the pipeline's first run on `main` is pending. Design, cost, manual steps and what differed from the design: [infra.md](infra.md).
+> checks verified); its pipeline has deployed `main` successfully (two runs on 2026-12-11). Design, cost, manual steps and what differed from the design: [infra.md](infra.md).
 
 **Goal**: the S1 solution in Azure, reproducibly and securely, with every push to `main` deploying.
 
@@ -77,7 +77,7 @@ Delivered in the repository:
 - Bicep in `infra/` (hand-written, deployed by `azd` at resource-group scope): VNet with a Container Apps subnet and a subnet delegated to PostgreSQL; PostgreSQL Flexible B1ms with private access, Entra-only authentication and 14-day PITR (and none of Aspire's "allow all Azure IPs" rule); Container Apps environment with workload profiles; `ca-web` (`minReplicas = 1`, no secrets); ACR Basic without admin user; Key Vault with RBAC, purge protection and a network deny rule; Log Analytics and Application Insights (local authentication off); a monthly budget; tags on every resource.
 - Identities with least-privilege roles; the app's database role is created by `caj-dbinit`, a job inside the VNet.
 - One production image (root `Dockerfile`), passwordless PostgreSQL, the Azure Monitor exporter and HSTS behind the ingress.
-- GitHub Actions: CI on pull requests; deploy on `main` (OIDC, environment `prod`) with a smoke test; a marked step for the S3 migrations.
+- GitHub Actions: CI on pull requests; deploy on `main` (OIDC, environment `prod`) with a smoke test (S3 filled the step for the migrations).
 - Custom domain with a managed certificate, bound once its DNS records exist.
 
 Not in S2: `caj-sync` (sync is Quartz inside `ca-web`, S7), migrations (S3), authentication (S4), banking (S5, S6).
@@ -86,7 +86,23 @@ Done when: a push to `main` deploys; `https://<domain>/api/health` is healthy wi
 
 ## S3 · Data model and multi-tenancy
 
-Core entities and EF Core migrations, `ITenantContext` with global filters and `SaveChanges` guards, `Money` and masked IBAN value objects, seed categories, and Testcontainers tests proving tenant isolation.
+> **Status**: implemented and tested locally (unit tests and Testcontainers PostgreSQL). `caj-migrate`, the database roles and the IBAN key
+> have not run in Azure yet: the first pipeline run with S3 is also the first run of the migration step ([infra.md](infra.md#5-database-roles-and-migrations)).
+
+**Goal**: the core schema, tenant isolation proven by tests, and migrations applied by the pipeline.
+
+Delivered:
+
+- The schema of [architecture.md](architecture.md#4-data-model-s3): `tenants`, `tenant_members`, `eb_applications`, `bank_connections`, `bank_accounts` with `bank_account_holders`, `balances`, `transactions` (`jsonb` raw with masked IBANs), `categories`, `classification_rules`, `mcc_map`, `sync_runs`, `audit_log`; the initial EF Core migration. Adjusted for what the spike showed.
+- Tenancy in layers ([0002](decisions/0002-tenancy-model.md)): `tenant_id` everywhere, composite foreign keys, query filters that throw without a scope, a `SaveChanges` guard, an explicit system scope.
+- `Money`, `Currency`, `MaskedIban`, `IbanHash`; IBAN HMAC key from Key Vault, required at start-up ([0003](decisions/0003-iban-hashing.md)).
+- Deduplication ([0001](decisions/0001-transaction-deduplication.md)), including two identical transactions on the same day; per-person shares so family and person totals add up.
+- Seeds: the Spanish category template (18 + 61, with Impuestos) copied per tenant by `CreateTenant`, and `mcc_map`.
+- Migrations in the pipeline ([0004](decisions/0004-migrations-and-database-roles.md)): `caj-migrate` with the application image, owner and application database roles.
+
+Not in S3: authentication and any endpoint (S4), the Enable Banking client (S5), connecting banks (S6), sync and the use of the dedup scheme (S7), classification and the dashboard (S8).
+
+Done when: the pipeline applies the migrations in Azure, the app is still healthy and the tests are green. The last two are verified on the first run.
 
 ## S4 · Authentication and family tenant
 

@@ -91,17 +91,25 @@ jobs:
             azd env set SERVICE_WEB_RESOURCE_EXISTS false
           fi
 
-      # Applies infra/ and, through the postprovision hook, runs caj-dbinit (creates the application's PostgreSQL role).
+      # Applies infra/ and, through the postprovision hook, runs caj-dbinit (creates the application's PostgreSQL role and the database group roles).
       - name: Provision
         run: azd provision --no-prompt
 
-      # ── S3 ────────────────────────────────────────────────────────────────────────────────────────────────────
-      # Run the EF Core migrations HERE, before the new image is deployed. The database is private: a migration bundle
-      # cannot run on this runner, so it must run inside the VNet (a Container Apps Job next to caj-dbinit, started like
-      # infra/hooks/postprovision.sh does). Not implemented in S2: there is no data model yet.
+      # The image is built and pushed once, migrated with and then deployed as the very same artifact. The migrations run BEFORE the new
+      # revision takes traffic and inside the VNet (the database is private): caj-migrate runs `dotnet Mottainai.Web.dll migrate` with the
+      # application image as the migration identity (a member of mottainai_owner), while the application only ever has data rights.
+      # Migrations must therefore work with the previous revision still running (expand, then contract).
+      - name: Publish the image
+        run: |
+          image="$(azd env get-value AZURE_CONTAINER_REGISTRY_ENDPOINT)/mottainai-web:${GITHUB_SHA}"
+          azd publish web --to "$image" --no-prompt
+          echo "WEB_IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Migrate the database
+        run: sh infra/hooks/run-job.sh "$(azd env get-value MIGRATE_JOB_NAME)" "$WEB_IMAGE"
 
       - name: Deploy
-        run: azd deploy --no-prompt
+        run: azd deploy web --from-package "$WEB_IMAGE" --no-prompt
 
       # PUBLIC_HOSTNAME is the name users reach (through the shared Front Door); it is not CUSTOM_DOMAIN, which would bind a
       # domain on Container Apps itself.

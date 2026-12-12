@@ -2,8 +2,8 @@
 //
 // No secrets: the container app has no secrets block. Everything that reaches the container is configuration that is
 // harmless on its own: the database host and role name (the password is an Entra token acquired at run time through the
-// managed identity), the identity's client id, and the Application Insights connection string (the resource has local
-// authentication disabled, so the key in it cannot ingest anything).
+// managed identity), the identity's client id, the Key Vault address, and the Application Insights connection string (the resource
+// has local authentication disabled, so the key in it cannot ingest anything).
 
 param location string
 param tags object
@@ -17,6 +17,9 @@ param registryLoginServer string
 param postgresFqdn string
 param databaseName string
 param appInsightsConnectionString string
+
+@description('Key Vault address; the app reads the IBAN HMAC key from it with its managed identity.')
+param keyVaultUri string
 
 @description('azd sets this to true once the app has been deployed at least once, so that re-provisioning keeps the image.')
 param exists bool
@@ -117,6 +120,8 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
             { name: 'ConnectionStrings__mottainaidb', value: 'Host=${postgresFqdn};Database=${databaseName};Username=${identityName};SSL Mode=VerifyFull' }
             { name: 'AZURE_CLIENT_ID', value: identityClientId }
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
+            // An address, not a secret. The secret Iban--HmacKey is created once by infra/keyvault/create-iban-key.sh.
+            { name: 'KeyVault__Uri', value: keyVaultUri }
           ]
           probes: probes
         }

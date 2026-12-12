@@ -3,11 +3,12 @@
 # dbadmin identity (a PostgreSQL Entra admin) and makes sure the application's role exists, with no privileges beyond
 # connecting to its own database. Idempotent: every run leaves the same state.
 #
-# S3 (EF Core migrations) will be run from here or from a sibling job for the same reason: neither a laptop nor a GitHub
-# runner can reach the database.
+# It also creates the two group roles of the database (mottainai_owner for the migrations, mottainai_app for the application) from
+# roles.sql, which arrives in ROLES_SQL. The EF Core migrations themselves run in caj-migrate, for the same reason: neither a laptop
+# nor a GitHub runner can reach the database.
 set -eu
 
-: "${PGHOST:?}" "${DBADMIN_NAME:?}" "${DBADMIN_CLIENT_ID:?}" "${APP_ROLE_NAME:?}" "${APP_OBJECT_ID:?}" "${DATABASE_NAME:?}"
+: "${PGHOST:?}" "${DBADMIN_NAME:?}" "${DBADMIN_CLIENT_ID:?}" "${APP_ROLE_NAME:?}" "${APP_OBJECT_ID:?}" "${DATABASE_NAME:?}" "${ROLES_SQL:?}"
 
 # Token for the identity of this job, from the endpoint that Container Apps injects. Never printed.
 response=$(wget -qO- --header="X-IDENTITY-HEADER: ${IDENTITY_HEADER}" \
@@ -34,5 +35,9 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = :'role');
 REVOKE CONNECT ON DATABASE :"db" FROM PUBLIC;
 GRANT CONNECT ON DATABASE :"db" TO :"role";
 SQL
+
+# The group roles and their privileges live in the application database, so this runs connected to it.
+printf '%s\n' "$ROLES_SQL" | psql --no-psqlrc --set=ON_ERROR_STOP=1 --host="$PGHOST" --username="$DBADMIN_NAME" --dbname="$DATABASE_NAME" \
+  --set=migrator="$DBADMIN_NAME" --set=app_role="$APP_ROLE_NAME" --file=-
 
 echo "dbinit: done"

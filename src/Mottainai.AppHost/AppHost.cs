@@ -32,11 +32,20 @@ var postgres = builder.AddPostgres("postgres", password: postgresPassword, port:
 // The resource name is also the connection string key read by the Web project (Infrastructure).
 var database = postgres.AddDatabase("mottainaidb");
 
+// ── Migrations ─────────────────────────────────────────────────────────────────────────────────────────────────
+// The same `migrate` verb that the pipeline runs in Azure (docs/decisions/0004-migrations-and-database-roles.md): it applies the EF Core
+// migrations and seeds, then exits. The web project waits for it, so a fresh database is ready before the API starts. Locally the
+// PostgreSQL user is a superuser; the owner/app role split exists in Azure and in the integration tests.
+var migrate = builder.AddDotnetProject("migrate", "../Mottainai.Web/Mottainai.Web.csproj", options => options.ExcludeLaunchProfile = true)
+    .WithArgs("migrate")
+    .WithReference(database)
+    .WaitFor(database);
+
 // ── Web (API + SPA host) ───────────────────────────────────────────────────────────────────────────────────────
 // Launch profile "https" pins https://localhost:7443 (see Mottainai.Web/Properties/launchSettings.json).
 var web = builder.AddDotnetProject("web", "../Mottainai.Web/Mottainai.Web.csproj", options => options.LaunchProfileName = "https")
     .WithReference(database)
-    .WaitFor(database)
+    .WaitForCompletion(migrate)
     // /api/health exists in every environment (/health only in Development), so the probe cannot 404 if the environment changes.
     .WithHttpHealthCheck("/api/health")
     .WithExternalHttpEndpoints();

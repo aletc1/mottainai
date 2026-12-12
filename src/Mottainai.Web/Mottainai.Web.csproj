@@ -3,8 +3,23 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Azure.Npgsql" />
+    <PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" />
+    <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="DispatchR.Mediator" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Reference data applied by code, kept as JSON in the repository: the category template and the MCC map.
+         WithCulture="false": otherwise the ".es" in the file name is read as a Spanish culture and the file lands in a satellite assembly. -->
+    <EmbeddedResource Include="Domain/Categories/categories.es.json" LogicalName="categories.es.json" WithCulture="false" />
+    <EmbeddedResource Include="Infrastructure/Persistence/Seeds/mcc.es.json" LogicalName="mcc.es.json" WithCulture="false" />
   </ItemGroup>
 
   <ItemGroup>
