@@ -5,6 +5,7 @@ import { AttentionBanner } from '@/components/attention-banner';
 import { FiltersBar } from '@/components/dashboard/filters-bar';
 import { InstallPrompt } from '@/components/install-prompt';
 import { LegalLinks } from '@/components/legal-links';
+import { OfflineBanner } from '@/components/offline-banner';
 import { Modal } from '@/components/modal';
 import { Button } from '@/components/ui/button';
 import { useDashboardFilters } from '@/hooks/use-dashboard-filters';
@@ -98,6 +99,7 @@ export function AppShell() {
           </div>
         </header>
 
+        <OfflineBanner />
         <AttentionBanner />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
           <Outlet />

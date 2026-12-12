@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { OfflinePage } from '@/components/offline-page';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/hooks/data/session';
 
@@ -18,6 +19,7 @@ export function RequireAuth() {
   const location = useLocation();
 
   if (isPending) return <Loading />;
+  if (isError && !navigator.onLine) return <OfflinePage />;
   if (isError) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">

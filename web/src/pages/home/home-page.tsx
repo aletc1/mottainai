@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { ErrorNotice } from '@/components/error-notice';
 import { NatureSplit } from '@/components/dashboard/nature-split';
+import { InstallPrompt } from '@/components/install-prompt';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -175,6 +176,7 @@ export function HomePage() {
           <ConnectionsCard />
         </CardContent>
       </Card>
+      <InstallPrompt />
     </div>
   );
 }

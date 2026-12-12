@@ -31,16 +31,40 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
+        id: '/',
         name: 'Mottainai',
         short_name: 'Mottainai',
         description: 'Family finance aggregator',
+        lang: 'en',
         theme_color: '#0f172a',
         background_color: '#ffffff',
         display: 'standalone',
+        orientation: 'any',
+        scope: '/',
         start_url: '/',
-        icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
+        icons: [
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+        ],
+        // The two places a thumb goes first; the app reads the period and holder from the address as usual.
+        shortcuts: [
+          {
+            name: 'Explore spending',
+            short_name: 'Explore',
+            url: '/explore',
+            icons: [{ src: 'pwa-192.png', sizes: '192x192' }]
+          },
+          {
+            name: 'Transactions',
+            short_name: 'Transactions',
+            url: '/transactions',
+            icons: [{ src: 'pwa-192.png', sizes: '192x192' }]
+          }
+        ]
       },
       workbox: {
         // Cache ONLY the application shell. Financial data must never be stored on the device:
