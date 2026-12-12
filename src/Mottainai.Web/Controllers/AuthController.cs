@@ -38,6 +38,24 @@ public sealed class AuthController(IMediator mediator, IAntiforgery antiforgery,
         return Challenge(properties, provider!);
     }
 
+    /// <summary>Which sign-in providers this deployment has configured, so the SPA only offers those. Public: it reveals no client id or secret.</summary>
+    [HttpGet("providers")]
+    [AllowAnonymous]
+    public async Task<ActionResult<AvailableProvidersResponse>> Providers()
+    {
+        var available = new List<string>();
+        foreach (var provider in new[] { AuthProviders.Google, AuthProviders.Microsoft })
+        {
+            if (await schemes.GetSchemeAsync(provider) is not null)
+            {
+                available.Add(provider);
+            }
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        return new AvailableProvidersResponse(available);
+    }
+
     [HttpGet("csrf")]
     [AllowAnonymous]
     public ActionResult<CsrfTokenResponse> Csrf()

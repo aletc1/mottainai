@@ -16,6 +16,16 @@ export interface Session {
 
 export const sessionKey = ['session'] as const;
 
+/** GET /auth/providers: the sign-in methods this deployment has configured. While it loads or if it fails, none are offered. */
+export function useAvailableProviders() {
+  return useQuery<Provider[], Error>({
+    queryKey: ['auth-providers'],
+    queryFn: async ({ signal }) =>
+      (await apiRequest<{ providers: Provider[] }>('GET', '/auth/providers', { signal })).providers,
+    staleTime: 5 * 60_000
+  });
+}
+
 /** GET /auth/me. Signed out is a normal answer (null), not an error: the route guards decide what to do. */
 export function useSession() {
   return useQuery<Session | null, Error>({

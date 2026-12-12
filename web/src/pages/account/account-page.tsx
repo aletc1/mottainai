@@ -5,10 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLinkProvider, useUnlinkProvider } from '@/hooks/data/account';
-import { useSession, useSignOutEverywhere, type Provider } from '@/hooks/data/session';
+import { useAvailableProviders, useSession, useSignOutEverywhere, type Provider } from '@/hooks/data/session';
 
 const names: Record<Provider, string> = { google: 'Google', microsoft: 'Microsoft' };
-const all: Provider[] = ['google', 'microsoft'];
 
 export function AccountPage() {
   const { data: session } = useSession();
@@ -17,8 +16,12 @@ export function AccountPage() {
   const unlink = useUnlinkProvider();
   const signOutEverywhere = useSignOutEverywhere();
 
+  const available = useAvailableProviders().data ?? [];
+
   if (!session) return null;
   const linked = session.providers;
+  // A provider that is not configured here cannot be linked, but one already linked stays visible so it can be unlinked.
+  const all = (['google', 'microsoft'] as Provider[]).filter((p) => available.includes(p) || linked.includes(p));
 
   return (
     <div className="space-y-6">

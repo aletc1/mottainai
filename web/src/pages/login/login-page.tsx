@@ -1,5 +1,5 @@
 import { Navigate, useSearchParams } from 'react-router';
-import { ProviderButton } from '@/components/auth/provider-buttons';
+import { ProviderList } from '@/components/auth/provider-list';
 import { MfaRecommendation } from '@/components/auth/mfa-recommendation';
 import { ErrorNotice } from '@/components/error-notice';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,16 +22,11 @@ export function LoginPage() {
     <Card>
       <CardHeader>
         <CardTitle>Sign in</CardTitle>
-        <CardDescription>
-          Use the Google or Microsoft account you were invited with. There is no password to remember.
-        </CardDescription>
+        <CardDescription>Use the account you were invited with. There is no password to remember.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <ErrorNotice code={error} />
-        <div className="space-y-3">
-          <ProviderButton provider="google" returnUrl={returnUrl} />
-          <ProviderButton provider="microsoft" returnUrl={returnUrl} />
-        </div>
+        <ProviderList returnUrl={returnUrl} />
         <p className="text-sm text-muted-foreground">
           Access is by invitation only. If you have none, ask the person who runs your family.
         </p>

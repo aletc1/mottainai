@@ -63,6 +63,26 @@ public class ApiProtectionTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task OnlyTheConfiguredProviders_AreOffered()
+    {
+        await using var none = await AuthTestHost.CreateAsync(postgres);
+        (await (await none.NewBrowser().GetAsync("/auth/providers")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("{\"providers\":[]}");
+
+        await using var googleOnly = await AuthTestHost.CreateAsync(postgres, new Dictionary<string, string?>
+        {
+            ["Auth:Google:ClientId"] = "client-id",
+            ["Auth:Google:ClientSecret"] = "client-secret",
+            ["Auth:Google:Authority"] = "https://accounts.google.com",
+        });
+        var response = await googleOnly.NewBrowser().GetAsync("/auth/providers");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("{\"providers\":[\"google\"]}");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task AnUnknownServerPath_StaysA404ForEveryone()
     {
         await using var host = await AuthTestHost.CreateAsync(postgres);

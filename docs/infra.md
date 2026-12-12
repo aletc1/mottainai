@@ -359,6 +359,10 @@ the registrations and secrets below are created by a person, and none of the val
 - Audience *External*, publishing status *In production*, scopes `openid`, `email`, `profile` only (non-sensitive: no verification).
 - OAuth client of type *Web application*, no JavaScript origins, redirect URI `https://<PUBLIC_HOSTNAME>/auth/callback/google`.
 
+**Providers are optional, one at a time.** A provider whose `ClientId` secret is missing is not registered, and `GET /auth/providers` (public, no secret in
+it) tells the SPA which ones exist, so the login, invitation and account pages show only those. Google alone is a valid setup; add the two `Auth--Microsoft--*`
+secrets and restart to enable Microsoft. Anyone who already signs in with a provider you later remove cannot use it until it is configured again.
+
 **Key Vault secrets** (the vault's data plane is closed, so the script writes them through ARM; the value is typed at a hidden prompt, never an argument):
 
 ```bash

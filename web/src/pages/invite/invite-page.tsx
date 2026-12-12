@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router';
-import { ProviderButton } from '@/components/auth/provider-buttons';
+import { ProviderList } from '@/components/auth/provider-list';
 import { ErrorNotice } from '@/components/error-notice';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -39,10 +39,7 @@ export function InvitePage() {
                 invitation is valid until {new Date(preview.data.expiresAt).toLocaleString()}.
               </AlertDescription>
             </Alert>
-            <div className="space-y-3">
-              <ProviderButton provider="google" />
-              <ProviderButton provider="microsoft" />
-            </div>
+            <ProviderList />
             <p className="text-sm text-muted-foreground">
               If you take longer than about 15 minutes, open the link again.
             </p>
