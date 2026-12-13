@@ -1,11 +1,13 @@
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
+using Mottainai.Web.Application.Commands.Investment;
 using Mottainai.Web.Application.Common;
+using Mottainai.Web.Application.Investment;
 using Mottainai.Web.Domain.Market;
 
 namespace Mottainai.Web.Application.Commands.Market;
 
-public sealed class SearchInstrumentsHandler(IAppDbContext db) : IRequestHandler<SearchInstruments, ValueTask<Result<InstrumentPageDto>>>
+public sealed class SearchInstrumentsHandler(IAppDbContext db, TimeProvider clock) : IRequestHandler<SearchInstruments, ValueTask<Result<InstrumentPageDto>>>
 {
     public const int MaxPageSize = 100;
     /// <summary>Keeps the offset far from int overflow (a larger one is never a real scroll).</summary>
@@ -58,6 +60,27 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db) : IRequestHandler
 
         var total = type is { } selected ? counts[InstrumentMapper.ClassName(selected)] : counts["all"];
 
-        return Result.Ok(new InstrumentPageDto(rows.Select(r => InstrumentMapper.Summary(r)).ToList(), total, counts));
+        // One query each over the page's ids, from stored data only: a search never fetches a quote (INV-1: no bulk loads) and never reads another family's analyses.
+        var ids = rows.Select(r => r.Id).ToList();
+        var quotes = await db.MarketQuotes.AsNoTracking().Where(q => ids.Contains(q.InstrumentId)).ToDictionaryAsync(q => q.InstrumentId, cancellationToken);
+        var latest = await db.InstrumentAnalyses.AsNoTracking()
+            .Where(a => ids.Contains(a.InstrumentId) && a.DeletedAt == null && a.Version == db.InstrumentAnalyses.Where(x => x.InstrumentId == a.InstrumentId && x.DeletedAt == null).Max(x => x.Version))
+            .Select(a => new { a.InstrumentId, a.CreatedAt, a.AssetClass })
+            .ToDictionaryAsync(a => a.InstrumentId, cancellationToken);
+        var zone = latest.Count > 0 ? await AnalysisFreshness.ZoneAsync(db, cancellationToken) : string.Empty;
+        var now = clock.GetUtcNow();
+
+        var items = rows.Select(r =>
+        {
+            var quote = quotes.GetValueOrDefault(r.Id);
+            var mark = latest.GetValueOrDefault(r.Id);
+            return InstrumentMapper.Summary(r) with
+            {
+                LastQuote = quote is null ? null : new QuoteSummaryDto(quote.Price, quote.ChangePercent, quote.Currency, quote.Source, quote.FetchedAt, quote.MarketTime),
+                Analysis = mark is null ? null : new AnalysisMarkDto(mark.CreatedAt, AnalysisFreshness.OutOfDateReason(mark.CreatedAt, mark.AssetClass, r.AssetClass, zone, now) is not null),
+            };
+        }).ToList();
+
+        return Result.Ok(new InstrumentPageDto(items, total, counts));
     }
 }

@@ -87,6 +87,9 @@ internal sealed class MarketHarness : IAsyncDisposable
 
     public MottainaiDbContext NewContext() => _database.NewContext();
 
+    /// <summary>The explorer reads the family's analyses too, so it needs a scope; these tests have no family, and the system scope reads none.</summary>
+    public IDisposable AsSystem() => _database.AsSystem();
+
     /// <summary>An active instrument with a Yahoo symbol (the state the refresh works from).</summary>
     public async Task<Guid> AddInstrumentAsync(string key, string? symbol, string? venue, AssetClass assetClass = AssetClass.Stock, string? isin = null)
     {

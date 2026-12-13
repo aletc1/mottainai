@@ -117,6 +117,34 @@ public static class TenantTestData
         });
         await tenantDb.SaveChangesAsync();
 
+        // INV-2: the family's analysis of a global instrument (the instrument carries no tenant, so each family gets its own to keep the fixtures independent).
+        var instrument = new Mottainai.Web.Domain.Market.MarketInstrument
+        {
+            Key = "fixture-" + Guid.NewGuid().ToString("N")[..12],
+            Name = "Fixture instrument",
+            AssetClass = Mottainai.Web.Domain.Market.AssetClass.Stock,
+            AssetClassOrigin = Mottainai.Web.Domain.Market.ClassOrigin.Seed,
+            SearchText = "fixture instrument",
+            IsActive = true,
+        };
+        tenantDb.MarketInstruments.Add(instrument);
+        await tenantDb.SaveChangesAsync();
+        tenantDb.InstrumentAnalyses.Add(new InstrumentAnalysis
+        {
+            InstrumentId = instrument.Id,
+            Version = 1,
+            SchemaVersion = 1,
+            Language = "en",
+            Sections = "{\"summary\":\"s\"}",
+            Context = "{}",
+            AssetClass = Mottainai.Web.Domain.Market.AssetClass.Stock,
+            SavedByUserId = owner.Id,
+            McpClient = "fixture",
+            Origin = ChangeOrigin.Mcp,
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        await tenantDb.SaveChangesAsync();
+
         return new Family(tenant.Id, owner.Id, member.Id, application.Id, connection.Id, personal.Id, joint.Id, child.Id, transaction.Id, syncRun.Id, tag.Id, rule.Id, changeSet.Id);
     }
 

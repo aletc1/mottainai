@@ -14,9 +14,9 @@ public class AssetPageBlocksTests
     public void Dividends_OnlyForStocksAndEtps(AssetClass assetClass, bool shown) => AssetPageBlocks.For(assetClass).Contains(PageBlock.Dividends).ShouldBe(shown);
 
     [Fact]
-    public void Cash_HasNoPrice_OnlyAboutAndCatalogue()
+    public void Cash_HasNoPrice_OnlyAboutAnalysisAndCatalogue()
     {
-        AssetPageBlocks.For(AssetClass.Cash).ShouldBe([PageBlock.About, PageBlock.Catalogue]);
+        AssetPageBlocks.For(AssetClass.Cash).ShouldBe([PageBlock.About, PageBlock.Analysis, PageBlock.Catalogue]);
         AssetPageBlocks.HasPrice(AssetClass.Cash).ShouldBeFalse();
     }
 
@@ -41,5 +41,20 @@ public class AssetPageBlocksTests
     {
         AssetPageBlocks.CannotBeBought(AssetClass.Index).ShouldBeTrue();
         AssetPageBlocks.CannotBeBought(AssetClass.Commodity).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(AssetClass.Stock)]
+    [InlineData(AssetClass.Etp)]
+    [InlineData(AssetClass.Crypto)]
+    [InlineData(AssetClass.Index)]
+    [InlineData(AssetClass.Commodity)]
+    [InlineData(AssetClass.Cash)]
+    [InlineData(AssetClass.Other)]
+    public void EveryClass_ShowsTheFamilysAnalysis_RightAfterAbout(AssetClass assetClass)
+    {
+        var blocks = AssetPageBlocks.For(assetClass).ToList();
+
+        blocks.IndexOf(PageBlock.Analysis).ShouldBe(blocks.IndexOf(PageBlock.About) + 1);
     }
 }

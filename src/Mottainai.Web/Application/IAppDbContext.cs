@@ -37,6 +37,9 @@ public interface IAppDbContext
 
     DbSet<ChangeSet> ChangeSets { get; }
 
+    /// <summary>INV-2: a family's saved analyses of market instruments (tenant data that points at global data).</summary>
+    DbSet<InstrumentAnalysis> InstrumentAnalyses { get; }
+
     DbSet<ChangeSetItem> ChangeSetItems { get; }
 
     DbSet<MccRange> MccMap { get; }
