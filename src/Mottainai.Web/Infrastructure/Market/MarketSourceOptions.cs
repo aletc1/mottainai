@@ -17,4 +17,10 @@ public sealed class MarketSourceOptions
 
     /// <summary>Xetra only: the address of the "All tradable instruments" CSV, which Deutsche Börse changes with each publication.</summary>
     public string? CsvUrl { get; set; }
+
+    /// <summary>Wikipedia only: the Wikidata site that finds an entity by ISIN.</summary>
+    public string? WikidataUrl { get; set; }
+
+    /// <summary>Wikipedia only: the article site, with <c>{language}</c> where the language code goes.</summary>
+    public string? ArticleUrl { get; set; }
 }

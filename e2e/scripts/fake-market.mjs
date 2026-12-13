@@ -1,0 +1,241 @@
+// A fake of every market data source for the end-to-end tests: Yahoo (cookie, crumb, quotes, charts, quote summary), Finnhub, the ECB, OpenFIGI, the Xetra
+// instruments CSV, Wikidata and Wikipedia, all on one local port under one path prefix each. Everything is INVENTED: the instruments are made up, the prices
+// are a deterministic random walk seeded by the symbol, and nothing here was copied from a real source (the repository is public).
+//
+// GET /__calls returns how many requests each source received, so a spec can prove that a page did not ask a source it must not ask.
+import { createServer } from 'node:http';
+
+const port = Number(process.env.FAKE_MARKET_PORT ?? 5383);
+
+// The Xetra "All tradable instruments" CSV (type: CS stock, ETF, ETC, ETN). Mnemonics become the ticker of the Xetra listing the fake OpenFIGI hands out.
+const instruments = [
+  ['Active', 'Active', 'ALFA ENERGIA SA', 'XX0000000001', '1', '11', 'A00001', 'ALF', 'XETR', 'EUR', 'CS'],
+  ['Active', 'Active', 'BETA SOFTWARE AG', 'XX0000000002', '2', '12', 'A00002', 'BET', 'XETR', 'EUR', 'CS'],
+  ['Active', 'Active', 'GAMMA FARMA NV', 'XX0000000003', '3', '13', 'A00003', 'GAM', 'XETR', 'EUR', 'CS'],
+  ['Active', 'Active', 'DELTA BANCO SA', 'XX0000000004', '4', '14', 'A00004', 'DEL', 'XETR', 'EUR', 'CS'],
+  ['Active', 'Active', 'MUNDO GLOBAL UCITS ETF DIST', 'XX0000000005', '5', '15', 'A00005', 'MUN', 'XETR', 'EUR', 'ETF'],
+  ['Active', 'Active', 'MUNDO GLOBAL UCITS ETF ACC', 'XX0000000006', '6', '16', 'A00006', 'MUA', 'XETR', 'EUR', 'ETF'],
+  ['Active', 'Active', 'EUROPA TECNOLOGIA UCITS ETF', 'XX0000000007', '7', '17', 'A00007', 'EUT', 'XETR', 'EUR', 'ETF'],
+  ['Active', 'Active', 'ORO FISICO ETC', 'XX0000000008', '8', '18', 'A00008', 'ORO', 'XETR', 'EUR', 'ETC'],
+  ['Active', 'Active', 'NOTA ESTRUCTURADA ETN', 'XX0000000009', '9', '19', 'A00009', 'NOT', 'XETR', 'EUR', 'ETN'],
+  ['Active', 'Active', 'EPSILON RETAIL INC', 'XX0000000010', '10', '20', 'A00010', 'EPS', 'XETR', 'EUR', 'CS']
+];
+const csv = ['Date Last Update;09.01.2026', 'Product Status;Instrument Status;Instrument;ISIN;Product ID;Instrument ID;WKN;Mnemonic;MIC Code;Currency;Instrument Type', ...instruments.map((row) => row.join(';'))].join('\n');
+const byIsin = new Map(instruments.map((row) => [row[3], { name: row[2], ticker: row[7] }]));
+// The stocks that pay dividends in the fake; the ETFs "ACC" and the rest do not.
+const paysDividends = new Set(['ALF.DE', 'GAM.DE', 'DEL.DE', 'MUN.DE']);
+
+const counts = {};
+const count = (source) => (counts[source] = (counts[source] ?? 0) + 1);
+
+function send(response, status, body, type = 'application/json') {
+  response.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
+  response.end(typeof body === 'string' ? body : JSON.stringify(body));
+}
+
+/** A small deterministic generator: the same symbol always gets the same walk. */
+function random(seed) {
+  let state = [...seed].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) || 1;
+  return () => {
+    state ^= state << 13;
+    state >>>= 0;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    state >>>= 0;
+    return state / 4294967296;
+  };
+}
+
+const currencyOf = (symbol) => (/\.(DE|MC|PA|AS|MI)$/.test(symbol) || /-EUR$/.test(symbol) || symbol === '^GDAXI' || symbol === '^IBEX' ? 'EUR' : 'USD');
+
+/** The latest weekday on or before today (UTC): the last bar of the series. */
+function lastWeekday() {
+  const day = new Date();
+  day.setUTCHours(7, 0, 0, 0);
+  while ([0, 6].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() - 1);
+  return day;
+}
+
+/** About 6 years of business days, oldest first. */
+function series(symbol) {
+  const next = random(symbol);
+  const last = lastWeekday();
+  const days = [];
+  for (let day = new Date(last); days.length < 1600; day.setUTCDate(day.getUTCDate() - 1)) {
+    if (![0, 6].includes(day.getUTCDay())) days.push(new Date(day));
+  }
+  days.reverse();
+  let price = 40 + next() * 160;
+  return days.map((day, i) => {
+    const open = price;
+    price = Math.max(1, price * (1 + (next() - 0.47) * 0.03));
+    const spread = price * 0.01;
+    // The adjusted close drifts up to the raw close: dividends reinvested.
+    const adjustment = 0.8 + 0.2 * (i / (days.length - 1));
+    return { at: Math.floor(day.getTime() / 1000), open, high: Math.max(open, price) + spread, low: Math.min(open, price) - spread, close: price, adj: price * adjustment, volume: 1000 + Math.floor(next() * 9000) };
+  });
+}
+
+const round = (value) => Math.round(value * 10000) / 10000;
+
+function chart(symbol, url) {
+  const currency = currencyOf(symbol);
+  const base = { currency, symbol, exchangeName: 'GER', fullExchangeName: 'XETRA', instrumentType: 'EQUITY', gmtoffset: 0 };
+  if (url.searchParams.get('interval') === '1m') {
+    // Intraday: the last 30 minutes of a weekday, none at the weekend.
+    const now = Math.floor(Date.now() / 60000) * 60;
+    const open = ![0, 6].includes(new Date().getUTCDay());
+    const stamps = open ? Array.from({ length: 30 }, (_, i) => now - (29 - i) * 60) : [];
+    const next = random(`${symbol}-1m`);
+    let price = series(symbol).at(-1).close;
+    const closes = stamps.map(() => round((price *= 1 + (next() - 0.5) * 0.002)));
+    return { chart: { result: [{ meta: { ...base, dataGranularity: '1m' }, timestamp: stamps, indicators: { quote: [{ open: closes, high: closes, low: closes, close: closes, volume: stamps.map(() => 100) }] } }], error: null } };
+  }
+  const bars = series(symbol);
+  const dividends = {};
+  if (paysDividends.has(symbol)) {
+    for (let i = 60; i < bars.length; i += 63) dividends[bars[i].at] = { amount: round(bars[i].close * 0.008), date: bars[i].at };
+  }
+  return {
+    chart: {
+      result: [
+        {
+          meta: { ...base, regularMarketPrice: bars.at(-1).close, dataGranularity: '1d' },
+          timestamp: bars.map((b) => b.at),
+          events: Object.keys(dividends).length > 0 ? { dividends } : undefined,
+          indicators: {
+            quote: [{ open: bars.map((b) => round(b.open)), high: bars.map((b) => round(b.high)), low: bars.map((b) => round(b.low)), close: bars.map((b) => round(b.close)), volume: bars.map((b) => b.volume) }],
+            adjclose: [{ adjclose: bars.map((b) => round(b.adj)) }]
+          }
+        }
+      ],
+      error: null
+    }
+  };
+}
+
+function quote(symbol) {
+  const bars = series(symbol);
+  const last = bars.at(-1);
+  const previous = bars.at(-2);
+  const year = bars.slice(-252);
+  return {
+    symbol,
+    regularMarketPrice: round(last.close),
+    regularMarketChange: round(last.close - previous.close),
+    regularMarketChangePercent: round(((last.close - previous.close) / previous.close) * 100),
+    regularMarketDayLow: round(last.low),
+    regularMarketDayHigh: round(last.high),
+    fiftyTwoWeekLow: round(Math.min(...year.map((b) => b.low))),
+    fiftyTwoWeekHigh: round(Math.max(...year.map((b) => b.high))),
+    regularMarketPreviousClose: round(previous.close),
+    regularMarketVolume: last.volume,
+    fullExchangeName: 'XETRA',
+    currency: currencyOf(symbol),
+    regularMarketTime: Math.floor(Date.now() / 1000)
+  };
+}
+
+function ecb(days) {
+  const cubes = [];
+  for (let day = new Date(), made = 0; made < days; day.setUTCDate(day.getUTCDate() - 1)) {
+    if ([0, 6].includes(day.getUTCDay())) continue;
+    const iso = day.toISOString().slice(0, 10);
+    cubes.push(`<Cube time="${iso}"><Cube currency="USD" rate="${(1.05 + (made % 10) / 100).toFixed(4)}"/><Cube currency="GBP" rate="0.8500"/></Cube>`);
+    made++;
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?><gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref"><gesmes:subject>Reference rates</gesmes:subject><Cube>${cubes.join('')}</Cube></gesmes:Envelope>`;
+}
+
+const readBody = (request) =>
+  new Promise((resolve) => {
+    let text = '';
+    request.on('data', (chunk) => (text += chunk));
+    request.on('end', () => resolve(text));
+  });
+
+createServer(async (request, response) => {
+  const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`);
+  const path = decodeURIComponent(url.pathname);
+
+  if (path === '/__calls') return send(response, 200, counts);
+
+  if (path === '/yahoo-cookie') {
+    count('yahoo');
+    response.setHeader('set-cookie', 'A3=fake-session; Path=/');
+    return send(response, 404, 'no page', 'text/plain');
+  }
+  if (path === '/yahoo/v1/test/getcrumb') {
+    count('yahoo');
+    return send(response, 200, 'fake-crumb', 'text/plain');
+  }
+  if (path === '/yahoo/v7/finance/quote') {
+    count('yahoo');
+    const symbols = (url.searchParams.get('symbols') ?? '').split(',').filter(Boolean);
+    return send(response, 200, { quoteResponse: { result: symbols.map(quote), error: null } });
+  }
+  const chartMatch = path.match(/^\/yahoo\/v8\/finance\/chart\/(.+)$/);
+  if (chartMatch) {
+    count('yahoo');
+    return send(response, 200, chart(chartMatch[1], url));
+  }
+  const summaryMatch = path.match(/^\/yahoo\/v10\/finance\/quoteSummary\/(.+)$/);
+  if (summaryMatch) {
+    count('yahoo');
+    const symbol = summaryMatch[1];
+    const price = series(symbol).at(-1).close;
+    const detail = paysDividends.has(symbol) ? { dividendRate: { raw: round(price * 0.032) }, payoutRatio: { raw: 0.45 } } : { dividendRate: { raw: 0 }, payoutRatio: { raw: 0 } };
+    return send(response, 200, { quoteSummary: { result: [{ summaryDetail: detail, calendarEvents: paysDividends.has(symbol) ? { exDividendDate: { raw: Math.floor(Date.now() / 1000) + 40 * 86400 } } : {} }], error: null } });
+  }
+
+  if (path === '/finnhub/api/v1/stock/profile2') {
+    count('finnhub');
+    const known = byIsin.get(url.searchParams.get('isin') ?? '');
+    return send(response, 200, known ? { country: 'ES', currency: 'EUR', exchange: 'XETRA', finnhubIndustry: 'Utilities', name: known.name, ticker: known.ticker, weburl: 'https://empresa.example.test' } : {});
+  }
+
+  if (path === '/ecb/stats/eurofxref/eurofxref-daily.xml') {
+    count('ecb');
+    return send(response, 200, ecb(1), 'application/xml');
+  }
+  if (path === '/ecb/stats/eurofxref/eurofxref-hist.xml') {
+    count('ecb');
+    return send(response, 200, ecb(1600), 'application/xml');
+  }
+
+  if (path === '/openfigi/v3/mapping' && request.method === 'POST') {
+    count('openfigi');
+    const asked = JSON.parse((await readBody(request)) || '[]');
+    return send(
+      response,
+      200,
+      asked.map((item) => {
+        const known = byIsin.get(item.idValue);
+        return known ? { data: [{ figi: `BBG${item.idValue}`, name: known.name, ticker: known.ticker, exchCode: 'GY', securityType: 'Common Stock', marketSector: 'Equity' }] } : { warning: 'No identifier found.' };
+      })
+    );
+  }
+
+  if (path === '/xetra/instruments.csv') {
+    count('xetra');
+    return send(response, 200, csv, 'text/csv');
+  }
+
+  if (path === '/wikidata/w/api.php') {
+    count('wikipedia');
+    if (url.searchParams.get('action') === 'query') {
+      const isin = (url.searchParams.get('srsearch') ?? '').split('=').pop() ?? '';
+      return send(response, 200, { query: { search: byIsin.has(isin) ? [{ ns: 0, title: `Q${900000 + [...byIsin.keys()].indexOf(isin)}` }] : [] } });
+    }
+    const id = url.searchParams.get('ids') ?? '';
+    return send(response, 200, { entities: { [id]: { sitelinks: { eswiki: { site: 'eswiki', title: `Empresa ${id}` } } } } });
+  }
+  const summaryPage = path.match(/^\/wiki-(es|en)\/api\/rest_v1\/page\/summary\/(.+)$/);
+  if (summaryPage) {
+    count('wikipedia');
+    const title = summaryPage[2].replaceAll('_', ' ');
+    return send(response, 200, { title, extract: `${title} es una empresa inventada para las pruebas.`, content_urls: { desktop: { page: `https://${summaryPage[1]}.wikipedia.org/wiki/${encodeURIComponent(summaryPage[2])}` } } });
+  }
+
+  send(response, 404, { error: 'not found', path });
+}).listen(port, '127.0.0.1', () => console.log(`fake market data on ${port}`));

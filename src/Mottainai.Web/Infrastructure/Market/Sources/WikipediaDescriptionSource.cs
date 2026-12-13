@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Options;
 using Mottainai.Web.Application.Market;
 
 namespace Mottainai.Web.Infrastructure.Market.Sources;
@@ -7,17 +8,19 @@ namespace Mottainai.Web.Infrastructure.Market.Sources;
 /// The "Sobre el activo" text. The Wikidata entity is found by its ISIN (property P946) unless a curated id is given; its Spanish Wikipedia page is read through
 /// the REST summary (English when there is no Spanish page). Wikipedia text is CC BY-SA: the page address travels with it.
 /// </summary>
-public sealed class WikipediaDescriptionSource(HttpClient http) : IAssetDescriptionSource
+public sealed class WikipediaDescriptionSource(HttpClient http, IOptions<MarketOptions> options) : IAssetDescriptionSource
 {
     private const string Source = MarketSources.Wikipedia;
     private static readonly string[] Languages = ["es", "en"];
 
     public async Task<AssetDescription?> GetAsync(string? isin, string? wikidataId, CancellationToken cancellationToken)
     {
+        var settings = options.Value.Source(Source);
+        var wikidata = settings.WikidataUrl!.TrimEnd('/');
         var id = wikidataId;
         if (id is null && !string.IsNullOrWhiteSpace(isin))
         {
-            using var search = await GetJsonAsync($"https://www.wikidata.org/w/api.php?action=query&list=search&srsearch={Uri.EscapeDataString($"haswbstatement:P946={isin}")}&format=json", cancellationToken);
+            using var search = await GetJsonAsync($"{wikidata}/w/api.php?action=query&list=search&srsearch={Uri.EscapeDataString($"haswbstatement:P946={isin}")}&format=json", cancellationToken);
             id = ParseSearch(search);
         }
 
@@ -26,7 +29,7 @@ public sealed class WikipediaDescriptionSource(HttpClient http) : IAssetDescript
             return null;
         }
 
-        using var entity = await GetJsonAsync($"https://www.wikidata.org/w/api.php?action=wbgetentities&ids={Uri.EscapeDataString(id)}&props=sitelinks&sitefilter=eswiki%7Cenwiki&format=json", cancellationToken);
+        using var entity = await GetJsonAsync($"{wikidata}/w/api.php?action=wbgetentities&ids={Uri.EscapeDataString(id)}&props=sitelinks&sitefilter=eswiki%7Cenwiki&format=json", cancellationToken);
         var titles = ParseSitelinks(entity, id);
         foreach (var language in Languages)
         {
@@ -35,7 +38,7 @@ public sealed class WikipediaDescriptionSource(HttpClient http) : IAssetDescript
                 continue;
             }
 
-            using var summary = await GetJsonAsync($"https://{language}.wikipedia.org/api/rest_v1/page/summary/{Uri.EscapeDataString(title.Replace(' ', '_'))}", cancellationToken);
+            using var summary = await GetJsonAsync($"{settings.ArticleUrl!.Replace("{language}", language, StringComparison.Ordinal).TrimEnd('/')}/api/rest_v1/page/summary/{Uri.EscapeDataString(title.Replace(' ', '_'))}", cancellationToken);
             if (ParseSummary(summary, language, id) is { } description)
             {
                 return description;
