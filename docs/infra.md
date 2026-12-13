@@ -158,7 +158,13 @@ live in your shell and in the azd and GitHub environments, never in the reposito
 
 5. **From now on** every push to `main` runs [`deploy.yml`](../.github/workflows/deploy.yml): the same checks as a pull
    request, then `azd provision`, publish the image, run `caj-migrate` with it, `azd deploy` the same image, and a smoke test
-   (health with PostgreSQL, the SPA, HSTS, HTTP redirect).
+   (health with PostgreSQL, the SPA, HSTS, HTTP redirect). The checks are **not run twice**: the job `tested` skips them when
+   the push is the squash merge of a pull request whose branch already contained everything that was on `main` and whose last CI
+   run succeeded, because then the merged code is byte for byte the code that was tested. If `main` moved after the pull request
+   was last updated, if its CI was still running, failed or never ran when it was merged, or if the run is manual
+   (`workflow_dispatch`), or if anything in that check errors, CI runs before the deployment as before. The ruleset on `main` does
+   not require status checks, so a pull request can be merged with red or unfinished CI; this gate is what stops that code from
+   being deployed untested.
 
 ## 4. Public hostname: through the shared Front Door
 

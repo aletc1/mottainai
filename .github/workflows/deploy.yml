@@ -1,4 +1,5 @@
-# Deploys to the "prod" environment on every push to main, after the same checks as a pull request.
+# Deploys to the "prod" environment on every push to main, after the same checks as a pull request, unless the pull request
+# that was just merged already passed exactly those checks on exactly this code (job "tested"): then they are not run twice.
 #
 # Authentication is OIDC federation: the job gets a short-lived token from GitHub and exchanges it for an Azure token of
 # the identity created by infra/bootstrap/bootstrap.sh. No client secret exists. The federated credential only accepts
@@ -20,12 +21,55 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Decides whether CI must run again. It may only say "no" when all of this is true, so that whatever is deployed was tested:
+  # the push is the squash merge of one pull request, the pull request's branch already contained everything that was on main before
+  # the merge (so the merged code is the code of its head, byte for byte), and the last CI run on that head succeeded.
+  # Anything else, including any error while finding out, means CI runs: the default is written first and only a full pass overrides it.
+  tested:
+    name: Already tested in the pull request?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      skip_ci: ${{ steps.check.outputs.skip_ci }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          echo "skip_ci=false" >> "$GITHUB_OUTPUT"
+          decide() {
+            [ "$GITHUB_EVENT_NAME" = push ] || { echo "Not a push (manual run): CI runs."; return 1; }
+            commit="$(gh api "repos/$REPO/commits/$GITHUB_SHA")"
+            [ "$(jq '.parents | length' <<<"$commit")" = 1 ] || { echo "Not a squash commit: CI runs."; return 1; }
+            parent="$(jq -r '.parents[0].sha' <<<"$commit")"
+            pr="$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | first // empty')"
+            [ -n "$pr" ] || { echo "No merged pull request for this commit: CI runs."; return 1; }
+            head="$(jq -r '.head.sha' <<<"$pr")"
+            status="$(gh api "repos/$REPO/compare/$parent...$head" --jq '.status')"
+            { [ "$status" = ahead ] || [ "$status" = identical ]; } || { echo "The pull request was not up to date with main ($status): CI runs."; return 1; }
+            [ "$(jq -r '.commit.tree.sha' <<<"$commit")" = "$(gh api "repos/$REPO/commits/$head" --jq '.commit.tree.sha')" ] \
+              || { echo "The merged code differs from the pull request's: CI runs."; return 1; }
+            conclusion="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&per_page=30" \
+              --jq '[.workflow_runs[]] | sort_by(.created_at) | last | .conclusion // empty')"
+            [ "$conclusion" = success ] || { echo "The last CI run of the pull request is '$conclusion': CI runs."; return 1; }
+            echo "Pull request $(jq -r '.number' <<<"$pr") passed CI on this exact code: not running it again."
+          }
+          if decide; then echo "skip_ci=true" >> "$GITHUB_OUTPUT"; fi
+
   ci:
+    needs: tested
+    if: needs.tested.outputs.skip_ci != 'true'
     uses: ./.github/workflows/ci.yml
 
   deploy:
     name: Provision and deploy
-    needs: ci
+    needs: [tested, ci]
+    # A skipped CI (tested in the pull request) must not skip the deployment; a failed or cancelled one must.
+    if: ${{ !cancelled() && needs.tested.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment: prod
     permissions:
