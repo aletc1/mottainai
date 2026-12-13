@@ -34,7 +34,7 @@ const breakdown: CategoryBreakdown = {
     {
       currency: 'EUR',
       totals: flow,
-      nature: { fixed: 650, essential: 250, discretionary: 120, unassigned: 0 },
+      nature: { fixed: 650, essential: 250, discretionary: 120, variable: 0, unassigned: 0 },
       pending: { count: 0, net: 0 },
       nodes: [
         node({

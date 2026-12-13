@@ -11,6 +11,7 @@ export const dashboard = {
     fixed: 'Fixed',
     essential: 'Essential',
     discretionary: 'Discretionary',
+    variable: 'Variable (follows income)',
     unassigned: 'No nature set',
     explore: (label: string) => `Explore ${label}`,
     movements: 'Movements',

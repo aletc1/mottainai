@@ -35,7 +35,7 @@ const overview = (over: Partial<CurrencyOverview> = {}): CurrencyOverview => ({
   series: [],
   topCategories: [],
   topIncome: [],
-  nature: { fixed: 0, essential: 0, discretionary: 0, unassigned: 0 },
+  nature: { fixed: 0, essential: 0, discretionary: 0, variable: 0, unassigned: 0 },
   pending: { count: 0, net: 0 },
   ...over
 });

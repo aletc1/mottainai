@@ -53,7 +53,7 @@ public static class McpTreeEdits
             {
                 newNature = Enum.TryParse<CategoryNature>(nature, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed)
                     ? parsed
-                    : throw McpRefusals.Refuse("invalid-style", "nature must be Fixed, Essential or Discretionary");
+                    : throw McpRefusals.Refuse("invalid-style", "nature must be Fixed, Essential, Discretionary or Variable");
             }
 
             // An empty colour clears it; an absent one keeps what is there.
@@ -70,5 +70,5 @@ public static class McpTreeEdits
         kind is null ? null : Enum.TryParse<CategoryKind>(kind, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed : throw McpRefusals.Refuse("invalid-node", "kind must be Expense, Income, Transfer, Saving or Refund");
 
     public static CategoryNature? ParseNature(string? nature) =>
-        nature is null ? null : Enum.TryParse<CategoryNature>(nature, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed : throw McpRefusals.Refuse("invalid-style", "nature must be Fixed, Essential or Discretionary");
+        nature is null ? null : Enum.TryParse<CategoryNature>(nature, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed : throw McpRefusals.Refuse("invalid-style", "nature must be Fixed, Essential, Discretionary or Variable");
 }

@@ -207,7 +207,7 @@ erDiagram
         text key "nullable, unique per tenant"
         text name
         text kind "Expense|Income|Transfer|Saving|Refund"
-        text nature "Fixed|Essential|Discretionary, nullable"
+        text nature "Fixed|Essential|Discretionary|Variable, nullable"
         text icon
         text color
         int sort_order

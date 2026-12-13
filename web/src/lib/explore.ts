@@ -106,18 +106,20 @@ export interface NatureTotals {
   fixed: number;
   essential: number;
   discretionary: number;
+  variable: number;
   unassigned: number;
 }
 
 /** Spending in a subtree (the whole tree for null) by how avoidable the category it sits in is. Refunds and the uncategorised part have no nature. */
 export function natureOfSubtree(index: BreakdownIndex, key: string | null): NatureTotals {
-  const totals: NatureTotals = { fixed: 0, essential: 0, discretionary: 0, unassigned: 0 };
+  const totals: NatureTotals = { fixed: 0, essential: 0, discretionary: 0, variable: 0, unassigned: 0 };
   const walk = (node: BreakdownNode) => {
     const own = valueOf(node, 'spend', true);
     if (own !== null) {
       if (node.nature === 'Fixed') totals.fixed += own;
       else if (node.nature === 'Essential') totals.essential += own;
       else if (node.nature === 'Discretionary') totals.discretionary += own;
+      else if (node.nature === 'Variable') totals.variable += own;
       else totals.unassigned += own;
     }
     for (const child of childrenOf(index, node)) walk(child);

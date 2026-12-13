@@ -89,7 +89,7 @@ export interface TransactionFilterBody {
   maxAmount?: number;
   sign?: string;
   movementType?: string;
-  /** The spending of one part of the dashboard's split: fixed, essential, discretionary or unassigned. */
+  /** The spending of one part of the dashboard's split: fixed, essential, discretionary, variable or unassigned. */
   nature?: string;
   status?: string;
   /** Booked movements the bank stopped returning (the "needs review" filter). */

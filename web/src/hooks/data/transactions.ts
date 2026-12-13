@@ -61,7 +61,7 @@ export interface TransactionFilters {
   maxAmount: string;
   sign: string;
   movementType: string;
-  /** `fixed`, `essential`, `discretionary` or `unassigned`: the spending of one part of the dashboard's split. */
+  /** `fixed`, `essential`, `discretionary`, `variable` or `unassigned`: the spending of one part of the dashboard's split. */
   nature: string;
   sort: string;
   ascending: string;
