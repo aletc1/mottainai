@@ -28,11 +28,12 @@ public sealed class TransactionsController(IMediator mediator) : ControllerBase
         [FromQuery] string? sort,
         [FromQuery] bool ascending,
         [FromQuery] bool joint,
+        [FromQuery] string? nature,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50,
         CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new ListTransactions(accountId, holderId, from, to, q, status, page, pageSize, flag, categoryId, uncategorised, tagId, minAmount, maxAmount, sign, movementType, sort, ascending) { Joint = joint }, cancellationToken);
+        var result = await mediator.Send(new ListTransactions(accountId, holderId, from, to, q, status, page, pageSize, flag, categoryId, uncategorised, tagId, minAmount, maxAmount, sign, movementType, sort, ascending) { Joint = joint, Nature = nature }, cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }

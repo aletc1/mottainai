@@ -154,6 +154,23 @@ public class CompositeForeignKeyTests(PostgresFixture postgres) : TwoFamiliesTes
 
     [Fact]
     [Trait("Category", "Integration")]
+    public Task CardRow_CannotBelongToACardOfAnotherTenant() =>
+        AssertRejectedAsync(db => db.DashboardCardRows.Add(new DashboardCardRow { TenantId = A.TenantId, CardId = B.CardId, Label = "x", CategoryId = A.CategoryId }));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task CardRow_CannotFilterByACategoryOrATagOfAnotherTenant() =>
+        Task.WhenAll(
+            AssertRejectedAsync(db => db.DashboardCardRows.Add(new DashboardCardRow { TenantId = A.TenantId, CardId = A.CardId, Label = "x", CategoryId = B.CategoryId })),
+            AssertRejectedAsync(db => db.DashboardCardRows.Add(new DashboardCardRow { TenantId = A.TenantId, CardId = A.CardId, Label = "x", TagId = B.TagId })));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public Task CardRow_NeedsACategoryOrATag() =>
+        AssertRejectedAsync(db => db.DashboardCardRows.Add(new DashboardCardRow { TenantId = A.TenantId, CardId = A.CardId, Label = "x" }), "23514");
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public Task SiblingCategories_CannotShareAName_EvenAtTheRoot() =>
         AssertRejectedAsync(db => db.Categories.Add(new Category { TenantId = A.TenantId, Name = "Vivienda", Kind = CategoryKind.Expense }.WithPath()), "23505");
 

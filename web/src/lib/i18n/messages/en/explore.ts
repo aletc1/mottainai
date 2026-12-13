@@ -22,6 +22,13 @@ export const explore = {
   seeMovements: 'See the movements',
   internalNote: 'The list also holds internal transfers and savings, which the figures leave out.',
   natureTitle: 'Fixed, essential, discretionary',
+  onlyNature: (label: string) => `Only the spending marked: ${label}`,
+  clearNature: 'Show all spending',
+  ofParent: (name: string) => `of ${name}`,
+  ofWhole: (share: string) => `${share} of all`,
+  shareOfAll: (share: string, total: string, direction: 'spend' | 'income') =>
+    `${share} of all ${direction === 'spend' ? 'spending' : 'income'} (${total})`,
+  natureShare: (share: string, total: string) => `${share} of all spending (${total})`,
   refundNote: 'refund: reduces spending',
   savingsNote: (amount: string) => `${amount} moved to savings and investments (not counted as spending).`,
   pendingNote: (count: number, amount: string) =>
@@ -48,7 +55,8 @@ export const explore = {
     category: 'Category',
     tag: 'Tag',
     amount: 'Amount',
-    share: 'Share'
+    share: 'Share',
+    ofTotal: 'Of total'
   },
   chips: {
     category: (path: string) => `Category: ${path} (and its subcategories)`,
@@ -66,6 +74,7 @@ export const explore = {
     >,
     moneyOut: 'Money out',
     moneyIn: 'Money in',
+    nature: (label: string) => `Spending: ${label}`,
     text: (q: string) => `Text: “${q}”`
   }
 };

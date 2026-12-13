@@ -24,6 +24,10 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
     private const string BankSentinel = "SENTINEL-BANK-4d2e Pago a PEDRO";
     private const string AnalysisSentinel = "SENTINEL-ANALYSIS-text-91a";
 
+    /// <summary>The finance tools of a connection with finance.read and finance.write (S9 plus the dashboard cards), and of one with finance.read only.</summary>
+    private const int FinanceTools = 25;
+    private const int FinanceReadTools = 12;
+
     private static readonly string[] MarketReadTools = ["search_instruments", "get_instrument", "get_price_history", "simulate_investment", "get_saved_analysis"];
 
     private static readonly Dictionary<string, string?> Offline = new()
@@ -76,7 +80,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         var tools = (await rig.Client!.ListToolsAsync(cancellationToken: McpRig.Ct)).Select(t => t.Name).ToList();
         var prompts = await rig.Client.ListPromptsAsync(cancellationToken: McpRig.Ct);
 
-        tools.Count.ShouldBe(21);
+        tools.Count.ShouldBe(FinanceTools);
         tools.ShouldNotContain(n => MarketReadTools.Contains(n) || n == "save_instrument_analysis");
         prompts.ShouldBeEmpty();
         (await rig.RefusalAsync("search_instruments")).ShouldContain("market access");
@@ -96,7 +100,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         tools.Select(t => t.Name).ShouldContain(MarketReadTools[0]);
         MarketReadTools.ShouldAllBe(name => tools.Any(t => t.Name == name));
         tools.ShouldAllBe(t => t.Name != "save_instrument_analysis" && t.Name != "create_rule");
-        tools.Count.ShouldBe(11 + 5);
+        tools.Count.ShouldBe(FinanceReadTools + 5);
         tools.Where(t => MarketReadTools.Contains(t.Name)).ShouldAllBe(t => t.ProtocolTool.Annotations!.ReadOnlyHint == true);
         prompts.Select(p => p.Name).ShouldBe(["analyze_asset"]);
         (await rig.RefusalAsync("save_instrument_analysis", new() { ["key"] = InvestmentSeed.IndexKey, ["language"] = "en", ["sections"] = InvestmentSeed.Sections() })).ShouldContain("cannot save analyses");
@@ -110,7 +114,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
         var tools = await rig.Client!.ListToolsAsync(cancellationToken: McpRig.Ct);
 
-        tools.Count.ShouldBe(27);
+        tools.Count.ShouldBe(FinanceTools + 6);
         var save = tools.Single(t => t.Name == "save_instrument_analysis").ProtocolTool.Annotations!;
         save.ReadOnlyHint.ShouldNotBe(true);
         save.DestructiveHint.ShouldBe(true);
@@ -542,6 +546,6 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
         tokens.Scope!.Split(' ').ShouldBe(["finance.read", "finance.write", "offline_access"], ignoreOrder: true);
         await using var client = await McpTestClient.ConnectAsync(host, tokens.AccessToken);
-        (await client.ListToolsAsync(cancellationToken: McpRig.Ct)).Count.ShouldBe(21);
+        (await client.ListToolsAsync(cancellationToken: McpRig.Ct)).Count.ShouldBe(FinanceTools);
     }
 }

@@ -51,7 +51,7 @@ disabled). Conditions are a group, `{"all": [...]}` or `{"any": [...]}`, nested 
 
 Actions: `setCategory` (id; the API also takes `setCategoryPath` and resolves it on save), `addTags` (ids, or `addTagPaths`), `setMovementType`. At least one.
 
-**Safe regular expressions.** .NET `NonBacktracking` (linear time), a 50 ms timeout, at most 200 characters, no lookarounds or back-references. Anything else is rejected when the rule is saved.
+**Safe regular expressions.** .NET `NonBacktracking` (linear time), a 250 ms timeout (a cold pattern builds its state machine on the first match), at most 200 characters, no lookarounds or back-references. Anything else is rejected when the rule is saved.
 
 **The IBAN is never stored in clear.** The editor takes it once, hashes it with the family's HMAC key and stores the hash and the masked form. The rule JSON, its versions, the preview and the audit
 log never hold it. Counterparty IBANs reported by real banks are not always present or verified (ADR 0003), so a rule on a name or a text is a sensible fallback or alternative.

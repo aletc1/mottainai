@@ -32,4 +32,7 @@ public sealed record ListTransactions(
 {
     /// <summary>Only the accounts that have more than one holder (S10's "joint" view); not combined with a holder.</summary>
     public bool Joint { get; init; }
+
+    /// <summary>Only the spending of one nature: <c>fixed</c>, <c>essential</c>, <c>discretionary</c> or <c>unassigned</c> (the dashboard's split).</summary>
+    public string? Nature { get; init; }
 }

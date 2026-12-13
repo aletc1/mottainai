@@ -106,6 +106,11 @@ public static class McpRefusals
         ["changed-since-draft"] = "A movement changed while this was being applied. Nothing was changed: propose it again.",
         ["changed-since-apply"] = "Some movements changed after the change set was applied, so they were left as they are.",
 
+        // Dashboard cards
+        ["invalid-card"] = "Check the card: a title of 1 to 60 characters and 1 to 12 rows, each with a label (up to 40 characters) and a categoryPath or tagPath, and sign net, debit or credit.",
+        ["card-not-found"] = "That card does not exist. Use list_dashboard_cards to see the ids.",
+        ["card-limit"] = "A family can have up to 20 cards. Delete one first, with the person's agreement.",
+
         // MCP's own
         ["not-for-mcp"] = "That change set is too large for a connection to apply or undo (the limit is 2,000 movements). Do it in the app, or propose a smaller one.",
         ["write-access-needed"] = "This connection was not granted write access. Disconnect and connect again, leaving \"Change how it is classified\" ticked.",

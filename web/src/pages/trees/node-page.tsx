@@ -61,7 +61,8 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
     [nodes]
   );
 
-  const yearly = params.get('g') !== 'month';
+  // By month unless the address asks for years: the months are what a person reading a category over time wants first.
+  const yearly = params.get('g') === 'year';
   const summary = useNodeSummary(tree, id, period.from, period.to, holder);
   const evolution = useNodeEvolution(
     tree,

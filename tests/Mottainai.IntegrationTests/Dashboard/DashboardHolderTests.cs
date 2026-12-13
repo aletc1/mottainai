@@ -47,6 +47,23 @@ public class DashboardHolderTests(PostgresFixture postgres) : DashboardTestBase(
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task Coverage_FollowsTheHolder_AndJoint()
+    {
+        var (member, joint) = await AddMemberWithJointAccountAsync();
+        await AddAsync(-100m, "2026-03-05", await GroceriesAsync());
+        await AddAsync(-200m, "2026-03-06", await GroceriesAsync(), account: joint);
+
+        var everyone = (await OverviewAsync(Scope("2026-03-01", "2026-03-31"))).Coverage.Select(c => c.AccountId);
+        var onlyJoint = (await OverviewAsync(Scope("2026-03-01", "2026-03-31", joint: true))).Coverage.Select(c => c.AccountId);
+        var theMember = (await OverviewAsync(Scope("2026-03-01", "2026-03-31", member))).Coverage.Select(c => c.AccountId);
+
+        everyone.Order().ShouldBe(new[] { H.AccountId, joint }.Order());
+        onlyJoint.ShouldBe([joint]);
+        theMember.ShouldBe([joint]); // the member holds only the shared account
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task TheSameFlagFiltersTheTotalsOfAnodeAndTheMovementList()
     {
         var (_, joint) = await AddMemberWithJointAccountAsync();

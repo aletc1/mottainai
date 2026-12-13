@@ -10,7 +10,9 @@ public static class SafeRegex
 {
     public const int MaxPatternLength = 200;
 
-    public static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(50);
+    // NonBacktracking builds its state machine lazily, so the first match of a cold pattern is the slow one: under load (a busy replica, a CI runner running two test projects
+    // at once) it took more than 50 ms and a rule silently stopped matching. The engine is linear-time anyway, so the timeout is only the second fence.
+    public static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(250);
 
     /// <summary>Compiles the pattern (accents and case are ignored, as for every text condition) or says why it cannot be used.</summary>
     public static bool TryCreate(string pattern, out Regex? regex, out string? errorCode)

@@ -2,6 +2,7 @@ import type { Member } from '@/hooks/data/members';
 import type { TransactionFilters } from '@/hooks/data/transactions';
 import type { TreeNode } from '@/hooks/data/trees';
 import { formatDate } from '@/lib/format';
+import type { NatureKey } from '@/lib/nature';
 import type { Messages } from '@/lib/i18n/messages';
 
 export interface Chip {
@@ -38,6 +39,8 @@ export function activeChips(
     });
   }
   if (filters.status) chips.push({ key: 'status', label: c.status(c.statuses[filters.status] ?? filters.status) });
+  if (filters.nature)
+    chips.push({ key: 'nature', label: c.nature(t.dashboard.nature[filters.nature as NatureKey] ?? filters.nature) });
   if (filters.sign) chips.push({ key: 'sign', label: filters.sign === 'debit' ? c.moneyOut : c.moneyIn });
   if (filters.q) chips.push({ key: 'q', label: c.text(filters.q) });
   return chips;

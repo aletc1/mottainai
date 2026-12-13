@@ -54,13 +54,16 @@ export function TreemapView({
   bars,
   currency,
   title,
-  nameHeader
+  nameHeader,
+  whole
 }: {
   bars: Bar[];
   currency: string;
   title: string;
   /** The first column of the table: what the rectangles are (categories or tags). */
   nameHeader: string;
+  /** Everything the page is about; when given, the table also says what share of it each part is. */
+  whole?: number;
 }) {
   const t = useT().explore;
   const positive = bars.filter((bar) => bar.value > 0);
@@ -92,12 +95,14 @@ export function TreemapView({
           columns={[
             { key: 'name', header: nameHeader },
             { key: 'amount', header: t.treemapFigure.amount, numeric: true },
-            { key: 'share', header: t.treemapFigure.share, numeric: true }
+            { key: 'share', header: t.treemapFigure.share, numeric: true },
+            ...(whole && whole > 0 ? [{ key: 'ofTotal', header: t.treemapFigure.ofTotal, numeric: true }] : [])
           ]}
           rows={positive.map((bar) => ({
             name: bar.name || t.uncategorised,
             amount: formatMoney(bar.value, currency),
-            share: formatPercent(bar.value / shown)
+            share: formatPercent(bar.value / shown),
+            ofTotal: whole && whole > 0 ? formatPercent(bar.value / whole) : ''
           }))}
         />
       }

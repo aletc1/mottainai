@@ -59,6 +59,10 @@ public interface IAppDbContext
     /// <summary>Global (not tenant-scoped): one row per scheduled window, counts only.</summary>
     DbSet<SyncWindow> SyncWindows { get; }
 
+    DbSet<DashboardCard> DashboardCards { get; }
+
+    DbSet<DashboardCardRow> DashboardCardRows { get; }
+
     // INV-1: global market data (ADR 0017).
     DbSet<MarketInstrument> MarketInstruments { get; }
 

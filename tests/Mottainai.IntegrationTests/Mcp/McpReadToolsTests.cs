@@ -14,7 +14,7 @@ public class McpReadToolsTests(PostgresFixture postgres)
     private static readonly string[] ReadTools =
     [
         "search_transactions", "get_transaction", "get_category_tree", "get_tag_tree", "spending_summary", "category_evolution",
-        "list_rules", "get_rule", "preview_rule", "list_accounts", "list_change_sets",
+        "list_rules", "get_rule", "preview_rule", "list_accounts", "list_change_sets", "list_dashboard_cards",
     ];
 
     private sealed record Seed(Guid Housekeeping, Guid Salary, Guid Taxes, Guid SocialSecurity, Guid[] SalaryTx, Guid[] TaxTx, Guid Groceries, Guid Injected);

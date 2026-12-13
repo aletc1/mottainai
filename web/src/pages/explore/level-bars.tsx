@@ -19,7 +19,22 @@ export interface Bar {
  * One level of the explorer as rows: a swatch, the name, the amount, its share of the level and a bar for scale. Each row is a link, so a keyboard and a
  * screen reader get the drill-down for free; the amount is written, never only drawn.
  */
-export function LevelBars({ bars, currency, total }: { bars: Bar[]; currency: string; total: number }) {
+export function LevelBars({
+  bars,
+  currency,
+  total,
+  whole,
+  parentName
+}: {
+  bars: Bar[];
+  currency: string;
+  /** What the level adds up to: each row's share is taken from it. */
+  total: number;
+  /** Everything the page is about (all spending, or all income): below the first level each row also says how much of it the row is. */
+  whole?: number;
+  /** The node the level hangs from, to say what the first share is of; none at the first level. */
+  parentName?: string;
+}) {
   const t = useT().explore;
   const max = Math.max(...bars.map((b) => Math.abs(b.value)), 1);
 
@@ -42,7 +57,11 @@ export function LevelBars({ bars, currency, total }: { bars: Bar[]; currency: st
               <span className="flex shrink-0 items-center gap-1 text-sm tabular-nums">
                 <span className="font-medium">{formatMoney(bar.value, currency)}</span>
                 {total > 0 && bar.value > 0 && (
-                  <span className="text-xs text-muted-foreground">· {formatPercent(bar.value / total)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    · {formatPercent(bar.value / total)}
+                    {parentName ? ` ${t.ofParent(parentName)}` : ''}
+                    {parentName && whole && whole > 0 ? ` · ${t.ofWhole(formatPercent(bar.value / whole))}` : ''}
+                  </span>
                 )}
                 {bar.to && <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />}
               </span>

@@ -10,7 +10,7 @@ and can then ask Claude to search movements, reclassify them, manage categories,
 data and nothing more**. Every write that moves movements is a draft that the person reviews first and can undo. With the optional market scopes (INV-2) Claude can also read market
 information and save its written analysis of an asset, which is a direct, deletable save ([ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md)).
 
-Out of scope on purpose, so a connection cannot reach them: connectors, bank connections, keys, members and invitations, deleting data (the one removal a write causes is the oldest analysis version at the cap), "Sync now" and merging categories.
+Out of scope on purpose, so a connection cannot reach them: connectors, bank connections, keys, members and invitations, deleting data, "Sync now" and merging categories. The one thing a connection **can** delete is a **dashboard card** (below): it is configuration, a saved way of looking at the data, and no movement is touched. The one removal a write can cause besides that is the oldest analysis version when the cap of 20 is reached ([ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md)).
 
 ## How to connect
 
@@ -49,7 +49,7 @@ for asking for them (OpenIddict checks scope permissions per client); instead, a
 `UnregisteredScopeHandler` drops the scopes a client never registered, so it reconnects with what it registered (finance access) and never with more. A dynamically registered client (Claude Code)
 that wants market access registers again: `claude mcp remove mottainai` and `claude mcp add ...`.
 
-## Tools (27, no meta-tools)
+## Tools (31, no meta-tools)
 
 Every tool is a thin adapter over an S8 handler, always with origin `Mcp`. Nodes are named by **path** (`Housekeeping/Taxes`), never by id alone.
 
@@ -66,6 +66,7 @@ Every tool is a thin adapter over an S8 handler, always with origin `Mcp`. Nodes
 | `preview_rule` | A dry run over the whole history: matches, how many a person locked, how many would change, the diff, a sample, or the errors with their location. Writes nothing. |
 | `list_accounts` | Accounts with holders, balance and masked IBAN. |
 | `list_change_sets` | The history of bulk changes; with an `id`, one set with its items before and after. |
+| `list_dashboard_cards` | The family's own home-page cards with what each row adds up to for a period (the current month by default): one total per currency, booked only, and how many movements are counted by more than one row. Titles and labels are family data. |
 
 **Write** (`finance.write`, all annotated as destructive):
 
@@ -75,6 +76,7 @@ Every tool is a thin adapter over an S8 handler, always with origin `Mcp`. Nodes
 | `update_category`, `update_tag` | One change per call: rename, move, archive or restore, or style. Applied at once. **No merge**: reclassify the movements, then archive. |
 | `propose_reclassification` | Select by ids **or** filters; set a category, a movement type, tags to add or remove, or reset to automatic. Returns a **draft**. Changes nothing. |
 | `create_rule`, `update_rule`, `disable_rule` | Save the rule (live for future syncs at once) and return a **draft** that would apply it to, or (when disabling) revert it from, the history. |
+| `create_dashboard_card`, `update_dashboard_card`, `delete_dashboard_card` | The family's own cards ([dashboard.md](dashboard.md) section 3b): a title and up to 12 rows, each a label and a `categoryPath` and/or `tagPath` (each with its subtree) and a sign (`net`, `debit` or `credit`). Applied at once, audited with ids and counts (never titles or labels), and they move no movement. `update_dashboard_card` replaces **all** the rows when it is given rows. `delete_dashboard_card` is the only delete a connection has (a named exception in `McpToolCatalogueTests`); a card is a saved view, not data. At most 20 cards per family. |
 | `apply_change_set` | Applies a draft, atomically, once the person agreed. |
 | `undo_change_set` | Reverts an applied set row by row, unless a row changed since. |
 
