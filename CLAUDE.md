@@ -210,7 +210,7 @@ Details in [docs/enable-banking-client.md](docs/enable-banking-client.md) and [d
 - Retry only GETs; never `POST /auth`, `POST /sessions` or `DELETE`. No circuit breaker (one client serves every bank).
 - A `Normalized*` DTO never holds a clear IBAN; its `RawJson` is as received and must go through `RawPayloadSanitizer` before it is stored. Bank-specific behaviour goes in an `IAspspAdapter`, not in the mapper.
 - No log line, exception or trace tag may carry financial data or the URL query: `EnableBankingLogGuardTests` must stay green and gets a sentinel for anything new.
-- `POST /api/admin/diagnostics/connector-key` is temporary (S5's proof in Azure): remove it, its handler and `ConnectorKeyDiagnostics` once it has passed.
+- The S5 diagnostic endpoint (`/api/admin/diagnostics/connector-key`) is gone (S11). `KeyVaultSigningLiveTests` proves the Key Vault path against a real vault when its variables are set.
 
 ## Enable Banking spike (S1b)
 

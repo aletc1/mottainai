@@ -169,7 +169,7 @@ PSU headers); and minimal views (accounts with balance, transactions with filter
 checklist are in [guia-conectores.md](guia-conectores.md).
 
 **Done (✅) when**: a person has connected a real bank in production and the checklist passes. Needs first: S3's first `caj-migrate` run in Azure, S4's provider registrations and secrets, the S5 proof in Azure
-(`bootstrap.sh` re-run for Certificates Officer, then the diagnostic; the diagnostic endpoint stays until it has passed).
+(`bootstrap.sh` re-run for Certificates Officer). The S5 diagnostic endpoint was removed in S11.
 
 Not in S6: scheduled sync, pending-to-booked reconciliation and the rate-limit scheduling (S7), classification and the rules engine (S8), the dashboard (S10).
 
