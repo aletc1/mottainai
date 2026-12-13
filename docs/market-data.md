@@ -182,7 +182,7 @@ that shows what Claude saves. Claude does the reasoning, the person decides. The
 - **The explorer card** carries "Analizado el {date}" or "Análisis desactualizado" from the search answer (one query over the page's ids; no call per card).
 - **Table** `instrument_analyses` (tenant data under the global filter, one row per version): `sections` and `context` are `jsonb`; the context is stamped by the server from **stored** data (it never fetches): quote source and time, risk
   as-of date per basis, first and last stored bar and its source, asset class. A delete sets `deleted_at` (filtered explicitly in each query: a second global filter would replace the tenant one); a version number is never reused;
-  a unique index on `(tenant_id, instrument_id, version)` makes two racing saves take different numbers (the loser retries once). The 21st live version removes the oldest.
+  a unique index on `(tenant_id, instrument_id, version)` makes two racing saves take different numbers (the loser retries once). The 21st live version hides the oldest (soft delete, the row stays).
 - **Schema** version 1: `summary`, `performanceAndRisk`, `whatToWatch` required; `income`, `openQuestions` optional; lengths 800, 1,500, 1,200, 600, 800; unknown fields refused and verdict-like ones (`recommendation`, `verdict`,
   `buy`, `sell`, `target...`, `allocation`...) refused by name; a language code such as `es` or `en-GB`. INV-9 will add the "tarjeta 8" questions and annual-report risks as version 2.
 - **No bank data**: the investment tools send only market and analysis requests. A test records the SQL of every one of them and fails if a bank or classification table appears.

@@ -9,13 +9,15 @@ internal static class AnalysisMapper
 {
     public static AnalysisDto ToDto(InstrumentAnalysis row, AssetClass currentClass, string zone, DateTimeOffset now, string? savedBy)
     {
+        // The document rents pooled buffers until it is disposed; the clone outlives it.
+        using var context = JsonDocument.Parse(row.Context);
         var reason = AnalysisFreshness.OutOfDateReason(row.CreatedAt, row.AssetClass, currentClass, zone, now);
         return new AnalysisDto(
             row.Version,
             row.SchemaVersion,
             row.Language,
             JsonSerializer.Deserialize<Dictionary<string, string>>(row.Sections) ?? [],
-            JsonDocument.Parse(row.Context).RootElement.Clone(),
+            context.RootElement.Clone(),
             row.AssetClass.ToString().ToLowerInvariant(),
             savedBy,
             row.McpClient,

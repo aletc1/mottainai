@@ -17,6 +17,8 @@ public class McpToolCatalogueTests
             .Select(x => (x.Tool!.Name!, x.Tool, x.Method.GetCustomAttribute<McpAccessAttribute>())),
     ];
 
+    private static readonly string[] MayFetch = ["get_instrument", "get_price_history", "simulate_investment"];
+
     private static readonly string[] InvestmentTools = ["search_instruments", "get_instrument", "get_price_history", "simulate_investment", "get_saved_analysis", "save_instrument_analysis"];
 
     [Fact]
@@ -43,7 +45,8 @@ public class McpToolCatalogueTests
                 tool.Destructive.ShouldBeFalse(name);
             }
 
-            tool.OpenWorld.ShouldBeFalse(name);
+            // Only the market tools that may load from a market source say so; everything else reads and writes the family's own data.
+            tool.OpenWorld.ShouldBe(MayFetch.Contains(name), name);
         }
     }
 

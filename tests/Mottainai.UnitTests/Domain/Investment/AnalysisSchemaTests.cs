@@ -87,6 +87,22 @@ public class AnalysisSchemaTests
         AnalysisSchema.Validate(Json("""{"summary":12,"performanceAndRisk":"x","whatToWatch":"x"}""")).Code.ShouldBe("analysis-section-invalid");
     }
 
+    [Theory]
+    [InlineData("\\ud800")]
+    [InlineData("\\udc00x")]
+    [InlineData("a\\ud83d")]
+    public void ALoneSurrogate_IsRefused_BecauseTheDatabaseWouldRefuseIt(string escaped)
+    {
+        var result = AnalysisSchema.Validate(Json("{\"summary\":\"" + escaped + "\",\"performanceAndRisk\":\"x\",\"whatToWatch\":\"x\"}"));
+
+        result.Code.ShouldBe("analysis-section-invalid");
+        result.Detail.ShouldBe("summary");
+    }
+
+    [Fact]
+    public void AValidSurrogatePair_IsKept() =>
+        AnalysisSchema.Validate(Json("{\"summary\":\"up \\ud83d\\udcc8\",\"performanceAndRisk\":\"x\",\"whatToWatch\":\"x\"}")).Sections!["summary"].ShouldBe("up \U0001F4C8");
+
     [Fact]
     public void ANulCharacter_IsRemoved_AndTextIsTrimmed()
     {

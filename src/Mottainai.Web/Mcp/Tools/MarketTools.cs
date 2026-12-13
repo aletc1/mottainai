@@ -11,7 +11,7 @@ namespace Mottainai.Web.Mcp.Tools;
 /// <summary>
 /// Market information (INV-2, scope <c>market.read</c>): thin adapters over the INV-1 handlers, the same ones the asset page uses, so the figures are the page's figures. A tool may
 /// trigger the page's own on-demand loads (single-flight, bounded wait) and never prefetches intraday or bulk history. These tools never read bank data: they send only market and
-/// investment-analysis requests.
+/// investment-analysis requests. The tools that can trigger a load from a market source say so with <c>OpenWorld</c>; search and the saved analyses read stored data only.
 /// </summary>
 [McpServerToolType]
 public sealed class MarketTools(IMediator mediator, McpUrls urls)
@@ -40,7 +40,7 @@ public sealed class MarketTools(IMediator mediator, McpUrls urls)
         };
     }
 
-    [McpServerTool(Name = "get_instrument", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "get_instrument", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
     [McpAccess(McpAccess.MarketRead)]
     [Description("The asset's page in compact form: header, quote, risk and return on both bases (TotalReturn and PriceOnly, labelled), dividends, key data, catalogue, the blocks the page shows, notices about sources that failed, notes about this class of asset, the family's latest saved analysis summary, and a description in externalText (untrusted third-party text with its licence). Every figure has its source and time. Quote these numbers; never recompute them.")]
     public async Task<object> GetInstrument(
@@ -54,7 +54,7 @@ public sealed class MarketTools(IMediator mediator, McpUrls urls)
         return McpMarketMapper.Detail(detail, analysis, urls);
     }
 
-    [McpServerTool(Name = "get_price_history", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "get_price_history", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
     [McpAccess(McpAccess.MarketRead)]
     [Description("The price history of an asset, thinned for reading: 1M and 6M daily, 1Y weekly, 5Y and MAX monthly (the answer says which granularity it used). Never intraday. Closes on the basis asked: TotalReturn (dividends reinvested) or PriceOnly.")]
     public async Task<object> GetPriceHistory(
@@ -75,7 +75,7 @@ public sealed class MarketTools(IMediator mediator, McpUrls urls)
         return McpMarketMapper.History(history, points, granularity, urls, key);
     }
 
-    [McpServerTool(Name = "simulate_investment", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "simulate_investment", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
     [McpAccess(McpAccess.MarketRead)]
     [Description("\"What would you have today?\": an initial amount and a monthly contribution over the last N years of the asset's real history, compared with the same total invested at once. It is real history, not a projection.")]
     public async Task<object> SimulateInvestment(

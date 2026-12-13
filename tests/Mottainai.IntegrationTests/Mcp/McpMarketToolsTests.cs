@@ -17,7 +17,6 @@ namespace Mottainai.IntegrationTests.Mcp;
 /// INV-2 through the official client against the real host: which connections see which tools, what each tool answers, saving and deleting an analysis, the cap on versions,
 /// tenant isolation, untrusted text, the write quota and the audit, and that no investment tool ever reaches bank data. The market data is synthetic and fresh, so no source is called.
 /// </summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public partial class McpMarketToolsTests(PostgresFixture postgres)
 {
     private const string AllScopes = "finance.read finance.write market.read investment.write offline_access";
@@ -269,8 +268,9 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         var audit = await rig.Family.QueryAsync(db => db.AuditLog.AsNoTracking().Where(a => a.Action.StartsWith("investment.")).OrderBy(a => a.At).ToListAsync(McpRig.Ct));
         audit.Select(a => a.Action).ShouldBe(["investment.analysis.saved", "investment.analysis.deleted"]);
         audit.ShouldAllBe(a => a.Details != null && !a.Details.Contains(AnalysisSentinel) && !a.Details.Contains("made-up"));
-        audit[0].Details!.ShouldContain("\"origin\":\"Mcp\"");
-        audit[1].Details!.ShouldContain("\"origin\":\"Ui\"");
+        // jsonb text puts a space after each colon.
+        audit[0].Details!.Replace(" ", "").ShouldContain("\"origin\":\"Mcp\"");
+        audit[1].Details!.Replace(" ", "").ShouldContain("\"origin\":\"Ui\"");
     }
 
     [Fact]
@@ -321,7 +321,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task OnlyTwentyVersionsAreKept_TheTwentyFirstSaveRemovesTheOldest_AndNumbersAreNeverReused()
+    public async Task OnlyTwentyVersionsAreShown_TheTwentyFirstSaveHidesTheOldest_AndNumbersAreNeverReused()
     {
         await using var rig = await RigAsync(extra: new() { ["Mcp:WritesPerMinutePerConnection"] = "1000", ["Mcp:WritesPerMinutePerUser"] = "1000" });
 
@@ -336,6 +336,11 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         versions.Min().ShouldBe(2);
         versions.Max().ShouldBe(21);
         (await rig.RefusalAsync("get_saved_analysis", new() { ["key"] = InvestmentSeed.IndexKey, ["version"] = 1 })).ShouldContain("no such version");
+
+        // The hidden version is not destroyed: it is a soft delete, like the app's own, so a run of saves cannot erase earlier analyses for good.
+        var rows = await rig.Family.QueryAsync(db => db.InstrumentAnalyses.AsNoTracking().OrderBy(a => a.Version).ToListAsync(McpRig.Ct));
+        rows.Count.ShouldBe(21);
+        rows.Where(a => a.DeletedAt != null).Select(a => a.Version).ShouldBe([1]);
 
         // A deleted version's number is not handed out again.
         (await rig.Browser.DeleteAsync($"/api/market/instruments/{InvestmentSeed.IndexKey}/analysis/21")).StatusCode.ShouldBe(HttpStatusCode.NoContent);

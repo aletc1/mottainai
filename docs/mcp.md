@@ -10,7 +10,7 @@ and can then ask Claude to search movements, reclassify them, manage categories,
 data and nothing more**. Every write that moves movements is a draft that the person reviews first and can undo. With the optional market scopes (INV-2) Claude can also read market
 information and save its written analysis of an asset, which is a direct, deletable save ([ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md)).
 
-Out of scope on purpose, so a connection cannot reach them: connectors, bank connections, keys, members and invitations, deleting data, "Sync now" and merging categories. The one thing a connection **can** delete is a **dashboard card** (below): it is configuration, a saved way of looking at the data, and no movement is touched. The one removal a write can cause besides that is the oldest analysis version when the cap of 20 is reached ([ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md)).
+Out of scope on purpose, so a connection cannot reach them: connectors, bank connections, keys, members and invitations, deleting data, "Sync now" and merging categories. The one thing a connection **can** delete is a **dashboard card** (below): it is configuration, a saved way of looking at the data, and no movement is touched. Saving an analysis can also hide (soft delete) the oldest version when the cap of 20 is reached ([ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md)).
 
 ## How to connect
 
@@ -169,5 +169,5 @@ An unauthenticated call to `/mcp` answers `401` with `WWW-Authenticate: Bearer r
   switch, limits, every tool with tenant isolation, the two-step change sets (draft changes nothing, apply, undo, expiry, size), prompt-injection fixtures, no tokens or financial data in logs or
   errors, and the whole journey through the **official C# MCP client**.
 - INV-2 (`McpMarketToolsTests`): which scopes see which tools and the prompt, every market tool's shape and thinning, `externalText` only inside its container, save → read → API → delete, the 20-version cap, the write quota and the audit row, tenant isolation, out of date, no bank data (the SQL of every investment call is recorded and no bank table may appear), no analysis text in the logs, and a client registered before the new scopes still connecting.
-- Playwright (`e2e/tests/mcp.spec.ts`, `e2e/tests/market-analysis.spec.ts`): dynamic registration, sign-in through the mock provider, the consent screen under the CSP, Allow and Cancel, the token on `/mcp` and not on `/api`, Connected
+- Playwright (`e2e/tests/mcp.spec.ts`, `e2e/tests/mcp-market.spec.ts`): dynamic registration, sign-in through the mock provider, the consent screen under the CSP, Allow and Cancel, the token on `/mcp` and not on `/api`, Connected
   apps → Disconnect.

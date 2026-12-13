@@ -19,9 +19,11 @@ const NUMBERED = /^\s*\d+[.)]\s+(.*)$/;
 
 function parseBlocks(text: string): Block[] {
   const result: Block[] = [];
+  // A blank line ends a paragraph but not a list: "1. a", a blank line and "2. b" are one list, as the writer meant.
+  let blank = false;
   for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
     if (line.trim() === '') {
-      result.push({ kind: 'p', lines: [] });
+      blank = true;
       continue;
     }
     const bullet = BULLET.exec(line);
@@ -30,16 +32,16 @@ function parseBlocks(text: string): Block[] {
     const content = (bullet ?? numbered)?.[1] ?? line.trim();
     const last = result[result.length - 1];
     if (kind === 'p') {
-      // A blank line leaves an empty paragraph behind, which the next text goes into.
-      if (last?.kind === 'p') last.lines.push(content);
+      if (last?.kind === 'p' && !blank) last.lines.push(content);
       else result.push({ kind: 'p', lines: [content] });
     } else if (last?.kind === kind) {
       last.items.push(content);
     } else {
       result.push({ kind, items: [content] });
     }
+    blank = false;
   }
-  return result.filter((block) => (block.kind === 'p' ? block.lines.length > 0 : true));
+  return result;
 }
 
 function renderBlock(block: Block, index: number): ReactNode {

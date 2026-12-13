@@ -78,10 +78,14 @@ public sealed class SaveInstrumentAnalysisHandler(IAppDbContext db, ICurrentUser
         };
         db.InstrumentAnalyses.Add(row);
 
-        // The cap counts what the family can still see: the oldest live versions go when the new one would be the 21st.
+        // The cap counts what the family can still see: the oldest live versions are hidden (a soft delete, like the app's own) when the new one would be the 21st.
+        // They stay in the table, so a hostile run of saves cannot destroy earlier analyses for good.
         var live = await db.InstrumentAnalyses.Where(a => a.InstrumentId == instrument.Id && a.DeletedAt == null).OrderByDescending(a => a.Version).ToListAsync(cancellationToken);
         var excess = live.Where(a => a.Id != row.Id).Skip(AnalysisSchema.MaxVersionsPerAsset - 1).ToList();
-        db.InstrumentAnalyses.RemoveRange(excess);
+        foreach (var old in excess)
+        {
+            old.DeletedAt = now;
+        }
 
         db.AuditLog.Add(AuditEntries.Create(userId, "investment.analysis.saved", now, nameof(InstrumentAnalysis), row.Id.ToString(), new { origin = request.Origin.ToString(), version = row.Version, schemaVersion = row.SchemaVersion, removed = excess.Count }));
 
@@ -91,7 +95,15 @@ public sealed class SaveInstrumentAnalysisHandler(IAppDbContext db, ICurrentUser
         }
         catch (DbUpdateException)
         {
-            // Almost always the unique index of (family, instrument, version) refusing a racing save; the caller re-reads and tries once more.
+            // The unique index of (family, instrument, version) refuses a racing save. Whether it was that is read from the data (the version is now taken), not guessed from the
+            // error: anything else (a malformed value, a lost connection) is a real failure and must not be reported as a race.
+            db.ChangeTracker.Clear();
+            var taken = await db.InstrumentAnalyses.AnyAsync(a => a.InstrumentId == instrument.Id && a.Version == row.Version, cancellationToken);
+            if (!taken)
+            {
+                throw;
+            }
+
             return null;
         }
 

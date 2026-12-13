@@ -17,7 +17,7 @@ hostile sentence in a bank description. An analysis is a different kind of write
 - **It only adds.** A save creates a new version of one row-group; it changes no existing movement, rule, category or tag, and no other analysis. Nothing a family already has is altered.
 - **It is visible and removable.** The analysis appears on the asset page for both members, with who saved it and with which client, and any member can delete a version from the app (audited). That is
   the undo, and it is one click, without needing Claude.
-- **Its blast radius is bounded.** At most 20 versions are kept per asset and family; each save is capped in size; it counts against the same write quota as the other MCP writes (30 a minute
+- **Its blast radius is bounded.** At most 20 versions are shown per asset and family (older ones are hidden, not destroyed); each save is capped in size; it counts against the same write quota as the other MCP writes (30 a minute
   per connection, 60 per person), is audited as `mcp.tool.called` and as `investment.analysis.saved` (ids, version and counts, never text).
 - **The text is inert.** The sections are plain text with minimal markdown, validated against a fixed schema (unknown fields rejected, verdict-like fields such as `recommendation` or `targetPrice`
   rejected by name), stored as given and rendered sanitised, never as HTML. Nothing in the text is ever executed or fed to a model by the app.
@@ -29,10 +29,12 @@ protects the family is that the save is additive, bounded, visible, audited and 
 
 Classification writes keep ADR 0016's flow, because they **change existing data in bulk** and are hard to notice afterwards (a category on 2,000 rows). That risk does not exist here.
 
-### The one deletion an MCP write causes
+### What saving the 21st version does
 
-Saving the 21st version removes the oldest one (the cap). This is the only deletion any MCP write can cause, which is why `save_instrument_analysis` is annotated **destructive** like the other
-writes (clients ask for confirmation) and the test that pins "write ⇔ destructive" covers it. A person's own delete from the app is a soft delete (`deleted_at`); a version number is never reused.
+Saving the 21st live version **hides** the oldest one: it gets `deleted_at`, exactly like a delete from the app, and stays in the table. Nothing an MCP write does destroys a row, so a hostile run of
+saves (limited to 30 a minute) cannot erase earlier analyses for good. The hidden version disappears from the page and the tools, and its number is never reused. `save_instrument_analysis` is still
+annotated **destructive** like the other writes (clients ask for confirmation), because it can hide a version the family could see, and the test that pins "write ⇔ destructive" covers it.
+A person's own delete from the app is the same soft delete.
 
 ## Consequences
 

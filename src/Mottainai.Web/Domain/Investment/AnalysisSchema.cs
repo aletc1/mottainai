@@ -67,7 +67,12 @@ public static partial class AnalysisSchema
             }
 
             // A NUL cannot be stored in PostgreSQL text and means nothing in prose.
-            var text = (property.Value.GetString() ?? string.Empty).Replace("\0", string.Empty, StringComparison.Ordinal).Trim();
+            if (!TryReadText(property.Value, out var raw))
+            {
+                return AnalysisValidation.Fail("analysis-section-invalid", section.Name);
+            }
+
+            var text = raw.Replace("\0", string.Empty, StringComparison.Ordinal).Trim();
             if (text.Length > section.MaxLength)
             {
                 return AnalysisValidation.Fail("analysis-section-too-long", section.Name);
@@ -91,6 +96,34 @@ public static partial class AnalysisSchema
 
         // Keep the declared order, so the stored document and the page always read the same way.
         return AnalysisValidation.Ok(Sections.Where(s => given.ContainsKey(s.Name)).ToDictionary(s => s.Name, s => given[s.Name], StringComparer.Ordinal));
+    }
+
+    /// <summary>The text of a section, or false when it is not valid Unicode: a lone surrogate (<c>\ud800</c>) passes the JSON parser's escapes but PostgreSQL's jsonb refuses it.</summary>
+    private static bool TryReadText(JsonElement value, out string text)
+    {
+        text = string.Empty;
+        try
+        {
+            text = value.GetString() ?? string.Empty;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                i++;
+            }
+            else if (char.IsSurrogate(text[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool LooksLikeVerdict(string name)

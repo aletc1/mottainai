@@ -36,8 +36,8 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
 
         var stored = await db.InstrumentRiskMetrics.AsNoTracking().Where(r => r.InstrumentId == id).ToListAsync(cancellationToken);
         var risk = new Dictionary<string, RiskMetricsDto>(StringComparer.Ordinal);
-        // The figures come from the stored daily bars, so the source of the latest bar is the figures' source.
-        var barSource = stored.Count > 0 ? await db.MarketDailyBars.AsNoTracking().Where(b => b.InstrumentId == id).OrderByDescending(b => b.BarDate).Select(b => b.Source).FirstOrDefaultAsync(cancellationToken) : null;
+        // The figures come from the stored daily bars, so the sources of those bars are the figures' sources (more than one when the history was filled from several).
+        var barSource = stored.Count > 0 ? string.Join(", ", (await db.MarketDailyBars.AsNoTracking().Where(b => b.InstrumentId == id).Select(b => b.Source).Distinct().ToListAsync(cancellationToken)).Order(StringComparer.Ordinal)) : null;
         foreach (var metrics in stored)
         {
             risk[metrics.Basis.ToString()] = (await RiskAsync(id, metrics, display, cancellationToken)) with { Source = barSource };

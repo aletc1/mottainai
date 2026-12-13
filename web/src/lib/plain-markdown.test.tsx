@@ -29,6 +29,17 @@ describe('PlainMarkdown', () => {
     expect((window as unknown as { hacked?: number }).hacked).toBeUndefined();
   });
 
+  it('keeps a numbered list together when the items are separated by blank lines', () => {
+    const { container } = render(
+      <PlainMarkdown text={'1. Rates\n\n2. Currency\n\n3. Fees\n\nThen a paragraph.\n\n- a\n\n- b'} />
+    );
+
+    expect(container.querySelectorAll('ol')).toHaveLength(1);
+    expect(container.querySelectorAll('ol li')).toHaveLength(3);
+    expect(container.querySelectorAll('ul li')).toHaveLength(2);
+    expect(container.querySelectorAll('p')).toHaveLength(1);
+  });
+
   it('ignores empty input', () => {
     const { container } = render(<PlainMarkdown text={'\n\n  \n'} />);
 
