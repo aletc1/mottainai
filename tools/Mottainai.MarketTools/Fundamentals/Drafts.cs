@@ -20,5 +20,5 @@ internal static class Drafts
         throw new InvalidOperationException("Repository root not found.");
     }
 
-    public static T Read<T>(string file) => JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(Folder(), file)), Json) ?? throw new InvalidOperationException($"{file} is empty.");
+    public static T Read<T>(string file) => JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(Folder(), Path.GetFileName(file))), Json) ?? throw new InvalidOperationException($"{file} is empty.");
 }
