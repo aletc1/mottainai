@@ -4,7 +4,7 @@ import { ErrorNotice } from '@/components/error-notice';
 import { NatureSplit } from '@/components/dashboard/nature-split';
 import { InstallPrompt } from '@/components/install-prompt';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDashboardOverview, type CurrencyOverview } from '@/hooks/data/dashboard';
 import { useSession } from '@/hooks/data/session';
@@ -144,6 +144,12 @@ export function HomePage() {
               <Card>
                 <CardHeader>
                   <CardTitle>{t.topCategories.title}</CardTitle>
+                  {block.topCategories.length > 0 && (
+                    <CardAction className="text-right">
+                      <p className="text-xs text-muted-foreground">{t.topCategories.total}</p>
+                      <p className="text-sm font-semibold tabular-nums">{formatMoney(flow.spending, currency)}</p>
+                    </CardAction>
+                  )}
                 </CardHeader>
                 <CardContent>
                   <TopCategories
@@ -152,6 +158,7 @@ export function HomePage() {
                     colors={colors}
                     inProgress={overview.data.inProgress}
                     linkTo={exploreLink}
+                    total={flow.spending}
                   />
                 </CardContent>
               </Card>

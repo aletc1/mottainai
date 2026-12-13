@@ -1,0 +1,63 @@
+using DispatchR.Abstractions.Send;
+using Microsoft.EntityFrameworkCore;
+using Mottainai.Web.Application.Common;
+using Mottainai.Web.Domain.Market;
+
+namespace Mottainai.Web.Application.Commands.Market;
+
+public sealed class SearchInstrumentsHandler(IAppDbContext db) : IRequestHandler<SearchInstruments, ValueTask<Result<InstrumentPageDto>>>
+{
+    public const int MaxPageSize = 100;
+    /// <summary>Keeps the offset far from int overflow (a larger one is never a real scroll).</summary>
+    public const int MaxPage = 100_000;
+    private const int MaxTokens = 5;
+    private const int MaxTokenLength = 40;
+
+    public async ValueTask<Result<InstrumentPageDto>> Handle(SearchInstruments request, CancellationToken cancellationToken)
+    {
+        AssetClass? type = null;
+        if (!string.IsNullOrWhiteSpace(request.Type) && !string.Equals(request.Type, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!Enum.TryParse<AssetClass>(request.Type, ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed))
+            {
+                return Result.Fail<InstrumentPageDto>(ErrorKind.Invalid, "invalid-type");
+            }
+
+            type = parsed;
+        }
+
+        if (request.Page < 1 || request.Page > MaxPage || request.PageSize < 1 || request.PageSize > MaxPageSize)
+        {
+            return Result.Fail<InstrumentPageDto>(ErrorKind.Invalid, "invalid-page");
+        }
+
+        var query = db.MarketInstruments.AsNoTracking().Where(i => i.IsActive);
+        foreach (var token in SearchText.Normalise(request.Query).Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(MaxTokens))
+        {
+            var part = token.Length > MaxTokenLength ? token[..MaxTokenLength] : token;
+            query = query.Where(i => i.SearchText.Contains(part));
+        }
+
+        if (request.Derivatives)
+        {
+            query = query.Where(i => i.Derivatives.Length > 0);
+        }
+
+        var perClass = await query.GroupBy(i => i.AssetClass).Select(g => new { Class = g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal) { ["all"] = perClass.Sum(c => c.Count) };
+        foreach (var value in Enum.GetValues<AssetClass>())
+        {
+            counts[InstrumentMapper.ClassName(value)] = perClass.Where(c => c.Class == value).Sum(c => c.Count);
+        }
+
+        var filtered = type is { } t ? query.Where(i => i.AssetClass == t) : query;
+        var rows = await filtered
+            .OrderBy(i => i.PopularityRank == null).ThenBy(i => i.PopularityRank).ThenBy(i => i.Name).ThenBy(i => i.Key)
+            .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize)
+            .ToListAsync(cancellationToken);
+
+        var total = type is { } selected ? counts[InstrumentMapper.ClassName(selected)] : counts["all"];
+
+        return Result.Ok(new InstrumentPageDto(rows.Select(r => InstrumentMapper.Summary(r)).ToList(), total, counts));
+    }
+}

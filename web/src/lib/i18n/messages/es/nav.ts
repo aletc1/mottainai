@@ -10,6 +10,7 @@ export const nav: Messages['nav'] = {
   groups: {
     overview: 'Resumen',
     money: 'Dinero',
+    investing: 'Inversión',
     classification: 'Clasificación',
     banks: 'Bancos',
     family: 'Familia'
@@ -19,6 +20,7 @@ export const nav: Messages['nav'] = {
     explore: 'Explorar',
     accounts: 'Cuentas',
     transactions: 'Movimientos',
+    market: 'Mercado',
     categories: 'Categorías',
     tags: 'Etiquetas',
     rules: 'Reglas',

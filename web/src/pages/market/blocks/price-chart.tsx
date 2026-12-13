@@ -1,0 +1,146 @@
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
+import { ChartFigure } from '@/components/dashboard/chart-figure';
+import { DataTable } from '@/components/dashboard/data-table';
+import { Segmented } from '@/components/dashboard/segmented';
+import { ErrorNotice } from '@/components/error-notice';
+import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useHistory, type Basis, type Range } from '@/hooks/data/market';
+import { seriesVar } from '@/lib/colors';
+import { useT } from '@/lib/i18n/use-t';
+import { axisFormatter } from '@/lib/format';
+import { formatPointDate, formatPrice, formatSignedRatio, sourceLine } from '@/lib/market';
+import { BlockCard } from '@/pages/market/blocks/block-card';
+
+const RANGES: Range[] = ['1D', '1M', '6M', '1Y', '5Y', 'MAX'];
+const TABLE_ROWS = 60;
+
+function Tooltip({
+  active,
+  payload,
+  currency,
+  intraday
+}: {
+  active?: boolean;
+  payload?: { payload: { at: string; value: number } }[];
+  currency: string;
+  intraday: boolean;
+}) {
+  const point = payload?.[0]?.payload;
+  if (!active || !point) return null;
+  return (
+    <div className="rounded-lg border bg-background px-3 py-2 text-xs shadow-md">
+      <p className="mb-1 font-medium">{formatPointDate(point.at, intraday)}</p>
+      <p className="tabular-nums">{formatPrice(point.value, currency)}</p>
+    </div>
+  );
+}
+
+/** The price chart. 1D is intraday and follows the market while it is open; the other ranges are daily closes on the basis the page picked. */
+export function PriceChart({
+  instrumentKey,
+  range,
+  onRange,
+  basis,
+  currency,
+  marketOpen
+}: {
+  instrumentKey: string;
+  range: Range;
+  onRange: (range: Range) => void;
+  basis: Basis;
+  currency: string;
+  marketOpen: boolean;
+}) {
+  const t = useT();
+  const m = t.market;
+  const history = useHistory(instrumentKey, range, basis, currency, marketOpen);
+  const data = history.data;
+  const points = data?.points ?? [];
+  const intraday = range === '1D';
+  const shown = data?.currency ?? currency;
+  const first = points[0];
+  const last = points[points.length - 1];
+  const change = first && last && first.value > 0 ? last.value / first.value - 1 : null;
+  const step = Math.max(1, Math.ceil(points.length / TABLE_ROWS));
+  const unavailable = data && points.length === 0;
+
+  return (
+    <BlockCard
+      title={m.chart.title}
+      info={m.chart.info}
+      sourceText={data && points.length > 0 ? sourceLine(data.source, data.fetchedAt, t) : undefined}
+    >
+      <Segmented
+        label={m.chart.range}
+        value={range}
+        options={RANGES.map((value) => ({ value, label: value }))}
+        onChange={onRange}
+      />
+      <ErrorNotice error={history.error} />
+      {history.isPending && <Skeleton className="h-64 w-full" />}
+      {unavailable && (
+        <p className="text-sm text-muted-foreground">{intraday ? m.chart.emptyToday : m.chart.emptyDaily}</p>
+      )}
+      {data && points.length > 0 && (
+        <ChartFigure
+          title={m.chart.figureTitle}
+          summary={
+            first && last
+              ? m.chart.summary(
+                  formatPointDate(first.at, intraday),
+                  formatPointDate(last.at, intraday),
+                  formatPrice(first.value, shown),
+                  formatPrice(last.value, shown),
+                  change === null ? '' : formatSignedRatio(change)
+                )
+              : ''
+          }
+          table={
+            <DataTable
+              caption={m.chart.tableCaption(shown)}
+              columns={[
+                { key: 'at', header: intraday ? m.chart.colTime : m.chart.colDate },
+                { key: 'value', header: m.chart.colPrice, numeric: true }
+              ]}
+              rows={points
+                .filter((_, index) => index % step === 0 || index === points.length - 1)
+                .map((point) => ({ at: formatPointDate(point.at, intraday), value: formatPrice(point.value, shown) }))}
+            />
+          }
+        >
+          <ChartContainer config={{}} className="aspect-auto h-64 w-full">
+            <LineChart data={points} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+              <CartesianGrid vertical={false} strokeOpacity={0.4} />
+              <XAxis
+                dataKey="at"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={6}
+                minTickGap={48}
+                tickFormatter={(value: string) => formatPointDate(value, intraday)}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                width={52}
+                domain={['auto', 'auto']}
+                tickFormatter={axisFormatter(points.map((point) => point.value))}
+              />
+              <ChartTooltip content={<Tooltip currency={shown} intraday={intraday} />} />
+              <Line dataKey="value" stroke={seriesVar(0)} strokeWidth={2} dot={false} isAnimationActive={false} />
+            </LineChart>
+          </ChartContainer>
+        </ChartFigure>
+      )}
+      {data && points.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {m.chart.footer(points.length, shown)}
+          {data.originalCurrency && data.originalCurrency !== shown && m.chart.converted(data.originalCurrency)}
+          {data.notice === 'fx-unavailable' && m.chart.fxUnavailable}
+          {range === '1D' && marketOpen && m.chart.refreshes}
+        </p>
+      )}
+    </BlockCard>
+  );
+}

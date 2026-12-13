@@ -70,6 +70,43 @@ public class DatabaseRoleTests(PostgresFixture postgres)
         await ExecuteAsync(app, $"INSERT INTO categories (id, tenant_id, parent_id, key, name, kind, sort_order, is_active) VALUES ('{childId}', '{tenantId}', '{rootId}', 'r.c', 'Child', 'Expense', 0, true)");
         (await ScalarAsync<string>(app, $"SELECT path::text FROM categories WHERE id = '{childId}'")).ShouldBe($"{rootId:N}.{childId:N}");
 
+        // INV-1: the market tables are global reference data that the application's own jobs write (ADR 0017): data manipulation works, TRUNCATE does not.
+        var instrumentId = Guid.CreateVersion7();
+        await ExecuteAsync(app, $"INSERT INTO market_instruments (id, key, name, asset_class, asset_class_origin, derivatives, search_text, is_active, created_at, updated_at) VALUES ('{instrumentId}', 'xx0000000001', 'Test', 'Stock', 'Rule', '{{}}', 'test', true, now(), now())");
+        await ExecuteAsync(app, $"INSERT INTO market_quotes (instrument_id, price, currency, source, fetched_at) VALUES ('{instrumentId}', 10.5, 'EUR', 'test', now())");
+        await ExecuteAsync(app, $"UPDATE market_quotes SET price = 10.6 WHERE instrument_id = '{instrumentId}'");
+        await ExecuteAsync(app, $"DELETE FROM market_quotes WHERE instrument_id = '{instrumentId}'");
+        await ExecuteAsync(app, $"DELETE FROM market_instruments WHERE id = '{instrumentId}'");
+        await ShouldBeDeniedAsync(app, "TRUNCATE market_instruments");
+        await ShouldBeDeniedAsync(app, "TRUNCATE market_daily_bars");
+
+        // Nothing else is new: every table the application can reach has data rights only, except the ones deliberately narrowed (a table added later that is not
+        // is caught here, and so is a market table that lost a right).
+        var narrowed = new Dictionary<string, string>
+        {
+            ["mcc_map"] = "SELECT",
+            ["audit_log"] = "INSERT,SELECT",
+            ["data_protection_keys"] = "INSERT,SELECT",
+        };
+        var grants = new Dictionary<string, string>();
+        await using (var command = new NpgsqlCommand("SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type) FROM information_schema.role_table_grants WHERE grantee = 'mottainai_app' AND table_schema = 'public' GROUP BY table_name", app))
+        await using (var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken))
+        {
+            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+            {
+                grants[reader.GetString(0)] = reader.GetString(1);
+            }
+        }
+
+        grants.ContainsKey("__EFMigrationsHistory").ShouldBeFalse();
+        foreach (var (table, privileges) in grants)
+        {
+            privileges.ShouldBe(narrowed.GetValueOrDefault(table, "DELETE,INSERT,SELECT,UPDATE"), table);
+        }
+
+        string[] marketTables = ["asset_descriptions", "broker_catalog", "company_profiles", "fx_rates", "index_memberships", "instrument_risk_metrics", "instrument_symbols", "market_daily_bars", "market_dividend_stats", "market_dividends", "market_instruments", "market_intraday_cache", "market_quotes", "market_refresh_runs", "market_source_health"];
+        marketTables.ShouldBeSubsetOf(grants.Keys);
+
         // No DDL, no ownership, no migration history, no change to reference data, an append-only audit trail.
         await ShouldBeDeniedAsync(app, "CREATE TABLE should_not_exist (a int)");
         await ShouldBeDeniedAsync(app, "DROP TABLE tenants");

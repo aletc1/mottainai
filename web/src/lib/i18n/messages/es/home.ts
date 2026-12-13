@@ -27,6 +27,8 @@ export const home: Messages['home'] = {
     title: 'Categorías principales',
     noSpending: 'Sin gastos en este periodo.',
     uncategorised: 'Sin categoría',
+    total: 'Total',
+    other: 'Otras categorías',
     ofUsual: (amount) => `de lo habitual (${amount})`,
     vsUsual: 'frente a lo habitual'
   },

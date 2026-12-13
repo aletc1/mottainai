@@ -1,0 +1,11 @@
+[
+  {
+    "symbol": "ACME",
+    "companyName": "Acme Energia",
+    "sector": "Utilities",
+    "industry": "Regulated Electric",
+    "country": "ES",
+    "image": "https://img.example.test/acme.png",
+    "website": "https://acme.example.test"
+  }
+]

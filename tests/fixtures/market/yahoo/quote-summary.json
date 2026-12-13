@@ -1,0 +1,29 @@
+{
+  "quoteSummary": {
+    "result": [
+      {
+        "summaryDetail": {
+          "dividendRate": {
+            "raw": 0.5,
+            "fmt": "0.50"
+          },
+          "dividendYield": {
+            "raw": 0.0476,
+            "fmt": "4.76%"
+          },
+          "payoutRatio": {
+            "raw": 0.6,
+            "fmt": "60.00%"
+          }
+        },
+        "calendarEvents": {
+          "exDividendDate": {
+            "raw": 1782864000,
+            "fmt": "2026-07-01"
+          }
+        }
+      }
+    ],
+    "error": null
+  }
+}

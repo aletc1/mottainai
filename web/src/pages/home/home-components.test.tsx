@@ -101,6 +101,7 @@ describe('a period that is still running', () => {
           colors={new Map()}
           inProgress
           linkTo={() => '/explore'}
+          total={400}
           categories={[{ nodeId: 'a', name: 'Vivienda', color: null, spending: 400, average: 1000, count: 2 }]}
         />
       </MemoryRouter>
@@ -162,6 +163,7 @@ describe('TopCategories', () => {
           colors={new Map([['a', '#8b5cf6']])}
           inProgress={false}
           linkTo={(id) => `/explore?node=${id ?? 'uncategorised'}`}
+          total={950}
           categories={[
             { nodeId: 'a', name: 'Vivienda', color: null, spending: 900, average: 857.14, count: 3 },
             { nodeId: null, name: '', color: null, spending: 50, average: null, count: 1 }
@@ -174,5 +176,58 @@ describe('TopCategories', () => {
     expect(screen.getByText(/\+5 %/)).toBeInTheDocument();
     // A category with no usual figure to compare with says nothing, instead of repeating "no data" on every row.
     expect(screen.queryByText(/No data vs usual/)).not.toBeInTheDocument();
+  });
+
+  it('shows what the listed categories leave out as one more row, so the parts add up to the total', () => {
+    render(
+      <MemoryRouter>
+        <TopCategories
+          currency="EUR"
+          colors={new Map()}
+          inProgress={false}
+          linkTo={() => '/explore'}
+          total={1000}
+          categories={[
+            { nodeId: 'a', name: 'Vivienda', color: null, spending: 600, average: null, count: 3 },
+            { nodeId: 'b', name: 'Ocio', color: null, spending: 300, average: null, count: 2 }
+          ]}
+        />
+      </MemoryRouter>
+    );
+    const other = screen.getByText('Other categories').closest('li') as HTMLElement;
+    expect(other).toHaveTextContent('100,00 €');
+  });
+
+  it('shows a negative remainder when refunds net against the listed categories', () => {
+    render(
+      <MemoryRouter>
+        <TopCategories
+          currency="EUR"
+          colors={new Map()}
+          inProgress={false}
+          linkTo={() => '/explore'}
+          total={850}
+          categories={[{ nodeId: 'a', name: 'Vivienda', color: null, spending: 900, average: null, count: 3 }]}
+        />
+      </MemoryRouter>
+    );
+    const other = screen.getByText('Other categories').closest('li') as HTMLElement;
+    expect(other).toHaveTextContent('-50,00 €');
+  });
+
+  it('adds no extra row when the categories already add up to the total', () => {
+    render(
+      <MemoryRouter>
+        <TopCategories
+          currency="EUR"
+          colors={new Map()}
+          inProgress={false}
+          linkTo={() => '/explore'}
+          total={900}
+          categories={[{ nodeId: 'a', name: 'Vivienda', color: null, spending: 900, average: null, count: 3 }]}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.queryByText('Other categories')).not.toBeInTheDocument();
   });
 });

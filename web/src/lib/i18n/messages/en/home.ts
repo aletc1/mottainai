@@ -25,6 +25,8 @@ export const home = {
     title: 'Top categories',
     noSpending: 'No spending in this period.',
     uncategorised: 'Uncategorised',
+    total: 'Total',
+    other: 'Other categories',
     ofUsual: (amount: string) => `of what is usual (${amount})`,
     vsUsual: 'vs usual'
   },

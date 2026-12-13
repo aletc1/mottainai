@@ -1,0 +1,23 @@
+namespace Mottainai.Web.Infrastructure.Market;
+
+/// <summary>Base addresses and a prudent pace for each source. Yahoo gets a browser-like agent, as every client of its unofficial endpoints does; the rest are asked to be identified.</summary>
+public static class MarketSourceDefaults
+{
+    public static MarketSourceOptions For(string source) => source switch
+    {
+        MarketSources.Yahoo => new()
+        {
+            BaseUrl = "https://query1.finance.yahoo.com/",
+            CookieUrl = "https://fc.yahoo.com/",
+            RequestsPerMinute = 60,
+            UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        },
+        MarketSources.Finnhub => new() { BaseUrl = "https://finnhub.io/", RequestsPerMinute = 50 },
+        MarketSources.Fmp => new() { BaseUrl = "https://financialmodelingprep.com/", RequestsPerMinute = 10 },
+        MarketSources.Wikipedia => new() { RequestsPerMinute = 120, WikidataUrl = "https://www.wikidata.org/", ArticleUrl = "https://{language}.wikipedia.org/" },
+        MarketSources.Ecb => new() { BaseUrl = "https://www.ecb.europa.eu/", RequestsPerMinute = 20 },
+        MarketSources.OpenFigi => new() { BaseUrl = "https://api.openfigi.com/", RequestsPerMinute = 20 },
+        MarketSources.Xetra => new() { RequestsPerMinute = 10, PageUrl = "https://www.xetra.com/xetra-en/instruments/instruments", UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" },
+        _ => throw new ArgumentOutOfRangeException(nameof(source)),
+    };
+}

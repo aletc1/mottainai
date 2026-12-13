@@ -14,6 +14,10 @@ docker compose -f compose.yaml up -d --wait postgres oidc
 node scripts/fake-enable-banking.mjs &
 echo $! > .fake-enable-banking.pid
 
+# The fake market data sources (INV-1): Yahoo, Finnhub, the ECB, OpenFIGI, Xetra, Wikidata and Wikipedia, all invented, on one port.
+node scripts/fake-market.mjs &
+echo $! > .fake-market.pid
+
 until curl -fsS http://localhost:8099/google/.well-known/openid-configuration >/dev/null 2>&1; do sleep 1; done
 
 export ConnectionStrings__mottainaidb="Host=localhost;Port=55433;Username=postgres;Password=e2e-only-throwaway;Database=mottainai"
@@ -49,6 +53,21 @@ EnableBanking__LocalKeys__Path="$(mktemp -d)"
 export EnableBanking__LocalKeys__Path
 export EnableBanking__BaseUrl="http://127.0.0.1:5382/"
 export Banking__AllowSandboxConnectors=true
+# INV-1: every market source is the fake (no request leaves this machine). The worker runs what the administrator queues; the scheduler stays off so no window fires in the middle of a spec.
+# The key is a throwaway for the fake Finnhub, never a real one. Rates are lifted so the specs do not wait on the pacing of the real sources.
+export Market__SchedulerEnabled=false
+export Market__WorkerEnabled=true
+export Market__PollInterval=00:00:02
+export Market__Finnhub__ApiKey=e2e-only-throwaway
+for source in yahoo finnhub fmp ecb openfigi xetra wikipedia; do export "Market__Sources__${source}__RequestsPerMinute=6000"; done
+export Market__Sources__yahoo__BaseUrl="http://127.0.0.1:5383/yahoo/"
+export Market__Sources__yahoo__CookieUrl="http://127.0.0.1:5383/yahoo-cookie"
+export Market__Sources__finnhub__BaseUrl="http://127.0.0.1:5383/finnhub/"
+export Market__Sources__ecb__BaseUrl="http://127.0.0.1:5383/ecb/"
+export Market__Sources__openfigi__BaseUrl="http://127.0.0.1:5383/openfigi/"
+export Market__Sources__xetra__CsvUrl="http://127.0.0.1:5383/xetra/instruments.csv"
+export Market__Sources__wikipedia__WikidataUrl="http://127.0.0.1:5383/wikidata/"
+export Market__Sources__wikipedia__ArticleUrl="http://127.0.0.1:5383/wiki-{language}/"
 # The e2e specs start every sync themselves: a scheduled window must not fire in the middle of one. Set Sync__Enabled=true (with Sync__TimeZone and Sync__Windows__0) to smoke-test the real scheduler by hand (docs/sync.md section 7).
 export Sync__Enabled="${Sync__Enabled:-false}"
 exec dotnet run --project "$root/src/Mottainai.Web" --no-launch-profile --no-build

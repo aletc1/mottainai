@@ -8,6 +8,8 @@ using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Infrastructure.Banking;
 using Mottainai.Web.Infrastructure.Classification;
 using Mottainai.Web.Infrastructure.EnableBanking;
+using Mottainai.Web.Infrastructure.Market;
+using Mottainai.Web.Infrastructure.Market.Refresh;
 using Mottainai.Web.Infrastructure.Persistence;
 using Mottainai.Web.Infrastructure.Security;
 using Mottainai.Web.Infrastructure.Tenancy;
@@ -36,6 +38,10 @@ public static class InfrastructureHostBuilderExtensions
         builder.AddEnableBanking();
         builder.AddBankingSettings();
         builder.AddClassificationSettings();
+        builder.AddMarketSources();
+        builder.Services.AddMarketRefresh(
+            schedulerEnabled: builder.Configuration.GetValue("Market:SchedulerEnabled", true),
+            workerEnabled: builder.Configuration.GetValue("Market:WorkerEnabled", true));
 
         return builder;
     }

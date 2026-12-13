@@ -1,0 +1,9 @@
+{
+  "title": "Acme Energ\u00eda",
+  "extract": "Acme Energ\u00eda es una empresa inventada para las pruebas.",
+  "content_urls": {
+    "desktop": {
+      "page": "https://es.wikipedia.org/wiki/Acme_Energ%C3%ADa"
+    }
+  }
+}

@@ -259,7 +259,7 @@ runs [`infra/dbinit/roles.sql`](../infra/dbinit/roles.sql) in the application da
 | Role | Members | Rights |
 |---|---|---|
 | `mottainai_owner` (NOLOGIN group) | the `dbadmin` identity | owns every table and `__EFMigrationsHistory`; `CREATE` on schema `public` (revoked from `PUBLIC`). The migrate step does `SET ROLE mottainai_owner` on every connection |
-| `mottainai_app` (NOLOGIN group) | the app identity `id-mottainai-web-<env>` | `SELECT/INSERT/UPDATE/DELETE` on tables the owner creates (default privileges), `USAGE` on sequences. After every migration (`AppRoleGrants`): no access to `__EFMigrationsHistory`, `SELECT` only on `mcc_map`, `INSERT`/`SELECT` only on `audit_log`. No DDL; cannot assume the owner role |
+| `mottainai_app` (NOLOGIN group) | the app identity `id-mottainai-web-<env>` | `SELECT/INSERT/UPDATE/DELETE` on tables the owner creates (default privileges), `USAGE` on sequences. After every migration (`AppRoleGrants`): no access to `__EFMigrationsHistory`, `SELECT` only on `mcc_map`, `INSERT`/`SELECT` only on `audit_log` (the INV-1 market tables keep the default data rights, ADR 0017). No DDL; cannot assume the owner role |
 
 **`caj-migrate`** (manual trigger, 0.5 vCPU / 1 GiB, 10 minutes) runs `dotnet Mottainai.Web.dll migrate` with **the application image**, which the
 pipeline sets just before starting it. It carries two identities and no new Azure role: `dbadmin` for PostgreSQL (`AZURE_CLIENT_ID`) and the app
@@ -302,8 +302,8 @@ Trade-off (chosen to save about 8 USD/month, [section 9](#9-estimated-monthly-co
 - The vault holds one key, `dataprotection` (RSA 2048, wrap/unwrap only, created once by hand with `infra/keyvault/create-dataprotection-key.sh`: ARM creates keys through the data plane, which the network rules deny, so Bicep cannot; the script gives you an IP rule and the Crypto Officer role on the vault for a few minutes and takes both back, also on failure): it wraps the
   ASP.NET Data Protection keys that the app stores in PostgreSQL (`data_protection_keys`), which protect the session cookie and the OIDC state. Without
   `KeyVault:Uri` (local) those keys are stored unwrapped in the development database.
-- Secrets: `Iban--HmacKey` (S3) and the sign-in settings `Auth--*` (S4, section 12), which the app reads at start-up with its identity (`Secrets User`); the
-  configuration provider only loads secrets with the `Iban--` and `Auth--` prefixes.
+- Secrets: `Iban--HmacKey` (S3), the sign-in settings `Auth--*` (S4, section 12) and the market-data keys `Market--*` (INV-1, section 12), which the app reads at start-up with its identity
+  (`Secrets User`); the configuration provider only loads secrets with the `Iban--`, `Auth--` and `Market--` prefixes.
 - Connector keys (S5): the app creates one certificate per connector, named `eb-<connector id>`, with an RSA 2048 key that is **non-exportable** (`Certificates
   Officer` for the create and delete, `Crypto User` to sign). The vault signs, the private key never leaves it, and the app gets back only the public certificate,
   which is uploaded to Enable Banking. The policy has no lifetime action, because an automatic renewal would create a new key version that Enable Banking would reject.
@@ -438,6 +438,19 @@ done
 `Auth--PlatformAdminEmails--0` is the address nominated as **platform administrator** (`--1` for a second). It is not in `appsettings.json` because the
 repository is public. The first sign-in whose e-mail matches (and that the provider vouches for: Google `email_verified`, Microsoft only personal accounts)
 becomes the administrator while none exists; from then on the identity key counts, not the e-mail. The administrator creates the family at `/admin`.
+
+**Market-data keys (INV-1, optional):** the market explorer reads prices from public sources. Yahoo, the ECB, Wikipedia and Xetra need no key; Finnhub (company
+profiles) and Financial Modeling Prep (fallback) and OpenFIGI (a higher rate) do. A source without a key is reported "not configured" and nothing fails at start-up.
+
+```bash
+for n in Market--Finnhub--ApiKey Market--Fmp--ApiKey Market--OpenFigi--ApiKey; do   # only the ones you have
+  infra/keyvault/set-secret.sh "$n"
+done
+```
+
+Restart the app after setting one. **Outbound traffic:** `ca-web` calls `query1.finance.yahoo.com`, `fc.yahoo.com`, `finnhub.io`, `financialmodelingprep.com`, `www.wikidata.org`,
+`*.wikipedia.org`, `www.ecb.europa.eu`, `api.openfigi.com` and `www.xetra.com`; the SPA loads company logos from the hosts the profile names (`img-src https:` in the CSP).
+Nothing personal goes to them. Yahoo's terms allow personal use only: keep `Market:AllowPersonalUseSources` on only while the app is a private family one ([market-data.md](market-data.md)).
 
 **Deployment settings:** `PUBLIC_HOSTNAME` in the azd environment (`azd env set PUBLIC_HOSTNAME <host>`; the GitHub variable of the same name feeds the
 pipeline) becomes `Auth__PublicOrigin`. The pipeline smoke test checks that `/auth/me` and `/api/members` answer `401` with `application/problem+json` and no

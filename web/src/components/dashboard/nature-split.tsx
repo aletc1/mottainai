@@ -45,6 +45,10 @@ export function NatureSplit({ nature, currency }: { nature: NatureSplitData; cur
             </dd>
           </div>
         ))}
+        <div className="flex items-center justify-between gap-3 border-t pt-1.5 font-medium">
+          <dt>{t.total}</dt>
+          <dd className="tabular-nums">{formatMoney(total, currency)}</dd>
+        </div>
       </dl>
     </div>
   );

@@ -1,0 +1,5 @@
+Date Last Update;09.01.2026
+Product Status;Instrument Status;Instrument;ISIN;Product ID;Instrument ID;WKN;Mnemonic;MIC Code;Currency;Instrument Type
+Active;Active;ACME ENERGIA SA;XX0000000001;1;11;A00001;ACM;XETR;EUR;CS
+Active;Active;SAMPLE WORLD UCITS ETF;XX0000000002;2;12;A00002;SWLD;XETR;EUR;ETF
+Active;Active;NO MNEMONIC;XX0000000003;3;13;A00003;;XETR;EUR;CS

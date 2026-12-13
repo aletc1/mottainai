@@ -1,0 +1,391 @@
+{
+  "instruments": [
+    {
+      "key": "cuenta-remunerada",
+      "name": "Cuenta remunerada",
+      "class": "Cash",
+      "subtitle": "Efectivo remunerado",
+      "currency": "EUR",
+      "description": "Cuenta en la que el efectivo del broker devenga un interés. No tiene precio ni histórico de cotización: el tipo y las condiciones los fija la entidad y pueden cambiar."
+    },
+    {
+      "key": "bitcoin",
+      "name": "Bitcoin",
+      "class": "Crypto",
+      "symbol": "BTC-EUR",
+      "subtitle": "BTC",
+      "currency": "EUR",
+      "displayTicker": "BTC",
+      "wikidataId": "Q131723"
+    },
+    {
+      "key": "ethereum",
+      "name": "Ethereum",
+      "class": "Crypto",
+      "symbol": "ETH-EUR",
+      "subtitle": "ETH",
+      "currency": "EUR",
+      "displayTicker": "ETH"
+    },
+    {
+      "key": "xrp",
+      "name": "XRP",
+      "class": "Crypto",
+      "symbol": "XRP-EUR",
+      "subtitle": "XRP",
+      "currency": "EUR",
+      "displayTicker": "XRP"
+    },
+    {
+      "key": "stellar",
+      "name": "Stellar",
+      "class": "Crypto",
+      "symbol": "XLM-EUR",
+      "subtitle": "XLM",
+      "currency": "EUR",
+      "displayTicker": "XLM"
+    },
+    {
+      "key": "solana",
+      "name": "Solana",
+      "class": "Crypto",
+      "symbol": "SOL-EUR",
+      "subtitle": "SOL",
+      "currency": "EUR",
+      "displayTicker": "SOL"
+    },
+    {
+      "key": "cardano",
+      "name": "Cardano",
+      "class": "Crypto",
+      "symbol": "ADA-EUR",
+      "subtitle": "ADA",
+      "currency": "EUR",
+      "displayTicker": "ADA"
+    },
+    {
+      "key": "dogecoin",
+      "name": "Dogecoin",
+      "class": "Crypto",
+      "symbol": "DOGE-EUR",
+      "subtitle": "DOGE",
+      "currency": "EUR",
+      "displayTicker": "DOGE"
+    },
+    {
+      "key": "litecoin",
+      "name": "Litecoin",
+      "class": "Crypto",
+      "symbol": "LTC-EUR",
+      "subtitle": "LTC",
+      "currency": "EUR",
+      "displayTicker": "LTC"
+    },
+    {
+      "key": "dax",
+      "name": "DAX",
+      "class": "Index",
+      "symbol": "^GDAXI",
+      "subtitle": "Alemania",
+      "country": "DE",
+      "currency": "EUR",
+      "displayTicker": "DAX Index",
+      "venue": "XETR"
+    },
+    {
+      "key": "nasdaq-100",
+      "name": "Nasdaq 100",
+      "class": "Index",
+      "symbol": "^NDX",
+      "subtitle": "Estados Unidos",
+      "country": "US",
+      "currency": "USD",
+      "displayTicker": "NDX Index",
+      "venue": "XNYS"
+    },
+    {
+      "key": "sp-500",
+      "name": "S&P 500",
+      "class": "Index",
+      "symbol": "^GSPC",
+      "subtitle": "Estados Unidos",
+      "country": "US",
+      "currency": "USD",
+      "displayTicker": "SPX Index",
+      "venue": "XNYS"
+    },
+    {
+      "key": "euro-stoxx-50",
+      "name": "EURO STOXX 50",
+      "class": "Index",
+      "symbol": "^STOXX50E",
+      "subtitle": "Zona euro",
+      "currency": "EUR",
+      "displayTicker": "SX5E Index",
+      "venue": "XETR"
+    },
+    {
+      "key": "ibex-35",
+      "name": "IBEX 35",
+      "class": "Index",
+      "symbol": "^IBEX",
+      "subtitle": "España",
+      "country": "ES",
+      "currency": "EUR",
+      "displayTicker": "IBEX Index",
+      "venue": "BME"
+    },
+    {
+      "key": "ftse-100",
+      "name": "FTSE 100",
+      "class": "Index",
+      "symbol": "^FTSE",
+      "subtitle": "Reino Unido",
+      "country": "GB",
+      "currency": "GBP",
+      "displayTicker": "UKX Index",
+      "venue": "XLON"
+    },
+    {
+      "key": "dow-jones",
+      "name": "Dow Jones",
+      "class": "Index",
+      "symbol": "^DJI",
+      "subtitle": "Estados Unidos",
+      "country": "US",
+      "currency": "USD",
+      "displayTicker": "INDU Index",
+      "venue": "XNYS"
+    },
+    {
+      "key": "oro",
+      "name": "Oro",
+      "class": "Commodity",
+      "symbol": "GC=F",
+      "subtitle": "Materias primas",
+      "currency": "USD",
+      "wikidataId": "Q897"
+    },
+    {
+      "key": "plata",
+      "name": "Plata",
+      "class": "Commodity",
+      "symbol": "SI=F",
+      "subtitle": "Materias primas",
+      "currency": "USD",
+      "wikidataId": "Q1090"
+    },
+    {
+      "key": "petroleo-brent",
+      "name": "Petróleo Brent",
+      "class": "Commodity",
+      "symbol": "BZ=F",
+      "subtitle": "Materias primas",
+      "currency": "USD"
+    },
+    {
+      "key": "gas-natural",
+      "name": "Gas natural",
+      "class": "Commodity",
+      "symbol": "NG=F",
+      "subtitle": "Materias primas",
+      "currency": "USD"
+    },
+    {
+      "key": "cobre",
+      "name": "Cobre",
+      "class": "Commodity",
+      "symbol": "HG=F",
+      "subtitle": "Materias primas",
+      "currency": "USD"
+    },
+    {
+      "key": "platino",
+      "name": "Platino",
+      "class": "Commodity",
+      "symbol": "PL=F",
+      "subtitle": "Materias primas",
+      "currency": "USD"
+    }
+  ],
+  "order": [
+    {
+      "key": "cuenta-remunerada"
+    },
+    {
+      "key": "US0378331005",
+      "name": "Apple"
+    },
+    {
+      "key": "US5949181045",
+      "name": "Microsoft"
+    },
+    {
+      "key": "US67066G1040",
+      "name": "NVIDIA"
+    },
+    {
+      "key": "bitcoin"
+    },
+    {
+      "key": "IE00B4L5Y983",
+      "name": "iShares Core MSCI World"
+    },
+    {
+      "key": "IE00BK5BQT80",
+      "name": "Vanguard FTSE All-World"
+    },
+    {
+      "key": "IE00B5BMR087",
+      "name": "iShares Core S&P 500"
+    },
+    {
+      "key": "oro"
+    },
+    {
+      "key": "US0231351067",
+      "name": "Amazon"
+    },
+    {
+      "key": "US02079K3059",
+      "name": "Alphabet"
+    },
+    {
+      "key": "US30303M1027",
+      "name": "Meta"
+    },
+    {
+      "key": "US88160R1014",
+      "name": "Tesla"
+    },
+    {
+      "key": "ethereum"
+    },
+    {
+      "key": "sp-500"
+    },
+    {
+      "key": "nasdaq-100"
+    },
+    {
+      "key": "dax"
+    },
+    {
+      "key": "ibex-35"
+    },
+    {
+      "key": "euro-stoxx-50"
+    },
+    {
+      "key": "DE0008404005",
+      "name": "Allianz"
+    },
+    {
+      "key": "DE0007164600",
+      "name": "SAP"
+    },
+    {
+      "key": "DE0007236101",
+      "name": "Siemens"
+    },
+    {
+      "key": "ES0144580Y14",
+      "name": "Iberdrola"
+    },
+    {
+      "key": "ES0148396007",
+      "name": "Inditex"
+    },
+    {
+      "key": "ES0113900J37",
+      "name": "Banco Santander"
+    },
+    {
+      "key": "ES0113211835",
+      "name": "BBVA"
+    },
+    {
+      "key": "ES0178430E18",
+      "name": "Telefónica"
+    },
+    {
+      "key": "NL0010273215",
+      "name": "ASML"
+    },
+    {
+      "key": "FR0000121014",
+      "name": "LVMH"
+    },
+    {
+      "key": "FR0000120271",
+      "name": "TotalEnergies"
+    },
+    {
+      "key": "DE0007030009",
+      "name": "Rheinmetall"
+    },
+    {
+      "key": "DE0007100000",
+      "name": "Mercedes-Benz"
+    },
+    {
+      "key": "DE0005190003",
+      "name": "BMW"
+    },
+    {
+      "key": "DE0005557508",
+      "name": "Deutsche Telekom"
+    },
+    {
+      "key": "IE00BKM4GZ66",
+      "name": "iShares Core MSCI EM IMI"
+    },
+    {
+      "key": "IE00BJ0KDQ92",
+      "name": "Xtrackers MSCI World"
+    },
+    {
+      "key": "IE00B3XXRP09",
+      "name": "Vanguard S&P 500"
+    },
+    {
+      "key": "plata"
+    },
+    {
+      "key": "petroleo-brent"
+    },
+    {
+      "key": "xrp"
+    },
+    {
+      "key": "solana"
+    },
+    {
+      "key": "stellar"
+    },
+    {
+      "key": "cardano"
+    },
+    {
+      "key": "dogecoin"
+    },
+    {
+      "key": "litecoin"
+    },
+    {
+      "key": "ftse-100"
+    },
+    {
+      "key": "dow-jones"
+    },
+    {
+      "key": "gas-natural"
+    },
+    {
+      "key": "cobre"
+    },
+    {
+      "key": "platino"
+    }
+  ]
+}

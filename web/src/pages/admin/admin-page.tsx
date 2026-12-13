@@ -12,6 +12,7 @@ import { useAdminTenants, useCreateFamily, useRevokeOwnerInvitation, type Create
 import { useSession } from '@/hooks/data/session';
 import { formatDay } from '@/lib/format';
 import { useT } from '@/lib/i18n/use-t';
+import { MarketAdmin } from '@/pages/admin/market-admin';
 
 /** Platform administration: families and their first Owner. It shows counts only; a family's data is never reachable from here. */
 export function AdminPage() {
@@ -137,6 +138,8 @@ export function AdminPage() {
           </ul>
         </CardContent>
       </Card>
+
+      <MarketAdmin />
     </div>
   );
 }

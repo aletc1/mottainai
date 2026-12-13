@@ -2,3 +2,4 @@ node_modules/
 test-results/
 playwright-report/
 .fake-enable-banking.pid
+.fake-market.pid
