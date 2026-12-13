@@ -4,16 +4,6 @@ using Mottainai.Web.Infrastructure.OAuth;
 
 namespace Mottainai.Web.Mcp;
 
-/// <summary>An admitted call: the concurrency slot it holds until the request ends, or the seconds to wait when it was refused.</summary>
-public sealed class McpAdmission(RateLimitLease? slot, int retryAfterSeconds) : IDisposable
-{
-    public bool Admitted => slot is not null;
-
-    public int RetryAfterSeconds { get; } = retryAfterSeconds;
-
-    public void Dispose() => slot?.Dispose();
-}
-
 /// <summary>
 /// Limits on <c>/mcp</c> per connection (an OpenIddict authorisation) and per person, in memory per replica like every other limit here. Concurrency is checked
 /// first and held for the whole request, so a call that is refused or queued never spends a permit of the per-minute windows; it is what protects the database pool,

@@ -5,17 +5,6 @@ using OpenIddict.Abstractions;
 
 namespace Mottainai.Web.Infrastructure.OAuth;
 
-/// <summary>The outcome of resolving a client id. A failure carries a fixed technical reason (never input), which becomes the error description of the OAuth response.</summary>
-public sealed record MetadataResolution(bool Ok, string? Reason = null, bool Transient = false)
-{
-    public static MetadataResolution Success { get; } = new(true);
-
-    public static MetadataResolution Fail(string reason) => new(false, reason);
-
-    /// <summary>A refusal that says nothing about the client (a budget ran out): it must not be remembered against it.</summary>
-    public static MetadataResolution Busy(string reason) => new(false, reason, true);
-}
-
 /// <summary>
 /// Client ID Metadata Documents (the "published identity" Claude prefers): the client id is an https URL and the document at that URL is the client's
 /// registration. The URL is chosen by whoever sends the authorisation request, so the fetch is hostile-input code: host allowlist, a connect step that refuses
