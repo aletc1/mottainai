@@ -135,6 +135,7 @@ export const errors: Messages['errors'] = {
   'invalid-currency': 'Esa divisa no está disponible.',
   'invalid-simulation': 'Revisa los importes y los años de la simulación.',
   'no-history': 'Este activo no tiene histórico suficiente.',
+  'analysis-not-found': 'Ese análisis ya no existe.',
   'run-already-active': 'Esa ejecución ya está en cola o en curso.',
   'invalid-kind': 'Ese tipo de ejecución no existe.',
   'invalid-scope': 'Ese mercado no es válido para este tipo de ejecución.',

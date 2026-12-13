@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import type { InstrumentSummary } from '@/hooks/data/market';
 import { useT } from '@/lib/i18n/use-t';
+import { formatDay } from '@/lib/format';
 import { classLabel } from '@/lib/market';
 
 /** The logo of a company, or its initials when it has none or the image does not load. The logo host is a third party: no referrer is sent to it. */
@@ -51,6 +52,13 @@ export function InstrumentCard({ instrument }: { instrument: InstrumentSummary }
               {derivative}
             </Badge>
           ))}
+          {instrument.analysis && (
+            <Badge variant="outline">
+              {instrument.analysis.outOfDate
+                ? t.market.analysis.markOutOfDate
+                : t.market.analysis.markDate(formatDay(instrument.analysis.savedAt))}
+            </Badge>
+          )}
         </div>
         {identity && <p className="truncate text-xs text-muted-foreground tabular-nums">{identity}</p>}
       </div>

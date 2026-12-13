@@ -1,5 +1,5 @@
-import { keepPreviousData, useInfiniteQuery, useQueries } from '@tanstack/react-query';
-import { useGet } from '@/hooks/core';
+import { keepPreviousData, useInfiniteQuery, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useApiMutation, useGet } from '@/hooks/core';
 import { apiRequest } from '@/lib/api';
 import type { AssetClass } from '@/lib/market';
 
@@ -14,6 +14,15 @@ export interface InstrumentSummary {
   country: string | null;
   logoUrl: string | null;
   derivatives: string[];
+  /** Only in the explorer's answers: the stored quote (never fetched for a list) and the mark of the family's analysis. */
+  lastQuote?: {
+    price: number;
+    changePercent: number | null;
+    currency: string;
+    source: string;
+    fetchedAt: string;
+  } | null;
+  analysis?: { savedAt: string; outOfDate: boolean } | null;
 }
 
 export interface InstrumentPage {
@@ -109,7 +118,8 @@ export interface CatalogueData {
   fetchedAt: string;
 }
 
-export type PageBlock = 'chart' | 'quote' | 'risk' | 'simulator' | 'dividends' | 'keyData' | 'about' | 'catalogue';
+export type PageBlock =
+  'chart' | 'quote' | 'risk' | 'simulator' | 'dividends' | 'keyData' | 'about' | 'analysis' | 'catalogue';
 export type Basis = 'TotalReturn' | 'PriceOnly';
 
 export interface InstrumentDetail {
@@ -248,4 +258,64 @@ export function useSimulation(
       }
     ]
   })[0];
+}
+
+export type AnalysisSection = 'summary' | 'performanceAndRisk' | 'income' | 'whatToWatch' | 'openQuestions';
+
+/** What the app stamped when the analysis was saved (never written by Claude): the dates of the data it saw. */
+export interface AnalysisContext {
+  assetClass?: string;
+  quote?: { source: string; fetchedAt: string; marketTime: string | null } | null;
+  history?: { from: string; to: string; source: string | null } | null;
+}
+
+export interface SavedAnalysis {
+  version: number;
+  schemaVersion: number;
+  language: string;
+  sections: Partial<Record<AnalysisSection, string>>;
+  context: AnalysisContext;
+  assetClass: string;
+  savedBy: string | null;
+  client: string | null;
+  origin: string;
+  createdAt: string;
+  outOfDate: boolean;
+  outOfDateReason: 'age' | 'class-changed' | null;
+}
+
+export interface AnalysisVersion {
+  version: number;
+  createdAt: string;
+  savedBy: string | null;
+  client: string | null;
+  outOfDate: boolean;
+}
+
+export interface InstrumentAnalysis {
+  key: string;
+  analysis: SavedAnalysis | null;
+  versions: AnalysisVersion[];
+}
+
+/** The family's saved analysis of an asset: the latest, or one version. Only Claude, over MCP, writes one. */
+export function useInstrumentAnalysis(key: string, version: number | null, enabled = true) {
+  const suffix = version === null ? '' : `?version=${version}`;
+  return useGet<InstrumentAnalysis>(
+    ['market', 'analysis', key, version],
+    `/api/market/instruments/${encodeURIComponent(key)}/analysis${suffix}`,
+    { enabled }
+  );
+}
+
+export function useDeleteInstrumentAnalysis(key: string) {
+  const queryClient = useQueryClient();
+  return useApiMutation(
+    (version: number) =>
+      apiRequest<void>('DELETE', `/api/market/instruments/${encodeURIComponent(key)}/analysis/${version}`),
+    async () => {
+      // The explorer's marks come from the same data.
+      await queryClient.invalidateQueries({ queryKey: ['market'] });
+    }
+  );
 }
