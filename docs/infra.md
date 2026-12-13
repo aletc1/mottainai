@@ -88,7 +88,8 @@ role definition to own; the built-in one is enough while the vault holds nothing
 
 ### Who can deploy (read this)
 
-The CI identity is **deploy authority**: whoever can push to `main` can deploy code that runs as the app identity. It is
+The CI identity is **deploy authority**: whoever can push to `main` can get code deployed that runs as the app identity (by merging the
+release pull request, or by a manual run). It is
 protected by:
 
 - the GitHub environment `prod`, which only accepts the `main` branch, and the OIDC federated credential, which only
@@ -156,9 +157,36 @@ live in your shell and in the azd and GitHub environments, never in the reposito
 
 4. **Custom domain** (section 4).
 
-5. **From now on** every push to `main` runs [`deploy.yml`](../.github/workflows/deploy.yml): the same checks as a pull
-   request, then `azd provision`, publish the image, run `caj-migrate` with it, `azd deploy` the same image, and a smoke test
-   (health with PostgreSQL, the SPA, HSTS, HTTP redirect).
+5. **From now on** a deployment happens only when a release is cut ([Releasing](#releasing)). Every push to `main` runs
+   [`deploy.yml`](../.github/workflows/deploy.yml), whose job `release` (Release Please) opens or updates the release pull request;
+   nothing is deployed. Merging that pull request creates the tag and the GitHub release in the same run, and then the deployment
+   runs: the same checks as a pull request, `azd provision`, publish the image, run `caj-migrate` with it, `azd deploy` the same
+   image, and a smoke test (health with PostgreSQL, the SPA, HSTS, HTTP redirect). A manual run (`workflow_dispatch`) redeploys
+   `main` as it is, without a release.
+
+   The checks are **not run twice**: the job `tested` skips them when the push is the squash merge of a pull request whose branch
+   already contained everything that was on `main` and whose last CI run succeeded, because then the merged code is byte for byte
+   the code that was tested. The release pull request is opened with the workflow token, which never starts other workflows, so
+   it has no CI run and the checks always run for a release (and also if `main` moved, if CI was unfinished or failed, for a manual
+   run, or if anything in that check errors). The ruleset on `main` does not require status checks, so a pull request can be
+   merged with red or unfinished CI; this gate is what stops that code from being deployed untested.
+
+### Releasing
+
+- **Ship**: review the open pull request titled `chore: publicar la versión X.Y.Z` (its body is the changelog built from the
+  Conventional Commits: `feat` → *Funcionalidades*, `fix`/`perf`/`revert` → *Correcciones*; `docs`, `test`, `build`, `ci`,
+  `refactor`, `chore` and `style` stay out) and squash-merge it. That is the deployment. Not merging it means production keeps
+  the last release however many pull requests land on `main`.
+- **Version**: 0.x while M1 is open (a `feat` bumps the minor, a `fix` the patch). To force a version, put a `Release-As: 1.0.0`
+  footer in a commit on `main`. `version.txt` and `CHANGELOG.md` are maintained by Release Please; do not edit them by hand.
+- **Hotfix**: merge the fix as a normal pull request, then merge the release pull request.
+- **Configuration**: `release-please-config.json` and `.release-please-manifest.json` at the root.
+- **Why it is one run and not a tag-triggered deployment**: the `prod` environment only accepts the `main` branch (a job on a tag
+  is refused), and a tag or release created with the workflow token does not start another workflow.
+- **Repository setting it depends on** (manual, once): Settings → Actions → General → Workflow permissions → *Allow GitHub Actions to
+  create and approve pull requests* (`gh api -X PUT repos/aletc1/mottainai/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true`).
+  Without it the `release` job fails and nothing is deployed. Trade-off: Actions could also approve pull requests; the ruleset on `main`
+  requires no approvals, and the job `release` is the only one with write permissions.
 
 ## 4. Public hostname: through the shared Front Door
 
@@ -188,8 +216,14 @@ one-time authorisation code and the `state` in their query string):
 - keep the route without caching, and keep the route's forwarding protocol HTTPS-only.
 
 Through the Front Door the app still sees HTTPS (`X-Forwarded-Proto`), so HSTS is passed through. The `ca-web` address on
-`*.azurecontainerapps.io` keeps answering directly (the ingress is public); the Front Door id header is not enforced. Hardening
-that (an `X-Azure-FDID` check in the app, or a WAF rule) is a candidate for S11.
+`*.azurecontainerapps.io` keeps answering directly (the ingress is public). S11 sets `FRONTDOOR_ID` (below) so that the client address is only trusted from our
+Front Door; refusing every request without the right id (the origin lock) is a separate, later step.
+
+Set the Front Door id once, as a GitHub environment variable (an identifier, not a secret; the deploy puts it on `ca-web` as `Hosting__FrontDoorId`):
+
+```bash
+gh variable set FRONTDOOR_ID --env prod --body "$(az afd profile show -g <profile resource group> --profile-name <profile> --query frontDoorId -o tsv)"
+```
 
 Roll back by deleting the route, origin, origin group, custom domain, endpoint, security policy and WAF policy it created, and
 the two DNS records.
@@ -206,9 +240,9 @@ so it does not trust a forwarded host for the `redirect_uri`.
 Register `https://<host>.<zone>/banking/callback` as the redirect URL of each connector in the Enable Banking Control Panel (the connector wizard shows it, S6). The local
 `https://localhost:7443/banking/callback` is frozen and unrelated.
 
-**Pending (security follow-up of S6):** the app reads the client address from `X-Azure-ClientIP` (rate limiting, and the PSU headers sent to the banks). The origin is also reachable without the Front Door,
+**Done in S11 once `FRONTDOOR_ID` is set (section 4):** the app reads the client address from `X-Azure-ClientIP` (rate limiting, and the PSU headers sent to the banks). The origin is also reachable without the Front Door,
 where anybody can send that header. Setting `Hosting__FrontDoorId` (the id of the shared Front Door profile, not a secret) makes the app trust the header only on requests that carry the same
-`X-Azure-FDID`; it is **not set yet**, so today the header is trusted as sent. Set it on `ca-web` or enforce the Front Door id at the ingress in S11.
+`X-Azure-FDID`; until the variable is set the header is trusted as sent.
 
 ## 5. Database roles and migrations
 
@@ -232,7 +266,7 @@ pipeline sets just before starting it. It carries two identities and no new Azur
 identity to pull the image (already `AcrPull`). The `migrate` verb applies the EF Core migrations, runs `AppRoleGrants` and applies the MCC seed; each
 step is idempotent, so a failed or repeated run is safe. It never runs at application start-up.
 
-**Pipeline** (`deploy.yml`): `azd provision` → `azd publish web --to <registry>/mottainai-web:<sha>` → `run-job.sh caj-migrate <image>` →
+**Pipeline** (`deploy.yml`, on a release or a manual run): `azd provision` → `azd publish web --to <registry>/mottainai-web:<sha>` → `run-job.sh caj-migrate <image>` →
 `azd deploy web --from-package <image>` → smoke test. The same image is migrated and deployed. Because migrations run **before** the new revision
 while the old one still serves, each one must work for both (expand, then contract).
 
@@ -332,7 +366,7 @@ on for the scheduler. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 
 2. Set the values in your shell / azd environment / GitHub environment (owner, alert e-mail, budget, database administrator).
 3. The Front Door attachment and its DNS records, and the `PUBLIC_HOSTNAME` variable (section 4). Needs rights on the shared profile and zone.
 4. Enable Banking redirect URL for the domain (S6).
-5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do.
+5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do. Also allow Actions to create pull requests (Releasing, in section 3), which Release Please needs.
 6. Create the IBAN hashing key in Key Vault, once, before the first S3 deployment (section 3, step 3). Needs a control-plane role on the vault.
 7. S4: create the `dataprotection` key, register the Microsoft and/or Google applications, set the `Auth--` secrets and `PUBLIC_HOSTNAME` in the azd environment (section 12).
 8. S5: **re-run `infra/bootstrap/bootstrap.sh` before the deployment that adds the `Certificates Officer` assignment**. It widens the condition of the CI identity's
@@ -423,7 +457,7 @@ pipeline) becomes `Auth__PublicOrigin`. The pipeline smoke test checks that `/au
 redirect.
 
 **Rate limiting** keys on `X-Azure-ClientIP` (set by the Front Door) and falls back to the remote address; since the origin is also reachable directly, the
-limit can be sidestepped by sending that header to the `ca-web` address. Accepted for now; the `X-Azure-FDID` hardening of section 4 closes it (S11).
+limit can be sidestepped by sending that header to the `ca-web` address unless `Hosting__FrontDoorId` is set (S11, section 4), which makes the app trust it only with our Front Door's `X-Azure-FDID`. The windows are in memory per replica, so with two replicas the effective limit is up to double. The API buckets (`RateLimits:*`, defaults in `RateLimitOptions`) are: unsafe `/api` writes 120/min, bank and connector operations 10/min, bulk changes (apply, undo, reclassify, rule apply, merge) 20/min, consent 30/min and the session check 600/min. `/api/health` is not rate limited: the probes share an address with anyone reaching the origin directly, so a limit could make a replica unready. Its result is cached for 5 seconds instead, so a flood costs one database check per window.
 
 **Evidence (S4, after the first sign-in):** DevTools, *Network*: no response contains an `id_token`, `access_token` or JWT; *Application*: only the
 `__Host-mottainai` cookie (HttpOnly, Secure, SameSite=Lax, path `/`), empty local and session storage and no `/api` or `/auth` entry in the service worker

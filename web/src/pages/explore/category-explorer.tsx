@@ -21,6 +21,7 @@ import {
   type Direction
 } from '@/lib/explore';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 import { LeafMovements } from '@/pages/explore/leaf-movements';
 import { LevelBars, type Bar } from '@/pages/explore/level-bars';
 import { TreemapView } from '@/pages/explore/treemap-view';
@@ -40,6 +41,7 @@ export function CategoryExplorer({
   currency: string | null;
   goTo: (key: string | null) => string;
 }) {
+  const t = useT().explore;
   const { period, holder, api, search } = useDashboardFilters();
   const breakdown = useCategoryBreakdown(api);
   const { data: tree } = useTree('categories', true);
@@ -56,7 +58,7 @@ export function CategoryExplorer({
   if (!block)
     return (
       <Alert>
-        <AlertDescription>No movements in this period.</AlertDescription>
+        <AlertDescription>{t.noMovementsInPeriod}</AlertDescription>
       </Alert>
     );
 
@@ -73,12 +75,12 @@ export function CategoryExplorer({
 
   const bars: Bar[] = levelItems(index, key, direction).map((item) => ({
     key: `${item.key}${item.own ? '-own' : ''}`,
-    name: item.own ? `Directly on ${item.name}` : item.name,
+    name: item.own ? t.directlyOn(item.name) : item.name,
     color: colorOf(item.key, item.color),
     value: item.value,
     count: item.count,
     to: item.own ? null : goTo(item.key),
-    note: item.value < 0 ? 'refund: reduces spending' : undefined
+    note: item.value < 0 ? t.refundNote : undefined
   }));
 
   const leaf = key !== null && isLeaf(index, key);
@@ -101,9 +103,9 @@ export function CategoryExplorer({
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="space-y-4">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm">
+        <nav aria-label={t.breadcrumb} className="flex flex-wrap items-center gap-1 text-sm">
           <Link to={goTo(null)} className="hover:underline">
-            All categories
+            {t.allCategories}
           </Link>
           {path.map((step, i) => (
             <Fragment key={step.id ?? UNCATEGORISED}>
@@ -112,7 +114,7 @@ export function CategoryExplorer({
               </span>
               {i === path.length - 1 ? (
                 <span aria-current="page" className="font-medium">
-                  {step.name || 'Uncategorised'}
+                  {step.name || t.uncategorised}
                 </span>
               ) : (
                 <Link to={goTo(step.kind === 'Uncategorised' ? UNCATEGORISED : step.id)} className="hover:underline">
@@ -125,7 +127,7 @@ export function CategoryExplorer({
 
         <div>
           <p className="text-sm text-muted-foreground">
-            {direction === 'spend' ? 'Spending' : 'Income'} · {node ? node.count : block.totals.count} movements
+            {direction === 'spend' ? t.spending : t.income} · {t.movementCount(node ? node.count : block.totals.count)}
           </p>
           <p className="text-2xl font-semibold tracking-tight tabular-nums">{formatMoney(total, block.currency)}</p>
         </div>
@@ -135,33 +137,27 @@ export function CategoryExplorer({
             <TreemapView
               bars={bars}
               currency={block.currency}
-
-              title={path.at(-1)?.name || 'All categories'}
+              title={path.at(-1)?.name || t.allCategories}
+              nameHeader={t.treemapFigure.category}
             />
           ) : (
             <LevelBars bars={bars} currency={block.currency} total={total} />
           ))}
-        {bars.length === 0 && !leaf && (
-          <p className="text-sm text-muted-foreground">Nothing in this view for the period.</p>
-        )}
+        {bars.length === 0 && !leaf && <p className="text-sm text-muted-foreground">{t.nothingInView}</p>}
         {leaf && <LeafMovements filters={leafFilters} seeAll={seeAll} />}
 
         <div className="flex flex-wrap gap-3 text-sm">
           {nodeId && (
             <Link to={`/categories/${nodeId}${search}`} className="underline underline-offset-4">
-              See how {node?.name} evolves over time
+              {t.seeEvolution(node?.name ?? '')}
             </Link>
           )}
           {!leaf && (
             <Link to={seeAll} className="underline underline-offset-4">
-              See the movements
+              {t.seeMovements}
             </Link>
           )}
-          {!leaf && !key && (
-            <span className="text-muted-foreground">
-              The list also holds internal transfers and savings, which the figures leave out.
-            </span>
-          )}
+          {!leaf && !key && <span className="text-muted-foreground">{t.internalNote}</span>}
         </div>
       </div>
 
@@ -169,7 +165,7 @@ export function CategoryExplorer({
         {direction === 'spend' && (
           <Card>
             <CardHeader>
-              <CardTitle>Fixed, essential, discretionary</CardTitle>
+              <CardTitle>{t.natureTitle}</CardTitle>
             </CardHeader>
             <CardContent>
               <NatureSplit nature={nature} currency={block.currency} />
@@ -178,23 +174,12 @@ export function CategoryExplorer({
         )}
         <div className="space-y-1 text-sm text-muted-foreground">
           {!key && block.totals.toSavings > 0 && direction === 'spend' && (
-            <p>
-              {formatMoney(block.totals.toSavings, block.currency)} moved to savings and investments (not counted as
-              spending).
-            </p>
+            <p>{t.savingsNote(formatMoney(block.totals.toSavings, block.currency))}</p>
           )}
           {!key && block.pending.count > 0 && (
-            <p>
-              {block.pending.count} pending {block.pending.count === 1 ? 'movement' : 'movements'} ·{' '}
-              {formatMoney(block.pending.net, block.currency)} not counted yet.
-            </p>
+            <p>{t.pendingNote(block.pending.count, formatMoney(block.pending.net, block.currency))}</p>
           )}
-          {holder && holder !== 'joint' && (
-            <p>
-              A person&apos;s totals are their share of each account; joint accounts are listed in full in the
-              movements.
-            </p>
-          )}
+          {holder && holder !== 'joint' && <p>{t.holderNote}</p>}
         </div>
       </div>
     </div>

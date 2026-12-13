@@ -2,10 +2,12 @@ import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/lib/i18n/use-t';
 
 /** A read-only value with a copy button, for what the person has to paste somewhere else. */
 export function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
+  const t = useT();
 
   return (
     <div className="flex gap-2">
@@ -20,7 +22,7 @@ export function CopyField({ label, value }: { label: string; value: string }) {
         }}
       >
         {copied ? <Check /> : <Copy />}
-        {copied ? 'Copied' : 'Copy'}
+        {copied ? t.common.copied : t.common.copy}
       </Button>
     </div>
   );

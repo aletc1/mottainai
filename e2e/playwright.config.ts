@@ -13,6 +13,8 @@ export default defineConfig({
   globalTeardown: './global-teardown.ts',
   use: {
     baseURL: 'http://localhost:5381',
+    // The specs read English; the language of the browser decides the language of the app, so pin it.
+    locale: 'en-US',
     trace: 'retain-on-failure'
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

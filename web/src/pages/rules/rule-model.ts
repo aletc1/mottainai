@@ -1,4 +1,5 @@
 import type { RuleDocument } from '@/hooks/data/rules';
+import type { Messages } from '@/lib/i18n/messages/types';
 
 /** One condition row as the editor holds it: text fields, turned into the rule language's JSON on save. */
 export interface ConditionRow {
@@ -18,67 +19,77 @@ export interface ConditionsModel {
 export type FieldKind =
   'text' | 'iban' | 'number' | 'sign' | 'account' | 'holder' | 'mcc' | 'movementType' | 'day' | 'date';
 
+/** A key of the dictionary's operator labels: the stored operator value is technical, its words come from the dictionary. */
+type OpLabel = keyof Messages['rules']['ops'];
+
 interface FieldDef {
-  label: string;
   kind: FieldKind;
-  ops: { value: string; label: string }[];
+  ops: { value: string; label: OpLabel }[];
 }
 
-const textOps = [
+const textOps: FieldDef['ops'] = [
   { value: 'contains', label: 'contains' },
-  { value: 'notContains', label: 'does not contain' },
-  { value: 'equals', label: 'is exactly' },
-  { value: 'startsWith', label: 'starts with' },
-  { value: 'regex', label: 'matches the pattern' }
+  { value: 'notContains', label: 'notContains' },
+  { value: 'equals', label: 'exactly' },
+  { value: 'startsWith', label: 'startsWith' },
+  { value: 'regex', label: 'regex' }
 ];
-const numberOps = [
+const numberOps: FieldDef['ops'] = [
   { value: 'eq', label: 'is' },
-  { value: 'gt', label: 'is more than' },
-  { value: 'gte', label: 'is at least' },
-  { value: 'lt', label: 'is less than' },
-  { value: 'lte', label: 'is at most' },
-  { value: 'between', label: 'is between' }
+  { value: 'gt', label: 'moreThan' },
+  { value: 'gte', label: 'atLeast' },
+  { value: 'lt', label: 'lessThan' },
+  { value: 'lte', label: 'atMost' },
+  { value: 'between', label: 'between' }
 ];
 
+/** The fields of the rule language; each one's label is `t.rules.fields[key]`. */
 export const fields: Record<string, FieldDef> = {
-  text: { label: 'Description or counterparty', kind: 'text', ops: textOps },
-  description: { label: 'Description', kind: 'text', ops: textOps },
-  counterpartyName: { label: 'Counterparty name', kind: 'text', ops: textOps },
+  text: { kind: 'text', ops: textOps },
+  description: { kind: 'text', ops: textOps },
+  counterpartyName: { kind: 'text', ops: textOps },
   counterpartyIban: {
-    label: 'Counterparty IBAN',
     kind: 'iban',
     ops: [
       { value: 'equals', label: 'is' },
-      { value: 'isOwnAccount', label: 'is one of the family’s own accounts' }
+      { value: 'isOwnAccount', label: 'ownAccount' }
     ]
   },
-  amount: { label: 'Amount (credits positive)', kind: 'number', ops: numberOps },
-  absAmount: { label: 'Amount, ignoring the sign', kind: 'number', ops: numberOps },
-  sign: { label: 'Direction', kind: 'sign', ops: [{ value: 'is', label: 'is' }] },
-  account: { label: 'Account', kind: 'account', ops: [{ value: 'in', label: 'is' }] },
-  holder: { label: 'Holder', kind: 'holder', ops: [{ value: 'in', label: 'is' }] },
+  amount: { kind: 'number', ops: numberOps },
+  absAmount: { kind: 'number', ops: numberOps },
+  sign: { kind: 'sign', ops: [{ value: 'is', label: 'is' }] },
+  account: { kind: 'account', ops: [{ value: 'in', label: 'is' }] },
+  holder: { kind: 'holder', ops: [{ value: 'in', label: 'is' }] },
   mcc: {
-    label: 'Merchant category (MCC)',
     kind: 'mcc',
     ops: [
-      { value: 'in', label: 'is one of' },
-      { value: 'between', label: 'is between' }
+      { value: 'in', label: 'oneOf' },
+      { value: 'between', label: 'between' }
     ]
   },
   bankTxCode: {
-    label: 'Bank transaction code',
     kind: 'text',
     ops: [
       { value: 'equals', label: 'is' },
       { value: 'contains', label: 'contains' }
     ]
   },
-  movementType: { label: 'Movement type', kind: 'movementType', ops: [{ value: 'in', label: 'is' }] },
-  dayOfMonth: { label: 'Day of the month', kind: 'day', ops: [{ value: 'between', label: 'is between' }] },
-  date: { label: 'Booking date', kind: 'date', ops: [{ value: 'between', label: 'is between' }] }
+  movementType: { kind: 'movementType', ops: [{ value: 'in', label: 'is' }] },
+  dayOfMonth: { kind: 'day', ops: [{ value: 'between', label: 'between' }] },
+  date: { kind: 'date', ops: [{ value: 'between', label: 'between' }] }
 };
 
+/** The words for a field's key. */
+export function fieldLabel(t: Messages, key: string): string {
+  return (t.rules.fields as Record<string, string>)[key] ?? key;
+}
+
 export const movementTypes = ['Income', 'Expense', 'InternalTransfer', 'Refund', 'Saving', 'DebtPayment'];
+
+/** The words for a movement type's stored value (an unknown one is shown as it is). */
+export function movementTypeLabel(t: Messages, value: string): string {
+  return (t.rules.movementTypes as Record<string, string>)[value] ?? value;
+}
 
 export function newRow(field = 'text'): ConditionRow {
   return { field, op: fields[field].ops[0].value, a: '', b: '' };

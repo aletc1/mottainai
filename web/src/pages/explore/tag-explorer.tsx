@@ -8,6 +8,7 @@ import { useTree } from '@/hooks/data/trees';
 import { useDashboardFilters } from '@/hooks/use-dashboard-filters';
 import { buildColorMap } from '@/lib/colors';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 import { LeafMovements } from '@/pages/explore/leaf-movements';
 import { LevelBars, type Bar } from '@/pages/explore/level-bars';
 import { TreemapView } from '@/pages/explore/treemap-view';
@@ -29,6 +30,7 @@ export function TagExplorer({
   currency: string | null;
   goTo: (key: string | null) => string;
 }) {
+  const t = useT().explore;
   const { period, holder, search } = useDashboardFilters();
   const nodeId = nodeParam && isGuid(nodeParam) ? nodeParam : null;
   const summary = useNodeSummary('tag', nodeId, period.from, period.to, holder);
@@ -58,12 +60,12 @@ export function TagExplorer({
     .filter(({ amount }) => amount && amount.total !== 0)
     .map(({ item, amount }) => ({
       key: `${item.role}-${item.nodeId}`,
-      name: item.role === 'Self' ? `Directly on ${item.name}` : item.name,
+      name: item.role === 'Self' ? t.directlyOn(item.name) : item.name,
       color: (item.nodeId && colors.get(item.nodeId)) || null,
       value: Math.abs(amount!.total),
       count: amount!.count,
       to: item.role === 'Self' || !item.nodeId ? null : goTo(item.nodeId),
-      note: amount!.total < 0 ? 'money out' : 'money in'
+      note: amount!.total < 0 ? t.tagView.moneyOut : t.tagView.moneyIn
     }))
     .sort((a, b) => b.value - a.value);
 
@@ -81,15 +83,14 @@ export function TagExplorer({
     <div className="space-y-4">
       <Alert>
         <AlertDescription>
-          A movement can carry several tags, so tag totals can overlap: do not add them up.
-          {data.childrenOverlap &&
-            ` ${data.overlapCount} ${data.overlapCount === 1 ? 'movement carries' : 'movements carry'} more than one of these tags, so the parts add up to more than the total.`}
+          {t.tagView.overlapAlert}
+          {data.childrenOverlap && ` ${t.tagView.overlapCount(data.overlapCount)}`}
         </AlertDescription>
       </Alert>
 
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm">
+      <nav aria-label={t.breadcrumb} className="flex flex-wrap items-center gap-1 text-sm">
         <Link to={goTo(null)} className="hover:underline">
-          All tags
+          {t.allTags}
         </Link>
         {path.map((step, i) => (
           <Fragment key={step.id}>
@@ -110,30 +111,33 @@ export function TagExplorer({
       </nav>
 
       <div>
-        <p className="text-sm text-muted-foreground">Net total (money in minus money out)</p>
+        <p className="text-sm text-muted-foreground">{t.tagView.netTotal}</p>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">{formatMoney(total, code)}</p>
       </div>
 
       {bars.length > 0 &&
         (view === 'treemap' ? (
-          <TreemapView bars={bars} currency={code} title={path.at(-1)?.name || 'All tags'} />
+          <TreemapView
+            bars={bars}
+            currency={code}
+            title={path.at(-1)?.name || t.allTags}
+            nameHeader={t.treemapFigure.tag}
+          />
         ) : (
           <LevelBars bars={bars} currency={code} total={0} />
         ))}
-      {bars.length === 0 && !leaf && (
-        <p className="text-sm text-muted-foreground">No tagged movements in this period.</p>
-      )}
+      {bars.length === 0 && !leaf && <p className="text-sm text-muted-foreground">{t.tagView.noTagged}</p>}
       {leaf && <LeafMovements filters={filters} seeAll={seeAll} />}
 
       <div className="flex flex-wrap gap-3 text-sm">
         {nodeId && (
           <Link to={`/tags/${nodeId}${search}`} className="underline underline-offset-4">
-            See how {path.at(-1)?.name} evolves over time
+            {t.seeEvolution(path.at(-1)?.name ?? '')}
           </Link>
         )}
         {!leaf && nodeId && (
           <Link to={seeAll} className="underline underline-offset-4">
-            See the movements
+            {t.seeMovements}
           </Link>
         )}
       </div>

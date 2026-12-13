@@ -3,6 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { OfflinePage } from '@/components/offline-page';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/hooks/data/session';
+import { useT } from '@/lib/i18n/use-t';
 
 function Loading() {
   return (
@@ -16,6 +17,7 @@ function Loading() {
 /** Everything behind this needs a signed-in person; signed out goes to the login page and comes back here afterwards. */
 export function RequireAuth() {
   const { data, isPending, isError } = useSession();
+  const t = useT();
   const location = useLocation();
 
   if (isPending) return <Loading />;
@@ -24,8 +26,8 @@ export function RequireAuth() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
         <Alert variant="destructive">
-          <AlertTitle>Cannot reach the server</AlertTitle>
-          <AlertDescription>Check your connection and reload the page.</AlertDescription>
+          <AlertTitle>{t.common.serverUnreachableTitle}</AlertTitle>
+          <AlertDescription>{t.common.serverUnreachableBody}</AlertDescription>
         </Alert>
       </div>
     );

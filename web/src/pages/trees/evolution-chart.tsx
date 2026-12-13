@@ -3,6 +3,7 @@ import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import { ChartFigure, LegendItem } from '@/components/dashboard/chart-figure';
 import { axisFormatter, formatMoney, formatMonthShort } from '@/lib/format';
 import type { Evolution } from '@/lib/evolution';
+import { useT } from '@/lib/i18n/use-t';
 
 interface Datum {
   label: string;
@@ -21,6 +22,7 @@ function EvolutionTooltip({
   payload?: { payload: Datum }[];
   evolution: Evolution;
 }) {
+  const t = useT().trees.chart;
   const datum = payload?.[0]?.payload;
   if (!active || !datum || !evolution.currency) return null;
   const money = (value: number) => formatMoney(value, evolution.currency!);
@@ -28,14 +30,16 @@ function EvolutionTooltip({
     <div className="rounded-lg border bg-background px-3 py-2 text-xs shadow-md">
       <p className="mb-1 font-medium">
         {datum.period}
-        {datum.partial ? ' (partial)' : ''}
+        {datum.partial ? t.partialSuffix : ''}
       </p>
       {evolution.series.map((s) => (
         <p key={s.key}>
           {s.name}: {money(Number(datum[s.key]))}
         </p>
       ))}
-      <p className="mt-1 font-medium">Total: {money(datum.total)}</p>
+      <p className="mt-1 font-medium">
+        {t.total}: {money(datum.total)}
+      </p>
     </div>
   );
 }
@@ -54,6 +58,7 @@ export function EvolutionChart({
   summary: string;
   yearly: boolean;
 }) {
+  const t = useT().trees.chart;
   const data: Datum[] = evolution.rows.map((row) => ({
     label: yearly
       ? `${row.period}${row.partial ? '*' : ''}`
@@ -77,13 +82,11 @@ export function EvolutionChart({
               <LegendItem
                 key={s.key}
                 color={colorOf(s.nodeId)}
-                label={s.role === 'Self' ? `Directly on ${s.name}` : s.name || 'Uncategorised'}
+                label={s.role === 'Self' ? t.directlyOn(s.name) : s.name || t.uncategorised}
               />
             ))}
-          <LegendItem color="var(--foreground)" label="Total" />
-          {evolution.rows.some((r) => r.partial) && (
-            <span className="text-muted-foreground">* partial period (faded)</span>
-          )}
+          <LegendItem color="var(--foreground)" label={t.total} />
+          {evolution.rows.some((r) => r.partial) && <span className="text-muted-foreground">{t.partialLegend}</span>}
         </>
       }
     >

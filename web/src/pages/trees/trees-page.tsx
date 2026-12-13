@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useT } from '@/lib/i18n/use-t';
 import { subtreeIds, useTree, useTreeMutations, type TreeKind, type TreeNode } from '@/hooks/data/trees';
 
 type Action =
@@ -19,24 +20,7 @@ type Action =
   | { type: 'merge'; node: TreeNode }
   | { type: 'style'; node: TreeNode };
 
-const natureLabel: Record<string, string> = { Fixed: 'Fixed', Essential: 'Essential', Discretionary: 'Discretionary' };
-
-const copy: Record<TreeKind, { title: string; intro: string; single: string; route: string }> = {
-  categories: {
-    title: 'Categories',
-    intro:
-      'Every movement has one category, so totals never count it twice. A category can have as many levels below it as you need.',
-    single: 'category',
-    route: '/categories'
-  },
-  tags: {
-    title: 'Tags',
-    intro:
-      'A movement can carry any number of tags, across categories (for example "Tax-deductible" or "Holidays 2026").',
-    single: 'tag',
-    route: '/tags'
-  }
-};
+const routes: Record<TreeKind, string> = { categories: '/categories', tags: '/tags' };
 
 /** Both trees on one screen: create, rename, move ("move to…"), merge, archive, and a link to each node's totals. */
 export function TreesPage({ kind }: { kind: TreeKind }) {
@@ -45,7 +29,9 @@ export function TreesPage({ kind }: { kind: TreeKind }) {
   const [action, setAction] = useState<Action | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const mutations = useTreeMutations(kind);
-  const text = copy[kind];
+  const t = useT().trees;
+  const text = t[kind];
+  const route = routes[kind];
 
   const visible = (nodes ?? []).filter((n) => {
     for (let parent = n.parentId; parent; parent = nodes?.find((x) => x.id === parent)?.parentId ?? null) {
@@ -71,13 +57,13 @@ export function TreesPage({ kind }: { kind: TreeKind }) {
           <p className="max-w-2xl text-sm text-muted-foreground">{text.intro}</p>
         </div>
         <Button onClick={() => setAction({ type: 'create', parent: null })}>
-          <Plus /> New {text.single}
+          <Plus /> {text.newItem}
         </Button>
       </div>
 
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
-        Show archived
+        {t.list.showArchived}
       </label>
 
       <ErrorNotice error={error ?? mutations.archive.error} />
@@ -95,7 +81,7 @@ export function TreesPage({ kind }: { kind: TreeKind }) {
                 {hasChildren ? (
                   <button
                     type="button"
-                    aria-label={collapsed.has(n.id) ? 'Expand' : 'Collapse'}
+                    aria-label={collapsed.has(n.id) ? t.list.expand : t.list.collapse}
                     onClick={() => toggle(n.id)}
                     className="text-muted-foreground"
                   >
@@ -112,38 +98,38 @@ export function TreesPage({ kind }: { kind: TreeKind }) {
                   />
                 )}
                 <Link
-                  to={`${text.route}/${n.id}`}
+                  to={`${route}/${n.id}`}
                   className={`font-medium hover:underline ${n.isActive ? '' : 'text-muted-foreground line-through'}`}
                 >
                   {n.name}
                 </Link>
                 {kind === 'categories' && n.effectiveNature && (
                   <Badge variant="outline">
-                    {natureLabel[n.effectiveNature]}
-                    {n.nature === null ? ' (inherited)' : ''}
+                    {t.nature[n.effectiveNature]}
+                    {n.nature === null ? t.list.inherited : ''}
                   </Badge>
                 )}
-                {n.isProtected && <Badge variant="secondary">Built in</Badge>}
-                <span className="text-xs text-muted-foreground">{n.transactionCount} movements</span>
+                {n.isProtected && <Badge variant="secondary">{t.list.builtIn}</Badge>}
+                <span className="text-xs text-muted-foreground">{t.list.movementCount(n.transactionCount)}</span>
                 <div className="ml-auto flex flex-wrap gap-1">
                   <Button variant="ghost" size="xs" onClick={() => setAction({ type: 'create', parent: n })}>
-                    <Plus /> Add below
+                    <Plus /> {t.list.addBelow}
                   </Button>
                   <Button variant="ghost" size="xs" onClick={() => setAction({ type: 'rename', node: n })}>
-                    <Pencil /> Rename
+                    <Pencil /> {t.list.rename}
                   </Button>
                   {kind === 'categories' && (
                     <Button variant="ghost" size="xs" onClick={() => setAction({ type: 'style', node: n })}>
-                      Style
+                      {t.list.style}
                     </Button>
                   )}
                   {!n.isProtected && (
                     <>
                       <Button variant="ghost" size="xs" onClick={() => setAction({ type: 'move', node: n })}>
-                        <Move /> Move to…
+                        <Move /> {t.list.moveTo}
                       </Button>
                       <Button variant="ghost" size="xs" onClick={() => setAction({ type: 'merge', node: n })}>
-                        <GitMerge /> Merge into…
+                        <GitMerge /> {t.list.mergeInto}
                       </Button>
                       <Button
                         variant="ghost"
@@ -152,7 +138,7 @@ export function TreesPage({ kind }: { kind: TreeKind }) {
                         onClick={() => mutations.archive.mutate({ id: n.id, archived: n.isActive })}
                       >
                         {n.isActive ? <Archive /> : <ArchiveRestore />}
-                        {n.isActive ? 'Archive' : 'Restore'}
+                        {n.isActive ? t.list.archive : t.list.restore}
                       </Button>
                     </>
                   )}
@@ -180,6 +166,9 @@ function NodeDialog({
   onClose: () => void;
 }) {
   const mutations = useTreeMutations(kind);
+  const t = useT().trees;
+  const text = t[kind];
+  const d = t.dialog;
   const node = action.type === 'create' ? null : action.node;
   const [name, setName] = useState(action.type === 'rename' ? action.node.name : '');
   const [target, setTarget] = useState(action.type === 'move' ? (action.node.parentId ?? '') : '');
@@ -187,7 +176,6 @@ function NodeDialog({
   const [color, setColor] = useState(action.type === 'style' ? (action.node.color ?? '') : '');
   const [mergedSet, setMergedSet] = useState<string | null>(null);
   const exclude = node ? subtreeIds(nodes, node.id) : undefined;
-  const single = copy[kind].single;
 
   const failure =
     mutations.create.error ??
@@ -222,17 +210,17 @@ function NodeDialog({
   }
 
   const titles: Record<Action['type'], string> = {
-    create: action.type === 'create' && action.parent ? `New ${single} below ${action.parent.name}` : `New ${single}`,
-    rename: `Rename ${node?.name}`,
-    move: `Move ${node?.name} to…`,
-    merge: `Merge ${node?.name} into…`,
-    style: `Style of ${node?.name}`
+    create: action.type === 'create' && action.parent ? text.newBelow(action.parent.name) : text.newItem,
+    rename: d.rename(node?.name ?? ''),
+    move: d.move(node?.name ?? ''),
+    merge: d.merge(node?.name ?? ''),
+    style: d.style(node?.name ?? '')
   };
 
   if (mergedSet) {
     return (
-      <Modal title="Merged" onClose={onClose}>
-        <p className="text-sm text-muted-foreground">The movements were moved. This is what changed:</p>
+      <Modal title={d.merged} onClose={onClose}>
+        <p className="text-sm text-muted-foreground">{d.mergedBody}</p>
         <ChangeSetPanel id={mergedSet} />
       </Modal>
     );
@@ -243,64 +231,57 @@ function NodeDialog({
       <form className="space-y-4" onSubmit={submit}>
         {(action.type === 'create' || action.type === 'rename') && (
           <div className="space-y-1.5">
-            <Label htmlFor="node-name">Name</Label>
+            <Label htmlFor="node-name">{d.name}</Label>
             <Input id="node-name" value={name} maxLength={200} autoFocus onChange={(e) => setName(e.target.value)} />
-            {action.type === 'create' && (
-              <p className="text-xs text-muted-foreground">
-                Tip: "Housekeeping/Taxes" creates both levels if they do not exist.
-              </p>
-            )}
+            {action.type === 'create' && <p className="text-xs text-muted-foreground">{d.nameTip}</p>}
           </div>
         )}
         {action.type === 'move' && (
           <div className="space-y-1.5">
-            <Label htmlFor="node-target">New parent</Label>
+            <Label htmlFor="node-target">{d.newParent}</Label>
             <TreeSelect
               id="node-target"
               nodes={nodes}
               value={target}
               onChange={setTarget}
-              emptyLabel="(top level)"
+              emptyLabel={d.topLevel}
               exclude={exclude}
             />
-            <p className="text-xs text-muted-foreground">Everything below it moves along.</p>
+            <p className="text-xs text-muted-foreground">{d.moveNote}</p>
           </div>
         )}
         {action.type === 'merge' && (
           <div className="space-y-1.5">
-            <Label htmlFor="node-target">Merge into</Label>
+            <Label htmlFor="node-target">{d.mergeInto}</Label>
             <TreeSelect
               id="node-target"
               nodes={nodes}
               value={target}
               onChange={setTarget}
-              emptyLabel="Choose…"
+              emptyLabel={d.choose}
               exclude={exclude}
             />
-            <p className="text-xs text-muted-foreground">
-              Its movements, children and rules move to the {single} you choose, and this one is archived. A merge
-              cannot be undone as a whole.
-            </p>
+            <p className="text-xs text-muted-foreground">{text.mergeNote}</p>
           </div>
         )}
         {action.type === 'style' && (
           <>
             <div className="space-y-1.5">
-              <Label htmlFor="node-nature">How avoidable is it?</Label>
+              <Label htmlFor="node-nature">{d.avoidable}</Label>
               <select
                 id="node-nature"
                 className="h-8 w-full rounded-lg border bg-background px-2 text-sm"
                 value={nature}
                 onChange={(e) => setNature(e.target.value)}
               >
-                <option value="">Same as the parent</option>
-                <option value="Fixed">Fixed</option>
-                <option value="Essential">Essential</option>
-                <option value="Discretionary">Discretionary</option>
+                <option value="">{d.sameAsParent}</option>
+                <option value="Fixed">{t.nature.Fixed}</option>
+                <option value="Essential">{t.nature.Essential}</option>
+                <option value="Discretionary">{t.nature.Discretionary}</option>
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="node-color">Colour</Label>
+              <Label htmlFor="node-color">{d.colour}</Label>
               <div className="flex items-center gap-2">
                 <input
                   id="node-color"
@@ -310,7 +291,7 @@ function NodeDialog({
                   className="h-8 w-12"
                 />
                 <Button type="button" variant="ghost" size="sm" onClick={() => setColor('')}>
-                  No colour
+                  {d.noColour}
                 </Button>
               </div>
             </div>
@@ -325,10 +306,10 @@ function NodeDialog({
               (action.type === 'merge' && !target)
             }
           >
-            {action.type === 'merge' ? 'Merge' : 'Save'}
+            {action.type === 'merge' ? d.mergeAction : d.save}
           </Button>
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {d.cancel}
           </Button>
         </div>
       </form>

@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRule, useRuleMutations, type RuleDocument, type RuleDraft, type RuleInput } from '@/hooks/data/rules';
 import { useTree } from '@/hooks/data/trees';
 import { formatDateTime } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 import { isGuid } from '@/lib/utils';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
 import { ConditionsEditor } from '@/pages/rules/conditions-editor';
@@ -18,6 +19,7 @@ import {
   actionsFromDocument,
   actionsToDocument,
   fromDocument,
+  movementTypeLabel,
   movementTypes,
   newRow,
   toDocument,
@@ -72,6 +74,8 @@ function RuleForm({
   initial: RuleInput;
   versions: { version: number; name: string; createdAt: string }[];
 }) {
+  const t = useT();
+  const ed = t.rules.editor;
   const navigate = useNavigate();
   const { data: categories } = useTree('categories');
   const { data: tags } = useTree('tags');
@@ -102,7 +106,7 @@ function RuleForm({
   const actionsDocument = actionsToDocument(actions);
   const rule: RuleInput | null = document
     ? {
-        name: name.trim() || 'Rule',
+        name: name.trim() || ed.defaultName,
         priority: Number(priority) || 100,
         enabled,
         conditions: document,
@@ -146,19 +150,19 @@ function RuleForm({
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">
           <Link to="/rules" className="hover:underline">
-            Rules
+            {ed.breadcrumb}
           </Link>
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight">{ruleId ? 'Edit rule' : 'New rule'}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{ruleId ? ed.edit : ed.new}</h1>
       </div>
 
       <div className="grid max-w-2xl gap-3 sm:grid-cols-[1fr_8rem]">
         <div className="space-y-1.5">
-          <Label htmlFor="rule-name">Name</Label>
+          <Label htmlFor="rule-name">{ed.name}</Label>
           <Input id="rule-name" value={name} maxLength={200} onChange={(e) => edit(setName)(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="rule-priority">Order</Label>
+          <Label htmlFor="rule-priority">{ed.order}</Label>
           <Input
             id="rule-priority"
             type="number"
@@ -168,26 +172,24 @@ function RuleForm({
           />
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
-        A lower order is tried first; your rules start at 100 and the defaults at 1000 and above.
-      </p>
+      <p className="text-xs text-muted-foreground">{ed.orderHint}</p>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-medium">When</h2>
+          <h2 className="text-lg font-medium">{ed.when}</h2>
           <Button variant="ghost" size="sm" onClick={toggleJson}>
-            {jsonMode ? 'Back to the builder' : 'Edit as JSON'}
+            {jsonMode ? ed.backToBuilder : ed.editAsJson}
           </Button>
         </div>
         {jsonMode ? (
           <>
             <textarea
-              aria-label="Conditions JSON"
+              aria-label={ed.conditionsJson}
               className="h-56 w-full rounded-lg border bg-background p-2 font-mono text-xs"
               value={json}
               onChange={(e) => edit(setJson)(e.target.value)}
             />
-            {document === null && <p className="text-sm text-destructive">This is not valid JSON.</p>}
+            {document === null && <p className="text-sm text-destructive">{ed.invalidJson}</p>}
           </>
         ) : (
           <ConditionsEditor model={conditions} onChange={edit(setConditions)} />
@@ -195,46 +197,46 @@ function RuleForm({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">Then</h2>
+        <h2 className="text-lg font-medium">{ed.then}</h2>
         <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="rule-category">Set the category to</Label>
+            <Label htmlFor="rule-category">{ed.setCategory}</Label>
             <TreeSelect
               id="rule-category"
               nodes={categories}
               value={actions.categoryId}
               onChange={(v) => edit(setActions)({ ...actions, categoryId: v })}
-              emptyLabel="(leave as is)"
+              emptyLabel={ed.leaveAsIs}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="rule-type">Set the movement type to</Label>
+            <Label htmlFor="rule-type">{ed.setMovementType}</Label>
             <select
               id="rule-type"
               className={selectClass}
               value={actions.movementType}
               onChange={(e) => edit(setActions)({ ...actions, movementType: e.target.value })}
             >
-              <option value="">(by category and sign)</option>
-              {movementTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
+              <option value="">{ed.byCategoryAndSign}</option>
+              {movementTypes.map((type) => (
+                <option key={type} value={type}>
+                  {movementTypeLabel(t, type)}
                 </option>
               ))}
             </select>
           </div>
         </div>
         <div className="max-w-2xl space-y-1.5">
-          <Label htmlFor="rule-tag">Add tags</Label>
+          <Label htmlFor="rule-tag">{ed.addTags}</Label>
           <div className="flex flex-wrap items-center gap-2">
-            {actions.tagIds.map((t) => (
+            {actions.tagIds.map((tagId) => (
               <Button
-                key={t}
+                key={tagId}
                 variant="outline"
                 size="xs"
-                onClick={() => edit(setActions)({ ...actions, tagIds: actions.tagIds.filter((x) => x !== t) })}
+                onClick={() => edit(setActions)({ ...actions, tagIds: actions.tagIds.filter((x) => x !== tagId) })}
               >
-                {tags?.find((n) => n.id === t)?.path ?? 'Removed tag'} ×
+                {tags?.find((n) => n.id === tagId)?.path ?? ed.removedTag} ×
               </Button>
             ))}
             <div className="w-56">
@@ -242,7 +244,7 @@ function RuleForm({
                 id="rule-tag"
                 nodes={tags}
                 value={tagToAdd}
-                emptyLabel="Add a tag…"
+                emptyLabel={ed.addTag}
                 exclude={new Set(actions.tagIds)}
                 onChange={(v) => {
                   if (v) edit(setActions)({ ...actions, tagIds: [...actions.tagIds, v] });
@@ -255,7 +257,7 @@ function RuleForm({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">Preview</h2>
+        <h2 className="text-lg font-medium">{ed.preview}</h2>
         <ErrorNotice error={preview.error} />
         <RulePreviewPanel
           preview={preview.data}
@@ -266,7 +268,7 @@ function RuleForm({
       <ErrorNotice error={save.error ?? proposeApply.error} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={enabled} onChange={(e) => edit(setEnabled)(e.target.checked)} />
-        Rule is on
+        {ed.ruleIsOn}
       </label>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -284,23 +286,23 @@ function RuleForm({
             )
           }
         >
-          Save
+          {ed.save}
         </Button>
         {ruleId && (
           <Button
             variant="outline"
             disabled={dirty || proposeApply.isPending}
-            title={dirty ? 'Save the rule first' : undefined}
+            title={dirty ? ed.saveFirst : undefined}
             onClick={() => proposeApply.mutate(ruleId, { onSuccess: (set) => setApplying(set.id) })}
           >
-            Apply to history…
+            {ed.applyToHistory}
           </Button>
         )}
       </div>
 
       {versions.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-lg font-medium">Versions</h2>
+          <h2 className="text-lg font-medium">{ed.versions}</h2>
           <ul className="text-sm text-muted-foreground">
             {versions.map((v) => (
               <li key={v.version}>
@@ -312,7 +314,7 @@ function RuleForm({
       )}
 
       {applying && (
-        <Modal title="Apply to history" onClose={() => setApplying(null)}>
+        <Modal title={ed.applyTitle} onClose={() => setApplying(null)}>
           <ChangeSetPanel id={applying} onChanged={() => setApplying(null)} />
         </Modal>
       )}

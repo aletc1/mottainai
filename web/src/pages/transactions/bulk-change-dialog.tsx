@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useChangeSetMutations, type ManualChange, type TransactionFilterBody } from '@/hooks/data/changeSets';
 import { useTree } from '@/hooks/data/trees';
+import { useT } from '@/lib/i18n/use-t';
 import { movementTypes } from '@/pages/rules/rule-model';
 
 const selectClass = 'h-8 w-full rounded-lg border bg-background px-2 text-sm';
@@ -26,6 +27,8 @@ export function BulkChangeDialog({
   count: number;
   onClose: () => void;
 }) {
+  const t = useT();
+  const b = t.transactions.bulk;
   const { data: categories } = useTree('categories');
   const { data: tags } = useTree('tags');
   const { reclassify } = useChangeSetMutations();
@@ -47,14 +50,14 @@ export function BulkChangeDialog({
 
   if (draft) {
     return (
-      <Modal title="Review the change" onClose={onClose}>
+      <Modal title={b.reviewTitle} onClose={onClose}>
         <ChangeSetPanel id={draft} onChanged={onClose} />
       </Modal>
     );
   }
 
   return (
-    <Modal title={`Change ${count} movement${count === 1 ? '' : 's'}`} onClose={onClose}>
+    <Modal title={b.title(count)} onClose={onClose}>
       <form
         className="space-y-4"
         onSubmit={(event) => {
@@ -67,55 +70,53 @@ export function BulkChangeDialog({
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="bulk-category">Set the category to</Label>
+            <Label htmlFor="bulk-category">{b.setCategory}</Label>
             <TreeSelect
               id="bulk-category"
               nodes={categories}
               value={categoryId}
               onChange={setCategoryId}
-              emptyLabel="(leave as is)"
+              emptyLabel={b.leaveAsIs}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="bulk-type">Set the movement type to</Label>
+            <Label htmlFor="bulk-type">{b.setType}</Label>
             <select id="bulk-type" className={selectClass} value={type} onChange={(e) => setType(e.target.value)}>
-              <option value="">(leave as is)</option>
-              {movementTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
+              <option value="">{b.leaveAsIs}</option>
+              {movementTypes.map((mt) => (
+                <option key={mt} value={mt}>
+                  {t.transactions.movementTypes[mt] ?? mt}
                 </option>
               ))}
             </select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="bulk-tag">Add the tag</Label>
-            <TreeSelect id="bulk-tag" nodes={tags} value={tagId} onChange={setTagId} emptyLabel="(none)" />
+            <Label htmlFor="bulk-tag">{b.addTag}</Label>
+            <TreeSelect id="bulk-tag" nodes={tags} value={tagId} onChange={setTagId} emptyLabel={b.none} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="bulk-untag">Remove the tag</Label>
+            <Label htmlFor="bulk-untag">{b.removeTag}</Label>
             <TreeSelect
               id="bulk-untag"
               nodes={tags}
               value={removeTagId}
               onChange={setRemoveTagId}
-              emptyLabel="(none)"
+              emptyLabel={b.none}
             />
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />
-          Hand them back to the rules (they stop being locked)
+          {b.handBack}
         </label>
-        <p className="text-xs text-muted-foreground">
-          A category or type you set here is locked: rules will not change it later.
-        </p>
+        <p className="text-xs text-muted-foreground">{b.lockNote}</p>
         <ErrorNotice error={reclassify.error} />
         <div className="flex gap-2">
           <Button type="submit" disabled={empty || reclassify.isPending}>
-            Review the change
+            {b.review}
           </Button>
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {b.cancel}
           </Button>
         </div>
       </form>

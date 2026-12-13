@@ -16,6 +16,7 @@ import {
   type LucideIcon
 } from 'lucide-react';
 import type { Session } from '@/hooks/data/session';
+import type { Messages } from '@/lib/i18n/messages';
 
 export interface NavItem {
   to: string;
@@ -26,53 +27,62 @@ export interface NavItem {
 }
 
 export interface NavGroup {
+  /** Stable, for React keys: the label changes with the language. */
+  id: string;
   label: string;
   items: NavItem[];
 }
 
 /** The sidebar, grouped by what a person is doing. Items a person may not use are left out. */
-export function navGroups(session: Session | null | undefined): NavGroup[] {
+export function navGroups(session: Session | null | undefined, t: Messages): NavGroup[] {
+  const label = t.nav.items;
   return [
     {
-      label: 'Overview',
+      id: 'overview',
+      label: t.nav.groups.overview,
       items: [
-        { to: '/', label: 'Home', icon: Home, carriesFilters: true },
-        { to: '/explore', label: 'Explore', icon: BarChart3, carriesFilters: true }
+        { to: '/', label: label.home, icon: Home, carriesFilters: true },
+        { to: '/explore', label: label.explore, icon: BarChart3, carriesFilters: true }
       ]
     },
     {
-      label: 'Money',
+      id: 'money',
+      label: t.nav.groups.money,
       items: [
-        { to: '/accounts', label: 'Accounts', icon: Wallet },
-        { to: '/transactions', label: 'Transactions', icon: ReceiptText }
+        { to: '/accounts', label: label.accounts, icon: Wallet },
+        { to: '/transactions', label: label.transactions, icon: ReceiptText }
       ]
     },
     {
-      label: 'Investing',
-      items: [{ to: '/market', label: 'Mercado', icon: TrendingUp }]
+      id: 'investing',
+      label: t.nav.groups.investing,
+      items: [{ to: '/market', label: label.market, icon: TrendingUp }]
     },
     {
-      label: 'Classification',
+      id: 'classification',
+      label: t.nav.groups.classification,
       items: [
-        { to: '/categories', label: 'Categories', icon: FolderTree },
-        { to: '/tags', label: 'Tags', icon: Tags },
-        { to: '/rules', label: 'Rules', icon: Wand2 },
-        { to: '/change-sets', label: 'Change history', icon: History }
+        { to: '/categories', label: label.categories, icon: FolderTree },
+        { to: '/tags', label: label.tags, icon: Tags },
+        { to: '/rules', label: label.rules, icon: Wand2 },
+        { to: '/change-sets', label: label.changeSets, icon: History }
       ]
     },
     {
-      label: 'Banks',
+      id: 'banks',
+      label: t.nav.groups.banks,
       items: [
-        { to: '/banks', label: 'Banks', icon: Landmark },
-        { to: '/connectors', label: 'Connectors', icon: KeyRound }
+        { to: '/banks', label: label.banks, icon: Landmark },
+        { to: '/connectors', label: label.connectors, icon: KeyRound }
       ]
     },
     {
-      label: 'Family',
+      id: 'family',
+      label: t.nav.groups.family,
       items: [
-        ...(session?.role === 'Owner' ? [{ to: '/members', label: 'Members', icon: Users }] : []),
-        { to: '/account', label: 'Account', icon: UserCog },
-        ...(session?.platformAdmin ? [{ to: '/admin', label: 'Administration', icon: Building2 }] : [])
+        ...(session?.role === 'Owner' ? [{ to: '/members', label: label.members, icon: Users }] : []),
+        { to: '/account', label: label.account, icon: UserCog },
+        ...(session?.platformAdmin ? [{ to: '/admin', label: label.admin, icon: Building2 }] : [])
       ]
     }
   ];

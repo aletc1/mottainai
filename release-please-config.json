@@ -1,0 +1,26 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": false,
+  "initial-version": "0.1.0",
+  "pull-request-title-pattern": "chore: publicar la versión ${version}",
+  "pull-request-header": "Al integrar esta pull request se crea la versión, se publica la release en GitHub y se despliega a producción.",
+  "changelog-sections": [
+    { "type": "feat", "section": "Funcionalidades" },
+    { "type": "fix", "section": "Correcciones" },
+    { "type": "perf", "section": "Correcciones" },
+    { "type": "revert", "section": "Correcciones" },
+    { "type": "docs", "section": "Documentación", "hidden": true },
+    { "type": "test", "section": "Pruebas", "hidden": true },
+    { "type": "build", "section": "Compilación", "hidden": true },
+    { "type": "ci", "section": "Integración continua", "hidden": true },
+    { "type": "refactor", "section": "Refactorizaciones", "hidden": true },
+    { "type": "chore", "section": "Mantenimiento", "hidden": true },
+    { "type": "style", "section": "Estilo", "hidden": true }
+  ],
+  "packages": {
+    ".": {}
+  }
+}

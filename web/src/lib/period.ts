@@ -4,6 +4,7 @@
  * date-only strings (`yyyy-mm-dd`); the arithmetic is on the calendar, never on instants, so no time zone shifts a day.
  */
 import { formatDate, formatMonth } from '@/lib/format';
+import { currentMessages } from '@/lib/i18n/use-t';
 
 export type PeriodKind = 'month' | 'quarter' | 'year' | 'custom';
 
@@ -13,6 +14,7 @@ export interface Period {
   key: string;
   from: string;
   to: string;
+  /** In the language of the moment it was made: whoever keeps a period around must make it again when the language changes. */
   label: string;
 }
 
@@ -42,7 +44,7 @@ export function quarterPeriod(year: number, quarter: number): Period {
     key: `${pad(year, 4)}-Q${quarter}`,
     from: `${pad(year, 4)}-${pad(first)}-01`,
     to: lastDayOfMonth(year, first + 2),
-    label: `Q${quarter} ${year}`
+    label: currentMessages().dashboard.period.quarterLabel(quarter, year)
   };
 }
 

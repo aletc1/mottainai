@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './fixtures';
 import { googleClaims, signInThroughMock } from './helpers';
 
 // One story, told after auth.spec.ts (Playwright runs the files in name order with a single worker): the family Owner that spec created sets up a connector, connects a (fake) bank, sees the imported movements and syncs again. The bank is a fake Enable Banking
@@ -90,11 +90,17 @@ test('the account is named and shows its balance, and its movements can be searc
   await page.getByLabel('Name', { exact: true }).fill('Nómina');
   await page.getByLabel('Holder').selectOption({ label: 'Me' });
   await page.getByRole('button', { name: 'Save' }).click();
+  // The editor closes only when the save succeeded: leaving before that cancels the request and the name is lost.
+  await expect(page.getByRole('button', { name: 'Save' })).toBeHidden();
 
   await page.getByRole('link', { name: 'Accounts' }).first().click();
+  // The connection page also lists the account's name (in its import results) and stays on screen for a moment after the address
+  // changes: the URL is not enough. Wait for a control that only the Accounts page has before looking for the name.
+  const monthlySummary = page.getByRole('button', { name: 'Monthly summary' });
+  await expect(monthlySummary).toBeVisible();
   await expect(page.getByText('Nómina')).toBeVisible();
   await expect(page.getByText(/DKK/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Monthly summary' }).click();
+  await monthlySummary.click();
   await expect(page.getByText('Booked movements', { exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Movements' }).click();

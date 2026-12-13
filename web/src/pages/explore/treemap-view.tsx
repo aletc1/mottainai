@@ -4,6 +4,7 @@ import { ChartFigure } from '@/components/dashboard/chart-figure';
 import { DataTable } from '@/components/dashboard/data-table';
 import { NEUTRAL_COLOR } from '@/lib/colors';
 import { formatMoney, formatPercent } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 import type { Bar } from '@/pages/explore/level-bars';
 
 interface CellProps {
@@ -49,10 +50,22 @@ function Cell({ x = 0, y = 0, width = 0, height = 0, name, fill, to }: CellProps
 }
 
 /** The same level as the bars, as a treemap: area is the amount. The table behind it is the list of bars. */
-export function TreemapView({ bars, currency, title }: { bars: Bar[]; currency: string; title: string }) {
+export function TreemapView({
+  bars,
+  currency,
+  title,
+  nameHeader
+}: {
+  bars: Bar[];
+  currency: string;
+  title: string;
+  /** The first column of the table: what the rectangles are (categories or tags). */
+  nameHeader: string;
+}) {
+  const t = useT().explore;
   const positive = bars.filter((bar) => bar.value > 0);
   const data = positive.map((bar) => ({
-    name: bar.name || 'Uncategorised',
+    name: bar.name || t.uncategorised,
     size: bar.value,
     fill: bar.color ?? NEUTRAL_COLOR,
     to: bar.to
@@ -66,19 +79,23 @@ export function TreemapView({ bars, currency, title }: { bars: Bar[]; currency: 
       title={title}
       summary={
         biggest
-          ? `${biggest.name || 'Uncategorised'} is the biggest part, ${formatPercent(biggest.value / shown)} of ${formatMoney(shown, currency)}.`
-          : 'Nothing to show for this level.'
+          ? t.treemapFigure.biggest(
+              biggest.name || t.uncategorised,
+              formatPercent(biggest.value / shown),
+              formatMoney(shown, currency)
+            )
+          : t.treemapFigure.nothing
       }
       table={
         <DataTable
-          caption={`${title}, in ${currency}`}
+          caption={t.treemapFigure.caption(title, currency)}
           columns={[
-            { key: 'name', header: 'Category' },
-            { key: 'amount', header: 'Amount', numeric: true },
-            { key: 'share', header: 'Share', numeric: true }
+            { key: 'name', header: nameHeader },
+            { key: 'amount', header: t.treemapFigure.amount, numeric: true },
+            { key: 'share', header: t.treemapFigure.share, numeric: true }
           ]}
           rows={positive.map((bar) => ({
-            name: bar.name || 'Uncategorised',
+            name: bar.name || t.uncategorised,
             amount: formatMoney(bar.value, currency),
             share: formatPercent(bar.value / shown)
           }))}

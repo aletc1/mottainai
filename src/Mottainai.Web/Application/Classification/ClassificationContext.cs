@@ -12,6 +12,9 @@ public sealed class ClassificationContext
 
     public MccResolver Mcc { get; init; } = MccResolver.Empty;
 
+    /// <summary>The family's active <c>internal_transfer</c> node, where paired transfer legs go; null when it is archived or missing (then nothing is paired).</summary>
+    public Guid? InternalTransferCategoryId { get; init; }
+
     /// <summary>The kind of every category (active or not), to tell a transfer, a saving or a refund from an ordinary category.</summary>
     public IReadOnlyDictionary<Guid, CategoryKind> CategoryKinds { get; init; } = new Dictionary<Guid, CategoryKind>();
 

@@ -1,4 +1,10 @@
-# Deploys to the "prod" environment on every push to main, after the same checks as a pull request.
+# Deploys to the "prod" environment only when a release is cut: every push to main lets Release Please update its release pull
+# request (changelog and version), and merging that pull request is what creates the release and deploys it, in this same run.
+# It cannot be a separate run triggered by the tag: the "prod" environment only accepts the main branch, and a tag created with
+# the workflow token does not start other workflows. A manual run (workflow_dispatch) redeploys main as it is.
+# The deployment runs the same checks as a pull request, unless the pull request that was just merged already passed exactly those
+# checks on exactly this code (job "tested"): then they are not run twice. The release pull request is opened by the workflow
+# token, so it gets no CI run of its own and the checks always run for it.
 #
 # Authentication is OIDC federation: the job gets a short-lived token from GitHub and exchanges it for an Azure token of
 # the identity created by infra/bootstrap/bootstrap.sh. No client secret exists. The federated credential only accepts
@@ -20,12 +26,75 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Opens or updates the release pull request; when that pull request has just been merged, creates the tag and the GitHub release.
+  # The only job with write permissions, and only on this repository's own contents and pull requests.
+  release:
+    name: Release Please
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # Decides whether CI must run again. It may only say "no" when all of this is true, so that whatever is deployed was tested:
+  # the push is the squash merge of one pull request, the pull request's branch already contained everything that was on main before
+  # the merge (so the merged code is the code of its head, byte for byte), and the last CI run on that head succeeded.
+  # Anything else, including any error while finding out, means CI runs: the default is written first and only a full pass overrides it.
+  tested:
+    name: Already tested in the pull request?
+    needs: release
+    # Nothing below runs (and nothing is deployed) unless a release was just created or a person started the run.
+    if: needs.release.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      skip_ci: ${{ steps.check.outputs.skip_ci }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          echo "skip_ci=false" >> "$GITHUB_OUTPUT"
+          decide() {
+            [ "$GITHUB_EVENT_NAME" = push ] || { echo "Not a push (manual run): CI runs."; return 1; }
+            commit="$(gh api "repos/$REPO/commits/$GITHUB_SHA")"
+            [ "$(jq '.parents | length' <<<"$commit")" = 1 ] || { echo "Not a squash commit: CI runs."; return 1; }
+            parent="$(jq -r '.parents[0].sha' <<<"$commit")"
+            pr="$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | first // empty')"
+            [ -n "$pr" ] || { echo "No merged pull request for this commit: CI runs."; return 1; }
+            head="$(jq -r '.head.sha' <<<"$pr")"
+            status="$(gh api "repos/$REPO/compare/$parent...$head" --jq '.status')"
+            { [ "$status" = ahead ] || [ "$status" = identical ]; } || { echo "The pull request was not up to date with main ($status): CI runs."; return 1; }
+            [ "$(jq -r '.commit.tree.sha' <<<"$commit")" = "$(gh api "repos/$REPO/commits/$head" --jq '.commit.tree.sha')" ] \
+              || { echo "The merged code differs from the pull request's: CI runs."; return 1; }
+            conclusion="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&per_page=30" \
+              --jq '[.workflow_runs[]] | sort_by(.created_at) | last | .conclusion // empty')"
+            [ "$conclusion" = success ] || { echo "The last CI run of the pull request is '$conclusion': CI runs."; return 1; }
+            echo "Pull request $(jq -r '.number' <<<"$pr") passed CI on this exact code: not running it again."
+          }
+          if decide; then echo "skip_ci=true" >> "$GITHUB_OUTPUT"; fi
+
   ci:
+    needs: tested
+    if: needs.tested.outputs.skip_ci != 'true'
     uses: ./.github/workflows/ci.yml
 
   deploy:
     name: Provision and deploy
-    needs: ci
+    needs: [tested, ci]
+    # A skipped CI (tested in the pull request) must not skip the deployment; a failed or cancelled one must.
+    if: ${{ !cancelled() && needs.tested.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment: prod
     permissions:
@@ -68,6 +137,7 @@ jobs:
           BUDGET_AMOUNT: ${{ vars.BUDGET_AMOUNT }}
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
           PUBLIC_HOSTNAME: ${{ vars.PUBLIC_HOSTNAME }}
+          FRONTDOOR_ID: ${{ vars.FRONTDOOR_ID }}
         run: |
           azd env new "$AZURE_ENV_NAME" --subscription "$AZURE_SUBSCRIPTION_ID" --location "$AZURE_LOCATION" --no-prompt
           azd env set AZURE_RESOURCE_GROUP "$AZURE_RESOURCE_GROUP"
@@ -80,6 +150,7 @@ jobs:
           azd env set BUDGET_AMOUNT "${BUDGET_AMOUNT:-60}"
           azd env set CUSTOM_DOMAIN "${CUSTOM_DOMAIN:-}"
           azd env set PUBLIC_HOSTNAME "${PUBLIC_HOSTNAME:-}"
+          azd env set FRONTDOOR_ID "${FRONTDOOR_ID:-}"
 
       # Every run starts from a fresh azd environment, so azd cannot remember that the app was deployed. Without this, the
       # provision below would put the placeholder image and no probes back on ca-web until `azd deploy` restores the image

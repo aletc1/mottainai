@@ -168,17 +168,8 @@ MOTTAINAI_EB_SANDBOX_APP_ID=<application id> MOTTAINAI_EB_SANDBOX_KEY_PATH=~/.se
 MOTTAINAI_KV_TEST_URI=https://<vault>.vault.azure.net/ dotnet test tests/Mottainai.IntegrationTests --filter KeyVaultSigning
 ```
 
-## Proving it in Azure (temporary)
+## Proving it in Azure
 
-`POST /api/admin/diagnostics/connector-key` (platform administrator, the usual CSRF layers) creates a throwaway key, signs a JWT with the real signer, verifies the signature with the
-public certificate and deletes the key, and returns booleans, timings and a technical code. From the browser console of a signed-in platform administrator:
-
-```js
-const t = await (await fetch('/auth/csrf')).json();
-await (await fetch('/api/admin/diagnostics/connector-key', { method: 'POST', headers: { 'X-Mottainai-Request': '1', 'X-XSRF-TOKEN': t.token } })).json();
-```
-
-Expected: `created`, `jwtSigned`, `verified` and `deleted` all `true`. If `failure` is `KEY_VAULT_FORBIDDEN` right after the deployment, the role assignment may not have
-propagated yet (it can take about ten minutes): retry before debugging. `KEY_UNAVAILABLE` after a successful create means the new key is not yet usable for signing (the
-diagnostic already waits about 30 seconds) or `Crypto User` is missing. The endpoint and its handler are removed in the
-commit after that has been seen in Azure. Before that deployment, someone must re-run `infra/bootstrap/bootstrap.sh` ([infra.md](infra.md#10-manual-steps-everything-that-is-not-automated), step 8).
+The temporary diagnostic endpoint (`POST /api/admin/diagnostics/connector-key`) was removed in S11: its proof is that a connector key was created in Key Vault and used to sign the JWTs of a real bank import in
+production. If you ever need to prove the path again, `KeyVaultSigningLiveTests` does it against a real vault with your own identity (see above). A `KEY_VAULT_FORBIDDEN` right after a deployment can be a role
+assignment that has not propagated yet (about ten minutes). Re-run `infra/bootstrap/bootstrap.sh` first when a new role is needed ([infra.md](infra.md#10-manual-steps-everything-that-is-not-automated), step 8).

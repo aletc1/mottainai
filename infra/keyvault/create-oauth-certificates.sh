@@ -21,7 +21,7 @@ set -euo pipefail
 : "${KEY_VAULT_NAME:?Set KEY_VAULT_NAME}"
 : "${AZURE_RESOURCE_GROUP:?Set AZURE_RESOURCE_GROUP}"
 ROTATE="${ROTATE:-0}"
-CERTIFICATES_OFFICER="a4417e6f-fecd-4de8-b567-7b0420556675" # Key Vault Certificates Officer (built-in)
+CERTIFICATES_OFFICER="a4417e6f-fecd-4de8-b567-7b0420556985" # Key Vault Certificates Officer (built-in)
 
 me="$(az ad signed-in-user show --query id --output tsv)"
 vault_id="$(az keyvault show --name "$KEY_VAULT_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --query id --output tsv)"

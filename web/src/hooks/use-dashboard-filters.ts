@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { isGuid } from '@/lib/utils';
 import { useToday } from '@/hooks/use-today';
+import { useLanguage } from '@/lib/i18n/use-t';
 import { parsePeriod, type Period } from '@/lib/period';
 
 /** `''` is the whole family, `joint` the shared accounts, anything else a member's id. */
@@ -42,8 +43,11 @@ export function movementsLink(period: Period, holder: Holder, extra: Record<stri
 export function useDashboardFilters() {
   const [params, setParams] = useSearchParams();
   const today = useToday();
+  const language = useLanguage();
   const key = params.get('p');
-  const period = useMemo(() => parsePeriod(key, today), [key, today]);
+  // The label is in the language of the moment, so a switch makes the period again.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const period = useMemo(() => parsePeriod(key, today), [key, today, language]);
   const holder = parseHolder(params.get('h'));
 
   function update(change: (next: URLSearchParams) => void) {

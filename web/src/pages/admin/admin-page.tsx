@@ -10,10 +10,14 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminTenants, useCreateFamily, useRevokeOwnerInvitation, type CreatedFamily } from '@/hooks/data/admin';
 import { useSession } from '@/hooks/data/session';
+import { formatDay } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 import { MarketAdmin } from '@/pages/admin/market-admin';
 
 /** Platform administration: families and their first Owner. It shows counts only; a family's data is never reachable from here. */
 export function AdminPage() {
+  const t = useT();
+  const a = t.admin;
   const { data: session } = useSession();
   const tenants = useAdminTenants();
   const create = useCreateFamily();
@@ -25,15 +29,12 @@ export function AdminPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Administration</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{a.title}</h1>
 
       <Card>
         <CardHeader>
-          <CardTitle>Create a family</CardTitle>
-          <CardDescription>
-            A family is one tenant: everyone in it sees the same data. Make yourself its Owner, or create it and invite
-            the person who will own it.
-          </CardDescription>
+          <CardTitle>{a.create.title}</CardTitle>
+          <CardDescription>{a.create.description}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form
@@ -52,7 +53,7 @@ export function AdminPage() {
             }}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="family-name">Family name</Label>
+              <Label htmlFor="family-name">{a.create.familyName}</Label>
               <Input
                 id="family-name"
                 value={name}
@@ -62,10 +63,10 @@ export function AdminPage() {
               />
             </div>
             <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium">Owner</legend>
+              <legend className="text-sm font-medium">{a.create.owner}</legend>
               <label className="flex items-center gap-2 text-sm">
                 <input type="radio" name="owner" checked={owner === 'Invite'} onChange={() => setOwner('Invite')} />
-                Invite someone as Owner
+                {a.create.inviteOwner}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -75,11 +76,12 @@ export function AdminPage() {
                   disabled={!canBeOwner}
                   onChange={() => setOwner('Me')}
                 />
-                Me{!canBeOwner ? ' (you already belong to a family)' : ''}
+                {a.create.me}
+                {!canBeOwner ? a.create.meUnavailable : ''}
               </label>
             </fieldset>
             <Button type="submit" disabled={create.isPending || name.trim().length === 0}>
-              Create family
+              {a.create.submit}
             </Button>
           </form>
           <ErrorNotice error={create.error ?? revoke.error} />
@@ -88,8 +90,8 @@ export function AdminPage() {
             <div className="space-y-3">
               <Alert>
                 <AlertDescription>
-                  <strong>{created.name}</strong> was created
-                  {created.ownerInvitation ? '. Send the link below to its future Owner.' : ' and you are its Owner.'}
+                  <strong>{created.name}</strong> {a.create.wasCreated}
+                  {created.ownerInvitation ? a.create.sendLink : a.create.youAreOwner}
                 </AlertDescription>
               </Alert>
               {created.ownerInvitation && (
@@ -106,7 +108,7 @@ export function AdminPage() {
                       )
                     }
                   >
-                    Revoke this invitation
+                    {a.create.revoke}
                   </Button>
                 </>
               )}
@@ -117,22 +119,20 @@ export function AdminPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Families</CardTitle>
-          <CardDescription>Names and counts only.</CardDescription>
+          <CardTitle>{a.families.title}</CardTitle>
+          <CardDescription>{a.families.description}</CardDescription>
         </CardHeader>
         <CardContent>
           {tenants.isPending && <Skeleton className="h-20 w-full" />}
           <ErrorNotice error={tenants.error} />
-          {tenants.data?.length === 0 && <p className="text-sm text-muted-foreground">No families yet.</p>}
+          {tenants.data?.length === 0 && <p className="text-sm text-muted-foreground">{a.families.none}</p>}
           <ul className="divide-y rounded-lg border empty:hidden">
             {tenants.data?.map((tenant) => (
               <li key={tenant.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
                 <span className="flex-1 font-medium">{tenant.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  created {new Date(tenant.createdAt).toLocaleDateString()}
-                </span>
-                <Badge variant="secondary">{tenant.memberCount} members</Badge>
-                {tenant.pendingInvitations > 0 && <Badge>{tenant.pendingInvitations} pending</Badge>}
+                <span className="text-xs text-muted-foreground">{a.families.created(formatDay(tenant.createdAt))}</span>
+                <Badge variant="secondary">{a.families.members(tenant.memberCount)}</Badge>
+                {tenant.pendingInvitations > 0 && <Badge>{a.families.pending(tenant.pendingInvitations)}</Badge>}
               </li>
             ))}
           </ul>

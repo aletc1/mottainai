@@ -1,3 +1,6 @@
+import { getLanguage, type Language } from '@/lib/i18n/language';
+import { messages } from '@/lib/i18n/messages';
+
 /**
  * Amounts are shown in the family's locale (es-ES) with the movement's own currency, never an assumed one.
  * CLDR's Spanish does not group four-digit numbers (1234,56 €); the family reads 1.234,56 €, so grouping is always on.
@@ -36,19 +39,38 @@ export function formatChange(ratio: number, digits = 0): string {
   return `${sign}${formatPercent(Math.abs(ratio), digits)}`;
 }
 
-const MONTHS = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const MONTHS_SHORT = new Intl.DateTimeFormat('es-ES', { month: 'short', timeZone: 'UTC' });
+/**
+ * Numbers, amounts and dd/mm/yyyy dates are the family's (es-ES) in both languages; only the words (month names, "ago") follow the language of the screen.
+ * The formatters are made per language and kept, because building an `Intl` formatter is not cheap.
+ */
+const WORD_LOCALE: Record<Language, string> = { en: 'en-GB', es: 'es-ES' };
+const monthFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** `2026-12` is `diciembre de 2026`. */
-export function formatMonth(value: string): string {
-  const [year, month] = value.split('-').map(Number);
-  return MONTHS.format(new Date(Date.UTC(year, month - 1, 1)));
+function monthFormat(language: Language, style: 'long' | 'short'): Intl.DateTimeFormat {
+  const key = `${language}/${style}`;
+  let format = monthFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(
+      WORD_LOCALE[language],
+      style === 'long' ? { month: 'long', year: 'numeric', timeZone: 'UTC' } : { month: 'short', timeZone: 'UTC' }
+    );
+    monthFormats.set(key, format);
+  }
+  return format;
 }
 
-/** `2026-12` is `dic`, for chart ticks. */
-export function formatMonthShort(value: string): string {
+/** `2026-12` is `diciembre de 2026` (es) or `December 2026` (en). */
+export function formatMonth(value: string, language: Language = getLanguage()): string {
   const [year, month] = value.split('-').map(Number);
-  return MONTHS_SHORT.format(new Date(Date.UTC(year, month - 1, 1))).replace('.', '');
+  return monthFormat(language, 'long').format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
+/** `2026-12` is `dic` or `Dec`, for chart ticks. */
+export function formatMonthShort(value: string, language: Language = getLanguage()): string {
+  const [year, month] = value.split('-').map(Number);
+  return monthFormat(language, 'short')
+    .format(new Date(Date.UTC(year, month - 1, 1)))
+    .replace('.', '');
 }
 
 /** A date-only value (`2026-11-03`) is shown as written, without a time zone shifting it. */
@@ -58,18 +80,29 @@ export function formatDate(value: string | null | undefined): string {
   return new Date(year, month - 1, day).toLocaleDateString('es-ES');
 }
 
+/** The calendar day of a timestamp, in the viewer's own time zone (`3/11/2026`). */
+export function formatDay(value: string | null | undefined): string {
+  return value ? new Date(value).toLocaleDateString('es-ES') : '';
+}
+
+/** The hour and minutes of a timestamp (`09:05`). */
+export function formatTime(value: string | null | undefined): string {
+  return value ? new Date(value).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
+}
+
 export function formatDateTime(value: string | null | undefined): string {
   return value ? new Date(value).toLocaleString('es-ES') : '';
 }
 
-export function formatAgo(value: string | null | undefined): string {
-  if (!value) return 'never';
+export function formatAgo(value: string | null | undefined, language: Language = getLanguage()): string {
+  const ago = messages[language].common.ago;
+  if (!value) return ago.never;
   const minutes = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 60_000));
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return ago.justNow;
+  if (minutes < 60) return ago.minutes(minutes);
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} d ago`;
+  if (hours < 48) return ago.hours(hours);
+  return ago.days(Math.round(hours / 24));
 }
 
 /**

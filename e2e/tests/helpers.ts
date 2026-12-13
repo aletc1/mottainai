@@ -11,7 +11,7 @@ type Claims = Record<string, string | boolean>;
  */
 export async function signInThroughMock(
   page: Page,
-  button: 'Continue with Google' | 'Continue with Microsoft',
+  button: 'Continue with Google' | 'Continue with Microsoft' | 'Continuar con Google' | 'Continuar con Microsoft',
   subject: string,
   claims: Claims
 ) {

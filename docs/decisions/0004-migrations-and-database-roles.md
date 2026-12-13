@@ -16,7 +16,7 @@ application role's rights ([AppRoleGrants]) and applies the MCC seed, all idempo
 `web` waits for. **Migrations and seeds never run at application start-up**: a database-down start must stay unready rather than crash, and the
 application role has no DDL anyway.
 
-**Pipeline order** (`deploy.yml`): `azd provision` (runs `caj-dbinit`) → `azd publish` the image → `caj-migrate` with that image → `azd deploy
+**Pipeline order** (`deploy.yml`, when a release is cut): `azd provision` (runs `caj-dbinit`) → `azd publish` the image → `caj-migrate` with that image → `azd deploy
 --from-package` the same image → smoke test. The image is migrated and deployed as one artifact.
 
 **Roles.** Two NOLOGIN group roles created by `infra/dbinit/roles.sql` (the same file the integration tests run):

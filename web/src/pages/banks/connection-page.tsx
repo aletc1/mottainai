@@ -12,41 +12,47 @@ import { AccountEditor } from '@/pages/accounts/account-editor';
 import { ConnectionActions } from '@/pages/banks/connection-actions';
 import { ConnectionStatusBadge } from '@/pages/banks/connection-status';
 import { importLine } from '@/pages/banks/import-line';
+import { useT } from '@/lib/i18n/use-t';
 
-function accountName(account: ConnectionAccount) {
-  return account.displayName ?? account.name ?? account.ibanMasked ?? 'Account';
+function accountName(account: ConnectionAccount, fallback: string) {
+  return account.displayName ?? account.name ?? account.ibanMasked ?? fallback;
 }
 
 function RunTable({ run }: { run: SyncRunDetail }) {
+  const t = useT().banks.connection;
   return (
     <div className="space-y-2">
       <p className="text-sm">
         <Badge variant={run.status === 'Succeeded' ? 'default' : run.status === 'Failed' ? 'destructive' : 'secondary'}>
-          {run.status}
+          {t.runStatus[run.status] ?? run.status}
         </Badge>{' '}
-        {run.trigger} · started {formatAgo(run.startedAt)}
-        {run.finishedAt ? ` · finished ${formatDateTime(run.finishedAt)}` : ''}
+        {t.trigger[run.trigger] ?? run.trigger} · {t.startedAgo(formatAgo(run.startedAt))}
+        {run.finishedAt ? ` · ${t.finishedAt(formatDateTime(run.finishedAt))}` : ''}
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left text-muted-foreground">
-              <th className="py-1 pr-3 font-medium">Account</th>
-              <th className="py-1 pr-3 font-medium">Status</th>
-              <th className="py-1 pr-3 text-right font-medium">New</th>
-              <th className="py-1 pr-3 text-right font-medium">Updated</th>
-              <th className="py-1 pr-3 text-right font-medium">Skipped</th>
-              <th className="py-1 pr-3 text-right font-medium">Reconciled</th>
-              <th className="py-1 pr-3 text-right font-medium">Cancelled</th>
-              <th className="py-1 pr-3 text-right font-medium">Missing</th>
-              <th className="py-1 pr-3 font-medium">History</th>
+              <th className="py-1 pr-3 font-medium">{t.columns.account}</th>
+              <th className="py-1 pr-3 font-medium">{t.columns.status}</th>
+              <th className="py-1 pr-3 text-right font-medium">{t.columns.new}</th>
+              <th className="py-1 pr-3 text-right font-medium">{t.columns.updated}</th>
+              <th className="py-1 pr-3 text-right font-medium">{t.columns.skipped}</th>
+              <th className="py-1 pr-3 text-right font-medium">{t.columns.reconciled}</th>
+              <th className="py-1 pr-3 text-right font-medium">{t.columns.cancelled}</th>
+              <th className="py-1 pr-3 text-right font-medium">{t.columns.missing}</th>
+              <th className="py-1 pr-3 font-medium">{t.columns.history}</th>
             </tr>
           </thead>
           <tbody>
             {run.accounts.map((a) => (
               <tr key={a.accountId} className="border-b last:border-0">
                 <td className="py-1 pr-3">{a.accountName}</td>
-                <td className="py-1 pr-3">{a.errorCode ? `${a.status} (${a.errorCode})` : a.status}</td>
+                <td className="py-1 pr-3">
+                  {a.errorCode
+                    ? `${t.runStatus[a.status] ?? a.status} (${a.errorCode})`
+                    : (t.runStatus[a.status] ?? a.status)}
+                </td>
                 <td className="py-1 pr-3 text-right">{a.txNew}</td>
                 <td className="py-1 pr-3 text-right">{a.txUpdated}</td>
                 <td className="py-1 pr-3 text-right">{a.txSkipped}</td>
@@ -70,6 +76,9 @@ function RunTable({ run }: { run: SyncRunDetail }) {
 /** Where the bank redirect lands: the connection, its accounts to name and assign, and the import as it runs (the page refreshes itself while it does). */
 export function ConnectionPage() {
   const { id = '' } = useParams();
+  const all = useT();
+  const t = all.banks.connection;
+  const tList = all.banks.list;
   const navigate = useNavigate();
   const { data, isPending, error } = useBankConnection(id);
   const [editing, setEditing] = useState<string | null>(null);
@@ -86,28 +95,26 @@ export function ConnectionPage() {
         <ConnectionStatusBadge connection={connection} />
       </div>
       <p className="text-sm text-muted-foreground">
-        {connection.ownerName ?? 'A member'} · via {connection.connectorName}
-        {connection.validUntil ? ` · consent until ${formatDate(connection.validUntil)}` : ''}
+        {t.via(connection.ownerName, connection.connectorName)}
+        {connection.validUntil ? ` · ${tList.consentUntil(formatDate(connection.validUntil))}` : ''}
       </p>
-      <p className="text-sm">{importLine(connection)}</p>
+      <p className="text-sm">{importLine(connection, all)}</p>
       <ConnectionActions connection={connection} onRevoked={() => void navigate('/banks')} />
 
       <Card>
         <CardHeader>
-          <CardTitle>Accounts</CardTitle>
-          <CardDescription>
-            Name them and say who holds each one. An inactive account is not imported or counted.
-          </CardDescription>
+          <CardTitle>{t.accountsTitle}</CardTitle>
+          <CardDescription>{t.accountsDescription}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {accounts.length === 0 && <p className="text-sm text-muted-foreground">The bank has shared no accounts.</p>}
+          {accounts.length === 0 && <p className="text-sm text-muted-foreground">{t.noAccounts}</p>}
           {accounts.map((account) => (
             <div key={account.id} className="space-y-3 border-b pb-4 last:border-0 last:pb-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium">
-                  {accountName(account)}{' '}
+                  {accountName(account, t.accountFallback)}{' '}
                   <span className="text-sm font-normal text-muted-foreground">
-                    {account.ibanMasked ?? ''} · {account.currency} · {account.kind}
+                    {account.ibanMasked ?? ''} · {account.currency} · {t.kind[account.kind] ?? account.kind}
                   </span>
                 </p>
                 {account.importedHere && (
@@ -116,18 +123,18 @@ export function ConnectionPage() {
                     variant="outline"
                     onClick={() => setEditing(editing === account.id ? null : account.id)}
                   >
-                    Edit
+                    {t.edit}
                   </Button>
                 )}
               </div>
               {!account.importedHere && (
                 <Alert>
                   <AlertDescription>
-                    This account is already imported through{' '}
+                    {t.importedThroughBefore}{' '}
                     <Link to={`/banks/${account.importedThroughConnectionId}`} className="underline">
-                      {account.importedThroughOwnerName ?? 'another member'}’s connection
+                      {t.importedThroughLink(account.importedThroughOwnerName)}
                     </Link>
-                    , so it is not imported again and nothing is counted twice.
+                    {t.importedThroughAfter}
                   </AlertDescription>
                 </Alert>
               )}
@@ -135,18 +142,18 @@ export function ConnectionPage() {
             </div>
           ))}
           <Button variant="ghost" size="sm" asChild>
-            <Link to="/accounts">All accounts</Link>
+            <Link to="/accounts">{t.allAccounts}</Link>
           </Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Imports</CardTitle>
-          <CardDescription>The first import brings the whole history the bank gives.</CardDescription>
+          <CardTitle>{t.importsTitle}</CardTitle>
+          <CardDescription>{t.importsDescription}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {runs.length === 0 && <p className="text-sm text-muted-foreground">No import yet.</p>}
+          {runs.length === 0 && <p className="text-sm text-muted-foreground">{t.noImports}</p>}
           {runs.slice(0, 3).map((run) => (
             <RunTable key={run.id} run={run} />
           ))}

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from './fixtures';
 import { googleClaims, signInThroughMock } from './helpers';
 
 // The S10 story, told last (the file name sorts after the others): the Owner, with the history banking.spec imported and the Housekeeping scenario
@@ -364,6 +364,36 @@ test('in dark mode, which the app follows from the device, the views stay legibl
     await page.waitForLoadState('networkidle');
     await expectAccessible(page);
     if (name === 'home' || name === 'evolution') await shot(page, `${name}-dark`);
+  }
+  await context.close();
+});
+
+test('in Spanish, chosen from the browser language, the same views are accessible and use the family number format', async ({
+  browser
+}) => {
+  // A Spanish browser, no choice made: the app detects it.
+  const context = await browser.newContext({ viewport: DESKTOP, locale: 'es-ES' });
+  const page = await context.newPage();
+  await page.goto('/login');
+  await signInThroughMock(page, 'Continuar con Google', OWNER.subject, OWNER.claims);
+  await expect(page.getByRole('link', { name: 'Explorar' }).first()).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+
+  const views = [
+    `/?p=${YEAR}`,
+    `/explore?p=${YEAR}&node=${housekeepingId}`,
+    `/categories/${housekeepingId}?p=${YEAR}`,
+    `/transactions?from=${YEAR}-01-01&to=${YEAR}-12-31&status=Booked`,
+    '/accounts',
+    '/banks',
+    '/rules',
+    '/categories'
+  ];
+  for (const address of views) {
+    await page.goto(address);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expectAccessible(page);
   }
   await context.close();
 });

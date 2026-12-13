@@ -6,11 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConnectedAppsCard } from '@/pages/mcp/connected-apps-card';
 import { useLinkProvider, useUnlinkProvider } from '@/hooks/data/account';
+import { useT } from '@/lib/i18n/use-t';
 import { useAvailableProviders, useSession, useSignOutEverywhere, type Provider } from '@/hooks/data/session';
 
 const names: Record<Provider, string> = { google: 'Google', microsoft: 'Microsoft' };
 
 export function AccountPage() {
+  const t = useT();
+  const a = t.account;
   const { data: session } = useSession();
   const [params] = useSearchParams();
   const link = useLinkProvider();
@@ -26,26 +29,23 @@ export function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{a.title}</h1>
 
       <Card>
         <CardHeader>
-          <CardTitle>{session.user.displayName ?? 'You'}</CardTitle>
+          <CardTitle>{session.user.displayName ?? a.you}</CardTitle>
           <CardDescription>
-            {session.user.email ?? 'No e-mail'} ·{' '}
-            {session.role ?? (session.platformAdmin ? 'Platform administrator' : '')}
-            {session.tenant ? ` of ${session.tenant.name}` : ''}
+            {session.user.email ?? a.noEmail} ·{' '}
+            {session.role ? a.roles[session.role] : session.platformAdmin ? a.platformAdmin : ''}
+            {session.tenant ? a.ofFamily(session.tenant.name) : ''}
           </CardDescription>
         </CardHeader>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Sign-in methods</CardTitle>
-          <CardDescription>
-            You can use either of these to sign in. Link the other one as a backup: if you lose access to one, the other
-            still works. A method can be linked only while you are signed in.
-          </CardDescription>
+          <CardTitle>{a.signIn.title}</CardTitle>
+          <CardDescription>{a.signIn.description}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <ErrorNotice code={params.get('error')} error={link.error ?? unlink.error} />
@@ -57,26 +57,26 @@ export function AccountPage() {
                   <span className="flex-1 font-medium">{names[provider]}</span>
                   {isLinked ? (
                     <>
-                      <Badge variant="secondary">Linked</Badge>
+                      <Badge variant="secondary">{a.signIn.linked}</Badge>
                       <Button
                         variant="outline"
                         size="sm"
                         disabled={linked.length < 2 || unlink.isPending}
                         onClick={() => unlink.mutate(provider)}
                       >
-                        Unlink
+                        {a.signIn.unlink}
                       </Button>
                     </>
                   ) : (
                     <Button size="sm" disabled={link.isPending} onClick={() => link.mutate(provider)}>
-                      Link {names[provider]}
+                      {a.signIn.link(names[provider])}
                     </Button>
                   )}
                 </li>
               );
             })}
           </ul>
-          {linked.length < 2 && <p className="text-xs text-muted-foreground">The only method cannot be unlinked.</p>}
+          {linked.length < 2 && <p className="text-xs text-muted-foreground">{a.signIn.onlyMethod}</p>}
         </CardContent>
       </Card>
 
@@ -86,8 +86,8 @@ export function AccountPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Devices</CardTitle>
-          <CardDescription>Signs you out everywhere, this device included. Use it if you lost a phone.</CardDescription>
+          <CardTitle>{a.devices.title}</CardTitle>
+          <CardDescription>{a.devices.description}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button
@@ -95,7 +95,7 @@ export function AccountPage() {
             disabled={signOutEverywhere.isPending}
             onClick={() => signOutEverywhere.mutate()}
           >
-            Sign out of all devices
+            {a.devices.signOutAll}
           </Button>
         </CardContent>
       </Card>

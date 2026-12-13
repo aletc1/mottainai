@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setLanguage } from '@/lib/i18n/language';
 import { addDays, contains, currentPeriod, daysBetween, parsePeriod, shiftPeriod, todayIn, yearBefore } from './period';
 
 const today = '2026-12-12';
@@ -81,5 +82,14 @@ describe('dates', () => {
   it('falls back to Madrid for a zone it does not know, and when none is given', () => {
     expect(todayIn('Not/AZone', new Date('2026-03-31T23:30:00Z'))).toBe('2026-04-01');
     expect(todayIn(undefined, new Date('2026-03-31T23:30:00Z'))).toBe('2026-04-01');
+  });
+});
+
+describe('the label of a period', () => {
+  it('follows the language the period was made in', () => {
+    expect(parsePeriod('2026-Q4', today).label).toBe('Q4 2026');
+    setLanguage('es');
+    expect(parsePeriod('2026-Q4', today).label).toBe('T4 2026');
+    expect(parsePeriod('2026-03', today).label).toBe('marzo de 2026');
   });
 });
