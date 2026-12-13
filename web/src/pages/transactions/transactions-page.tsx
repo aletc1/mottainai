@@ -350,7 +350,7 @@ export function TransactionsPage() {
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="truncate text-sm font-medium">{t.counterpartyName ?? t.description ?? '—'}</span>
                     <span
-                      className={`shrink-0 text-sm font-medium tabular-nums ${t.amount < 0 ? '' : 'text-emerald-700 dark:text-emerald-400'}`}
+                      className={`shrink-0 text-sm font-medium tabular-nums ${t.amount < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}`}
                     >
                       {formatMoney(t.amount, t.currency)}
                     </span>
@@ -420,7 +420,7 @@ export function TransactionsPage() {
                     </td>
                     <td className="py-2 pr-3 whitespace-nowrap">{formatDate(t.bookingDate)}</td>
                     <td
-                      className={`py-2 pr-3 text-right whitespace-nowrap tabular-nums ${t.amount < 0 ? '' : 'text-emerald-700 dark:text-emerald-400'}`}
+                      className={`py-2 pr-3 text-right whitespace-nowrap tabular-nums ${t.amount < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}`}
                     >
                       {formatMoney(t.amount, t.currency)}
                     </td>

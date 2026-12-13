@@ -123,6 +123,17 @@ describe('MonthlyChart', () => {
     );
   });
 
+  it('says in words, in the legend and the table, which months ended below zero, and shows them in red', () => {
+    render(<MonthlyChart series={series} currency="EUR" />);
+    expect(screen.getByText('Net below zero: spending exceeded income')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show table' }));
+    const negative = screen.getByText(/-200,00/);
+    expect(negative).toHaveClass('text-destructive');
+    expect(
+      screen.getAllByText(/400,00/, { selector: 'span' }).every((cell) => !cell.classList.contains('text-destructive'))
+    ).toBe(true);
+  });
+
   it('offers the same numbers as a table, with the partial month flagged', () => {
     render(<MonthlyChart series={series} currency="EUR" />);
     fireEvent.click(screen.getByRole('button', { name: 'Show table' }));

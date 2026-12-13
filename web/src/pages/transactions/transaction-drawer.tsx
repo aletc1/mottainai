@@ -176,7 +176,11 @@ export function TransactionDrawer({ id, onClose }: { id: string; onClose: () => 
         {isPending && <Skeleton className="h-40 w-full" />}
         {data && t && (
           <>
-            <p className="text-2xl font-semibold">{formatMoney(t.amount, t.currency)}</p>
+            <p
+              className={`text-2xl font-semibold ${t.amount < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}`}
+            >
+              {formatMoney(t.amount, t.currency)}
+            </p>
             <div className="space-x-1">
               <Badge variant={t.status === 'Booked' ? 'default' : 'outline'}>{t.status}</Badge>
               {t.missingFromSource && <Badge variant="destructive">Review</Badge>}
