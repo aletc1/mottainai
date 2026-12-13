@@ -9,10 +9,11 @@ internal static class MarketFixtures
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
+            // The arguments are literals of the tests themselves, never user input.
             var candidate = Path.Combine(directory.FullName, "tests", "fixtures", "market", source, file);
             if (File.Exists(candidate))
             {
-                return File.ReadAllText(candidate);
+                return File.ReadAllText(candidate);  // nosemgrep: csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine
             }
         }
 
