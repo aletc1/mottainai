@@ -43,7 +43,7 @@ public class McpGuardTests(PostgresFixture postgres)
 
         var response = await s.CallMcpAsync();
 
-        // No endpoint is mapped under /mcp yet in this commit: what matters is that it was neither challenged nor refused.
+        // A bare GET is not a valid MCP request, whatever the server answers: what matters is that the guard neither challenged nor refused it.
         response.StatusCode.ShouldNotBe(HttpStatusCode.Unauthorized);
         response.StatusCode.ShouldNotBe(HttpStatusCode.Forbidden);
     }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Application.Commands.ChangeSets;
 using Mottainai.Web.Domain.Enums;
@@ -262,6 +263,34 @@ public class McpWriteToolsTests(PostgresFixture postgres)
 
         var enabled = await rig.JsonAsync("update_rule", new() { ["id"] = ruleId, ["enabled"] = true });
         enabled.GetProperty("rule").GetProperty("enabled").GetBoolean().ShouldBeTrue();
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task UpdatingARuleWithAnIbanCondition_KeepsItsHashedForm_AndTheRuleStillMatches()
+    {
+        await using var rig = await McpRig.CreateAsync(postgres);
+        var salary = await rig.NodeAsync(TreeKind.Category, "Housekeeping/Salary");
+        // The host hashes IBANs with its own key (not the harness's), so the movement must carry the host's hash for the rule to recognise it.
+        var iban = rig.Host.Factory.Services.GetRequiredService<Web.Application.Abstractions.IIbanHasher>().Hash("ES7921000813610123456789");
+        var pay = await rig.Family.AddTransactionAsync("Transferencia MARIA", -900m, "2026-03-28", iban: iban);
+        var created = await rig.JsonAsync("create_rule", new()
+        {
+            ["name"] = "Maria's pay",
+            ["conditions"] = Json("""{"all":[{"field":"counterpartyIban","op":"equals","value":{"iban":"ES7921000813610123456789"}}]}"""),
+            ["actions"] = Json("""{"setCategoryPath":"Housekeeping/Salary"}"""),
+        });
+        var ruleId = created.GetProperty("rule").GetProperty("id").GetGuid();
+
+        var renamed = await rig.JsonAsync("update_rule", new() { ["id"] = ruleId, ["name"] = "Maria, monthly pay", ["priority"] = 50 });
+
+        renamed.GetProperty("rule").GetProperty("version").GetInt32().ShouldBe(2);
+        renamed.GetProperty("rule").GetProperty("conditions").GetRawText().ShouldNotContain("ES7921000813610123456789");
+        renamed.GetProperty("draft").ValueKind.ShouldBe(JsonValueKind.Object);
+        var draft = renamed.GetProperty("draft").GetProperty("changeSet");
+        draft.GetProperty("items").GetInt32().ShouldBe(1, "the edited rule still matches the movement by its IBAN");
+        await rig.JsonAsync("apply_change_set", new() { ["id"] = draft.GetProperty("id").GetGuid() });
+        (await rig.Family.TransactionAsync(pay)).CategoryId.ShouldBe(salary);
     }
 
     [Fact]

@@ -430,7 +430,8 @@ The app **refuses to start in production without them** (the OpenIddict server r
 2. **No new Azure role.** The app reads them with `Secrets User` (downloads the key) and `Certificates Officer` (lists versions), which it already has.
 3. **Rotation** (yearly, or if a key may have leaked): `ROTATE=1 infra/keyvault/create-oauth-certificates.sh` adds a **new version** of each. Restart the revision:
    the newest version signs and encrypts, every enabled unexpired version still validates and decrypts. Keep the old version enabled for **at least 14 days** (the refresh-token lifetime), then disable it;
-   people whose connection used it would otherwise have to connect again. A key that may have leaked is disabled at once, which ends every connection.
+   people whose connection used it would otherwise have to connect again. **Never disable the only enabled version**: production fails fast without an enabled certificate, so `ca-web` would not start and sign-in
+   and banking would go down with it. A key that may have leaked is replaced the same way (`ROTATE=1`, restart, then disable the old version at once), which ends every connection that depended on it.
 4. **Outbound HTTPS to `claude.ai`**: Claude identifies itself with a metadata document that the app fetches (public addresses only, no redirects, 5 s, 64 KB). Container Apps egress is open by default;
    if you restrict it, allow `claude.ai` (and `claude.com`).
 5. **Front Door**: the route for `/*` of section 4 already carries `/mcp`, `/oauth/*` and `/.well-known/*`. Keep it uncached. The shared WAF policy must not block `POST /mcp` (JSON-RPC bodies),
@@ -438,7 +439,7 @@ The app **refuses to start in production without them** (the OpenIddict server r
    stream: do not add response buffering rules that hold it.
 6. `Auth:PublicOrigin` must be the public URL: it is the issuer and the audience (`https://<host>/mcp`) of every token.
 7. **Kill switch**: `Mcp__Enabled=false` on `ca-web` (then restart) makes `/mcp`, `/oauth/register`, the consent API and the discovery documents answer 404, refuses authorisation and stops refresh.
-   Disconnecting one connection is Account → Connected apps; ending all of them is disabling the certificate version.
+   Disconnecting one connection is Account → Connected apps; ending all of them is rotating the certificates and disabling the old version (point 3), never disabling the only one.
 
 **Evidence (S9, after the first real connection):** in Claude, *Settings → Connectors*: the connector shows *Connected*; in the app, Account → Connected apps lists it; ask Claude to read the
 Housekeeping tree and to propose a reclassification, check the diff before applying; disconnect it and check that Claude's next call fails. In the audit log: `mcp.consent.granted`,
