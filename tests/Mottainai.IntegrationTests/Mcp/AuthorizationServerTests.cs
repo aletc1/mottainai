@@ -303,9 +303,12 @@ public class AuthorizationServerTests(PostgresFixture postgres)
 
         var metadata = await TestBrowser.ReadJsonAsync(await browser.SendAsync(request));
 
-        foreach (var name in new[] { "issuer", "authorization_endpoint", "token_endpoint", "revocation_endpoint", "registration_endpoint" })
+        // Every URL in the document, not a list of the ones we know about: a new endpoint OpenIddict names from the request host would be caught too.
+        var urls = metadata.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.String && p.Value.GetString()!.StartsWith("http", StringComparison.Ordinal)).ToList();
+        urls.Select(p => p.Name).ShouldContain("jwks_uri");
+        foreach (var url in urls)
         {
-            metadata.GetProperty(name).GetString().ShouldStartWith(AuthTestHost.Origin + "/", Case.Sensitive, name);
+            url.Value.GetString().ShouldStartWith(AuthTestHost.Origin + "/", Case.Sensitive, url.Name);
         }
 
         metadata.GetProperty("authorization_endpoint").GetString().ShouldBe(AuthTestHost.Origin + "/oauth/authorize");

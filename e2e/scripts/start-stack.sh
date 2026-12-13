@@ -42,7 +42,8 @@ export RateLimits__BankOperationsPerMinute=100000
 export RateLimits__BulkChangesPerMinute=100000
 export RateLimits__ConsentPerMinute=100000
 export RateLimits__SessionChecksPerMinute=100000
-export RateLimits__HealthPerMinute=100000
+# Several specs sign users in and out within a minute from the one test address.
+export Auth__AuthRequestsPerMinute=2000
 # S6: connectors use a key in a throwaway folder (never Key Vault) and talk to the fake Enable Banking; the sandbox application it describes is allowed.
 EnableBanking__LocalKeys__Path="$(mktemp -d)"
 export EnableBanking__LocalKeys__Path

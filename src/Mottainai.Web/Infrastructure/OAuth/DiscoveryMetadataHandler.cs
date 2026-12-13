@@ -22,6 +22,7 @@ public sealed class DiscoveryMetadataHandler(McpUrls urls) : IOpenIddictServerHa
         context.AuthorizationEndpoint = new Uri(urls.AuthorizationEndpoint);
         context.TokenEndpoint = new Uri(urls.TokenEndpoint);
         context.RevocationEndpoint = new Uri(urls.RevocationEndpoint);
+        context.JsonWebKeySetEndpoint = new Uri(urls.JsonWebKeySetUri);
         context.TokenEndpointAuthenticationMethods.Add(ClientAuthenticationMethods.None);
         return ValueTask.CompletedTask;
     }

@@ -46,7 +46,6 @@ public sealed class AuthTestHost : IAsyncDisposable
             ["RateLimits:BulkChangesPerMinute"] = "100000",
             ["RateLimits:ConsentPerMinute"] = "100000",
             ["RateLimits:SessionChecksPerMinute"] = "100000",
-            ["RateLimits:HealthPerMinute"] = "100000",
         };
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {

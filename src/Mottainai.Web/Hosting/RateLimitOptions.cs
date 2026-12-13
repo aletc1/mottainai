@@ -14,7 +14,7 @@ public sealed class RateLimitOptions
     /// <summary>Connecting, reconnecting, syncing and deleting bank connections, and creating or validating connectors and their keys: each touches the bank or Key Vault.</summary>
     public int BankOperationsPerMinute { get; set; } = 10;
 
-    /// <summary>Applying and undoing change sets, applying rules, and classifying in bulk: each can rewrite thousands of rows.</summary>
+    /// <summary>Applying and undoing change sets, reclassifying, applying rules and merging categories or tags: each can rewrite thousands of rows. Classifying one movement is an ordinary write.</summary>
     public int BulkChangesPerMinute { get; set; } = 20;
 
     /// <summary>The consent screen's approve and deny calls.</summary>
@@ -22,7 +22,4 @@ public sealed class RateLimitOptions
 
     /// <summary>The session check (<c>/auth/me</c>) and the CSRF token (<c>/auth/csrf</c>) that every page load makes, apart from the stricter <c>/auth</c> limit.</summary>
     public int SessionChecksPerMinute { get; set; } = 600;
-
-    /// <summary>The anonymous health endpoint, which runs the database check.</summary>
-    public int HealthPerMinute { get; set; } = 60;
 }

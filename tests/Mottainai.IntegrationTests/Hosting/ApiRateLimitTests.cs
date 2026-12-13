@@ -17,6 +17,9 @@ public class ApiRateLimitTests(PostgresFixture postgres)
     [InlineData("BulkChangesPerMinute", "/api/change-sets/00000000-0000-0000-0000-000000000001/undo")]
     [InlineData("BulkChangesPerMinute", "/api/rules/apply-all")]
     [InlineData("BulkChangesPerMinute", "/api/rules/apply-all/")]
+    [InlineData("BulkChangesPerMinute", "/api/change-sets/reclassify")]
+    [InlineData("BulkChangesPerMinute", "/api/categories/00000000-0000-0000-0000-000000000001/merge")]
+    [InlineData("BulkChangesPerMinute", "/api/tags/00000000-0000-0000-0000-000000000001/merge")]
     [InlineData("BulkChangesPerMinute", "/api/change-sets/00000000-0000-0000-0000-000000000001/apply/")]
     [InlineData("BulkChangesPerMinute", "/API/Change-Sets/00000000-0000-0000-0000-000000000001/UNDO")]
     [InlineData("ConsentPerMinute", "/api/oauth/consent/approve")]
@@ -38,14 +41,16 @@ public class ApiRateLimitTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task OtherPaths_AreNotInTheBulkBucket()
+    public async Task OrdinaryWrites_AreNotInTheBulkBucket()
     {
         await using var host = await AuthTestHost.CreateAsync(postgres, Limit("BulkChangesPerMinute", 1));
         var browser = host.NewBrowser();
 
+        // Creating a rule, and classifying one movement by hand (a person triaging a list does that many times a minute), are not bulk changes.
         for (var i = 0; i < 5; i++)
         {
             (await browser.PostAsync("/api/rules", new { })).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+            (await browser.PostAsync("/api/change-sets/classify/00000000-0000-0000-0000-000000000001", new { })).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
         }
     }
 
@@ -70,19 +75,6 @@ public class ApiRateLimitTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task TheHealthEndpoint_IsLimited_WhateverSpellingTheRouterAccepts()
-    {
-        await using var host = await AuthTestHost.CreateAsync(postgres, Limit("HealthPerMinute", 3));
-        var browser = host.NewBrowser();
-
-        (await browser.GetAsync("/api/health")).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
-        (await browser.GetAsync("/api/health/")).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
-        (await browser.GetAsync("/API/Health")).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
-        (await browser.GetAsync("/api/health/")).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-    }
-
-    [Fact]
-    [Trait("Category", "Integration")]
     public async Task TheHourlyRegistrationWindow_SaysSoInRetryAfter()
     {
         await using var host = await AuthTestHost.CreateAsync(postgres);
@@ -103,16 +95,23 @@ public class ApiRateLimitTests(PostgresFixture postgres)
     public async Task AForgedClientAddress_DoesNotChangeTheBucket_WhenTheFrontDoorIdIsSet()
     {
         const string frontDoor = "00000000-aaaa-bbbb-cccc-000000000001";
-        await using var host = await AuthTestHost.CreateAsync(postgres, new Dictionary<string, string?> { ["Hosting:FrontDoorId"] = frontDoor, ["RateLimits:HealthPerMinute"] = "2" });
+        await using var host = await AuthTestHost.CreateAsync(postgres, new Dictionary<string, string?> { ["Hosting:FrontDoorId"] = frontDoor, ["Auth:AuthRequestsPerMinute"] = "2" });
         var browser = host.NewBrowser();
 
         for (var i = 0; i < 3; i++)
         {
             // Each request claims to be somebody else, but without our Front Door's id the claim is ignored: they all share the connection's own bucket.
-            var request = new HttpRequestMessage(HttpMethod.Get, "/api/health");
+            var request = new HttpRequestMessage(HttpMethod.Get, "/auth/providers");
             request.Headers.TryAddWithoutValidation("X-Azure-ClientIP", $"203.0.113.{i + 1}");
             var response = await browser.SendAsync(request);
-            response.StatusCode.ShouldBe(i < 2 ? response.StatusCode : HttpStatusCode.TooManyRequests);
+            if (i < 2)
+            {
+                response.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+            }
+            else
+            {
+                response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+            }
         }
     }
 
@@ -121,13 +120,13 @@ public class ApiRateLimitTests(PostgresFixture postgres)
     public async Task TheClientAddress_IsTrusted_OnlyFromOurFrontDoor()
     {
         const string frontDoor = "00000000-aaaa-bbbb-cccc-000000000001";
-        await using var host = await AuthTestHost.CreateAsync(postgres, new Dictionary<string, string?> { ["Hosting:FrontDoorId"] = frontDoor, ["RateLimits:HealthPerMinute"] = "1" });
+        await using var host = await AuthTestHost.CreateAsync(postgres, new Dictionary<string, string?> { ["Hosting:FrontDoorId"] = frontDoor, ["Auth:AuthRequestsPerMinute"] = "1" });
         var browser = host.NewBrowser();
 
         // Two different people through our Front Door: separate buckets, so neither is limited.
         foreach (var address in new[] { "203.0.113.10", "203.0.113.11" })
         {
-            var request = new HttpRequestMessage(HttpMethod.Get, "/api/health");
+            var request = new HttpRequestMessage(HttpMethod.Get, "/auth/providers");
             request.Headers.TryAddWithoutValidation("X-Azure-FDID", frontDoor);
             request.Headers.TryAddWithoutValidation("X-Azure-ClientIP", address);
             (await browser.SendAsync(request)).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);

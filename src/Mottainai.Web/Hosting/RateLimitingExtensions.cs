@@ -54,11 +54,8 @@ public static class RateLimitingExtensions
                     IsInvitationEndpoint(context)
                         ? RateLimitPartition.GetFixedWindowLimiter("invitations:" + ClientKey(context), _ => Window(invitationsPerMinute))
                         : RateLimitPartition.GetNoLimiter("none")),
-                // The API (S11). A request can fall in several of these; each is its own window, the narrowest wins in practice.
-                PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                    IsUnsafeApi(context)
-                        ? RateLimitPartition.GetFixedWindowLimiter("api-write:" + ClientKey(context), _ => Window(limits.ApiWritePerMinute))
-                        : RateLimitPartition.GetNoLimiter("none")),
+                // The API (S11). A request can fall in several of these. The chain takes a permit from each window in order and gives none back when a later one refuses, so the narrow
+                // windows come first: a client hammering a refused bank operation then spends only that window, not the general write budget of the person's other calls.
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     IsBankOperation(context)
                         ? RateLimitPartition.GetFixedWindowLimiter("bank-ops:" + ClientKey(context), _ => Window(limits.BankOperationsPerMinute))
@@ -72,8 +69,8 @@ public static class RateLimitingExtensions
                         ? RateLimitPartition.GetFixedWindowLimiter("consent:" + ClientKey(context), _ => Window(limits.ConsentPerMinute))
                         : RateLimitPartition.GetNoLimiter("none")),
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                    IsPath(context, "/api/health")
-                        ? RateLimitPartition.GetFixedWindowLimiter("health:" + ClientKey(context), _ => Window(limits.HealthPerMinute))
+                    IsUnsafeApi(context)
+                        ? RateLimitPartition.GetFixedWindowLimiter("api-write:" + ClientKey(context), _ => Window(limits.ApiWritePerMinute))
                         : RateLimitPartition.GetNoLimiter("none")));
             limiter.OnRejected = async (context, _) =>
             {
@@ -107,10 +104,11 @@ public static class RateLimitingExtensions
         // Routing ignores a trailing slash, so the last segment is read without it: "/apply/" is "/apply".
         var path = context.Request.Path;
         var last = (path.Value ?? "").TrimEnd('/').Split('/')[^1].ToLowerInvariant();
-        var changeSet = path.StartsWithSegments("/api/change-sets")
-                        && (last is "apply" or "undo" || path.StartsWithSegments("/api/change-sets/reclassify") || path.StartsWithSegments("/api/change-sets/classify"));
-        var rule = path.StartsWithSegments("/api/rules") && last is "apply" or "apply-all";
-        return changeSet || rule;
+        var changeSet = path.StartsWithSegments("/api/change-sets") && (last is "apply" or "undo" || path.StartsWithSegments("/api/change-sets/reclassify"));
+        var rule = path.StartsWithSegments("/api/rules") && last is ("apply" or "apply-all");
+        // Merging a category or tag re-points every movement under it.
+        var merge = (path.StartsWithSegments("/api/categories") || path.StartsWithSegments("/api/tags")) && last is "merge";
+        return changeSet || rule || merge;
     }
 
     /// <summary>The exact path, with or without a trailing slash and in any case: the router matches all of those, so the limiter must too.</summary>
