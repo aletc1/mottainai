@@ -4,7 +4,7 @@ import type { LegalDocumentContent } from './legal-types';
 export const termsContent: LegalDocumentContent = {
   en: {
     title: 'Terms of use',
-    updated: 'Last updated: 12 December 2026',
+    updated: 'Last updated: 13 December 2026',
     intro:
       'These terms apply to Mottainai, a private family-finance application. It is for authorised personal use only: it is not a commercial service, it is not public, and it is not offered to anyone outside the family of the person who runs it.',
     sections: [
@@ -26,6 +26,12 @@ export const termsContent: LegalDocumentContent = {
         heading: 'Bank connections',
         paragraphs: [
           'Banks are connected through Enable Banking, a licensed account-information provider, using the consent you give at your bank. Access is read-only: the application cannot make payments or move money. Your bank limits how long a consent lasts and you must renew it when it ends. You can withdraw it at any time at your bank or by disconnecting the bank in the application.'
+        ]
+      },
+      {
+        heading: 'Connecting an AI assistant',
+        paragraphs: [
+          'You may connect an AI assistant such as Claude to the data of your family from Account → Connected apps once you have consented. It acts with your access and can read and propose changes to how movements are classified; changes are drafts that you review and can undo, and it cannot connect banks, manage members or delete data. You are responsible for what you ask it to do. You can disconnect it at any time, which ends its access at once.'
         ]
       },
       {
@@ -68,7 +74,7 @@ export const termsContent: LegalDocumentContent = {
   },
   es: {
     title: 'Condiciones de uso',
-    updated: 'Última actualización: 12 de diciembre de 2026',
+    updated: 'Última actualización: 13 de diciembre de 2026',
     intro:
       'Estas condiciones se aplican a Mottainai, una aplicación privada de finanzas familiares. Es solo para uso personal autorizado: no es un servicio comercial, no es público y no se ofrece a nadie fuera de la familia de la persona que la gestiona.',
     sections: [
@@ -90,6 +96,12 @@ export const termsContent: LegalDocumentContent = {
         heading: 'Conexiones bancarias',
         paragraphs: [
           'Los bancos se conectan mediante Enable Banking, un proveedor autorizado de servicios de información sobre cuentas, con el consentimiento que das en tu banco. El acceso es de solo lectura: la aplicación no puede hacer pagos ni mover dinero. Tu banco limita cuánto dura un consentimiento y debes renovarlo cuando termine. Puedes retirarlo en cualquier momento en tu banco o desconectando el banco en la aplicación.'
+        ]
+      },
+      {
+        heading: 'Conectar un asistente de IA',
+        paragraphs: [
+          'Puedes conectar un asistente de IA como Claude a los datos de tu familia desde Cuenta → Connected apps (aplicaciones conectadas) una vez que hayas dado tu consentimiento. Actúa con tu acceso y puede leer y proponer cambios en la clasificación de los movimientos; los cambios son borradores que revisas y puedes deshacer, y no puede conectar bancos, gestionar miembros ni borrar datos. Eres responsable de lo que le pidas que haga. Puedes desconectarlo en cualquier momento, lo que termina su acceso al instante.'
         ]
       },
       {

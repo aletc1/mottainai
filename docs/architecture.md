@@ -18,7 +18,7 @@ architecture as it is intended to be built; the **Current state** section says w
 | Azure hosting | Container Apps (workload profiles) in a VNet, private PostgreSQL, Key Vault, deployed from `infra/` (Bicep) with `azd` and GitHub Actions (OIDC) | See [infra.md](infra.md) |
 | Secrets | Azure Key Vault + Managed Identity | One Enable Banking key per connector, preferably non-exportable |
 | Observability | OpenTelemetry (ServiceDefaults) → Application Insights in Azure | |
-| Classification (S8) and MCP (**planned**, S9) | Hierarchical categories and tags (N levels, `ltree`), a rules engine and undoable change sets ([classification.md](classification.md)); a remote MCP server at `/mcp` with the official C# SDK and an OpenIddict authorisation server used only for MCP clients (S9). Design: [mcp.md](mcp.md) | Lets Claude explore and reclassify the family's data through the same application services as the UI |
+| Classification (S8) and MCP (S9) | Hierarchical categories and tags (N levels, `ltree`), a rules engine and undoable change sets ([classification.md](classification.md)); a remote MCP server at `/mcp` with the official C# SDK and an OpenIddict authorisation server used only for MCP clients (S9, [mcp.md](mcp.md)) | Lets Claude explore and reclassify the family's data through the same application services as the UI |
 | Authentication | **Google and Microsoft through OpenID Connect, BFF** (S4): ASP.NET Core is the confidential client, server-side sessions, one `__Host-` cookie, no token in the browser. ASP.NET Core Identity only stores users and external logins; no passwords | We run no credentials of our own ([0005](decisions/0005-external-identity-providers.md)) |
 
 ## 2. Backend layout (`src/Mottainai.Web`)
@@ -303,6 +303,14 @@ devices, member removal). `platform_admins` (global) names who may create famili
 allowlist of the tenant-isolation test because they are reached before a tenant exists, through the explicit system scope in `IPreTenantLookups` and
 `IPlatformAdminQueries`, each on its own short-lived `DbContext`.
 
+### MCP authorisation tables (S9)
+
+[0014](decisions/0014-mcp-audience-isolation.md), [0015](decisions/0015-mcp-tenant-binding-at-consent.md). OpenIddict's store lives in the same database, renamed `oauth_applications`
+(clients: dynamic or from a metadata document), `oauth_authorizations` (one row per connection: this is what Connected apps lists and what a revocation ends), `oauth_scopes` (unused) and
+`oauth_tokens` (codes and refresh tokens; access tokens are not stored), and `oauth_consent_tickets` (single-use, hashed, 5 minutes). All five are **global**, like `auth_sessions`: a client and a
+token are looked up before a tenant is known, and the tenant is a claim bound at consent. They are on the allowlist of the tenant-isolation test. The migration only added tables, so the previous
+revision keeps serving.
+
 ### Connectors, bank connections and the import (S6)
 
 [0007](decisions/0007-import-execution-model.md). Additive migration `S6ConnectorsAndImport`, which works with S5 still serving.
@@ -391,9 +399,11 @@ The spike data is sandbox-only (synthetic Danske data in DKK), so these changes 
 | Sign-in callbacks | `/auth/callback/*` carries the one-time `code` and `state` like the bank redirect: request logs are off and the trace `url.query` is redacted for it too; rate limited |
 | Tenant isolation | `tenant_id` everywhere, composite foreign keys, query filters that throw without a scope, a `SaveChanges` guard, an explicit system scope ([0002](decisions/0002-tenancy-model.md)) |
 | IBAN | Masked form plus HMAC-SHA256 with a key from Key Vault; raw payloads and free text are masked too ([0003](decisions/0003-iban-hashing.md)) |
+| Security headers | Every response carries `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `frame-ancestors 'none'`; HTML also gets a CSP (`default-src 'self'`, `script-src 'self'`, `style-src 'self' 'unsafe-inline'` for Radix, `img-src 'self' data:`, `connect-src 'self'`, `form-action 'self'`, `base-uri 'none'`, `object-src 'none'`). The SPA must keep working under it: no inline script, no external font or script |
+| MCP | `/mcp` accepts only an audience-bound bearer token, `/api` and `/auth` only the cookie ([0014](decisions/0014-mcp-audience-isolation.md)); the family is bound at consent ([0015](decisions/0015-mcp-tenant-binding-at-consent.md)); writes are drafts ([0016](decisions/0016-mcp-two-step-writes.md)); revocation is checked on every call; limits, audit and untrusted-text handling in [mcp.md](mcp.md). The query strings of `/oauth/*` and of the consent API are kept out of request logs and the trace `url.query` is redacted |
 | Transport | Azure ingress redirects HTTP to HTTPS; the app adds HSTS behind it (forwarded headers) outside Development |
 
-## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository; S5: Enable Banking client in the repository; S6: connectors, bank connection and import in the repository; S7: scheduled sync in the repository)
+## 6. Current state (S1b: sandbox done, real banks deferred; S2: deployed; S3: data model in the repository; S4: authentication in the repository; S5: Enable Banking client in the repository; S6: connectors, bank connection and import in the repository; S7: scheduled sync in the repository; S8: classification in the repository; S9: MCP server in the repository)
 
 What exists:
 
@@ -423,7 +433,9 @@ What exists:
 
 - S8: category and tag trees (`ltree`, [0011](decisions/0011-ltree-hierarchies.md)), the rules engine and its precedence ([0012](decisions/0012-classification-precedence.md)), change sets ([0013](decisions/0013-change-sets.md)), the post-sync `ClassificationStep`, the search and the totals by node (`/api/categories`, `/api/tags`, `/api/rules`, `/api/change-sets`, `/api/classification`, the extended `/api/transactions`) and the SPA pages `/categories`, `/tags`, `/rules`, `/change-sets`. See [classification.md](classification.md). Tested with unit and integration tests (including the Housekeeping scenario and a 50,000-movement measurement). **Not yet proven in production**: it needs the Housekeeping scenario on the real history and the uncategorised share of the root summary.
 
-What does not exist yet: the MCP server (S9) and the dashboard (S10).
+- S9: the MCP server (`/mcp`, 21 tools over the S8 services), an OpenIddict authorisation server for MCP clients (`/oauth/*`, `/.well-known/*`, metadata-document clients and dynamic registration), the consent screen (`/consent`, `/api/oauth/consent`), Account → Connected apps (`/api/account/connected-apps`), security headers and the CSP, and the rule that `/api` refuses bearer tokens. See [mcp.md](mcp.md). Tested with unit, integration (including the official C# MCP client) and Playwright tests. **Not yet run in Azure**: it needs the certificates of [infra.md](infra.md#13-mcp-authorisation-certificates-s9) and a real connection from Claude.
+
+What does not exist yet: the dashboard (S10).
 
 ### Local ports (fixed on purpose)
 

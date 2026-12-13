@@ -17,3 +17,6 @@ Short records of decisions that are hard to see from the code. One file each: co
 | [0011](0011-ltree-hierarchies.md) | Category and tag hierarchies stored as an `ltree` path of ids; subtrees resolved in memory; the extension created by `caj-dbinit` |
 | [0012](0012-classification-precedence.md) | Manual (locked) beats rules (by priority), then the MCC map, then System; tags are a union; what a sync may revisit |
 | [0013](0013-change-sets.md) | Draft, apply and undo of bulk changes: snapshots, idempotency, conflicts, expiry and the size limit |
+| [0014](0014-mcp-audience-isolation.md) | `/mcp` takes only an audience-bound bearer token and `/api` only the cookie; uncached revocation; Key Vault certificates for the tokens (the exportable-key exception) |
+| [0015](0015-mcp-tenant-binding-at-consent.md) | The family is bound once, at consent, from the session; single-use consent ticket; membership re-proven on every call and refresh |
+| [0016](0016-mcp-two-step-writes.md) | MCP writes are propose, show, apply, undo; the size ceiling at every step; what is not exposed and why |
