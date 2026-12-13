@@ -46,19 +46,26 @@ public sealed class ChangePlanner(IAppDbContext db, ClassificationLoader loader,
         return plan;
     }
 
-    /// <summary>Every enabled rule, the MCC map and the sign, over all the movements: a person's choices stay.</summary>
+    /// <summary>Every enabled rule, the MCC map and the sign, over all the movements, then the two legs of each transfer between the family's accounts that no rule recognised: a person's choices stay.</summary>
     public async Task<ChangePlan> PlanAllAsync(CancellationToken cancellationToken)
     {
         var runtime = await loader.LoadAsync(cancellationToken);
         var plan = new ChangePlan(ChangeSetKind.RulesApplyAll, runtime);
+        var legs = new List<TransferPairing.Leg>();
         await foreach (var chunk in scanner.ScanAsync(TransactionScanner.Classifiable(db.Transactions), cancellationToken))
         {
             plan.Scanned += chunk.Count;
             foreach (var row in chunk)
             {
-                Evaluate(plan, row, runtime.Rules, runtime.Context);
+                var after = Evaluate(plan, row, runtime.Rules, runtime.Context);
+                if (row.Booked && TransferPairing.CanBeALeg(after))
+                {
+                    legs.Add(Leg(row, after));
+                }
             }
         }
+
+        PairTransfers(plan, legs, involving: null);
 
         return plan;
     }
@@ -68,6 +75,7 @@ public sealed class ChangePlanner(IAppDbContext db, ClassificationLoader loader,
     {
         var runtime = await loader.LoadAsync(cancellationToken);
         var plan = new ChangePlan(ChangeSetKind.PostSync, runtime) { SyncRunId = syncRunId };
+        var legs = new List<TransferPairing.Leg>();
         foreach (var ids in transactionIds.Chunk(TransactionScanner.ChunkSize))
         {
             var source = TransactionScanner.Classifiable(db.Transactions.Where(t => t.BankAccountId == accountId && ids.Contains(t.Id)));
@@ -76,10 +84,16 @@ public sealed class ChangePlanner(IAppDbContext db, ClassificationLoader loader,
                 foreach (var row in chunk.Where(r => !r.State.Locked && r.State.Source is null or ClassificationSource.Mcc))
                 {
                     plan.Scanned++;
-                    Evaluate(plan, row, runtime.Rules, runtime.Context);
+                    var after = Evaluate(plan, row, runtime.Rules, runtime.Context);
+                    if (row.Booked && TransferPairing.CanBeALeg(after))
+                    {
+                        legs.Add(Leg(row, after));
+                    }
                 }
             }
         }
+
+        await PairWithOtherAccountsAsync(plan, accountId, legs, cancellationToken);
 
         return plan;
     }
@@ -151,12 +165,69 @@ public sealed class ChangePlanner(IAppDbContext db, ClassificationLoader loader,
         return plan;
     }
 
-    private static void Evaluate(ChangePlan plan, ScanRow row, IReadOnlyList<CompiledRule> rules, ClassificationContext context)
+    private static ClassificationState Evaluate(ChangePlan plan, ScanRow row, IReadOnlyList<CompiledRule> rules, ClassificationContext context)
     {
         var after = ClassificationEngine.Evaluate(row.Input, row.State, rules, context);
         if (!after.SameAs(row.State))
         {
             plan.Items.Add(new PlannedChange(row.Input.Id, row.State, after, row.Input.Amount, row.Input.Currency, row.Input.BookingDate));
+        }
+
+        return after;
+    }
+
+    private static TransferPairing.Leg Leg(ScanRow row, ClassificationState after) =>
+        new(row.Input.Id, row.Input.AccountId, row.Input.BookingDate, row.Input.Amount, row.Input.Currency, row.State, after);
+
+    /// <summary>
+    /// What a sync brought can be the second leg of a transfer whose first leg an earlier sync of another account already imported: the booked, unclassified movements of the other accounts close in
+    /// date and amount are the candidates. Only pairs that involve a new movement are made, so a sync never reaches back to pair two old ones.
+    /// </summary>
+    private async Task PairWithOtherAccountsAsync(ChangePlan plan, Guid accountId, List<TransferPairing.Leg> batch, CancellationToken cancellationToken)
+    {
+        if (batch.Count == 0 || plan.Runtime.Context.InternalTransferCategoryId is null)
+        {
+            return;
+        }
+
+        var from = batch.Min(l => l.BookingDate).AddDays(-TransferPairing.WindowDays);
+        var to = batch.Max(l => l.BookingDate).AddDays(TransferPairing.WindowDays);
+        var opposite = batch.Select(l => -l.Amount).Distinct().ToList();
+        var others = TransactionScanner.Classifiable(db.Transactions.Where(t =>
+            t.BankAccountId != accountId && t.Status == TransactionStatus.Booked && t.BookingDate >= from && t.BookingDate <= to && opposite.Contains(t.Amount.Amount)));
+
+        var legs = new List<TransferPairing.Leg>(batch);
+        await foreach (var chunk in scanner.ScanAsync(others, cancellationToken))
+        {
+            legs.AddRange(chunk.Where(r => r.Booked && TransferPairing.CanBeALeg(r.State)).Select(r => Leg(r, r.State)));
+        }
+
+        PairTransfers(plan, legs, involving: batch.Select(l => l.Id).ToHashSet());
+    }
+
+    /// <summary>Puts the legs <see cref="TransferPairing"/> is sure about into the transfer node. A leg a rule already changed (its tags) keeps that change: the pair replaces its planned state.</summary>
+    private static void PairTransfers(ChangePlan plan, IEnumerable<TransferPairing.Leg> legs, HashSet<Guid>? involving)
+    {
+        if (plan.Runtime.Context.InternalTransferCategoryId is not { } category)
+        {
+            return;
+        }
+
+        var index = plan.Items.Select((item, position) => (item.TransactionId, position)).ToDictionary(x => x.TransactionId, x => x.position);
+        foreach (var (credit, debit) in TransferPairing.Match(legs).Where(p => involving is null || involving.Contains(p.Credit.Id) || involving.Contains(p.Debit.Id)))
+        {
+            foreach (var leg in new[] { credit, debit })
+            {
+                var change = new PlannedChange(leg.Id, leg.Before, TransferPairing.AsTransfer(leg.After, category), leg.Amount, leg.Currency, leg.BookingDate);
+                if (index.TryGetValue(leg.Id, out var position))
+                {
+                    plan.Items[position] = change;
+                }
+                else
+                {
+                    plan.Items.Add(change);
+                }
+            }
         }
     }
 

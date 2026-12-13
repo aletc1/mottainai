@@ -29,6 +29,7 @@ public sealed class TransactionScanner(IAppDbContext db)
                 .Select(t => new
                 {
                     t.Id,
+                    t.Status,
                     t.BankAccountId,
                     t.BookingDate,
                     Amount = t.Amount.Amount,
@@ -76,7 +77,7 @@ public sealed class TransactionScanner(IAppDbContext db)
                         NormalizedBankTxCode = TextNormalizer.Normalize(r.BankTxCode),
                         NormalizedBankTxSubCode = TextNormalizer.Normalize(r.BankTxSubCode),
                     },
-                    new ClassificationState(r.CategoryId, r.MovementType, r.ClassificationSource, r.RuleId, r.ManualLocked, tags.GetValueOrDefault(r.Id) ?? [], r.ChangeSetId))),
+                    new ClassificationState(r.CategoryId, r.MovementType, r.ClassificationSource, r.RuleId, r.ManualLocked, tags.GetValueOrDefault(r.Id) ?? [], r.ChangeSetId), r.Status == TransactionStatus.Booked)),
             ];
 
             last = rows[^1].Id;

@@ -61,7 +61,8 @@ A bank may refuse more than a few accesses a day when **no person is present** (
 3. **Upsert** with the S6 deduplication ([0001](decisions/0001-transaction-deduplication.md)): nothing the bank already told us is inserted twice.
 4. **Reconcile** pending to booked (section 4), cancel stale pending, flag vanished booked movements.
 5. **Post-sync hook** (`IPostSyncPipeline`): two steps. `MovementTypeStep` sets Income or Expense by sign on rows nobody classified by hand, and heals `Unknown` ones. `ClassificationStep` (S8)
-   runs the rules engine on the new rows nobody classified yet (no source, or only the MCC map) and records **one `PostSync` change set per run and account** ([classification.md](classification.md)).
+   runs the rules engine on the new rows nobody classified yet (no source, or only the MCC map) and records **one `PostSync` change set per run and account** ([classification.md](classification.md)). It also pairs a new
+   movement with the opposite leg of a transfer between the family's own accounts that another account's earlier sync imported (same amount, at most 3 days apart, a single closest candidate; classification.md section 3).
    Both are idempotent and never touch a manual value or a locked row. A hook failure is the soft code `post-sync-failed` and never fails the import.
 6. **Finish**: duration, counters, failure count and next attempt are stored on the run and the connection; metrics and, when needed, alert log events are emitted.
 7. A run that exceeds `RunTimeBudget` becomes `Failed time-budget` and is **not requeued** (a shutdown still requeues).
