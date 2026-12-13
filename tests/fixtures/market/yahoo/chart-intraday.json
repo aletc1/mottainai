@@ -1,0 +1,50 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "EUR",
+          "symbol": "ACME.MC",
+          "gmtoffset": 3600
+        },
+        "timestamp": [
+          1767945600,
+          1767945660,
+          1767945720
+        ],
+        "indicators": {
+          "quote": [
+            {
+              "open": [
+                10.4,
+                10.41,
+                null
+              ],
+              "high": [
+                10.42,
+                10.43,
+                null
+              ],
+              "low": [
+                10.39,
+                10.4,
+                null
+              ],
+              "close": [
+                10.41,
+                10.42,
+                null
+              ],
+              "volume": [
+                500,
+                600,
+                null
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "error": null
+  }
+}

@@ -1,16 +1,17 @@
 #!/bin/bash
 # Sets (or rotates) one of the sign-in settings of the application in Key Vault: the Google and Microsoft client ids and secrets and the e-mail of the
-# platform administrator (docs/infra.md section 12). Run it by a person; the value is typed at a hidden prompt, goes through a pipe into a private temporary
+# platform administrator (docs/infra.md section 12), and the API keys of the market data sources (INV-1). Run it by a person; the value is typed at a hidden prompt, goes through a pipe into a private temporary
 # file and from there to ARM. It is never an argument (so never in `ps` or the shell history), never printed and never stored on disk beyond that file, which
 # is deleted on exit.
 #
 # Why through ARM: the vault's data plane is closed to laptops and to CI (docs/infra.md section 6), while the control plane can write the secret
-# (verified for the IBAN key by infra/keyvault/create-iban-key.sh). The application reads only secrets named Auth--* (and Iban--*) into configuration.
+# (verified for the IBAN key by infra/keyvault/create-iban-key.sh). The application reads only secrets named Auth--*, Market--* (and Iban--*) into configuration.
 #
 # Names (Key Vault does not allow ':', so '--' stands for it):
 #   Auth--Google--ClientId            Auth--Google--ClientSecret
 #   Auth--Microsoft--ClientId         Auth--Microsoft--ClientSecret
 #   Auth--PlatformAdminEmails--0      (your address; --1 for a second one)
+#   Market--Finnhub--ApiKey           Market--Fmp--ApiKey           Market--OpenFigi--ApiKey
 #
 # Setting a secret that exists adds a new version, which is how a client secret is rotated. The application reads secrets at start-up: restart the app
 # (a new revision, or `az containerapp revision restart`) for a change to take effect.
@@ -23,9 +24,9 @@ set -euo pipefail
 : "${AZURE_RESOURCE_GROUP:?Set AZURE_RESOURCE_GROUP}"
 name="${1:?usage: set-secret.sh <name>, e.g. Auth--Google--ClientId}"
 
-# Only the sign-in settings: this script cannot touch the IBAN key (create-iban-key.sh refuses to overwrite it on purpose) or anything else.
-if ! [[ "$name" =~ ^Auth--[A-Za-z0-9]+(--[A-Za-z0-9]+)*$ ]]; then
-  echo "The name must look like Auth--Google--ClientId (letters, digits and '--')." >&2
+# Only the sign-in and market settings: this script cannot touch the IBAN key (create-iban-key.sh refuses to overwrite it on purpose) or anything else.
+if ! [[ "$name" =~ ^(Auth|Market)--[A-Za-z0-9]+(--[A-Za-z0-9]+)*$ ]]; then
+  echo "The name must look like Auth--Google--ClientId or Market--Finnhub--ApiKey (letters, digits and '--')." >&2
   exit 1
 fi
 

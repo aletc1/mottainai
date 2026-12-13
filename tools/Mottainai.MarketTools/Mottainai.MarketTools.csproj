@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- The same user-secrets as the web application (Market:Finnhub:ApiKey and so on): set them once on src/Mottainai.Web. -->
+    <UserSecretsId>f4b57469-d24b-4f5d-b2a4-cf37027ae2a9</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Mottainai.Web\Mottainai.Web.csproj" />
+  </ItemGroup>
+
+</Project>
