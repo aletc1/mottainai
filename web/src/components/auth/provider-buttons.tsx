@@ -1,4 +1,5 @@
 import type { Provider } from '@/hooks/data/session';
+import { useT } from '@/lib/i18n/use-t';
 
 /**
  * "Continue with" buttons, drawn to each provider's branding guidelines: Google's white button with its multi-colour "G" and Roboto Medium 14 px, Microsoft's
@@ -48,6 +49,7 @@ const base =
   'inline-flex w-full items-center justify-center gap-3 border bg-white px-3 text-center transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
 
 export function ProviderButton({ provider, returnUrl = '/' }: ProviderButtonProps) {
+  const t = useT();
   // A plain link: the sign-in is a top-level redirect, never a fetch, so the browser (not the page) talks to the provider.
   const href = `/auth/login?provider=${provider}&returnUrl=${encodeURIComponent(returnUrl)}`;
 
@@ -59,7 +61,7 @@ export function ProviderButton({ provider, returnUrl = '/' }: ProviderButtonProp
         style={{ fontFamily: "Roboto, 'Google Sans', Arial, sans-serif" }}
       >
         <GoogleMark />
-        <span>Continue with Google</span>
+        <span>{t.auth.continueWith('Google')}</span>
       </a>
     );
   }
@@ -71,7 +73,7 @@ export function ProviderButton({ provider, returnUrl = '/' }: ProviderButtonProp
       style={{ fontFamily: "'Segoe UI', 'Segoe UI Web (West European)', system-ui, -apple-system, sans-serif" }}
     >
       <MicrosoftMark />
-      <span>Continue with Microsoft</span>
+      <span>{t.auth.continueWith('Microsoft')}</span>
     </a>
   );
 }

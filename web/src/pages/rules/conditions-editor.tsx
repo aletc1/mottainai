@@ -3,51 +3,61 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { accountLabel, useAccounts } from '@/hooks/data/accounts';
 import { useMembers } from '@/hooks/data/members';
-import { fields, movementTypes, newRow, type ConditionRow, type ConditionsModel } from '@/pages/rules/rule-model';
+import { useT } from '@/lib/i18n/use-t';
+import {
+  fieldLabel,
+  fields,
+  movementTypeLabel,
+  movementTypes,
+  newRow,
+  type ConditionRow,
+  type ConditionsModel
+} from '@/pages/rules/rule-model';
 
 const selectClass = 'h-8 w-full rounded-lg border bg-background px-2 text-sm';
 
 function ValueInputs({ row, onChange }: { row: ConditionRow; onChange: (patch: Partial<ConditionRow>) => void }) {
   const { data: accounts } = useAccounts();
   const { data: members } = useMembers();
+  const t = useT();
+  const c = t.rules.conditions;
   const kind = fields[row.field].kind;
 
   switch (kind) {
     case 'iban':
-      if (row.op === 'isOwnAccount')
-        return <span className="text-sm text-muted-foreground">Transfers between your own accounts</span>;
+      if (row.op === 'isOwnAccount') return <span className="text-sm text-muted-foreground">{c.ownTransfers}</span>;
       return (
         <Input
-          aria-label="IBAN"
+          aria-label={c.iban}
           value={row.a}
           disabled={row.raw !== undefined}
-          placeholder="ES91 …"
+          placeholder={c.ibanPlaceholder}
           onChange={(e) => onChange({ a: e.target.value })}
-          title={row.raw !== undefined ? 'Saved as a hash: delete the condition to enter another IBAN' : undefined}
+          title={row.raw !== undefined ? c.ibanSaved : undefined}
         />
       );
     case 'sign':
       return (
         <select
-          aria-label="Direction"
+          aria-label={c.direction}
           className={selectClass}
           value={row.a}
           onChange={(e) => onChange({ a: e.target.value })}
         >
-          <option value="">Choose…</option>
-          <option value="debit">Money out</option>
-          <option value="credit">Money in</option>
+          <option value="">{c.choose}</option>
+          <option value="debit">{c.moneyOut}</option>
+          <option value="credit">{c.moneyIn}</option>
         </select>
       );
     case 'account':
       return (
         <select
-          aria-label="Account"
+          aria-label={c.account}
           className={selectClass}
           value={row.a}
           onChange={(e) => onChange({ a: e.target.value })}
         >
-          <option value="">Choose…</option>
+          <option value="">{c.choose}</option>
           {accounts?.map((a) => (
             <option key={a.id} value={a.id}>
               {accountLabel(a)}
@@ -58,15 +68,15 @@ function ValueInputs({ row, onChange }: { row: ConditionRow; onChange: (patch: P
     case 'holder':
       return (
         <select
-          aria-label="Holder"
+          aria-label={c.holder}
           className={selectClass}
           value={row.a}
           onChange={(e) => onChange({ a: e.target.value })}
         >
-          <option value="">Choose…</option>
+          <option value="">{c.choose}</option>
           {members?.map((m) => (
             <option key={m.userId} value={m.userId}>
-              {m.displayName ?? m.email ?? 'Member'}
+              {m.displayName ?? m.email ?? c.member}
             </option>
           ))}
         </select>
@@ -74,15 +84,15 @@ function ValueInputs({ row, onChange }: { row: ConditionRow; onChange: (patch: P
     case 'movementType':
       return (
         <select
-          aria-label="Movement type"
+          aria-label={c.movementType}
           className={selectClass}
           value={row.a}
           onChange={(e) => onChange({ a: e.target.value })}
         >
-          <option value="">Choose…</option>
-          {movementTypes.map((t) => (
-            <option key={t} value={t}>
-              {t}
+          <option value="">{c.choose}</option>
+          {movementTypes.map((type) => (
+            <option key={type} value={type}>
+              {movementTypeLabel(t, type)}
             </option>
           ))}
         </select>
@@ -92,19 +102,24 @@ function ValueInputs({ row, onChange }: { row: ConditionRow; onChange: (patch: P
     case 'date':
     case 'mcc': {
       const range = row.op === 'between' || kind === 'day' || kind === 'date';
-      const type = kind === 'date' ? 'date' : kind === 'mcc' ? 'text' : 'number';
+      const inputType = kind === 'date' ? 'date' : kind === 'mcc' ? 'text' : 'number';
       return (
         <div className="flex items-center gap-2">
           <Input
-            aria-label={range ? 'From' : 'Value'}
-            type={type}
+            aria-label={range ? c.from : c.value}
+            type={inputType}
             value={row.a}
             onChange={(e) => onChange({ a: e.target.value })}
           />
           {range && (
             <>
-              <span className="text-sm text-muted-foreground">and</span>
-              <Input aria-label="To" type={type} value={row.b} onChange={(e) => onChange({ b: e.target.value })} />
+              <span className="text-sm text-muted-foreground">{c.and}</span>
+              <Input
+                aria-label={c.to}
+                type={inputType}
+                value={row.b}
+                onChange={(e) => onChange({ b: e.target.value })}
+              />
             </>
           )}
         </div>
@@ -113,10 +128,10 @@ function ValueInputs({ row, onChange }: { row: ConditionRow; onChange: (patch: P
     default:
       return (
         <Input
-          aria-label="Text"
+          aria-label={c.text}
           value={row.a}
           maxLength={200}
-          placeholder={row.op === 'regex' ? 'Pattern, e.g. \\b(TGSS|SEGURIDAD SOCIAL)\\b' : 'Text'}
+          placeholder={row.op === 'regex' ? c.regexPlaceholder : c.textPlaceholder}
           onChange={(e) => onChange({ a: e.target.value })}
         />
       );
@@ -131,47 +146,49 @@ export function ConditionsEditor({
   model: ConditionsModel;
   onChange: (model: ConditionsModel) => void;
 }) {
+  const t = useT();
+  const c = t.rules.conditions;
   const update = (index: number, patch: Partial<ConditionRow>) =>
     onChange({ ...model, rows: model.rows.map((r, i) => (i === index ? { ...r, ...patch } : r)) });
 
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 text-sm">
-        A movement matches when
+        {c.matchesWhen}
         <select
-          aria-label="Match"
+          aria-label={c.match}
           className="h-8 rounded-lg border bg-background px-2"
           value={model.mode}
           onChange={(e) => onChange({ ...model, mode: e.target.value as 'all' | 'any' })}
         >
-          <option value="all">all</option>
-          <option value="any">any</option>
+          <option value="all">{c.all}</option>
+          <option value="any">{c.any}</option>
         </select>
-        of these is true:
+        {c.ofTheseIsTrue}
       </div>
       {model.rows.map((row, index) => (
         <div key={index} className="grid items-start gap-2 sm:grid-cols-[14rem_11rem_1fr_auto]">
           <select
-            aria-label="Field"
+            aria-label={c.field}
             className={selectClass}
             value={row.field}
             onChange={(e) => update(index, { ...newRow(e.target.value) })}
           >
-            {Object.entries(fields).map(([key, def]) => (
+            {Object.keys(fields).map((key) => (
               <option key={key} value={key}>
-                {def.label}
+                {fieldLabel(t, key)}
               </option>
             ))}
           </select>
           <select
-            aria-label="Operator"
+            aria-label={c.operator}
             className={selectClass}
             value={row.op}
             onChange={(e) => update(index, { op: e.target.value, raw: undefined })}
           >
             {fields[row.field].ops.map((op) => (
               <option key={op.value} value={op.value}>
-                {op.label}
+                {t.rules.ops[op.label]}
               </option>
             ))}
           </select>
@@ -179,7 +196,7 @@ export function ConditionsEditor({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Remove condition"
+            aria-label={c.remove}
             onClick={() => onChange({ ...model, rows: model.rows.filter((_, i) => i !== index) })}
           >
             <Trash2 />
@@ -187,7 +204,7 @@ export function ConditionsEditor({
         </div>
       ))}
       <Button variant="outline" size="sm" onClick={() => onChange({ ...model, rows: [...model.rows, newRow()] })}>
-        <Plus /> Add a condition
+        <Plus /> {c.add}
       </Button>
     </div>
   );

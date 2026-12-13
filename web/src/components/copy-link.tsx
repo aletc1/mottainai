@@ -2,16 +2,24 @@ import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatDateTime } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 
 /** An invitation link, shown once. The secret is in its fragment; this page is the only place it exists in clear after creation. */
 export function CopyLink({ link, expiresAt }: { link: string; expiresAt: string }) {
   const [copied, setCopied] = useState(false);
+  const t = useT();
 
   return (
     <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
-      <p className="text-sm font-medium">Send this link to the person you are inviting. It is shown only now.</p>
+      <p className="text-sm font-medium">{t.common.invitationLinkNotice}</p>
       <div className="flex gap-2">
-        <Input readOnly value={link} onFocus={(event) => event.currentTarget.select()} aria-label="Invitation link" />
+        <Input
+          readOnly
+          value={link}
+          onFocus={(event) => event.currentTarget.select()}
+          aria-label={t.common.invitationLink}
+        />
         <Button
           variant="outline"
           onClick={() => {
@@ -19,10 +27,10 @@ export function CopyLink({ link, expiresAt }: { link: string; expiresAt: string 
           }}
         >
           {copied ? <Check /> : <Copy />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t.common.copied : t.common.copy}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">Single use. Valid until {new Date(expiresAt).toLocaleString()}.</p>
+      <p className="text-xs text-muted-foreground">{t.common.singleUseUntil(formatDateTime(expiresAt))}</p>
     </div>
   );
 }

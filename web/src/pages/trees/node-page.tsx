@@ -12,6 +12,7 @@ import { transactionFilters, useDashboardFilters } from '@/hooks/use-dashboard-f
 import { buildColorMap } from '@/lib/colors';
 import { currenciesOf, directionSign, prepareEvolution, yoyText } from '@/lib/evolution';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 import { addDays } from '@/lib/period';
 import { isGuid } from '@/lib/utils';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
@@ -47,6 +48,8 @@ function monthsAgo(today: string, months: number): string {
 const MONTHS_SHOWN = 36;
 
 function Node({ kind, id }: { kind: TreeKind; id: string }) {
+  const t = useT().trees;
+  const n = t.node;
   const tree = kind === 'categories' ? 'category' : 'tag';
   const route = kind === 'categories' ? '/categories' : '/tags';
   const [params, setParams] = useSearchParams();
@@ -87,14 +90,18 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
     return `/transactions?${filters.toString()}`;
   };
 
-  const direction = sign === 1 ? 'income' : 'spending';
   const lastWhole = [...evo.rows].reverse().find((r) => !r.partial);
   const summaryText =
     evo.rows.length === 0
-      ? 'There are no movements for this node yet.'
-      : `${node?.name ?? 'This node'} ${direction}: ${formatMoney(lastWhole?.total ?? evo.rows.at(-1)!.total, evo.currency!)} in ${lastWhole?.period ?? evo.rows.at(-1)!.period}${
-          lastWhole?.yoy != null ? `, ${yoyText(lastWhole.yoy)} on the ${yearly ? 'year' : 'same month'} before` : ''
-        }.`;
+      ? n.noMovements
+      : n.summary(
+          node?.name ?? n.thisNode,
+          sign === 1,
+          formatMoney(lastWhole?.total ?? evo.rows.at(-1)!.total, evo.currency!),
+          lastWhole?.period ?? evo.rows.at(-1)!.period,
+          lastWhole?.yoy != null ? yoyText(lastWhole.yoy) : null,
+          yearly
+        );
 
   return (
     <div className="space-y-6">
@@ -102,7 +109,7 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground">
             <Link to={route} className="hover:underline">
-              {kind === 'categories' ? 'Categories' : 'Tags'}
+              {t[kind].title}
             </Link>
           </p>
           <h1 className="text-2xl font-semibold tracking-tight">{node?.path ?? '…'}</h1>
@@ -110,20 +117,20 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
         <NodeSearch />
       </div>
 
-      <section className="space-y-3" aria-label="Evolution">
+      <section className="space-y-3" aria-label={n.evolution}>
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
-            label="Granularity"
+            label={n.granularity}
             value={yearly ? 'year' : 'month'}
             options={[
-              { value: 'month', label: 'By month' },
-              { value: 'year', label: 'By year' }
+              { value: 'month', label: n.byMonth },
+              { value: 'year', label: n.byYear }
             ]}
             onChange={(value) => setParam('g', value)}
           />
           {currencies.length > 1 && (
             <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              Currency
+              {n.currency}
               <select
                 className="h-9 rounded-lg border bg-background px-2 text-sm text-foreground"
                 value={currency ?? ''}
@@ -137,52 +144,45 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
               </select>
             </label>
           )}
-          {!yearly && <span className="text-xs text-muted-foreground">Last {MONTHS_SHOWN} months</span>}
+          {!yearly && <span className="text-xs text-muted-foreground">{n.lastMonths(MONTHS_SHOWN)}</span>}
         </div>
 
         <ErrorNotice error={evolution.error} />
         {evolution.isPending && <Skeleton className="h-72 w-full" />}
         {evolution.data && evo.rows.length === 0 && (
           <Alert>
-            <AlertDescription>No booked movements for this node{holder ? ' and holder' : ''} yet.</AlertDescription>
+            <AlertDescription>{n.noBooked(Boolean(holder))}</AlertDescription>
           </Alert>
         )}
         {evo.rows.length > 0 && (
           <>
-            {evolution.data?.childrenOverlap && (
-              <p className="text-sm text-muted-foreground">
-                A movement can carry several tags, so the parts can add up to more than the total.
-              </p>
-            )}
+            {evolution.data?.childrenOverlap && <p className="text-sm text-muted-foreground">{n.overlapNote}</p>}
             <EvolutionChart
               evolution={evo}
               colors={colors}
-              title={`${node?.name ?? 'Node'} by ${yearly ? 'year' : 'month'}`}
+              title={n.chartTitle(node?.name ?? n.nodeFallback, yearly)}
               summary={summaryText}
               yearly={yearly}
             />
             <DataTable
-              caption={`${node?.path ?? 'Node'} by ${yearly ? 'year' : 'month'}, in ${evo.currency}`}
+              caption={n.tableCaption(node?.path ?? n.nodeFallback, yearly, evo.currency!)}
               columns={[
-                { key: 'period', header: yearly ? 'Year' : 'Month' },
-                { key: 'total', header: 'Total', numeric: true },
-                { key: 'yoy', header: yearly ? 'vs previous year' : 'vs a year earlier', numeric: true },
+                { key: 'period', header: yearly ? n.colYear : n.colMonth },
+                { key: 'total', header: n.colTotal, numeric: true },
+                { key: 'yoy', header: yearly ? n.colVsYear : n.colVsMonth, numeric: true },
                 ...evo.series.map((s) => ({
                   key: s.key,
-                  header: s.role === 'Self' ? 'On this node' : s.name || 'Uncategorised',
+                  header: s.role === 'Self' ? n.onThisNode : s.name || n.uncategorised,
                   numeric: true
                 })),
-                { key: 'movements', header: 'Movements' }
+                { key: 'movements', header: n.colMovements }
               ]}
               rows={evo.rows.map((row) => ({
                 period: (
                   <>
                     {row.period}
                     {row.partial && (
-                      <abbr
-                        title="Partial: the history does not cover the whole period yet"
-                        className="ml-0.5 no-underline"
-                      >
+                      <abbr title={n.partialTitle} className="ml-0.5 no-underline">
                         *
                       </abbr>
                     )}
@@ -195,15 +195,12 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
                 ),
                 movements: (
                   <Link to={rowLink(row.start, addDays(row.end, 0))} className="underline underline-offset-4">
-                    See
+                    {n.see}
                   </Link>
                 )
               }))}
             />
-            <p className="text-xs text-muted-foreground">
-              * Partial: the history does not cover the whole period (or it is still running), so it is not compared.
-              Amounts are {sign === 1 ? 'income' : 'money out'}, shown positive.
-            </p>
+            <p className="text-xs text-muted-foreground">{n.footnote(sign === 1)}</p>
           </>
         )}
       </section>
@@ -211,25 +208,22 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
       <ErrorNotice error={summary.error} />
       {summary.isPending && <Skeleton className="h-32 w-full" />}
       {summary.data && (
-        <section className="space-y-3" aria-label="Total for the period">
-          <h2 className="text-lg font-medium first-letter:uppercase">Total for {period.label}</h2>
+        <section className="space-y-3" aria-label={n.totalForPeriod}>
+          <h2 className="text-lg font-medium first-letter:uppercase">{n.totalFor(period.label)}</h2>
           <p className="text-2xl font-semibold">
             <Money totals={summary.data.totals} />
           </p>
           {summary.data.pending.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              Pending, not counted above: <Money totals={summary.data.pending} />
+              {n.pendingNotCounted} <Money totals={summary.data.pending} />
             </p>
           )}
           {summary.data.childrenOverlap && (
-            <p className="text-sm text-muted-foreground">
-              {summary.data.overlapCount} movement{summary.data.overlapCount === 1 ? ' carries' : 's carry'} more than
-              one of these tags, so the parts add up to more than the total.
-            </p>
+            <p className="text-sm text-muted-foreground">{n.overlapCount(summary.data.overlapCount)}</p>
           )}
           {summary.data.breakdown.length > 0 && (
             <table className="w-full max-w-xl text-sm">
-              <caption className="sr-only">Breakdown of the total by child</caption>
+              <caption className="sr-only">{n.breakdownCaption}</caption>
               <tbody>
                 {summary.data.breakdown.map((b) => (
                   <tr key={`${b.role}-${b.nodeId}`} className="border-b">
@@ -240,7 +234,7 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
                         </Link>
                       ) : (
                         <span className="text-muted-foreground">
-                          {b.role === 'Self' ? 'Directly on this node' : b.name || 'Uncategorised'}
+                          {b.role === 'Self' ? n.directlyOnThis : b.name || n.uncategorised}
                         </span>
                       )}
                     </th>
@@ -257,7 +251,7 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
               to={`/explore?${new URLSearchParams([...new URLSearchParams(search), ['tree', tree], ['node', id]]).toString()}`}
               className="underline underline-offset-4"
             >
-              Open in the explorer
+              {n.openInExplorer}
             </Link>
           </p>
         </section>

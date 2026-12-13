@@ -25,7 +25,7 @@ function renderAt(search: string) {
 describe('PeriodControl', () => {
   it('steps back and forward through months, keeping the choice in the address', () => {
     renderAt('?p=2026-03');
-    expect(screen.getByText('marzo de 2026')).toBeInTheDocument();
+    expect(screen.getByText('March 2026')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous period' }));
     expect(screen.getByTestId('where')).toHaveTextContent('?p=2026-02');

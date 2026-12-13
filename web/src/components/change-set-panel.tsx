@@ -6,26 +6,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useChangeSet, useChangeSetItems, useChangeSetMutations, type CategoryDiff } from '@/hooks/data/changeSets';
 import { useTree } from '@/hooks/data/trees';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
-
-const kindLabel: Record<string, string> = {
-  RuleApply: 'Rule applied to history',
-  RulesApplyAll: 'All rules run',
-  Reclassify: 'Bulk change',
-  Manual: 'Manual change',
-  PostSync: 'After a sync',
-  Merge: 'Merge'
-};
-
-const skippedLabel: Record<string, string> = {
-  'changed-since-draft': 'changed after the draft was made',
-  'changed-since-apply': 'changed after the change was applied'
-};
+import { useT } from '@/lib/i18n/use-t';
 
 /**
  * One change set: its diff (what moves between categories, per currency), the movements, what was skipped, and the button for the next step (apply a draft, undo an applied one).
  * Everything that changes many movements goes through here, so a person always sees the effect before it happens.
  */
 export function ChangeSetPanel({ id, onChanged }: { id: string; onChanged?: () => void }) {
+  const t = useT();
+  const cs = t.changeSets;
+  const p = cs.panel;
   const { data: set, isPending, error } = useChangeSet(id);
   const { data: categories } = useTree('categories', true);
   const [page, setPage] = useState(1);
@@ -37,7 +27,7 @@ export function ChangeSetPanel({ id, onChanged }: { id: string; onChanged?: () =
   if (error || !set) return <ErrorNotice error={error} />;
 
   const name = (categoryId: string | null) =>
-    categoryId ? (categories?.find((c) => c.id === categoryId)?.path ?? 'Removed category') : 'Uncategorised';
+    categoryId ? (categories?.find((c) => c.id === categoryId)?.path ?? p.removedCategory) : p.uncategorised;
   const pages = items ? Math.max(1, Math.ceil(items.total / items.pageSize)) : 1;
   const byCurrency = new Map<string, CategoryDiff[]>();
   for (const diff of set.summary?.categories ?? [])
@@ -46,35 +36,27 @@ export function ChangeSetPanel({ id, onChanged }: { id: string; onChanged?: () =
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={set.status === 'Applied' ? 'default' : 'outline'}>{set.status}</Badge>
-        <span className="text-sm">{kindLabel[set.kind] ?? set.kind}</span>
+        <Badge variant={set.status === 'Applied' ? 'default' : 'outline'}>{cs.status[set.status] ?? set.status}</Badge>
+        <span className="text-sm">{cs.kind[set.kind] ?? set.kind}</span>
         <span className="text-sm text-muted-foreground">
-          {set.itemCount} movement{set.itemCount === 1 ? '' : 's'} · {formatDateTime(set.createdAt)}
+          {cs.movements(set.itemCount)} · {formatDateTime(set.createdAt)}
         </span>
       </div>
 
       {set.status === 'Draft' && (
-        <p className="text-sm text-muted-foreground">
-          This is a draft: nothing has changed yet. It expires {set.expiresAt ? formatDateTime(set.expiresAt) : 'soon'}.
-        </p>
+        <p className="text-sm text-muted-foreground">{p.draft(set.expiresAt ? formatDateTime(set.expiresAt) : null)}</p>
       )}
-      {set.status === 'Expired' && (
-        <p className="text-sm text-muted-foreground">This draft expired. Propose the change again to apply it.</p>
-      )}
-      {set.kind === 'Merge' && (
-        <p className="text-sm text-muted-foreground">
-          A merge cannot be undone as a whole: move the movements back by hand if it was a mistake.
-        </p>
-      )}
+      {set.status === 'Expired' && <p className="text-sm text-muted-foreground">{p.expired}</p>}
+      {set.kind === 'Merge' && <p className="text-sm text-muted-foreground">{p.mergeNote}</p>}
 
       {[...byCurrency.entries()].map(([currency, diffs]) => (
         <div key={currency} className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
-                <th className="py-1.5 pr-3 font-medium">Category ({currency})</th>
-                <th className="py-1.5 pr-3 text-right font-medium">Before</th>
-                <th className="py-1.5 text-right font-medium">After</th>
+                <th className="py-1.5 pr-3 font-medium">{p.categoryColumn(currency)}</th>
+                <th className="py-1.5 pr-3 text-right font-medium">{p.before}</th>
+                <th className="py-1.5 text-right font-medium">{p.after}</th>
               </tr>
             </thead>
             <tbody>
@@ -95,20 +77,19 @@ export function ChangeSetPanel({ id, onChanged }: { id: string; onChanged?: () =
       ))}
       {set.summary && (set.summary.tags.length > 0 || set.summary.movementTypeChanges > 0) && (
         <p className="text-sm text-muted-foreground">
-          {set.summary.tags.reduce((n, t) => n + t.added, 0)} tags added,{' '}
-          {set.summary.tags.reduce((n, t) => n + t.removed, 0)} removed, {set.summary.movementTypeChanges} movement
-          types changed.
+          {p.summary(
+            set.summary.tags.reduce((n, x) => n + x.added, 0),
+            set.summary.tags.reduce((n, x) => n + x.removed, 0),
+            set.summary.movementTypeChanges
+          )}
         </p>
       )}
 
       {set.skippedCount > 0 && (
         <div className="rounded-lg border border-destructive/40 p-3 text-sm">
-          <p className="font-medium">
-            {set.skippedCount} movement{set.skippedCount === 1 ? ' was' : 's were'} skipped
-          </p>
+          <p className="font-medium">{p.skipped(set.skippedCount)}</p>
           <p className="text-muted-foreground">
-            Someone or something changed them in the meantime, so they were left as they are:{' '}
-            {[...new Set(set.skipped.map((s) => skippedLabel[s.code] ?? s.code))].join(', ')}.
+            {p.skippedNote([...new Set(set.skipped.map((s) => p.skippedReason[s.code] ?? s.code))].join(', '))}
           </p>
         </div>
       )}
@@ -119,11 +100,11 @@ export function ChangeSetPanel({ id, onChanged }: { id: string; onChanged?: () =
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="py-1.5 pr-3 font-medium">Date</th>
-                  <th className="py-1.5 pr-3 text-right font-medium">Amount</th>
-                  <th className="py-1.5 pr-3 font-medium">Movement</th>
-                  <th className="py-1.5 pr-3 font-medium">Before → after</th>
-                  <th className="py-1.5 font-medium">Result</th>
+                  <th className="py-1.5 pr-3 font-medium">{p.date}</th>
+                  <th className="py-1.5 pr-3 text-right font-medium">{p.amount}</th>
+                  <th className="py-1.5 pr-3 font-medium">{p.movement}</th>
+                  <th className="py-1.5 pr-3 font-medium">{p.beforeAfter}</th>
+                  <th className="py-1.5 font-medium">{p.result}</th>
                 </tr>
               </thead>
               <tbody>
@@ -135,15 +116,18 @@ export function ChangeSetPanel({ id, onChanged }: { id: string; onChanged?: () =
                     </td>
                     <td className="max-w-56 truncate py-1.5 pr-3">{i.counterpartyName ?? i.description}</td>
                     <td className="py-1.5 pr-3">
-                      {i.beforeCategory ?? 'Uncategorised'} → {i.afterCategory ?? 'Uncategorised'}
+                      {i.beforeCategory ?? p.uncategorised} → {i.afterCategory ?? p.uncategorised}
                       {i.beforeMovementType !== i.afterMovementType && (
                         <span className="text-muted-foreground">
                           {' '}
-                          ({i.beforeMovementType} → {i.afterMovementType})
+                          ({cs.movementTypes[i.beforeMovementType] ?? i.beforeMovementType} →{' '}
+                          {cs.movementTypes[i.afterMovementType] ?? i.afterMovementType})
                         </span>
                       )}
                     </td>
-                    <td className="py-1.5 whitespace-nowrap text-muted-foreground">{i.outcome}</td>
+                    <td className="py-1.5 whitespace-nowrap text-muted-foreground">
+                      {cs.outcome[i.outcome] ?? i.outcome}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -152,13 +136,11 @@ export function ChangeSetPanel({ id, onChanged }: { id: string; onChanged?: () =
           {pages > 1 && (
             <div className="flex items-center justify-between gap-2">
               <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                Previous
+                {cs.previous}
               </Button>
-              <span className="text-sm text-muted-foreground">
-                Page {page} of {pages}
-              </span>
+              <span className="text-sm text-muted-foreground">{cs.page(page, pages)}</span>
               <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-                Next
+                {cs.next}
               </Button>
             </div>
           )}
@@ -176,7 +158,7 @@ export function ChangeSetPanel({ id, onChanged }: { id: string; onChanged?: () =
               })
             }
           >
-            Apply {set.itemCount} change{set.itemCount === 1 ? '' : 's'}
+            {p.apply(set.itemCount)}
           </Button>
         )}
         {set.status === 'Applied' && set.kind !== 'Merge' && (
@@ -189,7 +171,7 @@ export function ChangeSetPanel({ id, onChanged }: { id: string; onChanged?: () =
               })
             }
           >
-            Undo
+            {p.undo}
           </Button>
         )}
       </div>

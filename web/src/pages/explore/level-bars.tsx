@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { NEUTRAL_COLOR } from '@/lib/colors';
 import { formatMoney, formatPercent } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 
 export interface Bar {
   key: string;
@@ -19,6 +20,7 @@ export interface Bar {
  * screen reader get the drill-down for free; the amount is written, never only drawn.
  */
 export function LevelBars({ bars, currency, total }: { bars: Bar[]; currency: string; total: number }) {
+  const t = useT().explore;
   const max = Math.max(...bars.map((b) => Math.abs(b.value)), 1);
 
   return (
@@ -34,7 +36,7 @@ export function LevelBars({ bars, currency, total }: { bars: Bar[]; currency: st
                   className="inline-block size-2.5 shrink-0 rounded-xs"
                   style={{ backgroundColor: color }}
                 />
-                <span className="truncate">{bar.name || 'Uncategorised'}</span>
+                <span className="truncate">{bar.name || t.uncategorised}</span>
                 {bar.note && <span className="shrink-0 text-xs text-muted-foreground">{bar.note}</span>}
               </span>
               <span className="flex shrink-0 items-center gap-1 text-sm tabular-nums">

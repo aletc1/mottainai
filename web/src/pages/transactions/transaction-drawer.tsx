@@ -11,6 +11,7 @@ import { useRuleMutations } from '@/hooks/data/rules';
 import { useTree } from '@/hooks/data/trees';
 import { useTransaction, type Transaction } from '@/hooks/data/transactions';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 
 function Row({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) return null;
@@ -22,52 +23,46 @@ function Row({ label, value }: { label: string; value: string | null | undefined
   );
 }
 
-const sourceLabel: Record<string, string> = {
-  Manual: 'set by a person',
-  Rule: 'set by a rule',
-  Mcc: 'from the merchant category',
-  System: 'from before the rules existed',
-  AI: 'suggested'
-};
-
 /** The classification of one movement and its edit: a person's decision is applied at once, recorded, and locks the category and type against rules. */
-function Classification({ t }: { t: Transaction }) {
+function Classification({ tx }: { tx: Transaction }) {
+  const t = useT();
+  const d = t.transactions.drawer;
   const navigate = useNavigate();
   const { data: categories } = useTree('categories');
   const { data: tags } = useTree('tags');
   const { classify } = useChangeSetMutations();
   const { fromTransaction } = useRuleMutations();
-  const [categoryId, setCategoryId] = useState(t.categoryId ?? '');
+  const [categoryId, setCategoryId] = useState(tx.categoryId ?? '');
   const [tagId, setTagId] = useState('');
-  const editable = t.status === 'Booked' || t.status === 'Pending';
+  const editable = tx.status === 'Booked' || tx.status === 'Pending';
 
   return (
     <section className="space-y-3 border-t pt-4">
-      <h3 className="text-sm font-medium">Classification</h3>
+      <h3 className="text-sm font-medium">{d.classification}</h3>
       <p className="text-sm">
-        {t.categoryPath ?? 'Uncategorised'}
-        {t.classificationSource && (
+        {tx.categoryPath ?? t.transactions.uncategorised}
+        {tx.classificationSource && (
           <span className="text-muted-foreground">
             {' '}
-            · {sourceLabel[t.classificationSource] ?? t.classificationSource}
+            · {d.source[tx.classificationSource] ?? tx.classificationSource}
           </span>
         )}
-        {t.manualLocked && (
+        {tx.manualLocked && (
           <Badge className="ml-2" variant="secondary">
-            Locked
+            {d.locked}
           </Badge>
         )}
       </p>
-      {t.tags.length > 0 && (
+      {tx.tags.length > 0 && (
         <div className="flex flex-wrap gap-1">
-          {t.tags.map((tag) => (
+          {tx.tags.map((tag) => (
             <Button
               key={tag.id}
               variant="outline"
               size="xs"
               disabled={!editable || classify.isPending}
-              title={`${tag.source} tag${editable ? ': click to remove' : ''}`}
-              onClick={() => classify.mutate({ transactionId: t.id, change: { removeTags: [tag.id] } })}
+              title={d.tagTitle(d.tagSource[tag.source] ?? tag.source, editable)}
+              onClick={() => classify.mutate({ transactionId: tx.id, change: { removeTags: [tag.id] } })}
             >
               {tag.path} {editable && '×'}
             </Button>
@@ -82,15 +77,15 @@ function Classification({ t }: { t: Transaction }) {
                 nodes={categories}
                 value={categoryId}
                 onChange={setCategoryId}
-                emptyLabel="Choose a category…"
+                emptyLabel={d.chooseCategory}
               />
             </div>
             <Button
               size="sm"
-              disabled={!categoryId || categoryId === t.categoryId || classify.isPending}
-              onClick={() => classify.mutate({ transactionId: t.id, change: { categoryId } })}
+              disabled={!categoryId || categoryId === tx.categoryId || classify.isPending}
+              onClick={() => classify.mutate({ transactionId: tx.id, change: { categoryId } })}
             >
-              Set
+              {d.set}
             </Button>
           </div>
           <div className="flex items-center gap-2">
@@ -99,8 +94,8 @@ function Classification({ t }: { t: Transaction }) {
                 nodes={tags}
                 value={tagId}
                 onChange={setTagId}
-                emptyLabel="Add a tag…"
-                exclude={new Set(t.tags.map((x) => x.id))}
+                emptyLabel={d.addTagPlaceholder}
+                exclude={new Set(tx.tags.map((x) => x.id))}
               />
             </div>
             <Button
@@ -109,23 +104,23 @@ function Classification({ t }: { t: Transaction }) {
               disabled={!tagId || classify.isPending}
               onClick={() =>
                 classify.mutate(
-                  { transactionId: t.id, change: { addTags: [tagId] } },
+                  { transactionId: tx.id, change: { addTags: [tagId] } },
                   { onSuccess: () => setTagId('') }
                 )
               }
             >
-              Add
+              {d.add}
             </Button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {t.manualLocked && (
+            {tx.manualLocked && (
               <Button
                 variant="ghost"
                 size="sm"
                 disabled={classify.isPending}
-                onClick={() => classify.mutate({ transactionId: t.id, change: { resetToAutomatic: true } })}
+                onClick={() => classify.mutate({ transactionId: tx.id, change: { resetToAutomatic: true } })}
               >
-                Hand back to the rules
+                {d.handBackToRules}
               </Button>
             )}
             <Button
@@ -133,10 +128,10 @@ function Classification({ t }: { t: Transaction }) {
               size="sm"
               disabled={fromTransaction.isPending}
               onClick={() =>
-                fromTransaction.mutate(t.id, { onSuccess: (draft) => navigate('/rules/new', { state: { draft } }) })
+                fromTransaction.mutate(tx.id, { onSuccess: (draft) => navigate('/rules/new', { state: { draft } }) })
               }
             >
-              Create a rule from this movement
+              {d.createRule}
             </Button>
           </div>
           <ErrorNotice error={classify.error ?? fromTransaction.error} />
@@ -148,6 +143,8 @@ function Classification({ t }: { t: Transaction }) {
 
 /** The mapped fields of one movement. The bank's raw payload never leaves the server, so there is none to show. */
 export function TransactionDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+  const t = useT();
+  const d = t.transactions.drawer;
   const { data, isPending, error } = useTransaction(id);
 
   useEffect(() => {
@@ -156,62 +153,57 @@ export function TransactionDrawer({ id, onClose }: { id: string; onClose: () => 
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const t = data?.transaction;
+  const tx = data?.transaction;
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
       <aside
         role="dialog"
-        aria-label="Movement detail"
+        aria-label={d.label}
         className="h-full w-full max-w-md space-y-4 overflow-y-auto bg-background p-5 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-2">
-          <h2 className="text-lg font-semibold">Movement</h2>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
+          <h2 className="text-lg font-semibold">{d.title}</h2>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label={d.close}>
             <X />
           </Button>
         </div>
         <ErrorNotice error={error} />
         {isPending && <Skeleton className="h-40 w-full" />}
-        {data && t && (
+        {data && tx && (
           <>
-            <p className="text-2xl font-semibold">{formatMoney(t.amount, t.currency)}</p>
+            <p className="text-2xl font-semibold">{formatMoney(tx.amount, tx.currency)}</p>
             <div className="space-x-1">
-              <Badge variant={t.status === 'Booked' ? 'default' : 'outline'}>{t.status}</Badge>
-              {t.missingFromSource && <Badge variant="destructive">Review</Badge>}
+              <Badge variant={tx.status === 'Booked' ? 'default' : 'outline'}>
+                {t.transactions.status[tx.status] ?? tx.status}
+              </Badge>
+              {tx.missingFromSource && <Badge variant="destructive">{t.transactions.review}</Badge>}
             </div>
-            {t.status === 'Superseded' && (
-              <p className="text-sm text-muted-foreground">
-                This pending movement was replaced by a booked one; the booked movement is the one that counts.
-              </p>
-            )}
-            {t.status === 'Cancelled' && (
-              <p className="text-sm text-muted-foreground">The bank never booked this pending movement.</p>
-            )}
-            {t.missingFromSource && (
-              <p className="text-sm text-muted-foreground">
-                The bank no longer reports this booked movement. It is kept and still counts: check it against the bank
-                app (it may be a reversal).
-              </p>
-            )}
+            {tx.status === 'Superseded' && <p className="text-sm text-muted-foreground">{d.superseded}</p>}
+            {tx.status === 'Cancelled' && <p className="text-sm text-muted-foreground">{d.cancelled}</p>}
+            {tx.missingFromSource && <p className="text-sm text-muted-foreground">{d.missing}</p>}
             <dl className="space-y-3">
-              <Row label="Account" value={t.accountName} />
-              <Row label="Booking date" value={formatDate(t.bookingDate)} />
-              <Row label="Value date" value={formatDate(t.valueDate)} />
-              <Row label="Counterparty" value={t.counterpartyName} />
-              <Row label="Description" value={t.description} />
-              <Row label="Type" value={data.movementType} />
-              <Row label="Merchant category (MCC)" value={data.mcc} />
+              <Row label={d.account} value={tx.accountName} />
+              <Row label={d.bookingDate} value={formatDate(tx.bookingDate)} />
+              <Row label={d.valueDate} value={formatDate(tx.valueDate)} />
+              <Row label={d.counterparty} value={tx.counterpartyName} />
+              <Row label={d.description} value={tx.description} />
               <Row
-                label="Bank transaction code"
-                value={[data.bankTxCode, data.bankTxSubCode].filter(Boolean).join(' / ')}
+                label={d.type}
+                value={
+                  data.movementType
+                    ? (t.transactions.movementTypes[data.movementType] ?? data.movementType)
+                    : data.movementType
+                }
               />
-              <Row label="Bank reference" value={data.entryReference} />
-              <Row label="Imported" value={formatDateTime(data.importedAt)} />
-              <Row label="Last updated" value={formatDateTime(data.updatedAt)} />
+              <Row label={d.mcc} value={data.mcc} />
+              <Row label={d.bankTxCode} value={[data.bankTxCode, data.bankTxSubCode].filter(Boolean).join(' / ')} />
+              <Row label={d.bankReference} value={data.entryReference} />
+              <Row label={d.imported} value={formatDateTime(data.importedAt)} />
+              <Row label={d.updated} value={formatDateTime(data.updatedAt)} />
             </dl>
-            <Classification key={`${t.id}-${t.categoryId}-${t.tags.length}-${t.manualLocked}`} t={t} />
+            <Classification key={`${tx.id}-${tx.categoryId}-${tx.tags.length}-${tx.manualLocked}`} tx={tx} />
           </>
         )}
       </aside>

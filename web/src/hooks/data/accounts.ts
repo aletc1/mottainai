@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApiMutation, useGet } from '@/hooks/core';
 import { apiRequest } from '@/lib/api';
+import { currentMessages } from '@/lib/i18n/use-t';
 import type { Holder } from '@/hooks/data/banks';
 
 export interface Balance {
@@ -56,7 +57,13 @@ export interface HolderShare {
 export const accountsKey = ['accounts'] as const;
 
 export function accountLabel(account: Pick<BankAccount, 'displayName' | 'name' | 'product' | 'ibanMasked'>) {
-  return account.displayName ?? account.name ?? account.product ?? account.ibanMasked ?? 'Account';
+  return (
+    account.displayName ??
+    account.name ??
+    account.product ??
+    account.ibanMasked ??
+    currentMessages().banks.connection.accountFallback
+  );
 }
 
 export function useAccounts() {

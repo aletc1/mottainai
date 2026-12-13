@@ -127,7 +127,7 @@ describe('MonthlyChart', () => {
     render(<MonthlyChart series={series} currency="EUR" />);
     fireEvent.click(screen.getByRole('button', { name: 'Show table' }));
     const table = screen.getByRole('table');
-    expect(within(table).getByText(/marzo de 2026 \(partial\)/)).toBeInTheDocument();
+    expect(within(table).getByText(/March 2026 \(partial\)/)).toBeInTheDocument();
     expect(within(table).getAllByRole('row')).toHaveLength(4);
   });
 });

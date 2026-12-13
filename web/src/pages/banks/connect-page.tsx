@@ -16,6 +16,7 @@ import {
 } from '@/hooks/data/banks';
 import { useConnectors } from '@/hooks/data/connectors';
 import { useSession } from '@/hooks/data/session';
+import { useT } from '@/lib/i18n/use-t';
 
 const countries = [
   'ES',
@@ -39,6 +40,7 @@ const countries = [
 
 /** Pick a country, a bank and one of your active connectors, then go to the bank. Connecting the same bank again through the same connector is a reconnection. */
 export function ConnectPage() {
+  const t = useT().banks.connect;
   const { data: session } = useSession();
   const { data: connectors, isPending } = useConnectors();
   const { data: connections } = useBankConnections();
@@ -78,9 +80,9 @@ export function ConnectPage() {
     return (
       <Alert>
         <AlertDescription className="space-y-2">
-          <p>You need an active connector of your own before connecting a bank.</p>
+          <p>{t.needConnector}</p>
           <Button asChild>
-            <Link to="/connectors/new">Create a connector</Link>
+            <Link to="/connectors/new">{t.createConnector}</Link>
           </Button>
         </AlertDescription>
       </Alert>
@@ -89,19 +91,16 @@ export function ConnectPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Connect a bank</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
       <Card>
         <CardHeader>
-          <CardTitle>Bank</CardTitle>
-          <CardDescription>
-            You will sign in at your bank, which asks you to confirm sharing your accounts. We never see your bank
-            password.
-          </CardDescription>
+          <CardTitle>{t.bankTitle}</CardTitle>
+          <CardDescription>{t.bankDescription}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="connector">Connector</Label>
+              <Label htmlFor="connector">{t.connector}</Label>
               <select
                 id="connector"
                 value={connectorId}
@@ -113,13 +112,13 @@ export function ConnectPage() {
               >
                 {mine.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} — {c.accountsFree} free
+                    {t.connectorOption(c.name, c.accountsFree)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="country">Country</Label>
+              <Label htmlFor="country">{t.country}</Label>
               <select
                 id="country"
                 value={country}
@@ -137,18 +136,18 @@ export function ConnectPage() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bank-search">Search</Label>
+              <Label htmlFor="bank-search">{t.search}</Label>
               <Input id="bank-search" value={search} onChange={(event) => setSearch(event.target.value)} />
             </div>
           </div>
           <div className="flex gap-4 text-sm">
             <label className="flex items-center gap-2">
               <input type="radio" name="psu" checked={personal} onChange={() => setPersonal(true)} />
-              Personal
+              {t.personal}
             </label>
             <label className="flex items-center gap-2">
               <input type="radio" name="psu" checked={!personal} onChange={() => setPersonal(false)} />
-              Business
+              {t.business}
             </label>
           </div>
 
@@ -169,17 +168,14 @@ export function ConnectPage() {
               </li>
             ))}
           </ul>
-          {aspsps.data && shown.length === 0 && <p className="text-sm text-muted-foreground">No bank matches.</p>}
+          {aspsps.data && shown.length === 0 && <p className="text-sm text-muted-foreground">{t.noMatch}</p>}
 
           {selected && existing && (
             <Alert>
               <AlertDescription className="space-y-2">
-                <p>
-                  You already connected {selected.name} through {connector?.name}. Reconnect it instead of creating a
-                  second connection.
-                </p>
+                <p>{t.alreadyConnected(selected.name, connector?.name)}</p>
                 <Button disabled={reconnect.isPending} onClick={() => reconnect.mutate(existing.id, { onSuccess: go })}>
-                  Reconnect
+                  {t.reconnect}
                 </Button>
               </AlertDescription>
             </Alert>
@@ -199,15 +195,11 @@ export function ConnectPage() {
                 )
               }
             >
-              Continue to {selected.name}
+              {t.continueTo(selected.name)}
             </Button>
           )}
           <ErrorNotice error={start.error ?? reconnect.error} />
-          {session?.user && (
-            <p className="text-xs text-muted-foreground">
-              Consent is valid for the longest period the bank allows; you will be asked to reconnect before it ends.
-            </p>
-          )}
+          {session?.user && <p className="text-xs text-muted-foreground">{t.consentNote}</p>}
         </CardContent>
       </Card>
     </div>

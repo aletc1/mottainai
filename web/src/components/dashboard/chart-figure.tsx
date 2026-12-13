@@ -1,6 +1,7 @@
 import { Table2 } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n/use-t';
 import { cn } from '@/lib/utils';
 
 /**
@@ -23,6 +24,7 @@ export function ChartFigure({
   children: ReactNode;
   className?: string;
 }) {
+  const t = useT();
   const id = useId();
   const [showTable, setShowTable] = useState(false);
 
@@ -46,7 +48,7 @@ export function ChartFigure({
             onClick={() => setShowTable((value) => !value)}
           >
             <Table2 />
-            {showTable ? 'Show chart' : 'Show table'}
+            {showTable ? t.dashboard.showChart : t.dashboard.showTable}
           </Button>
         )}
       </figcaption>

@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router';
 import { Segmented } from '@/components/dashboard/segmented';
 import { useCategoryBreakdown } from '@/hooks/data/dashboard';
 import { useDashboardFilters } from '@/hooks/use-dashboard-filters';
+import { useT } from '@/lib/i18n/use-t';
 import type { Direction } from '@/lib/explore';
 import { CategoryExplorer } from '@/pages/explore/category-explorer';
 import { TagExplorer } from '@/pages/explore/tag-explorer';
@@ -11,6 +12,7 @@ import { TagExplorer } from '@/pages/explore/tag-explorer';
  * in the tree, the view and the direction are in the address too, so a place in it can be shared.
  */
 export function ExplorePage() {
+  const t = useT().explore;
   const [params, setParams] = useSearchParams();
   const { api } = useDashboardFilters();
   const tree = params.get('tree') === 'tag' ? 'tag' : 'category';
@@ -34,15 +36,15 @@ export function ExplorePage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Explore</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
 
       <div className="flex flex-wrap items-center gap-3">
         <Segmented
-          label="What to explore"
+          label={t.whatToExplore}
           value={tree}
           options={[
-            { value: 'category', label: 'Categories' },
-            { value: 'tag', label: 'Tags' }
+            { value: 'category', label: t.categories },
+            { value: 'tag', label: t.tags }
           ]}
           onChange={(value) =>
             update((next) => {
@@ -53,11 +55,11 @@ export function ExplorePage() {
         />
         {tree === 'category' && (
           <Segmented
-            label="Direction"
+            label={t.direction}
             value={direction}
             options={[
-              { value: 'spend', label: 'Spending' },
-              { value: 'income', label: 'Income' }
+              { value: 'spend', label: t.spending },
+              { value: 'income', label: t.income }
             ]}
             onChange={(value) =>
               update((next) => {
@@ -68,17 +70,17 @@ export function ExplorePage() {
           />
         )}
         <Segmented
-          label="View"
+          label={t.view}
           value={view}
           options={[
-            { value: 'bars', label: 'Bars' },
-            { value: 'treemap', label: 'Treemap' }
+            { value: 'bars', label: t.bars },
+            { value: 'treemap', label: t.treemap }
           ]}
           onChange={(value) => update((next) => next.set('view', value))}
         />
         {tree === 'category' && currencies.length > 1 && (
           <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            Currency
+            {t.currency}
             <select
               className="h-9 rounded-lg border bg-background px-2 text-sm text-foreground"
               value={currencyParam ?? currencies[0]}

@@ -4,6 +4,7 @@ import type { TopCategory } from '@/hooks/data/dashboard';
 import { NEUTRAL_COLOR } from '@/lib/colors';
 import { changeRatio } from '@/lib/cashflow';
 import { formatMoney, formatPercent } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 
 /** The biggest spending categories of the period, each against what it usually is, with a bar for scale. Every row opens that category in the explorer. */
 export function TopCategories({
@@ -21,8 +22,9 @@ export function TopCategories({
   /** The explorer address for a node, with the period and holder carried over. */
   linkTo: (nodeId: string | null) => string;
 }) {
+  const t = useT().home.topCategories;
   const max = Math.max(...categories.map((c) => c.spending), 1);
-  if (categories.length === 0) return <p className="text-sm text-muted-foreground">No spending in this period.</p>;
+  if (categories.length === 0) return <p className="text-sm text-muted-foreground">{t.noSpending}</p>;
 
   return (
     <ol className="space-y-3">
@@ -38,7 +40,7 @@ export function TopCategories({
                   className="inline-block size-2.5 shrink-0 rounded-xs"
                   style={{ backgroundColor: color }}
                 />
-                <span className="truncate">{category.name || 'Uncategorised'}</span>
+                <span className="truncate">{category.name || t.uncategorised}</span>
               </Link>
               <span className="text-sm font-medium tabular-nums">{formatMoney(category.spending, currency)}</span>
             </div>
@@ -54,10 +56,10 @@ export function TopCategories({
                   <span className="font-medium text-foreground">
                     {category.average > 0 ? formatPercent(category.spending / category.average) : '—'}
                   </span>{' '}
-                  of what is usual ({formatMoney(category.average, currency)})
+                  {t.ofUsual(formatMoney(category.average, currency))}
                 </p>
               ) : (
-                <ChangeBadge ratio={change} label="vs usual" />
+                <ChangeBadge ratio={change} label={t.vsUsual} />
               ))}
           </li>
         );

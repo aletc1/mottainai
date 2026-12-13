@@ -5,15 +5,17 @@ import { DataTable } from '@/components/dashboard/data-table';
 import type { SeriesPoint } from '@/hooks/data/dashboard';
 import { INCOME_COLOR, SPENDING_COLOR } from '@/lib/colors';
 import { axisFormatter, formatMoney, formatMonth, formatMonthShort } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
+import type { Messages } from '@/lib/i18n/messages/types';
 
-function summarise(series: SeriesPoint[], currency: string): string {
+function summarise(t: Messages['home']['monthly'], series: SeriesPoint[], currency: string): string {
   const full = series.filter((point) => !point.partial);
   const base = full.length > 0 ? full : series;
   const surplus = base.filter((point) => point.income > point.spending).length;
   const peak = base.reduce((a, b) => (b.spending > a.spending ? b : a), base[0]);
-  const text = `Income was above spending in ${surplus} of ${base.length} months.`;
+  const text = t.incomeAbove(surplus, base.length);
   return peak && peak.spending > 0
-    ? `${text} Spending peaked in ${formatMonth(peak.month)} at ${formatMoney(peak.spending, currency)}.`
+    ? `${text} ${t.peak(formatMonth(peak.month), formatMoney(peak.spending, currency))}`
     : text;
 }
 
@@ -26,49 +28,57 @@ function MonthTooltip({
   payload?: { payload: SeriesPoint }[];
   currency: string;
 }) {
+  const t = useT().home.monthly;
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
   return (
     <div className="rounded-lg border bg-background px-3 py-2 text-xs shadow-md">
       <p className="mb-1 font-medium first-letter:uppercase">
         {formatMonth(point.month)}
-        {point.partial ? ' (partial)' : ''}
+        {point.partial ? t.partial : ''}
       </p>
-      <p>Income {formatMoney(point.income, currency)}</p>
-      <p>Spending {formatMoney(point.spending, currency)}</p>
-      <p>Net {formatMoney(point.net, currency)}</p>
+      <p>
+        {t.income} {formatMoney(point.income, currency)}
+      </p>
+      <p>
+        {t.spending} {formatMoney(point.spending, currency)}
+      </p>
+      <p>
+        {t.net} {formatMoney(point.net, currency)}
+      </p>
     </div>
   );
 }
 
 /** Income against spending for the last twelve months, with the net as a line. Spending is plotted as a positive amount. */
 export function MonthlyChart({ series, currency }: { series: SeriesPoint[]; currency: string }) {
+  const t = useT().home.monthly;
   const data = series.map((point) => ({ ...point, label: formatMonthShort(point.month) }));
   const anyPartial = series.some((point) => point.partial);
 
   return (
     <ChartFigure
-      title="Last 12 months"
-      summary={summarise(series, currency)}
+      title={t.title}
+      summary={summarise(t, series, currency)}
       legend={
         <>
-          <LegendItem color={INCOME_COLOR} label="Income" />
-          <LegendItem color={SPENDING_COLOR} label="Spending" />
-          <LegendItem color="var(--foreground)" label="Net" />
-          {anyPartial && <span className="text-muted-foreground">Faded bars are partial months</span>}
+          <LegendItem color={INCOME_COLOR} label={t.income} />
+          <LegendItem color={SPENDING_COLOR} label={t.spending} />
+          <LegendItem color="var(--foreground)" label={t.net} />
+          {anyPartial && <span className="text-muted-foreground">{t.fadedBars}</span>}
         </>
       }
       table={
         <DataTable
-          caption={`Income, spending and net by month, in ${currency}`}
+          caption={t.caption(currency)}
           columns={[
-            { key: 'month', header: 'Month' },
-            { key: 'income', header: 'Income', numeric: true },
-            { key: 'spending', header: 'Spending', numeric: true },
-            { key: 'net', header: 'Net', numeric: true }
+            { key: 'month', header: t.month },
+            { key: 'income', header: t.income, numeric: true },
+            { key: 'spending', header: t.spending, numeric: true },
+            { key: 'net', header: t.net, numeric: true }
           ]}
           rows={series.map((point) => ({
-            month: `${formatMonth(point.month)}${point.partial ? ' (partial)' : ''}`,
+            month: `${formatMonth(point.month)}${point.partial ? t.partial : ''}`,
             income: formatMoney(point.income, currency),
             spending: formatMoney(point.spending, currency),
             net: formatMoney(point.net, currency)

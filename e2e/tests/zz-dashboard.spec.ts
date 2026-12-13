@@ -368,6 +368,36 @@ test('in dark mode, which the app follows from the device, the views stay legibl
   await context.close();
 });
 
+test('in Spanish, chosen from the browser language, the same views are accessible and use the family number format', async ({
+  browser
+}) => {
+  // A Spanish browser, no choice made: the app detects it.
+  const context = await browser.newContext({ viewport: DESKTOP, locale: 'es-ES' });
+  const page = await context.newPage();
+  await page.goto('/login');
+  await signInThroughMock(page, 'Continuar con Google', OWNER.subject, OWNER.claims);
+  await expect(page.getByRole('link', { name: 'Explorar' }).first()).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+
+  const views = [
+    `/?p=${YEAR}`,
+    `/explore?p=${YEAR}&node=${housekeepingId}`,
+    `/categories/${housekeepingId}?p=${YEAR}`,
+    `/transactions?from=${YEAR}-01-01&to=${YEAR}-12-31&status=Booked`,
+    '/accounts',
+    '/banks',
+    '/rules',
+    '/categories'
+  ];
+  for (const address of views) {
+    await page.goto(address);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expectAccessible(page);
+  }
+  await context.close();
+});
+
 test('the app can be installed and never keeps a response of the API on the device', async () => {
   await desktop.goto('/');
   const manifestHref = await desktop.locator('link[rel=manifest]').getAttribute('href');

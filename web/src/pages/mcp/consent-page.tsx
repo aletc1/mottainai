@@ -6,19 +6,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useT } from '@/lib/i18n/use-t';
 import { isLocalAuthorizeUrl, useApproveConsent, useConsentContext, useDenyConsent } from '@/hooks/data/mcp';
-
-const scopeText: Record<string, { title: string; detail: string }> = {
-  'finance.read': {
-    title: 'Read your family’s finance data',
-    detail: 'Transactions, accounts, categories, tags, rules and totals.'
-  },
-  'finance.write': {
-    title: 'Change how it is classified',
-    detail:
-      'Create categories, tags and rules and reclassify movements. Every change is a draft you can review first, and can be undone.'
-  }
-};
 
 /**
  * The consent screen for a connection from an MCP client such as Claude (ADR 0015). It leads with what can be trusted (the host that publishes the client's identity,
@@ -26,6 +15,9 @@ const scopeText: Record<string, { title: string; detail: string }> = {
  * and classify, never connect banks, move money or delete data.
  */
 export function ConsentPage() {
+  const t = useT();
+  const c = t.mcp.consent;
+  const scopeText: Record<string, { title: string; detail: string }> = c.scopes;
   const [params] = useSearchParams();
   const requested = params.get('request');
   const request = requested !== null && isLocalAuthorizeUrl(requested) ? requested : null;
@@ -46,27 +38,35 @@ export function ConsentPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Connect {asker}?</CardTitle>
+        <CardTitle>{c.connect(asker)}</CardTitle>
         <CardDescription>
-          It will act for <strong>{family.name}</strong>, with your access.
+          {c.actsForBefore}
+          <strong>{family.name}</strong>
+          {c.actsForAfter}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <Alert variant="destructive">
           <ShieldAlert />
-          <AlertTitle>Unverified application</AlertTitle>
+          <AlertTitle>{c.unverifiedTitle}</AlertTitle>
           <AlertDescription>
-            It calls itself “{client.name}”, but Mottainai cannot check that.{' '}
+            {c.callsItself(client.name)}{' '}
             {client.identifiedBy ? (
               <>
-                It is identified by <strong>{client.identifiedBy}</strong>.
+                {c.identifiedByBefore}
+                <strong>{client.identifiedBy}</strong>
+                {c.identifiedByAfter}
               </>
             ) : (
               <>
-                It registered itself automatically. Only continue if you started this from <strong>{asker}</strong>.
+                {c.registeredBefore}
+                <strong>{asker}</strong>
+                {c.registeredAfter}
               </>
             )}{' '}
-            You will be sent back to <strong>{client.redirectHost}</strong>.
+            {c.sentBackBefore}
+            <strong>{client.redirectHost}</strong>
+            {c.sentBackAfter}
           </AlertDescription>
         </Alert>
 
@@ -93,16 +93,12 @@ export function ConsentPage() {
           })}
         </ul>
 
-        {staysConnected && (
-          <p className="text-xs text-muted-foreground">
-            It stays connected until you remove it under Account → Connected apps, or for 14 days without use.
-          </p>
-        )}
+        {staysConnected && <p className="text-xs text-muted-foreground">{c.staysConnected}</p>}
         <ErrorNotice error={approve.error ?? deny.error} />
       </CardContent>
       <CardFooter className="justify-end gap-2">
         <Button variant="outline" disabled={busy} onClick={() => deny.mutate(request)}>
-          Cancel
+          {c.cancel}
         </Button>
         <Button
           disabled={busy}
@@ -113,7 +109,7 @@ export function ConsentPage() {
             })
           }
         >
-          Allow
+          {c.allow}
         </Button>
       </CardFooter>
     </Card>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BankAccount } from '@/hooks/data/accounts';
+import { messages } from '@/lib/i18n/messages';
 import { connectionStatusText, groupByHolder, totalsByCurrency } from './accounts';
 
 const account = (
@@ -36,13 +37,16 @@ const alex = { userId: 'x', name: 'Alex' };
 
 describe('groupByHolder', () => {
   it('puts each person first, then the joint accounts, then the ones nobody holds', () => {
-    const groups = groupByHolder([
-      account('j', [ana, alex], 1),
-      account('n', [], 1),
-      account('x1', [alex], 1),
-      account('a1', [ana], 1),
-      account('a2', [ana], 1)
-    ]);
+    const groups = groupByHolder(
+      [
+        account('j', [ana, alex], 1),
+        account('n', [], 1),
+        account('x1', [alex], 1),
+        account('a1', [ana], 1),
+        account('a2', [ana], 1)
+      ],
+      messages.en
+    );
     expect(groups.map((g) => [g.label, g.accounts.length])).toEqual([
       ['Alex', 1],
       ['Ana', 2],
@@ -77,7 +81,8 @@ describe('totalsByCurrency', () => {
 
 describe('connectionStatusText', () => {
   it('says what a status means', () => {
-    expect(connectionStatusText('ExpiringSoon')).toBe('Access expires very soon');
-    expect(connectionStatusText('Something')).toBe('Something');
+    expect(connectionStatusText('ExpiringSoon', messages.en)).toBe('Access expires very soon');
+    expect(connectionStatusText('Something', messages.en)).toBe('Something');
+    expect(connectionStatusText('ExpiringSoon', messages.es)).toBe('El acceso caduca muy pronto');
   });
 });

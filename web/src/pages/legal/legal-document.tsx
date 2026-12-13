@@ -1,43 +1,16 @@
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import type { LegalDocumentContent, LegalLanguage } from './legal-types';
+import { useLanguage } from '@/lib/i18n/use-t';
+import type { LegalDocumentContent } from './legal-types';
 
-const LANGUAGES: { code: LegalLanguage; label: string }[] = [
-  { code: 'en', label: 'English' },
-  { code: 'es', label: 'Español' }
-];
-
-function initialLanguage(): LegalLanguage {
-  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
-}
-
-/** A legal text in English and Spanish, in the language of the browser to begin with. */
+/** A legal text in the language of the screen (the language menu in the header changes it). */
 export function LegalDocument({ content }: { content: LegalDocumentContent }) {
-  const [language, setLanguage] = useState<LegalLanguage>(initialLanguage);
+  const language = useLanguage();
   const text = content[language];
 
   return (
     <article lang={language} className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
-          <p className="text-sm text-muted-foreground">{text.updated}</p>
-        </div>
-        <div className="flex gap-1" role="group" aria-label="Language / Idioma">
-          {LANGUAGES.map(({ code, label }) => (
-            <Button
-              key={code}
-              type="button"
-              size="sm"
-              variant={code === language ? 'default' : 'outline'}
-              aria-pressed={code === language}
-              lang={code}
-              onClick={() => setLanguage(code)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
+        <p className="text-sm text-muted-foreground">{text.updated}</p>
       </div>
 
       <p className="leading-relaxed">{text.intro}</p>

@@ -6,9 +6,11 @@ import { ApiError, resetCsrfToken } from '@/lib/api';
 import { router } from '@/router';
 import { sessionKey } from '@/hooks/data/session';
 import { captureInstallPrompt } from '@/lib/pwa';
+import { initLanguage } from '@/lib/i18n/language';
 import { followSystemTheme } from '@/lib/theme';
 import './index.css';
 
+initLanguage();
 followSystemTheme();
 captureInstallPrompt();
 

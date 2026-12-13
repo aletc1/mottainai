@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatAgo,
   formatChange,
   formatDate,
   formatMoney,
@@ -55,8 +56,17 @@ describe('dates', () => {
     expect(formatDate('2026-11-03')).toBe('3/11/2026');
   });
 
-  it('names months in Spanish', () => {
-    expect(formatMonth('2026-12')).toBe('diciembre de 2026');
-    expect(formatMonthShort('2026-03')).toBe('mar');
+  it('names months in the language of the screen', () => {
+    expect(formatMonth('2026-12', 'es')).toBe('diciembre de 2026');
+    expect(formatMonthShort('2026-03', 'es')).toBe('mar');
+    expect(formatMonth('2026-12', 'en')).toBe('December 2026');
+    expect(formatMonthShort('2026-03', 'en')).toBe('Mar');
+  });
+
+  it('says how long ago in the language of the screen', () => {
+    const fiveMinutesAgo = new Date(Date.now() - 5 * 60_000).toISOString();
+    expect(formatAgo(fiveMinutesAgo, 'en')).toBe('5 min ago');
+    expect(formatAgo(fiveMinutesAgo, 'es')).toBe('hace 5 min');
+    expect(formatAgo(null, 'es')).toBe('nunca');
   });
 });

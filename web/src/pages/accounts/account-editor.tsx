@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { useMembers } from '@/hooks/data/members';
 import { useUpdateAccount, type AccountKind, type HolderShare } from '@/hooks/data/accounts';
 import type { Holder } from '@/hooks/data/banks';
+import { useT } from '@/lib/i18n/use-t';
 
 export interface EditableAccount {
   id: string;
@@ -27,6 +28,8 @@ function initialChoice(holders: Holder[]): string {
 
 /** Alias, who holds it, what kind it is and whether it is imported. A joint account is split 50/50 between the two members of the family. */
 export function AccountEditor({ account, onDone }: { account: EditableAccount; onDone?: () => void }) {
+  const t = useT();
+  const e = t.accounts.editor;
   const { data: members } = useMembers();
   const update = useUpdateAccount();
   const [alias, setAlias] = useState(account.displayName ?? '');
@@ -57,11 +60,11 @@ export function AccountEditor({ account, onDone }: { account: EditableAccount; o
       }}
     >
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-alias`}>Name</Label>
+        <Label htmlFor={`${id}-alias`}>{e.name}</Label>
         <Input id={`${id}-alias`} value={alias} maxLength={200} onChange={(event) => setAlias(event.target.value)} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-holder`}>Holder</Label>
+        <Label htmlFor={`${id}-holder`}>{e.holder}</Label>
         <select
           id={`${id}-holder`}
           value={choice}
@@ -70,19 +73,19 @@ export function AccountEditor({ account, onDone }: { account: EditableAccount; o
           required
         >
           <option value="" disabled>
-            Choose…
+            {e.choose}
           </option>
           {members?.map((member) => (
             <option key={member.userId} value={member.userId}>
-              {member.isCurrent ? 'Me' : (member.displayName ?? member.email ?? 'Member')}
+              {member.isCurrent ? e.me : (member.displayName ?? member.email ?? e.member)}
             </option>
           ))}
-          {canBeJoint && <option value={JOINT}>Joint (50 % each)</option>}
-          {choice === CUSTOM && <option value={CUSTOM}>Custom shares (unchanged)</option>}
+          {canBeJoint && <option value={JOINT}>{e.joint}</option>}
+          {choice === CUSTOM && <option value={CUSTOM}>{e.custom}</option>}
         </select>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-kind`}>Type</Label>
+        <Label htmlFor={`${id}-kind`}>{e.type}</Label>
         <select
           id={`${id}-kind`}
           value={kind}
@@ -91,24 +94,24 @@ export function AccountEditor({ account, onDone }: { account: EditableAccount; o
         >
           {kinds.map((k) => (
             <option key={k} value={k}>
-              {k}
+              {t.accounts.kinds[k]}
             </option>
           ))}
         </select>
       </div>
       <label className="flex items-center gap-2 self-end pb-1 text-sm">
         <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
-        Active (imported and counted)
+        {e.active}
       </label>
       <div className="space-y-2 sm:col-span-2">
         <ErrorNotice error={update.error} />
         <div className="flex gap-2">
           <Button type="submit" disabled={update.isPending}>
-            Save
+            {e.save}
           </Button>
           {onDone && (
             <Button type="button" variant="outline" onClick={onDone}>
-              Cancel
+              {e.cancel}
             </Button>
           )}
         </div>
