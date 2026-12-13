@@ -20,3 +20,4 @@ Short records of decisions that are hard to see from the code. One file each: co
 | [0014](0014-mcp-audience-isolation.md) | `/mcp` takes only an audience-bound bearer token and `/api` only the cookie; uncached revocation; Key Vault certificates for the tokens (the exportable-key exception) |
 | [0015](0015-mcp-tenant-binding-at-consent.md) | The family is bound once, at consent, from the session; single-use consent ticket; membership re-proven on every call and refresh |
 | [0016](0016-mcp-two-step-writes.md) | MCP writes are propose, show, apply, undo; the size ceiling at every step; what is not exposed and why |
+| [0017](0017-market-data-global-reference.md) | Market data is global reference data (an exception to invariant 6, like `mcc_map` but written by the app's own jobs): no family data in it, ordinary data rights, refresh runs as their own lock |

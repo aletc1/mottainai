@@ -22,7 +22,7 @@ These take precedence over everything else in this file.
 3. **Touch only what you must.** Scope changes tightly; clean up only your own mess.
 4. **Define success criteria and verify them.** Build, test or observe the behaviour before reporting done.
 5. **Money is `decimal`, never `float`/`double`.** In PostgreSQL: `numeric(18,2)`.
-6. **`tenant_id` on every business table** and a global EF Core filter. Never query across tenants. Tenant data is reached only through a
+6. **`tenant_id` on every business table** (the global exceptions are `mcc_map` and the INV-1 market tables, which hold no family data: [0017](docs/decisions/0017-market-data-global-reference.md)) and a global EF Core filter. Never query across tenants. Tenant data is reached only through a
    tenant scope (`ITenantScopeFactory.BeginTenantScope`) or the explicit, logged system scope; without either, a query throws. Never use
    `IgnoreQueryFilters`, `ExecuteUpdate`/`ExecuteDelete` or raw SQL on tenant data (a test enforces it). Every reference between tenant tables is a
    composite foreign key with `tenant_id`. [docs/decisions/0002](docs/decisions/0002-tenancy-model.md).
@@ -185,7 +185,7 @@ resources. One environment, `prod`, in one resource group, at resource-group sco
 - **Do not add public access to PostgreSQL** (no firewall rules, no `publicNetworkAccess`), and do not reintroduce a
   password. Anything that must run as a database administrator runs inside the VNet (`caj-dbinit` for the roles, `caj-migrate` for the
   migrations, run by `deploy.yml` with the image about to be deployed), never from a laptop or a runner.
-- **The application has data rights only** (`mottainai_app`): no DDL, no `__EFMigrationsHistory`, read-only `mcc_map`, append-only `audit_log`.
+- **The application has data rights only** (`mottainai_app`): no DDL, no `__EFMigrationsHistory`, read-only `mcc_map`, append-only `audit_log`; the market tables get the ordinary data rights (0017).
   Tables belong to `mottainai_owner`, used only by `migrate` (`SET ROLE`). Migrations and seeds never run at web start-up, and each migration must
   work with the previous revision still serving. A plain `azd up` skips migrations. [docs/decisions/0004](docs/decisions/0004-migrations-and-database-roles.md).
 - **The IBAN HMAC key is created once by hand** (`infra/keyvault/create-iban-key.sh`) and never rotated casually: the app does not start without it.

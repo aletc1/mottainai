@@ -225,7 +225,7 @@ runs [`infra/dbinit/roles.sql`](../infra/dbinit/roles.sql) in the application da
 | Role | Members | Rights |
 |---|---|---|
 | `mottainai_owner` (NOLOGIN group) | the `dbadmin` identity | owns every table and `__EFMigrationsHistory`; `CREATE` on schema `public` (revoked from `PUBLIC`). The migrate step does `SET ROLE mottainai_owner` on every connection |
-| `mottainai_app` (NOLOGIN group) | the app identity `id-mottainai-web-<env>` | `SELECT/INSERT/UPDATE/DELETE` on tables the owner creates (default privileges), `USAGE` on sequences. After every migration (`AppRoleGrants`): no access to `__EFMigrationsHistory`, `SELECT` only on `mcc_map`, `INSERT`/`SELECT` only on `audit_log`. No DDL; cannot assume the owner role |
+| `mottainai_app` (NOLOGIN group) | the app identity `id-mottainai-web-<env>` | `SELECT/INSERT/UPDATE/DELETE` on tables the owner creates (default privileges), `USAGE` on sequences. After every migration (`AppRoleGrants`): no access to `__EFMigrationsHistory`, `SELECT` only on `mcc_map`, `INSERT`/`SELECT` only on `audit_log` (the INV-1 market tables keep the default data rights, ADR 0017). No DDL; cannot assume the owner role |
 
 **`caj-migrate`** (manual trigger, 0.5 vCPU / 1 GiB, 10 minutes) runs `dotnet Mottainai.Web.dll migrate` with **the application image**, which the
 pipeline sets just before starting it. It carries two identities and no new Azure role: `dbadmin` for PostgreSQL (`AZURE_CLIENT_ID`) and the app

@@ -10,9 +10,9 @@ namespace Mottainai.IntegrationTests.Persistence;
 [Collection(PostgresCollectionDefinition.Name)]
 public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
 {
-    // Global reference data, the sync windows (counts only) and the ASP.NET Identity tables are the only entities without a tenant. Anything else must be tenant-scoped.
+    // Global reference data (the MCC map and the INV-1 market tables, ADR 0017), the sync windows (counts only) and the ASP.NET Identity tables are the only entities without a tenant. Anything else must be tenant-scoped.
     private static bool IsAllowlistedGlobal(Type type) =>
-        type == typeof(MccRange) || type == typeof(SyncWindow) || type == typeof(ApplicationUser) || type == typeof(AuthSession) || type == typeof(PlatformAdmin)
+        type == typeof(MccRange) || type == typeof(SyncWindow) || type.Namespace == "Mottainai.Web.Domain.Market" || type == typeof(ApplicationUser) || type == typeof(AuthSession) || type == typeof(PlatformAdmin)
         || type == typeof(OAuthConsentTicket) || type.Namespace?.StartsWith("OpenIddict.EntityFrameworkCore.Models", StringComparison.Ordinal) == true
         || type.Namespace?.StartsWith("Microsoft.AspNetCore.Identity", StringComparison.Ordinal) == true
         || type.Namespace?.StartsWith("Microsoft.AspNetCore.DataProtection", StringComparison.Ordinal) == true;
@@ -47,8 +47,8 @@ public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBas
             ORDER BY table_name
             """);
 
-        // tenants is the tenant itself; mcc_map is global reference data; sync_windows is global and holds counts only; the rest belongs to EF Core and ASP.NET Identity.
-        tablesWithoutTenantId.Where(t => !t.StartsWith("AspNet", StringComparison.Ordinal)).ShouldBe(["__EFMigrationsHistory", "auth_sessions", "data_protection_keys", "mcc_map", "oauth_applications", "oauth_authorizations", "oauth_consent_tickets", "oauth_scopes", "oauth_tokens", "platform_admins", "sync_windows", "tenants"]);
+        // tenants is the tenant itself; mcc_map and the market_* tables are global reference data; sync_windows is global and holds counts only; the rest belongs to EF Core and ASP.NET Identity.
+        tablesWithoutTenantId.Where(t => !t.StartsWith("AspNet", StringComparison.Ordinal)).ShouldBe(["__EFMigrationsHistory", "asset_descriptions", "auth_sessions", "broker_catalog", "company_profiles", "data_protection_keys", "fx_rates", "index_memberships", "instrument_risk_metrics", "instrument_symbols", "market_daily_bars", "market_dividend_stats", "market_dividends", "market_instruments", "market_intraday_cache", "market_quotes", "market_refresh_runs", "market_source_health", "mcc_map", "oauth_applications", "oauth_authorizations", "oauth_consent_tickets", "oauth_scopes", "oauth_tokens", "platform_admins", "sync_windows", "tenants"]);
     }
 
     [Fact]
