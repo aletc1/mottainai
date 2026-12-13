@@ -233,7 +233,8 @@ export function useSimulation(
   monthly: number,
   years: number,
   basis: Basis,
-  currency: string
+  currency: string,
+  enabled = true
 ) {
   const path = `/api/market/instruments/${encodeURIComponent(key)}/simulation?initial=${initial}&monthly=${monthly}&years=${years}&basis=${basis}&currency=${currency}`;
   return useQueries({
@@ -242,7 +243,8 @@ export function useSimulation(
         queryKey: ['market', 'simulation', key, initial, monthly, years, basis, currency],
         queryFn: ({ signal }: { signal: AbortSignal }) => apiRequest<Simulation>('GET', path, { signal }),
         placeholderData: keepPreviousData,
-        retry: false
+        retry: false,
+        enabled
       }
     ]
   })[0];

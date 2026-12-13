@@ -46,7 +46,8 @@ public static class MarketStore
     public static async Task ApplyHistoryAsync(MottainaiDbContext db, Guid instrumentId, DailyHistory history, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var bars = await db.MarketDailyBars.Where(b => b.InstrumentId == instrumentId).ToDictionaryAsync(b => b.BarDate, cancellationToken);
-        foreach (var bar in history.Bars)
+        // A source can repeat a day (the live last row): the last one wins, and the key is never added twice.
+        foreach (var bar in history.Bars.GroupBy(b => b.Date).Select(g => g.Last()))
         {
             if (!bars.TryGetValue(bar.Date, out var row))
             {
@@ -65,7 +66,7 @@ public static class MarketStore
         }
 
         var dividends = await db.MarketDividends.Where(d => d.InstrumentId == instrumentId).ToDictionaryAsync(d => d.ExDate, cancellationToken);
-        foreach (var dividend in history.Dividends)
+        foreach (var dividend in history.Dividends.GroupBy(d => d.ExDate).Select(g => g.Last()))
         {
             if (!dividends.TryGetValue(dividend.ExDate, out var row))
             {

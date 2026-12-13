@@ -24,6 +24,13 @@ public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSour
         var db = scope.ServiceProvider.GetRequiredService<MottainaiDbContext>();
 
         var instruments = await db.MarketInstruments.ToDictionaryAsync(i => i.Key, cancellationToken);
+        // A source whose format changed answers with (almost) nothing: deactivating everything it no longer lists would empty the explorer on a "successful" run.
+        var activeBefore = instruments.Values.Count(i => i.IsActive);
+        if (entries.Count == 0 || (activeBefore >= 20 && entries.Count < activeBefore / 2))
+        {
+            throw new MarketSourceException(source.Name, "schema-changed");
+        }
+
         var catalogue = await db.BrokerCatalog.Where(b => b.Source == source.Name).ToDictionaryAsync(b => b.InstrumentId, cancellationToken);
         var symbols = await db.InstrumentSymbols.Where(s => s.Provider == YahooProvider).ToDictionaryAsync(s => s.InstrumentId, cancellationToken);
         var descriptions = await db.AssetDescriptions.Where(d => d.Licence == "Propio").ToDictionaryAsync(d => d.InstrumentId, cancellationToken);

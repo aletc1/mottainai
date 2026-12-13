@@ -24,13 +24,14 @@ public static class YahooParser
         var adjusted = result.Get("indicators").Get("adjclose").At(0).Get("adjclose");
 
         var (opens, highs, lows, closes, volumes, adjCloses) = (Column(quote.Get("open")), Column(quote.Get("high")), Column(quote.Get("low")), Column(quote.Get("close")), Column(quote.Get("volume")), Column(adjusted));
+        var (currency, factor) = MajorUnit(meta.Get("currency").Text());
         var bars = new List<DailyBar>();
         var index = 0;
         foreach (var stamp in timestamps.Items())
         {
             if (At(closes, index) is { } c && JsonElementDate(stamp, offset) is { } date)
             {
-                bars.Add(new DailyBar(date, At(opens, index), At(highs, index), At(lows, index), c, At(adjCloses, index) ?? c, (long?)At(volumes, index)));
+                bars.Add(new DailyBar(date, At(opens, index) * factor, At(highs, index) * factor, At(lows, index) * factor, c * factor, (At(adjCloses, index) ?? c) * factor, (long?)At(volumes, index)));
             }
 
             index++;
@@ -44,13 +45,13 @@ public static class YahooParser
                 JsonElement? value = entry.Value;
                 if (value.Get("amount").Decimal() is { } amount && value.Get("date").DateFromUnix(offset) is { } exDate)
                 {
-                    dividends.Add(new DividendEvent(exDate, amount));
+                    dividends.Add(new DividendEvent(exDate, amount * factor));
                 }
             }
         }
 
         // Daily bars of a day still in session come with the live price as their last close: the caller decides (the quote is the live figure).
-        return new DailyHistory(symbol, meta.Get("currency").Text(), meta.Get("fullExchangeName").Text() ?? meta.Get("exchangeName").Text(), bars, [.. dividends.OrderBy(d => d.ExDate)]);
+        return new DailyHistory(symbol, currency, meta.Get("fullExchangeName").Text() ?? meta.Get("exchangeName").Text(), bars, [.. dividends.OrderBy(d => d.ExDate)]);
     }
 
     public static IntradaySeries ParseIntraday(string symbol, JsonDocument document)
@@ -59,6 +60,7 @@ public static class YahooParser
         var meta = result.Get("meta");
         var quote = result.Get("indicators").Get("quote").At(0);
 
+        var (currency, factor) = MajorUnit(meta.Get("currency").Text());
         var bars = new List<IntradayBar>();
         var index = 0;
         foreach (var stamp in result.Get("timestamp").Items())
@@ -68,17 +70,17 @@ public static class YahooParser
             {
                 bars.Add(new IntradayBar(
                     DateTimeOffset.FromUnixTimeSeconds(seconds),
-                    quote.Get("open").At(index).Decimal() ?? c,
-                    quote.Get("high").At(index).Decimal() ?? c,
-                    quote.Get("low").At(index).Decimal() ?? c,
-                    c,
+                    (quote.Get("open").At(index).Decimal() ?? c) * factor,
+                    (quote.Get("high").At(index).Decimal() ?? c) * factor,
+                    (quote.Get("low").At(index).Decimal() ?? c) * factor,
+                    c * factor,
                     quote.Get("volume").At(index).Long() ?? 0));
             }
 
             index++;
         }
 
-        return new IntradaySeries(symbol, meta.Get("currency").Text(), bars);
+        return new IntradaySeries(symbol, currency, bars);
     }
 
     public static IReadOnlyList<QuoteSnapshot> ParseQuotes(JsonDocument document)
@@ -95,19 +97,20 @@ public static class YahooParser
             JsonElement? e = item;
             if (e.Get("symbol").Text() is { } symbol && e.Get("regularMarketPrice").Decimal() is { } price)
             {
+                var (currency, factor) = MajorUnit(e.Get("currency").Text());
                 quotes.Add(new QuoteSnapshot(
                     symbol,
-                    price,
-                    e.Get("regularMarketChange").Decimal(),
+                    price * factor,
+                    e.Get("regularMarketChange").Decimal() * factor,
                     e.Get("regularMarketChangePercent").Decimal(),
-                    e.Get("regularMarketDayLow").Decimal(),
-                    e.Get("regularMarketDayHigh").Decimal(),
-                    e.Get("fiftyTwoWeekLow").Decimal(),
-                    e.Get("fiftyTwoWeekHigh").Decimal(),
-                    e.Get("regularMarketPreviousClose").Decimal(),
+                    e.Get("regularMarketDayLow").Decimal() * factor,
+                    e.Get("regularMarketDayHigh").Decimal() * factor,
+                    e.Get("fiftyTwoWeekLow").Decimal() * factor,
+                    e.Get("fiftyTwoWeekHigh").Decimal() * factor,
+                    e.Get("regularMarketPreviousClose").Decimal() * factor,
                     e.Get("regularMarketVolume").Long(),
                     e.Get("fullExchangeName").Text() ?? e.Get("exchange").Text(),
-                    e.Get("currency").Text(),
+                    currency,
                     e.Get("regularMarketTime").Long() is { } t ? DateTimeOffset.FromUnixTimeSeconds(t) : null));
             }
         }
@@ -139,6 +142,10 @@ public static class YahooParser
         // 0 means "does not pay", which is the same as nothing to show.
         return rate is null or 0 && yield is null or 0 && payout is null or 0 && exDate is null ? null : new DividendStats(rate is 0 ? null : rate, yield is 0 ? null : yield, payout is 0 ? null : payout, exDate);
     }
+
+    /// <summary>London lines are quoted in pence ("GBp", sometimes "GBX"): stored and shown as pounds, because no currency table or formatter reads pence.</summary>
+    private static (string? Currency, decimal Factor) MajorUnit(string? currency) =>
+        currency is "GBp" or "GBX" ? ("GBP", 0.01m) : (currency, 1m);
 
     // JsonElement's array indexer walks from the start: a column of 11,000 daily bars is read once into a list instead.
     private static List<decimal?> Column(JsonElement? array) => [.. array.Items().Select(e => ((JsonElement?)(e.ValueKind == JsonValueKind.Null ? null : e)).Decimal())];

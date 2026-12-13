@@ -21,7 +21,7 @@ public sealed class FmpProfileSource(HttpClient http, IOptions<MarketOptions> op
             return null;
         }
 
-        // FMP only takes the key as a query parameter; the client has no logger, so the URL is not written anywhere.
+        // FMP only takes the key as a query parameter; the client has no logger and the HTTP trace instrumentation redacts the query (ServiceDefaults), so the URL is not written anywhere.
         using var request = new HttpRequestMessage(HttpMethod.Get, $"stable/profile?symbol={Uri.EscapeDataString(symbol)}&apikey={Uri.EscapeDataString(options.Value.Fmp.ApiKey)}");
         using var document = await MarketHttp.SendForJsonAsync(http, Source, request, cancellationToken);
 

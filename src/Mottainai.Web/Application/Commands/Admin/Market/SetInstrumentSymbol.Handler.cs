@@ -39,6 +39,9 @@ public sealed partial class SetInstrumentSymbolHandler(IAppDbContext db, ICurren
             row.Symbol = symbol;
             row.Origin = SymbolOrigin.Manual;
             row.VerifiedAt = null;
+            // The venue and the currency came from the old line: they are derived again from the new one (the loader fills them with ??=).
+            instrument.Venue = YahooSymbolMapper.VenueOf(symbol);
+            instrument.Currency = null;
         }
         else
         {

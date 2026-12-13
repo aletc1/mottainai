@@ -49,7 +49,8 @@ public sealed class EndOfDayJob(IServiceScopeFactory scopes, IMarketDataProvider
                 continue; // no history yet: it is fetched whole on first view
             }
 
-            var date = quote.MarketTime is { } time ? ZoneTime.LocalDate(zone, time) : calendar.LastCompletedSessionDate(venue, now);
+            // The crypto window opens just after midnight UTC: the quote is the close of the day that just ended, not a bar of the day that has barely begun.
+            var date = venue != "CRYPTO" && quote.MarketTime is { } time ? ZoneTime.LocalDate(zone, time) : calendar.LastCompletedSessionDate(venue, now);
             if (date <= last.BarDate)
             {
                 skipped++;

@@ -47,7 +47,7 @@ export function SimulatorBlock({
   const [years, setYears] = useState(5);
   const query = useDebounced({ initial: amount(initial, 10_000_000), monthly: amount(monthly, 1_000_000), years });
   const noMoney = query.initial + query.monthly === 0;
-  const simulation = useSimulation(instrumentKey, query.initial, query.monthly, query.years, basis, currency);
+  const simulation = useSimulation(instrumentKey, query.initial, query.monthly, query.years, basis, currency, !noMoney);
   const data = noMoney ? undefined : simulation.data;
   const shown = data?.currency ?? currency;
   const result = data?.result;

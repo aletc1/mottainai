@@ -91,7 +91,12 @@ public sealed class InstrumentDataLoader(
             }
         }
 
-        var (symbol, history) = await FetchHistoryAsync(db, instrument);
+        var (symbol, fetched) = await FetchHistoryAsync(db, instrument);
+        // The bar of a session still running carries the live price as its close and would be kept as if final (nothing refetches a day that "has a bar"): the end-of-day job writes it once the session closed.
+        var venueOf = instrument.Venue ?? YahooSymbolMapper.VenueOf(symbol);
+        var history = venueOf is not null && calendar.Venues.Contains(venueOf)
+            ? fetched with { Bars = [.. fetched.Bars.Where(b => b.Date <= calendar.LastCompletedSessionDate(venueOf, now))] }
+            : fetched;
         await MarketStore.ApplyHistoryAsync(db, id, history, now, CancellationToken.None);
         await MarketStore.RecomputeRiskAsync(db, id, history.Bars, history.Currency, now, CancellationToken.None);
         instrument.Currency ??= history.Currency;

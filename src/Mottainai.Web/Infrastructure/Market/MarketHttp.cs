@@ -1,3 +1,4 @@
+using Polly.Timeout;
 using System.Net;
 using System.Text.Json;
 using Mottainai.Web.Application.Market;
@@ -36,6 +37,11 @@ public static class MarketHttp
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             throw new MarketSourceException(source, "network");
+        }
+        catch (TimeoutRejectedException)
+        {
+            // The resilience pipeline's own timeout is not an HttpRequestException: without this it would surface as a 500 and never reach the source's health record.
+            throw new MarketSourceException(source, "timeout");
         }
     }
 

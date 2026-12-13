@@ -8,6 +8,8 @@ namespace Mottainai.Web.Application.Commands.Market;
 public sealed class SearchInstrumentsHandler(IAppDbContext db) : IRequestHandler<SearchInstruments, ValueTask<Result<InstrumentPageDto>>>
 {
     public const int MaxPageSize = 100;
+    /// <summary>Keeps the offset far from int overflow (a larger one is never a real scroll).</summary>
+    public const int MaxPage = 100_000;
     private const int MaxTokens = 5;
     private const int MaxTokenLength = 40;
 
@@ -24,7 +26,7 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db) : IRequestHandler
             type = parsed;
         }
 
-        if (request.Page < 1 || request.PageSize < 1 || request.PageSize > MaxPageSize)
+        if (request.Page < 1 || request.Page > MaxPage || request.PageSize < 1 || request.PageSize > MaxPageSize)
         {
             return Result.Fail<InstrumentPageDto>(ErrorKind.Invalid, "invalid-page");
         }

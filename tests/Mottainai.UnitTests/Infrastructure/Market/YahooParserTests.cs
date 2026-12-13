@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Mottainai.Web.Application.Market;
 using Mottainai.Web.Infrastructure.Market.Sources;
 
@@ -93,5 +94,25 @@ public class YahooParserTests
         using var document = MarketFixtures.Json("yahoo", "quote-summary-none.json");
 
         YahooParser.ParseDividendStats(document).ShouldBeNull();
+    }
+
+    [Fact]
+    public void LondonLines_QuotedInPence_AreStoredAsPounds()
+    {
+        const string chart = """{"chart":{"result":[{"meta":{"currency":"GBp","dataGranularity":"1d","gmtoffset":0},"timestamp":[1767571200],"indicators":{"quote":[{"open":[1200.0],"high":[1250.0],"low":[1190.0],"close":[1234.5],"volume":[10]}],"adjclose":[{"adjclose":[1234.5]}]},"events":{"dividends":{"1":{"amount":25.0,"date":1767571200}}}}],"error":null}}""";
+        const string quote = """{"quoteResponse":{"result":[{"symbol":"ACME.L","regularMarketPrice":1234.5,"regularMarketChange":10.0,"regularMarketChangePercent":0.8,"currency":"GBp"}]}}""";
+
+        using var chartDocument = JsonDocument.Parse(chart);
+        using var quoteDocument = JsonDocument.Parse(quote);
+        var history = YahooParser.ParseHistory("ACME.L", chartDocument);
+        var snapshot = YahooParser.ParseQuotes(quoteDocument).Single();
+
+        history.Currency.ShouldBe("GBP");
+        history.Bars.Single().Close.ShouldBe(12.345m);
+        history.Dividends.Single().Amount.ShouldBe(0.25m);
+        snapshot.Currency.ShouldBe("GBP");
+        snapshot.Price.ShouldBe(12.345m);
+        snapshot.Change.ShouldBe(0.1m);
+        snapshot.ChangePercent.ShouldBe(0.8m);
     }
 }
