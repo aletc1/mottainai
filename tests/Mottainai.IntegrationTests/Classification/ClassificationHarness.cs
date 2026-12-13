@@ -150,11 +150,27 @@ public sealed class ClassificationHarness : IAsyncDisposable
     }
 
     /// <summary>The post-sync hook, as the import runs it for the account.</summary>
-    public async Task RunPostSyncAsync(Guid? syncRunId, params Guid[] transactionIds)
+    public Task RunPostSyncAsync(Guid? syncRunId, params Guid[] transactionIds) => RunPostSyncForAsync(AccountId, syncRunId, transactionIds);
+
+    /// <summary>The post-sync hook for any account of the family (a transfer has a leg in each of two).</summary>
+    public async Task RunPostSyncForAsync(Guid accountId, Guid? syncRunId, params Guid[] transactionIds)
     {
         using var tenant = Database.AsTenant(TenantId);
         await using var scope = _services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IPostSyncPipeline>().RunAsync(AccountId, transactionIds, syncRunId, Ct);
+        await scope.ServiceProvider.GetRequiredService<IPostSyncPipeline>().RunAsync(accountId, transactionIds, syncRunId, Ct);
+    }
+
+    /// <summary>A second account of the family, on the same connection.</summary>
+    public async Task<Guid> AddAccountAsync()
+    {
+        using var tenant = Database.AsTenant(TenantId);
+        await using var db = Database.NewContext();
+        var account = TenantTestData.NewAccount(ConnectionId, $"hash-{Guid.NewGuid():N}", "ES7921000813610123456789", Hasher.Hash("ES7921000813610123456789"));
+        db.BankAccounts.Add(account);
+        db.BankAccountHolders.Add(new BankAccountHolder { BankAccountId = account.Id, UserId = UserId, Share = 1m });
+        await db.SaveChangesAsync(Ct);
+
+        return account.Id;
     }
 
     public async Task<T> QueryAsync<T>(Func<MottainaiDbContext, Task<T>> read)
@@ -165,11 +181,11 @@ public sealed class ClassificationHarness : IAsyncDisposable
         return await read(db);
     }
 
-    public async Task<Guid> AddTransactionAsync(string description, decimal amount, string date = "2026-03-10", string? counterparty = null, string? mcc = null, IbanHash? iban = null, TransactionStatus status = TransactionStatus.Booked, string currency = "EUR")
+    public async Task<Guid> AddTransactionAsync(string description, decimal amount, string date = "2026-03-10", string? counterparty = null, string? mcc = null, IbanHash? iban = null, TransactionStatus status = TransactionStatus.Booked, string currency = "EUR", Guid? account = null)
     {
         using var tenant = Database.AsTenant(TenantId);
         await using var db = Database.NewContext();
-        var transaction = TenantTestData.NewTransaction(AccountId, Guid.NewGuid().ToString("N"), amount, DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), description, status: status);
+        var transaction = TenantTestData.NewTransaction(account ?? AccountId, Guid.NewGuid().ToString("N"), amount, DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), description, status: status);
         transaction.Amount = new Money(amount, Currency.Of(currency));
         transaction.CounterpartyName = counterparty;
         transaction.Mcc = mcc;

@@ -83,6 +83,22 @@ above, in this order: own-IBAN internal transfer (`isOwnAccount`, also sets `Int
 council, IVTM and DGT, TGSS, payroll. A default rule whose category key is missing or archived in a family is skipped; a family can edit or disable any of them, and the installer never puts a
 removed or edited one back. Source: `src/Mottainai.Web/Domain/Classification/rules.es.json`. The default rules are not applied to the history until someone runs **Run all rules** and applies the draft.
 
+### Transfers between the family's own accounts without a counterparty IBAN
+
+The default rule `seed.own-account-transfer` needs the counterparty IBAN, and some banks never send it (in production, none of the first 731 movements had one), so it can never match and both legs of a transfer
+would count, the credit as income and the debit as spending. `TransferPairing` finds the two legs without it. It pairs a credit and a debit when **all** of this holds, and otherwise leaves both for a person:
+
+- same family, same currency, same absolute amount, booked (never pending), on **two different accounts**, at most 3 days apart (`TransferPairing.WindowDays`);
+- each is the other's **single closest** candidate: a tie, or a second candidate, means "not sure" and nothing is paired (two monthly transfers of the same amount are each paired with their own leg);
+- both are still unclassified after the rules: a movement a rule, the MCC map or a person classified, or that is a transfer already, is never touched, and neither is its partner;
+- the family's `internal_transfer` node exists and is active.
+
+A pair puts both legs in `internal_transfer` with movement type `InternalTransfer` and source `System`, keeping their tags. Because the source is `System`, a rule the family writes later still decides, and
+"Run all rules" does not undo the pair (section 2). Two places use it, both through the change sets of section 4: **Run all rules** adds the legs it finds over the whole history to its draft, so a person reviews them
+and applies or undoes them; the **post-sync hook** pairs a new movement with the leg another account's earlier sync already imported, in the run's `PostSync` change set (applied at once, undoable), and never reaches
+back to pair two old movements. `transfer_pair_id` is not set: the classification state does not carry it. A transfer whose legs are more than 3 days apart, or whose other account is not connected, stays as
+it is; a rule on the counterparty name or text (above) is the way to treat those.
+
 ## 4. Change sets
 
 `Draft` (15 minutes) → `Applied` → `Undone`; a draft nobody applied is `Expired`. Kinds: `RuleApply`, `RulesApplyAll`, `Reclassify`, `Manual`, `PostSync`, `Merge`. Origins: `Ui`, `Mcp`, `System`.
@@ -139,5 +155,5 @@ orders of magnitude: the cost is a handful of round trips per 1,000 rows. Re-mea
 
 ## 8. Not in S8
 
-The MCP server and its tools ([mcp.md](mcp.md), S9), the dashboard and its charts (S10), pairing the two legs of an internal transfer (`transfer_pair_id`), and cleaning up old drafts and items
+The MCP server and its tools ([mcp.md](mcp.md), S9), the dashboard and its charts (S10), linking the two legs of a transfer by `transfer_pair_id` (the legs are paired and classified, see section 3, but not linked), and cleaning up old drafts and items
 (S11). Dragging nodes in the UI is not implemented on purpose: "move to…" does the same without a dependency.
