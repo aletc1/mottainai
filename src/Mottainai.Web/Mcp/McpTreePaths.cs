@@ -16,6 +16,9 @@ public sealed class McpTreePaths(IMediator mediator)
 {
     private readonly Dictionary<TreeKind, IReadOnlyList<TreeNodeDto>> _trees = [];
 
+    /// <summary>Drops what was loaded, after a write in the same call, so the next read sees it.</summary>
+    public void Reload() => _trees.Clear();
+
     public async Task<IReadOnlyList<TreeNodeDto>> NodesAsync(TreeKind kind, CancellationToken cancellationToken)
     {
         if (!_trees.TryGetValue(kind, out var nodes))
