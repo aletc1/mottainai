@@ -9,6 +9,7 @@ internal static class Commands
             return Usage();
         }
 
+        Fundamentals.PeakMemory.Start();
         using var cancellation = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) =>
         {
@@ -26,9 +27,26 @@ internal static class Commands
                 return await CoverageRun.RunAsync(args, cancellation.Token);
             case "verify-reference":
                 return await VerifyReference.RunAsync(args, cancellation.Token);
+            case "probe-gleif":
+                return await RunWithServicesAsync(args, Fundamentals.GleifProbe.RunAsync, cancellation.Token);
+            case "probe-esef":
+                return await Fundamentals.EsefProbe.RunAsync(args, cancellation.Token);
+            case "probe-taxonomy":
+                return await RunWithServicesAsync(args, Fundamentals.TaxonomyProbe.RunAsync, cancellation.Token);
+            case "probe-sections":
+                return await RunWithServicesAsync(args, Fundamentals.SectionsProbe.RunAsync, cancellation.Token);
+            case "probe-sec":
+                return await Fundamentals.SecProbe.RunAsync(args, cancellation.Token);
             default:
                 return Usage();
         }
+    }
+
+    private static async Task<int> RunWithServicesAsync(string[] args, Func<string[], IServiceProvider, CancellationToken, Task<int>> run, CancellationToken cancellationToken)
+    {
+        await using var services = ToolHost.BuildServices(args);
+
+        return await run(args, services, cancellationToken);
     }
 
     public static string? Option(string[] args, string name)
@@ -48,6 +66,17 @@ internal static class Commands
                                                 do the sources cover a sample per asset type (symbol, quote, 1y of history, profile, Wikipedia)
               verify-reference [--reference <file>] [--diagnose]
                                                 compares the application's metrics with the values read off the reference screens (local file, git-ignored)
+            probe-sec bulk|concepts|universe [--refresh] [--sample 200] [--no-figi] [--input <fixtures>]
+                                              INV-3 (US): the bulk source (Q1), the US GAAP concept map and point in time (Q2, Q3), industry and which listings are stocks (Q4, Q5, Q13).
+                                              Needs the user-secret MarketTools:Sec:UserAgent (a contact address; never committed).
+            probe-gleif [--no-api] [--refresh]
+                                              INV-3 (Europe, Q8): ISIN -> LEI with GLEIF's ISIN-LEI file and with its API, on the explorer's European stocks and the index members.
+            probe-esef members|coverage|concepts|regulators [--max 600] [--packages 30] [--missing 50] [--refresh] [--input <fixtures>]
+                                              INV-3 (Europe): members builds the index member lists (local); coverage is Q6, Q9, Q13 and the timing of Q14; concepts is Q7 (IFRS map, extensions, anchoring).
+            probe-taxonomy [--collect-wikidata] [--refresh]
+                                              INV-3 (Q11): accuracy of SIC, Finnhub's industry and Wikidata's industry (P452), and of the chain, on 50 hand labels (.market-data/labels.json).
+            probe-sections [--us 30] [--eu 20] [--spot 10] [--refresh]
+                                              INV-3 (Q12): cut 10-Ks (Items 1, 1A, 7) and ESEF reports (business, risks, outlook) into sections; reliability, estimated tokens, storage.
             Output is aggregates and yes/no flags. Raw responses go to .market-data/ (git-ignored).
             """);
 
