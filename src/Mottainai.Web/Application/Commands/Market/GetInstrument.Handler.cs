@@ -34,7 +34,12 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
         var quote = blocks.Contains(PageBlock.Quote) ? await db.MarketQuotes.AsNoTracking().FirstOrDefaultAsync(q => q.InstrumentId == id, cancellationToken) : null;
         var (shown, convert) = await ConversionAsync(quote, display, cancellationToken);
 
-        var risk = await db.InstrumentRiskMetrics.AsNoTracking().Where(r => r.InstrumentId == id).ToListAsync(cancellationToken);
+        var stored = await db.InstrumentRiskMetrics.AsNoTracking().Where(r => r.InstrumentId == id).ToListAsync(cancellationToken);
+        var risk = new Dictionary<string, RiskMetricsDto>(StringComparer.Ordinal);
+        foreach (var metrics in stored)
+        {
+            risk[metrics.Basis.ToString()] = await RiskAsync(id, metrics, display, cancellationToken);
+        }
         var catalogue = await db.BrokerCatalog.AsNoTracking().Where(c => c.InstrumentId == id).OrderBy(c => c.Source).FirstOrDefaultAsync(cancellationToken);
         var profile = await db.CompanyProfiles.AsNoTracking().Where(p => p.InstrumentId == id).OrderBy(p => p.Source).FirstOrDefaultAsync(cancellationToken);
         var about = await db.AssetDescriptions.AsNoTracking().Where(d => d.InstrumentId == id).OrderByDescending(d => d.Language == "es").FirstOrDefaultAsync(cancellationToken);
@@ -56,7 +61,7 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
             AssetPageBlocks.CannotBeBought(instrument.AssetClass),
             blocks.Select(BlockName).ToList(),
             quote is null ? null : ToQuote(quote, convert, shown, ExchangeOpen(instrument)),
-            risk.ToDictionary(r => r.Basis.ToString(), ToRisk, StringComparer.Ordinal),
+            risk,
             blocks.Contains(PageBlock.KeyData) ? ToKeyData(instrument, quote, catalogue, profile) : null,
             dividends,
             about is null ? null : new AboutDto(about.Title, about.Text, about.Language, about.SourceUrl, about.Licence, about.FetchedAt),
@@ -75,15 +80,18 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
 
         var id = instrument.Id;
         var loads = new List<(string Name, Task<string?> Task)>();
+        Task<string?>? history = null;
         if (blocks.Contains(PageBlock.Chart))
         {
+            history = loader.EnsureHistoryAsync(id, cancellationToken);
             loads.Add(("quote", loader.EnsureQuoteAsync(id, cancellationToken)));
-            loads.Add(("history", loader.EnsureHistoryAsync(id, cancellationToken)));
+            loads.Add(("history", history));
         }
 
         if (blocks.Contains(PageBlock.Dividends))
         {
-            loads.Add(("dividends", loader.EnsureDividendStatsAsync(id, cancellationToken)));
+            // Whether a fund accumulates is told from its history (a long one with no dividend event), so the history goes first.
+            loads.Add(("dividends", DividendsAfterAsync(id, history, cancellationToken)));
         }
 
         // Company profiles describe companies: an ETF or a commodity has none.
@@ -118,6 +126,23 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
         }
 
         return notices;
+    }
+
+    private async Task<string?> DividendsAfterAsync(Guid id, Task<string?>? history, CancellationToken cancellationToken)
+    {
+        if (history is not null)
+        {
+            try
+            {
+                await history.WaitAsync(LoadBudget, cancellationToken);
+            }
+            catch (TimeoutException)
+            {
+                // The page stops waiting for the history on its own budget; the dividends are loaded with what there is.
+            }
+        }
+
+        return await loader.EnsureDividendStatsAsync(id, cancellationToken);
     }
 
     private async Task<DividendsDto> DividendsAsync(Guid id, MarketQuote? quote, CancellationToken cancellationToken)
@@ -167,6 +192,28 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
         return new QuoteDto(
             Math.Round(convert(q.Price), 8), C(q.Change), q.ChangePercent, C(q.DayLow), C(q.DayHigh), C(q.Low52Week), C(q.High52Week), C(q.PreviousClose),
             q.Volume, q.Exchange, shown ?? q.Currency, q.Currency, q.MarketTime, q.Source, q.FetchedAt, open);
+    }
+
+    /// <summary>
+    /// The risk figures in the currency the page shows. A return in euros is not the return in dollars, so with a display currency other than the quoted one the figures are computed again
+    /// from the series converted day by day; without rates they stay in the quoted currency (and say so through <c>Currency</c>).
+    /// </summary>
+    private async Task<RiskMetricsDto> RiskAsync(Guid id, InstrumentRiskMetrics stored, string? display, CancellationToken cancellationToken)
+    {
+        if (display is null || string.Equals(stored.Currency, display, StringComparison.OrdinalIgnoreCase))
+        {
+            return ToRisk(stored);
+        }
+
+        var series = await MarketSeries.LoadAsync(db, id, stored.Basis, display, null, cancellationToken);
+        if (series.Notice is not null || RiskMetricsCalculator.Calculate(series.Points) is not { } computed)
+        {
+            return ToRisk(stored);
+        }
+
+        return new RiskMetricsDto(
+            computed.AsOfDate, computed.YearsOfHistory, computed.AnnualisedReturn, computed.AnnualisedReturn5Y, computed.Volatility, computed.MaxDrawdown, computed.BestYear, computed.BestYearReturn,
+            computed.WorstYear, computed.WorstYearReturn, computed.TotalReturn, computed.Worst12Months, computed.ReturnRiskRatio, computed.PositiveMonthsPct, series.Currency, stored.ComputedAt);
     }
 
     private static RiskMetricsDto ToRisk(InstrumentRiskMetrics r) => new(

@@ -325,6 +325,53 @@ public class MarketApiTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task ReturnsInEuros_AreComputedFromTheConvertedSeries_NotScaledFromTheDollarOnes()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Closed);
+        await harness.AddInstrumentAsync("XX0000000011", "USA", "XNYS", AssetClass.Stock, "XX0000000011");
+        // 400 business days from the 1st of January 2025, one dollar higher each day: 100 -> 499.
+        harness.Data.Histories["USA"] = new DailyHistory("USA", "USD", "NYSE", MarketHarness.Bars(new DateOnly(2025, 1, 1), 400, 100m), []);
+        harness.Data.Quotes["USA"] = new QuoteSnapshot("USA", 499m, null, null, null, null, null, null, 498m, null, "NYSE", "USD", null);
+        await using (var db = harness.NewContext())
+        {
+            // The euro is worth 1 dollar for the first half of the series and 2 for the second: the euro series gains far less than the dollar one.
+            for (var d = new DateOnly(2024, 12, 1); d <= new DateOnly(2026, 2, 28); d = d.AddDays(1))
+            {
+                db.FxRates.Add(new FxRate { RateDate = d, Currency = "USD", EurRate = d < new DateOnly(2025, 8, 1) ? 1m : 2m, Source = "ecb" });
+            }
+
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var handler = new GetInstrumentHandler(harness.NewContext(), harness.Loader, harness.Calendar, harness.Clock);
+        var native = (await handler.Handle(new GetInstrument("XX0000000011", null), Ct)).Value!.Risk["PriceOnly"];
+        var euros = (await new GetInstrumentHandler(harness.NewContext(), harness.Loader, harness.Calendar, harness.Clock).Handle(new GetInstrument("XX0000000011", "EUR"), Ct)).Value!.Risk["PriceOnly"];
+
+        native.Currency.ShouldBe("USD");
+        euros.Currency.ShouldBe("EUR");
+        euros.TotalReturn.ShouldNotBeNull();
+        native.TotalReturn.ShouldNotBeNull();
+        euros.TotalReturn.Value.ShouldBeLessThan(native.TotalReturn.Value / 2);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task OnAFirstVisit_AFundWithALongHistoryAndNoDividendsIsAccumulating()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Closed);
+        await harness.AddInstrumentAsync("XX0000000006", "ACC.DE", "XETR", AssetClass.Etp, "XX0000000006");
+        // 600 daily bars and no dividend event: the history has to be stored before the page can tell.
+        harness.Data.Histories["ACC.DE"] = new DailyHistory("ACC.DE", "EUR", "Xetra", MarketHarness.Bars(new DateOnly(2024, 1, 1), 600, 100m), []);
+        harness.Data.Quotes["ACC.DE"] = new QuoteSnapshot("ACC.DE", 100m, null, null, null, null, null, null, 99m, null, "Xetra", "EUR", null);
+        var handler = new GetInstrumentHandler(harness.NewContext(), harness.Loader, harness.Calendar, harness.Clock);
+
+        var page = (await handler.Handle(new GetInstrument("XX0000000006", null), Ct)).Value!;
+
+        page.Dividends!.Distribution.ShouldBe("accumulating");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task AnIndex_HasNoBuyButtonData_ButShowsAPage()
     {
         await using var harness = await MarketHarness.CreateAsync(postgres, Closed);

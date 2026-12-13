@@ -43,8 +43,8 @@ export function RiskBlock({
       {metrics && (
         <>
           <p className="text-xs text-muted-foreground">
-            {basis === 'TotalReturn' ? 'Con dividendos reinvertidos' : 'Solo precio, sin dividendos'}. Histórico de{' '}
-            {years(metrics.yearsOfHistory)}
+            {basis === 'TotalReturn' ? 'Con dividendos reinvertidos' : 'Solo precio, sin dividendos'}. Cifras de los
+            últimos {years(Math.min(metrics.yearsOfHistory, 10))} (hasta 10)
             {metrics.currency ? `, en ${metrics.currency}` : ''}. Calculado el{' '}
             {metrics.asOfDate.split('-').reverse().join('/')}.
           </p>

@@ -43,7 +43,7 @@ export interface Quote {
   marketOpen: boolean;
 }
 
-/** Fractions (0.147 is 14,7 %), in the currency the instrument is quoted in. */
+/** Fractions (0.147 is 14,7 %), in `currency` (the display currency when the rates allowed the conversion). */
 export interface RiskMetrics {
   asOfDate: string;
   yearsOfHistory: number;

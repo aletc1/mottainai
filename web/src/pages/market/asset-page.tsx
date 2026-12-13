@@ -55,7 +55,7 @@ function Header({ detail, logo }: { detail: InstrumentDetail; logo: string | nul
 
 function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumentKey: string }) {
   const [currency, setCurrency] = useDisplayCurrency();
-  const [basis, setBasis] = useState<Basis>('TotalReturn');
+  const [basis, setBasis] = useState<Basis>('PriceOnly');
   const [range, setRange] = useState<Range>('1Y');
   const has = (block: PageBlock) => detail.blocks.includes(block);
   const priced = has('chart');

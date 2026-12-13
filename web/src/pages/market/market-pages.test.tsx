@@ -101,7 +101,7 @@ const detail = (over: Partial<InstrumentDetail> = {}): InstrumentDetail => ({
     marketOpen: false
   },
   risk: {
-    TotalReturn: {
+    PriceOnly: {
       asOfDate: '2026-12-11',
       yearsOfHistory: 3,
       annualisedReturn10Y: 0.12,

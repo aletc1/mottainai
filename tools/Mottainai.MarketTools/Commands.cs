@@ -24,6 +24,8 @@ internal static class Commands
                 return await XetraProbe.RunAsync(args, cancellation.Token);
             case "coverage":
                 return await CoverageRun.RunAsync(args, cancellation.Token);
+            case "verify-reference":
+                return await VerifyReference.RunAsync(args, cancellation.Token);
             default:
                 return Usage();
         }
@@ -44,6 +46,8 @@ internal static class Commands
               probe-xetra [--url <csv>]         the Deutsche Boerse "All tradable instruments" CSV for Xetra: counts per instrument type
               coverage [--size 30] [--types stock,etp] [--reference] [--only yahoo,profile,wikipedia]
                                                 do the sources cover a sample per asset type (symbol, quote, 1y of history, profile, Wikipedia)
+              verify-reference [--reference <file>] [--diagnose]
+                                                compares the application's metrics with the values read off the reference screens (local file, git-ignored)
             Output is aggregates and yes/no flags. Raw responses go to .market-data/ (git-ignored).
             """);
 
