@@ -32,7 +32,7 @@ public class MarketSchemaTests(PostgresFixture postgres) : IAsyncLifetime
         {
             db.MarketInstruments.Add(instrument);
             db.MarketQuotes.Add(new MarketQuote { InstrumentId = instrument.Id, Price = 0.00001234m, Currency = "EUR", Source = "test", FetchedAt = DateTimeOffset.UtcNow, Volume = 9_169_335 });
-            db.MarketDailyBars.Add(new MarketDailyBar { InstrumentId = instrument.Id, BarDate = new DateOnly(2026, 1, 9), Close = 23.02m, AdjClose = 22.5m, Source = "test", FetchedAt = DateTimeOffset.UtcNow });
+            db.MarketDailyBars.Add(new MarketDailyBar { InstrumentId = instrument.Id, BarDate = new DateOnly(2026, 1, 9), Close = 12.34m, AdjClose = 22.5m, Source = "test", FetchedAt = DateTimeOffset.UtcNow });
             db.MarketIntradayCache.Add(new MarketIntradayCache { InstrumentId = instrument.Id, SessionDate = new DateOnly(2026, 1, 9), Bars = "[{\"t\":1,\"c\":10.5}]", FetchedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(1), Source = "test" });
             db.FxRates.Add(new FxRate { RateDate = new DateOnly(2026, 1, 9), Currency = "USD", EurRate = 1.1745m, Source = "ecb" });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -44,7 +44,7 @@ public class MarketSchemaTests(PostgresFixture postgres) : IAsyncLifetime
         loaded.EtpKind.ShouldBe(EtpKind.Etf);
         loaded.CreatedAt.ShouldNotBe(default);
         (await read.MarketQuotes.SingleAsync(TestContext.Current.CancellationToken)).Price.ShouldBe(0.00001234m);
-        (await read.MarketDailyBars.SingleAsync(TestContext.Current.CancellationToken)).Close.ShouldBe(23.02m);
+        (await read.MarketDailyBars.SingleAsync(TestContext.Current.CancellationToken)).Close.ShouldBe(12.34m);
         (await read.MarketIntradayCache.SingleAsync(TestContext.Current.CancellationToken)).Bars.ShouldContain("10.5");
         (await read.FxRates.SingleAsync(TestContext.Current.CancellationToken)).EurRate.ShouldBe(1.1745m);
     }

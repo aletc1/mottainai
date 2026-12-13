@@ -38,7 +38,7 @@ internal static class JsonReading
 
     public static string? Text(this JsonElement? element) => element is { ValueKind: JsonValueKind.String } e ? e.GetString() : null;
 
-    /// <summary>Yahoo's quoteSummary wraps numbers as <c>{"raw": 0.68, "fmt": "0.68"}</c>.</summary>
+    /// <summary>Yahoo's quoteSummary wraps numbers as <c>{"raw": 0.5, "fmt": "0.50"}</c>.</summary>
     public static decimal? Raw(this JsonElement? element) => element.Get("raw").Decimal() ?? element.Decimal();
 
     public static DateOnly? DateFromUnix(this JsonElement? element, long offsetSeconds = 0) =>
