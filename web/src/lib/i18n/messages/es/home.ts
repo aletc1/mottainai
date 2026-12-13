@@ -115,9 +115,10 @@ export const home: Messages['home'] = {
     moneyOut: 'Dinero que sale',
     subtotal: 'Subtotal o total',
     totalBelowZero: 'Total por debajo de cero',
-    floatNote:
-      'Cada barra empieza donde acabó la anterior, así que un paso puede quedar lejos del cero. Los subtotales y la variación final se dibujan desde cero.',
-    fromTo: (from, to) => `De ${from} a ${to}`,
+    readNote:
+      'Cada barra parte de cero y muestra ese paso por sí solo: verde es dinero que entra y rojo dinero que sale. La columna «Queda» guarda el saldo acumulado, paso a paso.',
+    balanceAfter: (balance) => `Queda: ${balance}`,
+    balance: 'Queda',
     caption: (currency: string) => `Adónde fue el dinero, en ${currency}`,
     step: 'Paso',
     amount: 'Importe',

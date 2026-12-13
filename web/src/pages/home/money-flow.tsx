@@ -23,12 +23,12 @@ function FlowTooltip({
   active,
   payload,
   currency,
-  from
+  balanceAfter
 }: {
   active?: boolean;
-  payload?: { payload: { label: string; amount: number; from: number; to: number } }[];
+  payload?: { payload: { label: string; amount: number; balance: number } }[];
   currency: string;
-  from: (from: string, to: string) => string;
+  balanceAfter: (balance: string) => string;
 }) {
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
@@ -39,9 +39,7 @@ function FlowTooltip({
         {point.amount > 0 ? '+' : ''}
         {formatMoney(point.amount, currency)}
       </p>
-      <p className="text-muted-foreground tabular-nums">
-        {from(formatMoney(point.from, currency), formatMoney(point.to, currency))}
-      </p>
+      <p className="text-muted-foreground tabular-nums">{balanceAfter(formatMoney(point.balance, currency))}</p>
     </div>
   );
 }
@@ -70,12 +68,11 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
   const data = steps.map((step) => ({
     label: labelOf(step.line),
     amount: step.line.amount,
-    // Where the running total stood before and after the step: a floating bar is not drawn from zero.
-    from: step.direction === 'total' ? 0 : step.direction === 'in' ? step.low : step.high,
-    to: step.direction === 'total' ? step.line.amount : step.direction === 'in' ? step.high : step.low,
-    range: [step.low, step.high]
+    // What is left after the step (a total is its own figure): shown apart, so every bar can be read from zero.
+    balance: step.balance,
+    range: [Math.min(0, step.line.amount), Math.max(0, step.line.amount)]
   }));
-  const format = axisFormatter(steps.flatMap((s) => [s.low, s.high]));
+  const format = axisFormatter(steps.flatMap((s) => [0, s.line.amount]));
   const own = amountOf('OwnAccounts');
 
   function linkOf(line: MoneyFlowLine): string | null {
@@ -129,7 +126,7 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
             <ReferenceLine x={0} stroke="var(--foreground)" strokeWidth={1.5} />
             <ChartTooltip
               cursor={{ fillOpacity: 0.08 }}
-              content={<FlowTooltip currency={currency} from={t.fromTo} />}
+              content={<FlowTooltip currency={currency} balanceAfter={t.balanceAfter} />}
             />
             <Bar dataKey="range" radius={2} maxBarSize={22} isAnimationActive={false}>
               {steps.map((step, index) => (
@@ -145,9 +142,10 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
         columns={[
           { key: 'step', header: t.step },
           { key: 'amount', header: t.amount, numeric: true },
+          { key: 'balance', header: t.balance, numeric: true },
           { key: 'count', header: t.movements, numeric: true }
         ]}
-        rows={flow.lines.map((line) => {
+        rows={flow.lines.map((line, index) => {
           const to = linkOf(line);
           const total = line.kind === 'Net' || line.kind === 'Change';
           return {
@@ -172,11 +170,16 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
                 {formatMoney(line.amount, currency)}
               </span>
             ),
+            balance: (
+              <span className={cn('tabular-nums', steps[index].balance < 0 && 'text-destructive')}>
+                {formatMoney(steps[index].balance, currency)}
+              </span>
+            ),
             count: line.count > 0 ? line.count : ''
           };
         })}
       />
-      <p className="text-xs text-muted-foreground">{t.floatNote}</p>
+      <p className="text-xs text-muted-foreground">{t.readNote}</p>
       {Math.abs(own) >= 0.01 && <p className="text-xs text-muted-foreground">{t.ownAccountsNote}</p>}
     </div>
   );

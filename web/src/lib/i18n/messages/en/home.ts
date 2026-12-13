@@ -113,9 +113,10 @@ export const home = {
     moneyOut: 'Money out',
     subtotal: 'Subtotal or total',
     totalBelowZero: 'Total below zero',
-    floatNote:
-      'Each bar starts where the one before it ended, so a step can float away from zero. Subtotals and the final change are drawn from zero.',
-    fromTo: (from: string, to: string) => `From ${from} to ${to}`,
+    readNote:
+      'Every bar starts at zero and shows that step on its own: green is money in, red is money out. The "Left after" column keeps the running balance, step by step.',
+    balanceAfter: (balance: string) => `Left after: ${balance}`,
+    balance: 'Left after',
     caption: (currency: string) => `Where the money went, in ${currency}`,
     step: 'Step',
     amount: 'Amount',
