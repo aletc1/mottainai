@@ -1,0 +1,189 @@
+{
+ "version": "draft-1",
+ "taxonomy": "ifrs-full",
+ "note": "Concept names and priorities only. Candidates are tried in order on non-dimensional facts; the unit is the currency of the report. Markers say whether the income statement is by function or by nature.",
+ "figures": [
+  {
+   "figure": "revenue",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:Revenue",
+    "ifrs-full:RevenueFromContractsWithCustomers",
+    "ifrs-full:RevenueFromSaleOfGoods",
+    "ifrs-full:RevenueFromRenderingOfServices"
+   ]
+  },
+  {
+   "figure": "grossProfit",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:GrossProfit"
+   ]
+  },
+  {
+   "figure": "operatingIncome",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:ProfitLossFromOperatingActivities"
+   ],
+   "note": "Not defined by IFRS 9 / IAS 1 before IFRS 18; many issuers use an extension concept for 'operating result'."
+  },
+  {
+   "figure": "depreciationAmortization",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:DepreciationAndAmortisationExpense",
+    "ifrs-full:AdjustmentsForDepreciationAndAmortisationExpenseAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
+    "ifrs-full:DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
+    "ifrs-full:DepreciationExpense"
+   ]
+  },
+  {
+   "figure": "netIncome",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:ProfitLoss",
+    "ifrs-full:ProfitLossAttributableToOwnersOfParent"
+   ]
+  },
+  {
+   "figure": "epsDiluted",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:DilutedEarningsLossPerShare",
+    "ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations"
+   ]
+  },
+  {
+   "figure": "operatingCashFlow",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:CashFlowsFromUsedInOperatingActivities",
+    "ifrs-full:CashFlowsFromUsedInOperatingActivitiesContinuingOperations"
+   ]
+  },
+  {
+   "figure": "capex",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+    "ifrs-full:PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
+    "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
+   ]
+  },
+  {
+   "figure": "debtTotal",
+   "period": "instant",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:Borrowings"
+   ]
+  },
+  {
+   "figure": "debtNoncurrent",
+   "period": "instant",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:NoncurrentPortionOfNoncurrentBorrowings",
+    "ifrs-full:LongtermBorrowings",
+    "ifrs-full:NoncurrentLeaseLiabilities"
+   ]
+  },
+  {
+   "figure": "debtCurrent",
+   "period": "instant",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings",
+    "ifrs-full:CurrentPortionOfLongtermBorrowings",
+    "ifrs-full:ShorttermBorrowings",
+    "ifrs-full:CurrentLeaseLiabilities"
+   ]
+  },
+  {
+   "figure": "cash",
+   "period": "instant",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:CashAndCashEquivalents",
+    "ifrs-full:Cash"
+   ]
+  },
+  {
+   "figure": "dilutedShares",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:AdjustedWeightedAverageShares",
+    "ifrs-full:WeightedAverageShares"
+   ]
+  },
+  {
+   "figure": "sharesOutstanding",
+   "period": "instant",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:NumberOfSharesOutstanding",
+    "ifrs-full:NumberOfSharesIssued"
+   ]
+  },
+  {
+   "figure": "dividendsPaid",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:DividendsPaidClassifiedAsFinancingActivities",
+    "ifrs-full:DividendsPaid"
+   ]
+  },
+  {
+   "figure": "totalAssets",
+   "period": "instant",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:Assets"
+   ]
+  },
+  {
+   "figure": "equity",
+   "period": "instant",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:Equity",
+    "ifrs-full:EquityAttributableToOwnersOfParent"
+   ]
+  },
+  {
+   "figure": "interestExpense",
+   "period": "duration",
+   "unit": null,
+   "candidates": [
+    "ifrs-full:InterestExpense",
+    "ifrs-full:FinanceCosts",
+    "ifrs-full:InterestPaidClassifiedAsFinancingActivities"
+   ]
+  }
+ ],
+ "markers": {
+  "byFunction": [
+   "ifrs-full:CostOfSales",
+   "ifrs-full:GrossProfit",
+   "ifrs-full:DistributionCosts",
+   "ifrs-full:AdministrativeExpense"
+  ],
+  "byNature": [
+   "ifrs-full:RawMaterialsAndConsumablesUsed",
+   "ifrs-full:EmployeeBenefitsExpense",
+   "ifrs-full:DepreciationAndAmortisationExpense",
+   "ifrs-full:OtherExpenseByNature"
+  ]
+ }
+}

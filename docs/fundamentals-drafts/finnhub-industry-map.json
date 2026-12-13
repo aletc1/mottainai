@@ -1,0 +1,266 @@
+{
+ "version": "draft-1",
+ "note": "Labels of Finnhub's finnhubIndustry field written down BEFORE the measurement; probe-taxonomy lists the labels it sees that are missing here.",
+ "labels": [
+  {
+   "label": "Aerospace & Defense",
+   "sector": "industrials",
+   "industry": "aerospace_defense"
+  },
+  {
+   "label": "Airlines",
+   "sector": "industrials",
+   "industry": "airlines"
+  },
+  {
+   "label": "Auto Components",
+   "sector": "consumer_discretionary",
+   "industry": "auto_parts"
+  },
+  {
+   "label": "Automobiles",
+   "sector": "consumer_discretionary",
+   "industry": "automobiles"
+  },
+  {
+   "label": "Banking",
+   "sector": "financials",
+   "industry": "banks"
+  },
+  {
+   "label": "Beverages",
+   "sector": "consumer_staples",
+   "industry": "beverages"
+  },
+  {
+   "label": "Biotechnology",
+   "sector": "health",
+   "industry": "biotechnology"
+  },
+  {
+   "label": "Building",
+   "sector": "industrials",
+   "industry": "building_products"
+  },
+  {
+   "label": "Chemicals",
+   "sector": "materials",
+   "industry": "chemicals"
+  },
+  {
+   "label": "Commercial Services & Supplies",
+   "sector": "industrials",
+   "industry": "commercial_services"
+  },
+  {
+   "label": "Communications",
+   "sector": "communication",
+   "industry": null
+  },
+  {
+   "label": "Construction",
+   "sector": "industrials",
+   "industry": "construction_engineering"
+  },
+  {
+   "label": "Consumer products",
+   "sector": "consumer_staples",
+   "industry": "household_personal_products"
+  },
+  {
+   "label": "Distributors",
+   "sector": "industrials",
+   "industry": "trading_distribution"
+  },
+  {
+   "label": "Diversified Consumer Services",
+   "sector": "consumer_discretionary",
+   "industry": null
+  },
+  {
+   "label": "Drug Retail",
+   "sector": "consumer_staples",
+   "industry": "food_staples_retail"
+  },
+  {
+   "label": "Electrical Equipment",
+   "sector": "industrials",
+   "industry": "electrical_equipment"
+  },
+  {
+   "label": "Energy",
+   "sector": "energy",
+   "industry": null
+  },
+  {
+   "label": "Food Products",
+   "sector": "consumer_staples",
+   "industry": "food_products"
+  },
+  {
+   "label": "Health Care",
+   "sector": "health",
+   "industry": null
+  },
+  {
+   "label": "Hotels, Restaurants & Leisure",
+   "sector": "consumer_discretionary",
+   "industry": "hotels_restaurants_leisure"
+  },
+  {
+   "label": "Household Durables",
+   "sector": "consumer_discretionary",
+   "industry": "household_durables"
+  },
+  {
+   "label": "Industrial Conglomerates",
+   "sector": "industrials",
+   "industry": "conglomerates"
+  },
+  {
+   "label": "Insurance",
+   "sector": "financials",
+   "industry": "insurance"
+  },
+  {
+   "label": "Leisure Products",
+   "sector": "consumer_discretionary",
+   "industry": "leisure_products"
+  },
+  {
+   "label": "Life Sciences Tools & Services",
+   "sector": "health",
+   "industry": "life_science_tools"
+  },
+  {
+   "label": "Logistics & Transportation",
+   "sector": "industrials",
+   "industry": "logistics_infrastructure"
+  },
+  {
+   "label": "Luxury Goods",
+   "sector": "consumer_discretionary",
+   "industry": "apparel_luxury"
+  },
+  {
+   "label": "Machinery",
+   "sector": "industrials",
+   "industry": "machinery"
+  },
+  {
+   "label": "Marine",
+   "sector": "industrials",
+   "industry": "transport_shipping"
+  },
+  {
+   "label": "Media",
+   "sector": "communication",
+   "industry": "media_entertainment"
+  },
+  {
+   "label": "Metals & Mining",
+   "sector": "materials",
+   "industry": "metals_mining"
+  },
+  {
+   "label": "Packaging",
+   "sector": "materials",
+   "industry": "packaging"
+  },
+  {
+   "label": "Paper & Forest Products",
+   "sector": "materials",
+   "industry": "paper_forest"
+  },
+  {
+   "label": "Pharmaceuticals",
+   "sector": "health",
+   "industry": "pharmaceuticals"
+  },
+  {
+   "label": "Professional Services",
+   "sector": "industrials",
+   "industry": "commercial_services"
+  },
+  {
+   "label": "Real Estate",
+   "sector": "real_estate",
+   "industry": null
+  },
+  {
+   "label": "Retail",
+   "sector": "consumer_discretionary",
+   "industry": "retail_specialty"
+  },
+  {
+   "label": "Road & Rail",
+   "sector": "industrials",
+   "industry": "transport_shipping"
+  },
+  {
+   "label": "Semiconductors",
+   "sector": "technology",
+   "industry": "semiconductors"
+  },
+  {
+   "label": "Technology",
+   "sector": "technology",
+   "industry": null
+  },
+  {
+   "label": "Telecommunication",
+   "sector": "communication",
+   "industry": "telecom"
+  },
+  {
+   "label": "Textiles, Apparel & Luxury Goods",
+   "sector": "consumer_discretionary",
+   "industry": "apparel_luxury"
+  },
+  {
+   "label": "Tobacco",
+   "sector": "consumer_staples",
+   "industry": "tobacco"
+  },
+  {
+   "label": "Trading Companies & Distributors",
+   "sector": "industrials",
+   "industry": "trading_distribution"
+  },
+  {
+   "label": "Transportation Infrastructure",
+   "sector": "industrials",
+   "industry": "logistics_infrastructure"
+  },
+  {
+   "label": "Utilities",
+   "sector": "utilities",
+   "industry": null
+  },
+  {
+   "label": "Water Utilities",
+   "sector": "utilities",
+   "industry": "water_utilities"
+  },
+  {
+   "label": "Financial Services",
+   "sector": "financials",
+   "industry": "diversified_financials"
+  },
+  {
+   "label": "Consumer Services",
+   "sector": "consumer_discretionary",
+   "industry": null
+  },
+  {
+   "label": "Gas Utilities",
+   "sector": "utilities",
+   "industry": "gas_utilities"
+  },
+  {
+   "label": "Electric Utilities",
+   "sector": "utilities",
+   "industry": "electric_utilities"
+  }
+ ]
+}

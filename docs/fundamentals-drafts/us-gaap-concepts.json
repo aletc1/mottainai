@@ -1,0 +1,188 @@
+{
+ "version": "draft-1",
+ "taxonomy": "us-gaap",
+ "note": "Concept names and priorities only. Candidates are tried in order; a figure is covered for a fiscal year when any candidate has an annual value (duration 330-400 days, or an instant at the year end).",
+ "figures": [
+  {
+   "figure": "revenue",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "us-gaap:Revenues",
+    "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax",
+    "us-gaap:SalesRevenueNet",
+    "us-gaap:SalesRevenueGoodsNet",
+    "us-gaap:SalesRevenueServicesNet"
+   ]
+  },
+  {
+   "figure": "grossProfit",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:GrossProfit"
+   ]
+  },
+  {
+   "figure": "operatingIncome",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:OperatingIncomeLoss"
+   ]
+  },
+  {
+   "figure": "depreciationAmortization",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:DepreciationDepletionAndAmortization",
+    "us-gaap:DepreciationAndAmortization",
+    "us-gaap:DepreciationAmortizationAndAccretionNet",
+    "us-gaap:Depreciation"
+   ],
+   "note": "Added to operating income to get EBITDA."
+  },
+  {
+   "figure": "netIncome",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:NetIncomeLoss",
+    "us-gaap:ProfitLoss",
+    "us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic"
+   ]
+  },
+  {
+   "figure": "epsDiluted",
+   "period": "duration",
+   "unit": "USD/shares",
+   "candidates": [
+    "us-gaap:EarningsPerShareDiluted",
+    "us-gaap:IncomeLossFromContinuingOperationsPerDilutedShare"
+   ]
+  },
+  {
+   "figure": "operatingCashFlow",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+    "us-gaap:NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"
+   ]
+  },
+  {
+   "figure": "capex",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+    "us-gaap:PaymentsToAcquireProductiveAssets",
+    "us-gaap:PaymentsForCapitalImprovements",
+    "us-gaap:PaymentsToAcquireOtherPropertyPlantAndEquipment"
+   ],
+   "note": "Reported positive (a payment); subtracted from operating cash flow for free cash flow."
+  },
+  {
+   "figure": "debtTotal",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:DebtLongtermAndShorttermCombinedAmount",
+    "us-gaap:LongTermDebt",
+    "us-gaap:DebtAndCapitalLeaseObligations",
+    "us-gaap:LongTermDebtAndCapitalLeaseObligations"
+   ],
+   "note": "First match is a total. When only the non-current part exists, add debtCurrent."
+  },
+  {
+   "figure": "debtNoncurrent",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:LongTermDebtNoncurrent",
+    "us-gaap:LongTermDebtAndCapitalLeaseObligations",
+    "us-gaap:ConvertibleNotesPayable"
+   ]
+  },
+  {
+   "figure": "debtCurrent",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:LongTermDebtCurrent",
+    "us-gaap:DebtCurrent",
+    "us-gaap:ShortTermBorrowings",
+    "us-gaap:LongTermDebtAndCapitalLeaseObligationsCurrent"
+   ]
+  },
+  {
+   "figure": "cash",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+    "us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+    "us-gaap:Cash"
+   ]
+  },
+  {
+   "figure": "dilutedShares",
+   "period": "duration",
+   "unit": "shares",
+   "candidates": [
+    "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
+    "us-gaap:WeightedAverageNumberOfSharesOutstandingBasic"
+   ]
+  },
+  {
+   "figure": "sharesOutstanding",
+   "period": "instant",
+   "unit": "shares",
+   "candidates": [
+    "us-gaap:CommonStockSharesOutstanding",
+    "dei:EntityCommonStockSharesOutstanding"
+   ],
+   "note": "dei facts are cover-page values at the filing date, not at the year end."
+  },
+  {
+   "figure": "dividendsPaid",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:PaymentsOfDividends",
+    "us-gaap:PaymentsOfDividendsCommonStock",
+    "us-gaap:PaymentsOfOrdinaryDividends"
+   ]
+  },
+  {
+   "figure": "totalAssets",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:Assets"
+   ]
+  },
+  {
+   "figure": "equity",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:StockholdersEquity",
+    "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+   ]
+  },
+  {
+   "figure": "interestExpense",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    "us-gaap:InterestExpense",
+    "us-gaap:InterestExpenseNonoperating",
+    "us-gaap:InterestExpenseDebt",
+    "us-gaap:InterestAndDebtExpense"
+   ]
+  }
+ ]
+}
