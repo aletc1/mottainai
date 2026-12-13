@@ -140,7 +140,7 @@ lefthook install
 - **Frontend**: Vite, React, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, React Router, `vite-plugin-pwa`.
 - **Data**: PostgreSQL (`jsonb` for raw bank payloads), EF Core; tenant isolation in layers ([docs/decisions/](docs/decisions/)).
 - **Local orchestration**: .NET Aspire (`src/Mottainai.AppHost`).
-- **Azure**: Container Apps, private PostgreSQL and Key Vault, defined as Bicep in `infra/` and deployed with `azd` and GitHub Actions: see [docs/infra.md](docs/infra.md).
+- **Azure**: Container Apps, private PostgreSQL and Key Vault, defined as Bicep in `infra/` and deployed with `azd` and GitHub Actions when a Release Please pull request is merged: see [docs/infra.md](docs/infra.md).
 - **Background sync**: hosted services inside the web app: the import worker (S6) and the sync scheduler (S7).
 
 More detail: [docs/architecture.md](docs/architecture.md).

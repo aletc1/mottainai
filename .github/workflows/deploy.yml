@@ -1,5 +1,10 @@
-# Deploys to the "prod" environment on every push to main, after the same checks as a pull request, unless the pull request
-# that was just merged already passed exactly those checks on exactly this code (job "tested"): then they are not run twice.
+# Deploys to the "prod" environment only when a release is cut: every push to main lets Release Please update its release pull
+# request (changelog and version), and merging that pull request is what creates the release and deploys it, in this same run.
+# It cannot be a separate run triggered by the tag: the "prod" environment only accepts the main branch, and a tag created with
+# the workflow token does not start other workflows. A manual run (workflow_dispatch) redeploys main as it is.
+# The deployment runs the same checks as a pull request, unless the pull request that was just merged already passed exactly those
+# checks on exactly this code (job "tested"): then they are not run twice. The release pull request is opened by the workflow
+# token, so it gets no CI run of its own and the checks always run for it.
 #
 # Authentication is OIDC federation: the job gets a short-lived token from GitHub and exchanges it for an Azure token of
 # the identity created by infra/bootstrap/bootstrap.sh. No client secret exists. The federated credential only accepts
@@ -21,12 +26,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Opens or updates the release pull request; when that pull request has just been merged, creates the tag and the GitHub release.
+  # The only job with write permissions, and only on this repository's own contents and pull requests.
+  release:
+    name: Release Please
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
   # Decides whether CI must run again. It may only say "no" when all of this is true, so that whatever is deployed was tested:
   # the push is the squash merge of one pull request, the pull request's branch already contained everything that was on main before
   # the merge (so the merged code is the code of its head, byte for byte), and the last CI run on that head succeeded.
   # Anything else, including any error while finding out, means CI runs: the default is written first and only a full pass overrides it.
   tested:
     name: Already tested in the pull request?
+    needs: release
+    # Nothing below runs (and nothing is deployed) unless a release was just created or a person started the run.
+    if: needs.release.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
