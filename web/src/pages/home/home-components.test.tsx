@@ -27,9 +27,14 @@ const overview = (over: Partial<CurrencyOverview> = {}): CurrencyOverview => ({
     partial: false,
     value: flow({ income: 3269, spending: 1300, net: 1969, savingsRate: 0.6 })
   },
-  average: { monthsUsed: 12, value: flow({ income: 3470, spending: 2100, net: 1370, savingsRate: 0.4 }) },
+  average: {
+    monthsUsed: 12,
+    value: flow({ income: 3470, spending: 2100, net: 1370, savingsRate: 0.4 }),
+    toDate: null
+  },
   series: [],
   topCategories: [],
+  topIncome: [],
   nature: { fixed: 0, essential: 0, discretionary: 0, unassigned: 0 },
   pending: { count: 0, net: 0 },
   ...over
@@ -55,10 +60,18 @@ describe('KpiGrid', () => {
     expect(within(spending).getAllByText(/Down/).length).toBeGreaterThan(0);
   });
 
-  it('shows how much of a typical period is behind us while the period runs', () => {
-    render(<KpiGrid overview={overview()} inProgress />);
+  it('reads a running period against the usual to date, as an arrow and a signed change', () => {
+    const running = overview();
+    running.average = {
+      ...running.average!,
+      toDate: flow({ income: 1735, spending: 1050, net: 685, savingsRate: 0.4 })
+    };
+    render(<KpiGrid overview={running} inProgress />);
     const spending = screen.getByText('Spending').closest('[data-slot="card"]') as HTMLElement;
-    expect(within(spending).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '59');
+    // 1.240 spent against 1.050 usual to date: 18 % more, not "59 % of a typical month".
+    expect(within(spending).getByText(/\+18 %/)).toBeInTheDocument();
+    expect(within(spending).getByText(/vs usual to date \(1\.050,00 €\)/)).toBeInTheDocument();
+    expect(within(spending).queryByRole('progressbar')).not.toBeInTheDocument();
     expect(within(spending).getByText(/vs the same days last year/)).toBeInTheDocument();
   });
 
@@ -85,29 +98,66 @@ describe('a last year the history only partly covers', () => {
   });
 });
 
-describe('a period that is still running', () => {
-  it('does not set a to-date net against a whole typical period', () => {
-    render(<KpiGrid overview={overview()} inProgress />);
-    const net = screen.getByText('Net savings').closest('[data-slot="card"]') as HTMLElement;
-    expect(within(net).queryByText(/average/)).not.toBeInTheDocument();
-    expect(within(net).queryByRole('progressbar')).not.toBeInTheDocument();
+describe('coverage of a last year the history only partly covers', () => {
+  it('says the day the history starts and lists how far back each account reaches', () => {
+    const partial = overview();
+    partial.lastYear = { ...partial.lastYear!, partial: true };
+    render(
+      <KpiGrid
+        overview={partial}
+        inProgress={false}
+        coverage={{
+          historyStart: '2025-12-03',
+          accounts: [
+            {
+              accountId: 'a',
+              displayName: 'Cuenta nómina',
+              name: null,
+              product: null,
+              ibanMasked: null,
+              first: '2025-12-03',
+              last: '2026-03-14'
+            },
+            {
+              accountId: 'b',
+              displayName: 'Tarjeta',
+              name: null,
+              product: null,
+              ibanMasked: null,
+              first: null,
+              last: null
+            }
+          ]
+        }}
+      />
+    );
+    expect(screen.getAllByText(/the history starts on 3\/12\/2025/)).toHaveLength(4);
+    expect(screen.getAllByText('Cuenta nómina')).toHaveLength(4);
+    expect(screen.getAllByText('3/12/2025 – 14/3/2026')).toHaveLength(4);
+    expect(screen.getAllByText('no movements yet')).toHaveLength(4);
   });
+});
 
-  it('reads the top categories as a share of what is usual, not as a fall', () => {
+describe('a period that is still running', () => {
+  it('reads the top categories against the usual to date, as a change and not as a share', () => {
     render(
       <MemoryRouter>
         <TopCategories
           currency="EUR"
           colors={new Map()}
           inProgress
-          linkTo={() => '/explore'}
           total={400}
-          categories={[{ nodeId: 'a', name: 'Vivienda', color: null, spending: 400, average: 1000, count: 2 }]}
+          allTo="/explore"
+          linkTo={() => '/explore'}
+          categories={[
+            { nodeId: 'a', name: 'Vivienda', color: null, amount: 400, average: 1000, averageToDate: 500, count: 2 }
+          ]}
         />
       </MemoryRouter>
     );
-    expect(screen.getByText(/of what is usual/)).toHaveTextContent('40 % of what is usual (1.000,00 €)');
-    expect(screen.queryByText(/−60/)).not.toBeInTheDocument();
+    // 400 spent against 500 usual to date: 20 % less.
+    expect(screen.getByText(/vs usual to date/)).toHaveTextContent('−20 % vs usual to date (500,00 €)');
+    expect(screen.queryByText(/of what is usual/)).not.toBeInTheDocument();
   });
 });
 
@@ -155,6 +205,11 @@ describe('MonthlyChart', () => {
 });
 
 describe('TopCategories', () => {
+  const categories = [
+    { nodeId: 'a', name: 'Vivienda', color: null, amount: 900, average: 857.14, averageToDate: null, count: 3 },
+    { nodeId: null, name: '', color: null, amount: 50, average: null, averageToDate: null, count: 1 }
+  ];
+
   it('links every category to the explorer and gives its change against the usual', () => {
     render(
       <MemoryRouter>
@@ -162,12 +217,10 @@ describe('TopCategories', () => {
           currency="EUR"
           colors={new Map([['a', '#8b5cf6']])}
           inProgress={false}
-          linkTo={(id) => `/explore?node=${id ?? 'uncategorised'}`}
           total={950}
-          categories={[
-            { nodeId: 'a', name: 'Vivienda', color: null, spending: 900, average: 857.14, count: 3 },
-            { nodeId: null, name: '', color: null, spending: 50, average: null, count: 1 }
-          ]}
+          allTo="/explore"
+          linkTo={(id) => `/explore?node=${id ?? 'uncategorised'}`}
+          categories={categories}
         />
       </MemoryRouter>
     );
@@ -178,24 +231,26 @@ describe('TopCategories', () => {
     expect(screen.queryByText(/No data vs usual/)).not.toBeInTheDocument();
   });
 
-  it('shows what the listed categories leave out as one more row, so the parts add up to the total', () => {
+  it('shows each share of the spending, the total, and one row for what the list leaves out', () => {
     render(
       <MemoryRouter>
         <TopCategories
           currency="EUR"
           colors={new Map()}
           inProgress={false}
-          linkTo={() => '/explore'}
           total={1000}
-          categories={[
-            { nodeId: 'a', name: 'Vivienda', color: null, spending: 600, average: null, count: 3 },
-            { nodeId: 'b', name: 'Ocio', color: null, spending: 300, average: null, count: 2 }
-          ]}
+          allTo="/explore?p=2026"
+          linkTo={() => '/explore'}
+          categories={categories}
         />
       </MemoryRouter>
     );
-    const other = screen.getByText('Other categories').closest('li') as HTMLElement;
-    expect(other).toHaveTextContent('100,00 €');
+    expect(screen.getByText('1.000,00 €', { normalizer: plain })).toBeInTheDocument();
+    expect(screen.getByText(/· 90 %/)).toBeInTheDocument();
+    const other = screen.getByRole('link', { name: 'Other categories' });
+    expect(other).toHaveAttribute('href', '/explore?p=2026');
+    expect(other.closest('li')).toHaveTextContent('50,00 €');
+    expect(other.closest('li')).toHaveTextContent('5 %');
   });
 
   it('shows a negative remainder when refunds net against the listed categories', () => {
@@ -205,29 +260,55 @@ describe('TopCategories', () => {
           currency="EUR"
           colors={new Map()}
           inProgress={false}
-          linkTo={() => '/explore'}
           total={850}
-          categories={[{ nodeId: 'a', name: 'Vivienda', color: null, spending: 900, average: null, count: 3 }]}
+          allTo="/explore"
+          linkTo={() => '/explore'}
+          categories={[{ nodeId: 'a', name: 'Vivienda', color: null, amount: 900, average: null, averageToDate: null }]}
         />
       </MemoryRouter>
     );
-    const other = screen.getByText('Other categories').closest('li') as HTMLElement;
-    expect(other).toHaveTextContent('-50,00 €');
+    expect(screen.getByRole('link', { name: 'Other categories' }).closest('li')).toHaveTextContent('-50,00 €');
   });
 
-  it('adds no extra row when the categories already add up to the total', () => {
+  it('has no Other row when the list is everything', () => {
     render(
       <MemoryRouter>
         <TopCategories
           currency="EUR"
           colors={new Map()}
           inProgress={false}
+          total={950}
+          allTo="/explore"
           linkTo={() => '/explore'}
-          total={900}
-          categories={[{ nodeId: 'a', name: 'Vivienda', color: null, spending: 900, average: null, count: 3 }]}
+          categories={categories}
         />
       </MemoryRouter>
     );
-    expect(screen.queryByText('Other categories')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Other categories' })).not.toBeInTheDocument();
+  });
+
+  it('ranks income by source, so payroll and dividends tell apart', () => {
+    render(
+      <MemoryRouter>
+        <TopCategories
+          kind="income"
+          currency="EUR"
+          colors={new Map()}
+          inProgress={false}
+          total={4000}
+          allTo="/explore?dir=income"
+          linkTo={(id) => `/explore?dir=income&node=${id}`}
+          categories={[
+            { nodeId: 'p', name: 'Nómina', color: null, amount: 3000, average: 3000, averageToDate: null },
+            { nodeId: 'd', name: 'Dividendos', color: null, amount: 600, average: 400, averageToDate: null }
+          ]}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name: 'Nómina' })).toHaveAttribute('href', '/explore?dir=income&node=p');
+    expect(screen.getByText('Dividendos')).toBeInTheDocument();
+    expect(screen.getByText(/\+50 %/)).toBeInTheDocument();
+    // 3.000 + 600 of 4.000: 400 is left for the "other" row.
+    expect(screen.getByRole('link', { name: 'Other categories' }).closest('li')).toHaveTextContent('400,00 €');
   });
 });

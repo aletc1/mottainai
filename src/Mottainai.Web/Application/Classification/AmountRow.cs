@@ -1,3 +1,4 @@
+using Mottainai.Web.Domain.Enums;
 using Mottainai.Web.Domain.ValueObjects;
 
 namespace Mottainai.Web.Application.Classification;
@@ -10,6 +11,8 @@ public sealed class AmountRow
     public Guid? CategoryId { get; init; }
 
     public DateOnly BookingDate { get; init; }
+
+    public MovementType MovementType { get; init; }
 
     public decimal Amount { get; init; }
 

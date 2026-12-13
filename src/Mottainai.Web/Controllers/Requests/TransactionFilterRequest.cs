@@ -1,4 +1,5 @@
 using Mottainai.Web.Application.Classification;
+using Mottainai.Web.Application.Dashboard;
 using Mottainai.Web.Domain.Enums;
 
 namespace Mottainai.Web.Controllers.Requests;
@@ -18,7 +19,8 @@ public sealed record TransactionFilterRequest(
     string? MovementType,
     string? Status,
     bool MissingFromSource = false,
-    bool Joint = false)
+    bool Joint = false,
+    string? Nature = null)
 {
     /// <summary>Null when the movement type or the status is not a name of its enum.</summary>
     public TransactionFilter? ToFilter()
@@ -45,6 +47,11 @@ public sealed record TransactionFilterRequest(
             status = s;
         }
 
-        return new TransactionFilter(Text, From, To, AccountId, HolderId, CategoryId, Uncategorised, TagId, MinAmount, MaxAmount, Sign, type, status, MissingFromSource) { JointOnly = Joint };
+        if (!NatureFilters.TryParse(Nature, out var nature))
+        {
+            return null;
+        }
+
+        return new TransactionFilter(Text, From, To, AccountId, HolderId, CategoryId, Uncategorised, TagId, MinAmount, MaxAmount, Sign, type, status, MissingFromSource) { JointOnly = Joint, Nature = nature };
     }
 }

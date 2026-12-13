@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n/use-t';
 import { subtreeIds, useTree, useTreeMutations, type TreeKind, type TreeNode } from '@/hooks/data/trees';
 
@@ -111,6 +112,11 @@ export function TreesPage({ kind }: { kind: TreeKind }) {
                 )}
                 {n.isProtected && <Badge variant="secondary">{t.list.builtIn}</Badge>}
                 <span className="text-xs text-muted-foreground">{t.list.movementCount(n.transactionCount)}</span>
+                {n.bookedTotals.length > 0 && (
+                  <span className="text-xs font-medium tabular-nums" title={t.list.totalHint}>
+                    {n.bookedTotals.map((x) => formatMoney(x.total, x.currency)).join(' · ')}
+                  </span>
+                )}
                 <div className="ml-auto flex flex-wrap gap-1">
                   <Button variant="ghost" size="xs" onClick={() => setAction({ type: 'create', parent: n })}>
                     <Plus /> {t.list.addBelow}

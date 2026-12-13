@@ -14,6 +14,13 @@ import {
 const plain = (value: string) => value.replace(/[\u00a0\u202f]/g, ' ');
 
 describe('formatMoney', () => {
+  it('never shows a sign on nothing', () => {
+    expect(plain(formatMoney(-0, 'EUR'))).toBe('0,00 €');
+    expect(plain(formatMoney(-0.004, 'EUR'))).toBe('0,00 €');
+    expect(plain(formatMoney(-12.5, 'EUR'))).toBe('-12,50 €');
+    expect(plain(formatMoneyShort(-0.2, 'EUR'))).toBe('0 €');
+  });
+
   it('groups thousands even for four digits, with a decimal comma', () => {
     expect(plain(formatMoney(1234.56, 'EUR'))).toBe('1.234,56 €');
     expect(plain(formatMoney(1234567.5, 'EUR'))).toBe('1.234.567,50 €');

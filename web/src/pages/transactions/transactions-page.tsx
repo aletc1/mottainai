@@ -1,3 +1,4 @@
+import { parseNature } from '@/lib/nature';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ErrorNotice } from '@/components/error-notice';
@@ -53,6 +54,7 @@ export function TransactionsPage() {
     maxAmount: params.get('maxAmount') ?? '',
     sign: params.get('sign') ?? '',
     movementType: params.get('movementType') ?? '',
+    nature: parseNature(params.get('nature')),
     sort: params.get('sort') ?? '',
     ascending: params.get('ascending') ?? '',
     page: Math.max(1, Number(params.get('page') ?? 1) || 1)
@@ -84,6 +86,7 @@ export function TransactionsPage() {
     maxAmount: filters.maxAmount === '' ? undefined : Number(filters.maxAmount),
     sign: filters.sign || undefined,
     movementType: filters.movementType || undefined,
+    nature: filters.nature || undefined,
     status: filters.status || undefined,
     missingFromSource: filters.flag === 'missing' || undefined
   };

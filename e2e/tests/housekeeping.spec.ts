@@ -171,7 +171,7 @@ test('Housekeeping shows its total for the period split into Salary and Taxes, a
   await expect(page.getByRole('heading', { name: 'Housekeeping', level: 1 })).toBeVisible();
 
   // The page is about the current month unless the address says otherwise; the fake bank's movements are all of 2021.
-  await page.goto(`/categories/${housekeepingId}?p=2021`);
+  await page.goto(`/categories/${housekeepingId}?p=2021&g=year`);
   const period = page.getByRole('region', { name: 'Total for the period' });
   await expect(period.locator('p').first()).toContainText(await money(salary + taxes));
   await expect(period.getByRole('row', { name: /Salary/ })).toContainText(await money(salary));

@@ -24,7 +24,7 @@ public class McpEndToEndTests(PostgresFixture postgres)
         var groceries = await rig.Family.AddTransactionAsync("Compra Mercadona", -62.40m, "2026-03-29");
 
         // Discover, search, propose.
-        (await rig.Client!.ListToolsAsync(cancellationToken: McpRig.Ct)).Count.ShouldBe(21);
+        (await rig.Client!.ListToolsAsync(cancellationToken: McpRig.Ct)).Count.ShouldBe(25);
         var found = await rig.JsonAsync("search_transactions", new() { ["text"] = "MARIA" });
         var foundId = found.GetProperty("items")[0].GetProperty("id").GetGuid();
         foundId.ShouldBe(pay);

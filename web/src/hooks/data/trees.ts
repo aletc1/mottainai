@@ -21,6 +21,8 @@ export interface TreeNode {
   isActive: boolean;
   isProtected: boolean;
   transactionCount: number;
+  /** Booked movements directly on the node (not its subtree), one signed total per currency. */
+  bookedTotals: { currency: string; total: number; count: number }[];
 }
 
 export interface MergeResult {

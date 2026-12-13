@@ -75,6 +75,10 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<SyncWindow> SyncWindows => Set<SyncWindow>();
 
+    public DbSet<DashboardCard> DashboardCards => Set<DashboardCard>();
+
+    public DbSet<DashboardCardRow> DashboardCardRows => Set<DashboardCardRow>();
+
     // Global tables of S4 (read before a tenant is known; ADR 0005): sessions, platform admins and the Data Protection key ring.
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
 
@@ -148,6 +152,7 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
         configurationBuilder.Properties<SyncTrigger>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<SyncRunStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<AccountKind>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<CardRowSign>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<AssetClass>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<ClassOrigin>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<EtpKind>().HaveConversion<string>().HaveMaxLength(20);

@@ -11,11 +11,6 @@ export function directionOf(ratio: number): Direction {
   return rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
 }
 
-/** How much of a typical period is already behind us, as a ratio; null without a typical one. */
-export function progress(current: number, typical: number | null | undefined): number | null {
-  return typical && typical > 0 ? current / typical : null;
-}
-
 /** Last day of the month containing a `yyyy-mm-dd`, as a day number. */
 export function daysInMonthOf(date: string): number {
   const [year, month] = date.split('-').map(Number);

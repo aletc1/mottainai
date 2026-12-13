@@ -14,7 +14,10 @@ export const dashboard: Messages['dashboard'] = {
     essential: 'Esenciales',
     discretionary: 'Discrecionales',
     unassigned: 'Sin naturaleza definida',
-    total: 'Total',
+    explore: (label: string) => `Explorar ${label}`,
+    movements: 'Movimientos',
+    movementsOf: (label: string) => `Ver los movimientos de ${label}`,
+    total: 'de gasto',
     noSpending: 'Sin gastos en este periodo.'
   },
   holder: {

@@ -24,6 +24,13 @@ export const explore: Messages['explore'] = {
   seeMovements: 'Ver los movimientos',
   internalNote: 'La lista incluye también transferencias internas y ahorro, que las cifras no cuentan.',
   natureTitle: 'Fijos, esenciales, discrecionales',
+  onlyNature: (label: string) => `Solo el gasto marcado como: ${label}`,
+  clearNature: 'Ver todo el gasto',
+  ofParent: (name: string) => `de ${name}`,
+  ofWhole: (share: string) => `${share} del total`,
+  shareOfAll: (share: string, total: string, direction: 'spend' | 'income') =>
+    `${share} de todos los ${direction === 'spend' ? 'gastos' : 'ingresos'} (${total})`,
+  natureShare: (share: string, total: string) => `${share} de todo el gasto (${total})`,
   refundNote: 'devolución: reduce el gasto',
   savingsNote: (amount) => `${amount} destinados a ahorro e inversión (no cuentan como gasto).`,
   pendingNote: (count, amount) =>
@@ -52,7 +59,8 @@ export const explore: Messages['explore'] = {
     category: 'Categoría',
     tag: 'Etiqueta',
     amount: 'Importe',
-    share: 'Porcentaje'
+    share: 'Porcentaje',
+    ofTotal: 'Del total'
   },
   chips: {
     category: (path) => `Categoría: ${path} (y sus subcategorías)`,
@@ -67,6 +75,7 @@ export const explore: Messages['explore'] = {
     statuses: { Booked: 'Contabilizado', Pending: 'Pendiente', Superseded: 'Sustituido', Cancelled: 'Cancelado' },
     moneyOut: 'Dinero que sale',
     moneyIn: 'Dinero que entra',
+    nature: (label: string) => `Gastos: ${label}`,
     text: (q) => `Texto: «${q}»`
   }
 };

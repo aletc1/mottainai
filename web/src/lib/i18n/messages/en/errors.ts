@@ -81,6 +81,10 @@ export const errors = {
   'range-too-long': 'That period is too long to show. Choose a shorter one.',
   // Categories and tags
   'node-not-found': 'That category or tag does not exist any more.',
+  'invalid-card':
+    'Check the card: a title (up to 60 characters) and one to 12 rows, each with a label (up to 40) and a category or a tag.',
+  'card-limit': 'A family can have up to 20 cards. Delete one first.',
+  'card-not-found': 'That card does not exist any more.',
   'category-not-found': 'That category does not exist any more.',
   'tag-not-found': 'That tag does not exist any more.',
   'parent-not-found': 'The parent does not exist any more.',

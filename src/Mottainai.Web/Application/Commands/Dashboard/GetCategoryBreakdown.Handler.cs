@@ -58,6 +58,11 @@ public sealed class GetCategoryBreakdownHandler(IAppDbContext db, TenantToday te
                 nature.Add(tree, group);
                 var entry = tree.Of(group.CategoryId);
                 var net = group.Credits + group.Debits;
+                if (request.Nature is { } only && !only.Matches(entry))
+                {
+                    continue;
+                }
+
                 switch (entry.Bucket)
                 {
                     case CashflowBucket.Excluded:

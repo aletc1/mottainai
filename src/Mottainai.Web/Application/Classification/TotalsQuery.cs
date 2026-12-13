@@ -47,10 +47,10 @@ public static class TotalsQuery
                 db.BankAccountHolders.Where(h => h.UserId == holder),
                 t => t.BankAccountId,
                 h => h.BankAccountId,
-                (t, h) => new AmountRow { Id = t.Id, CategoryId = t.CategoryId, BookingDate = t.BookingDate, Amount = t.Amount.Amount * h.Share, Currency = t.Amount.Currency });
+                (t, h) => new AmountRow { Id = t.Id, CategoryId = t.CategoryId, BookingDate = t.BookingDate, MovementType = t.MovementType, Amount = t.Amount.Amount * h.Share, Currency = t.Amount.Currency });
         }
 
-        return query.Select(t => new AmountRow { Id = t.Id, CategoryId = t.CategoryId, BookingDate = t.BookingDate, Amount = t.Amount.Amount, Currency = t.Amount.Currency });
+        return query.Select(t => new AmountRow { Id = t.Id, CategoryId = t.CategoryId, BookingDate = t.BookingDate, MovementType = t.MovementType, Amount = t.Amount.Amount, Currency = t.Amount.Currency });
     }
 
     /// <summary>The rows that carry at least one of the tags, each once however many of them it has.</summary>

@@ -82,6 +82,10 @@ export const errors: Messages['errors'] = {
   'range-too-long': 'Ese periodo es demasiado largo para mostrarlo. Elige uno más corto.',
   // Categories and tags
   'node-not-found': 'Esa categoría o etiqueta ya no existe.',
+  'invalid-card':
+    'Revisa la tarjeta: un título (hasta 60 caracteres) y de una a 12 filas, cada una con una etiqueta (hasta 40) y una categoría o una etiqueta de clasificación.',
+  'card-limit': 'Una familia puede tener hasta 20 tarjetas. Borra una antes.',
+  'card-not-found': 'Esa tarjeta ya no existe.',
   'category-not-found': 'Esa categoría ya no existe.',
   'tag-not-found': 'Esa etiqueta ya no existe.',
   'parent-not-found': 'El elemento padre ya no existe.',

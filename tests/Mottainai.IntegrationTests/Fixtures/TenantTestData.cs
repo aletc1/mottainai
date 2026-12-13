@@ -21,13 +21,14 @@ public sealed record Family(
     Guid SyncRunId,
     Guid TagId,
     Guid RuleId,
-    Guid ChangeSetId);
+    Guid ChangeSetId,
+    Guid CardId);
 
 public static class TenantTestData
 {
     public static readonly Currency Eur = Currency.Of("EUR");
 
-    /// <summary>One row in every tenant-scoped table: two members, a connector, a connection, two accounts (one joint), holders, a balance, a transaction, categories, a rule, a sync run with its per-account row, connection-account links, a bank authorisation and an audit entry.</summary>
+    /// <summary>One row in every tenant-scoped table: two members, a connector, a connection, two accounts (one joint), holders, a balance, a transaction, categories, a rule, a sync run with its per-account row, connection-account links, a bank authorisation, a dashboard card with a row and an audit entry.</summary>
     public static async Task<Family> CreateFamilyAsync(TestDatabase database, string name)
     {
         var tenant = new Tenant { Name = name };
@@ -117,7 +118,13 @@ public static class TenantTestData
         });
         await tenantDb.SaveChangesAsync();
 
-        return new Family(tenant.Id, owner.Id, member.Id, application.Id, connection.Id, personal.Id, joint.Id, child.Id, transaction.Id, syncRun.Id, tag.Id, rule.Id, changeSet.Id);
+        var card = new DashboardCard { Title = "Fixture card", Position = 0 };
+        tenantDb.DashboardCards.Add(card);
+        await tenantDb.SaveChangesAsync();
+        tenantDb.DashboardCardRows.Add(new DashboardCardRow { CardId = card.Id, Position = 0, Label = "Fixture row", CategoryId = child.Id, TagId = tag.Id, Sign = CardRowSign.Net });
+        await tenantDb.SaveChangesAsync();
+
+        return new Family(tenant.Id, owner.Id, member.Id, application.Id, connection.Id, personal.Id, joint.Id, child.Id, transaction.Id, syncRun.Id, tag.Id, rule.Id, changeSet.Id, card.Id);
     }
 
     public static ApplicationUser NewUser(string name) => new() { UserName = name, NormalizedUserName = name.ToUpperInvariant() };
