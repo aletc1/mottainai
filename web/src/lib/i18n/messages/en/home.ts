@@ -56,13 +56,20 @@ export const home = {
   },
   monthly: {
     title: 'Last 12 months',
-    incomeAbove: (months: number, total: number) => `Income was above spending in ${months} of ${total} months.`,
+    incomeAbove: (months: number, total: number, net: string) =>
+      `Income was above spending in ${months} of ${total} months; the net over them is ${net}.`,
     peak: (month: string, amount: string) => `Spending peaked in ${month} at ${amount}.`,
     partial: ' (partial)',
     income: 'Income',
     spending: 'Spending',
     net: 'Net',
-    fadedBars: 'Faded bars are partial months',
+    fadedBars: 'Faded marks are partial months',
+    netAbove: 'income above spending',
+    netBelow: 'spending above income',
+    netAboveZero: 'Net above zero: income exceeded spending',
+    netBelowZero: 'Net below zero: spending exceeded income',
+    incomeAndSpending: 'Income and spending',
+    netPanel: 'Net (income minus spending)',
     caption: (currency: string) => `Income, spending and net by month, in ${currency}`,
     month: 'Month'
   }

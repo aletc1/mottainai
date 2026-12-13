@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { CurrencyOverview } from '@/hooks/data/dashboard';
 import { KpiGrid } from './kpi-grid';
+import { setLanguage } from '@/lib/i18n/language';
 import { MonthlyChart } from './monthly-chart';
 import { TopCategories } from './top-categories';
 
@@ -121,6 +122,26 @@ describe('MonthlyChart', () => {
     expect(screen.getByRole('figure', { name: 'Last 12 months' })).toHaveAccessibleDescription(
       /above spending in 1 of 2 months/
     );
+  });
+
+  it('says the same in Spanish, in the legend, the panel titles and the summary', () => {
+    setLanguage('es');
+    render(<MonthlyChart series={series} currency="EUR" />);
+    expect(screen.getByText('Neto negativo: los gastos superaron a los ingresos')).toBeInTheDocument();
+    expect(screen.getByText('Ingresos y gastos')).toBeInTheDocument();
+    expect(screen.getByText('Neto (ingresos menos gastos)')).toBeInTheDocument();
+    expect(screen.getByText(/el neto de esos meses es/)).toBeInTheDocument();
+  });
+
+  it('says in words, in the legend and the table, which months ended below zero, and shows them in red', () => {
+    render(<MonthlyChart series={series} currency="EUR" />);
+    expect(screen.getByText('Net below zero: spending exceeded income')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show table' }));
+    const negative = screen.getByText(/-200,00/);
+    expect(negative).toHaveClass('text-destructive');
+    expect(
+      screen.getAllByText(/400,00/, { selector: 'span' }).every((cell) => !cell.classList.contains('text-destructive'))
+    ).toBe(true);
   });
 
   it('offers the same numbers as a table, with the partial month flagged', () => {

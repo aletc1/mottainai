@@ -58,13 +58,20 @@ export const home: Messages['home'] = {
   },
   monthly: {
     title: 'Últimos 12 meses',
-    incomeAbove: (months, total) => `Los ingresos superaron a los gastos en ${months} de ${total} meses.`,
+    incomeAbove: (months, total, net) =>
+      `Los ingresos superaron a los gastos en ${months} de ${total} meses; el neto de esos meses es ${net}.`,
     peak: (month, amount) => `El gasto alcanzó su máximo en ${month}, con ${amount}.`,
     partial: ' (parcial)',
     income: 'Ingresos',
     spending: 'Gastos',
     net: 'Neto',
-    fadedBars: 'Las barras atenuadas son meses parciales',
+    fadedBars: 'Las marcas atenuadas son meses parciales',
+    netAbove: 'ingresos por encima de los gastos',
+    netBelow: 'gastos por encima de los ingresos',
+    netAboveZero: 'Neto positivo: los ingresos superaron a los gastos',
+    netBelowZero: 'Neto negativo: los gastos superaron a los ingresos',
+    incomeAndSpending: 'Ingresos y gastos',
+    netPanel: 'Neto (ingresos menos gastos)',
     caption: (currency) => `Ingresos, gastos y neto por mes, en ${currency}`,
     month: 'Mes'
   }

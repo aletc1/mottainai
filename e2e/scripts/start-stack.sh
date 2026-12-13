@@ -36,7 +36,13 @@ export Auth__Microsoft__ClientId=mottainai-e2e
 export Auth__Microsoft__ClientSecret=e2e-only-throwaway
 export Auth__Microsoft__Authority="http://localhost:8099/microsoft"
 export Auth__PlatformAdminEmails__0="admin@e2e.test"
-# Every page load asks /auth/me and the specs open pages in quick succession from one address: the production limit (120 a minute) would answer 429 to the later ones.
+# The specs open pages and call the API in quick succession from one address, and the bank and bulk limits are meant for a family clicking, not a test: lift the API windows.
+export RateLimits__ApiWritePerMinute=100000
+export RateLimits__BankOperationsPerMinute=100000
+export RateLimits__BulkChangesPerMinute=100000
+export RateLimits__ConsentPerMinute=100000
+export RateLimits__SessionChecksPerMinute=100000
+# Several specs sign users in and out within a minute from the one test address.
 export Auth__AuthRequestsPerMinute=2000
 # S6: connectors use a key in a throwaway folder (never Key Vault) and talk to the fake Enable Banking; the sandbox application it describes is allowed.
 EnableBanking__LocalKeys__Path="$(mktemp -d)"

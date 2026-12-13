@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from './fixtures';
 import { expectSignedOut, googleClaims, JWT_PATTERN, microsoftClaims, signInThroughMock } from './helpers';
 
 const FAMILY = 'Casa E2E';

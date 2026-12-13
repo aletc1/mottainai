@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from './fixtures';
 import { googleClaims, signInThroughMock } from './helpers';
 
 // The S10 story, told last (the file name sorts after the others): the Owner, with the history banking.spec imported and the Housekeeping scenario

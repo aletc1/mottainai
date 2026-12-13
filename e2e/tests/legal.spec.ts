@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // The privacy notice and the terms are public: a bank-connection provider asks for their URLs before it registers the application.
 test.describe('legal pages', () => {

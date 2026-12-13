@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // The language comes from the browser until the person chooses one; the choice is the only thing the app keeps in the browser's storage.
 test.describe('language', () => {

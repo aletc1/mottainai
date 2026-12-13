@@ -30,7 +30,7 @@ Ideation plan ticks S1b to S6 once the code exists). Where the code exists but t
 | S8 | Classification: hierarchical categories and tags, rules engine with preview, undoable change sets (**done in the repository; not ✅ until the Housekeeping scenario has run on the real history in production**, [classification.md](classification.md)) |
 | S9 | MCP server for Claude, with its own OAuth 2.1 server (**done in the repository; not ✅ until Claude has been connected in production and the Housekeeping conversation of the Done-when has run**, [mcp.md](mcp.md)) |
 | S10 | 🔄 Dashboard with hierarchical totals, comparisons and the evolution of any node, installable PWA (**done in the repository; not ✅ until both of you have installed it on a phone in production and read the Housekeeping evolution there**, [dashboard.md](dashboard.md)) |
-| S11 | ⏳ Hardening (including the MCP security review), observability and go-live |
+| S11 | 🔄 Hardening (including the MCP security review), observability and go-live. **In progress**; M1 is ✅ only after a 7-day burn-in (checklist prepared by this session) |
 
 ## S1 · Scaffolding
 
@@ -169,7 +169,7 @@ PSU headers); and minimal views (accounts with balance, transactions with filter
 checklist are in [guia-conectores.md](guia-conectores.md).
 
 **Done (✅) when**: a person has connected a real bank in production and the checklist passes. Needs first: S3's first `caj-migrate` run in Azure, S4's provider registrations and secrets, the S5 proof in Azure
-(`bootstrap.sh` re-run for Certificates Officer, then the diagnostic; the diagnostic endpoint stays until it has passed).
+(`bootstrap.sh` re-run for Certificates Officer). The S5 diagnostic endpoint was removed in S11.
 
 Not in S6: scheduled sync, pending-to-booked reconciliation and the rate-limit scheduling (S7), classification and the rules engine (S8), the dashboard (S10).
 

@@ -1,4 +1,3 @@
-using ModelContextProtocol;
 using Mottainai.Web.Application.Common;
 
 namespace Mottainai.Web.Mcp;
@@ -97,10 +96,10 @@ public static class McpRefusals
     public static string Describe(string? code) =>
         code is not null && Messages.TryGetValue(code, out var message) ? message : $"The request was refused ({code ?? "unknown"}).";
 
-    public static McpException Refuse(string code) => new(Describe(code));
+    public static McpRefusalException Refuse(string code) => new(Describe(code));
 
     /// <summary>A refusal that is the model's own mistake with a path or argument: fixed text plus the name it used, so it can correct itself.</summary>
-    public static McpException Refuse(string code, string detail) => new($"{Describe(code)} ({detail})");
+    public static McpRefusalException Refuse(string code, string detail) => new($"{Describe(code)} ({detail})");
 
     public static T Unwrap<T>(this Result<T> result) => result.IsSuccess ? result.Value! : throw Refuse(result.Code!);
 

@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './fixtures';
 import { googleClaims, signInThroughMock } from './helpers';
 
 // One story, told after auth.spec.ts (Playwright runs the files in name order with a single worker): the family Owner that spec created sets up a connector, connects a (fake) bank, sees the imported movements and syncs again. The bank is a fake Enable Banking

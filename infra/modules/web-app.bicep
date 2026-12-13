@@ -24,6 +24,9 @@ param keyVaultUri string
 @description('The public origin users reach, e.g. https://mottainai.example.org (from the azd environment, never committed). The OIDC redirect_uri and the CSRF origin check use it instead of a forwarded host. Empty until the hostname exists.')
 param publicOrigin string = ''
 
+@description('Front Door profile id. With it, the client address in X-Azure-ClientIP is trusted only on a request that carries the same X-Azure-FDID.')
+param frontDoorId string = ''
+
 @description('azd sets this to true once the app has been deployed at least once, so that re-provisioning keeps the image.')
 param exists bool
 
@@ -128,12 +131,14 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
               { name: 'KeyVault__Uri', value: keyVaultUri }
             ],
             // An address, not a secret.
-            empty(publicOrigin) ? [] : [{ name: 'Auth__PublicOrigin', value: publicOrigin }]
+            empty(publicOrigin) ? [] : [{ name: 'Auth__PublicOrigin', value: publicOrigin }],
+            // An identifier, not a secret.
+            empty(frontDoorId) ? [] : [{ name: 'Hosting__FrontDoorId', value: frontDoorId }]
           )
           probes: probes
         }
       ]
-      // Always on: Quartz (S7) runs inside the app, so it must keep one replica alive to fire its schedules.
+      // Always on: the S6 import worker and the S7 scheduler run inside the app, so it must keep one replica alive to fire its schedules.
       scale: {
         minReplicas: 1
         maxReplicas: 2

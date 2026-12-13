@@ -73,9 +73,14 @@ public static partial class McpFilters
             {
                 throw;
             }
-            catch (ModelContextProtocol.McpException refusal)
+            catch (McpRefusalException refusal)
             {
                 return await Finish(Refusal(refusal.Message), "refused");
+            }
+            catch (ModelContextProtocol.McpException)
+            {
+                // Raised by the SDK, not by us: its text is not ours to vouch for, so the model gets a fixed one.
+                return await Finish(Refusal($"'{tool}' could not be run with those arguments. Check the tool's description and try again."), "refused");
             }
             catch (Exception ex)
             {

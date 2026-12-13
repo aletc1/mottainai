@@ -13,7 +13,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   const t = useT();
 
   return (
-    <DropdownMenu.Root>
+    // Not modal: the modal menu locks scrolling by injecting a <style> element, which the page's CSP (no inline styles) refuses.
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         <Button variant="ghost" size="icon" className={className} aria-label={t.common.language}>
           <Languages />
