@@ -52,13 +52,25 @@ function query(tree: 'category' | 'tag', nodeId: string | null, extra: Record<st
   return params.toString();
 }
 
-export function useNodeSummary(tree: 'category' | 'tag', nodeId: string | null, from: string, to: string) {
-  const q = query(tree, nodeId, { from, to });
+/** The holder of the dashboard (`''`, `joint` or a member id) as the totals endpoints take it. */
+function holderParams(holder: string): Record<string, string> {
+  if (holder === 'joint') return { joint: 'true' };
+  return holder ? { holderId: holder } : {};
+}
+
+export function useNodeSummary(tree: 'category' | 'tag', nodeId: string | null, from: string, to: string, holder = '') {
+  const q = query(tree, nodeId, { from, to, ...holderParams(holder) });
   return useGet<NodeSummary>(['classification', 'summary', q], `/api/classification/summary?${q}`);
 }
 
-export function useNodeEvolution(tree: 'category' | 'tag', nodeId: string | null, granularity: 'month' | 'year') {
-  const q = query(tree, nodeId, { granularity, breakdown: 'true' });
+export function useNodeEvolution(
+  tree: 'category' | 'tag',
+  nodeId: string | null,
+  granularity: 'month' | 'year',
+  holder = '',
+  range: { from: string; to: string } | null = null
+) {
+  const q = query(tree, nodeId, { granularity, breakdown: 'true', ...(range ?? {}), ...holderParams(holder) });
   return useGet<NodeEvolution>(['classification', 'evolution', q], `/api/classification/evolution?${q}`);
 }
 

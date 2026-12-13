@@ -478,3 +478,6 @@ coverage/
 
 # Azure Developer CLI environments (values of the deployment: tenant, group ids, e-mail)
 .azure/
+
+# Screenshots of the S10 e2e (they go to the pull request, not to the repository)
+e2e/screenshots/

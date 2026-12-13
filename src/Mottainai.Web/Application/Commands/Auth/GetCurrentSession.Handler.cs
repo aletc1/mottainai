@@ -27,8 +27,7 @@ public sealed class GetCurrentSessionHandler(ICurrentUser current, IUserAccountS
         if (current.TenantId is not null)
         {
             // The tenant scope of this request is already open (TenantScopeMiddleware).
-            var name = await db.Tenants.Select(t => t.Name).SingleOrDefaultAsync(cancellationToken);
-            tenant = name is null ? null : new TenantDto(current.TenantId.Value, name);
+            tenant = await db.Tenants.Select(t => new TenantDto(t.Id, t.Name, t.TimeZone)).SingleOrDefaultAsync(cancellationToken);
             role = (await db.TenantMembers.Where(m => m.UserId == userId).Select(m => (Domain.Enums.MemberRole?)m.Role).SingleOrDefaultAsync(cancellationToken))?.ToString();
         }
 

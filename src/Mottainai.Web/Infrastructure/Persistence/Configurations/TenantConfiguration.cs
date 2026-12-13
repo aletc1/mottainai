@@ -12,5 +12,7 @@ public sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.HasKey(t => t.Id);
         builder.Property(t => t.Id).ValueGeneratedNever();
         builder.Property(t => t.Name).HasMaxLength(200);
+        // The database default lets the migration fill the families that already exist and keeps the previous revision, which does not know the column, working.
+        builder.Property(t => t.TimeZone).HasMaxLength(64).HasDefaultValue(Tenant.DefaultTimeZone);
     }
 }

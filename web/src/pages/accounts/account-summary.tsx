@@ -4,19 +4,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAccountSummary } from '@/hooks/data/accounts';
+import { useToday } from '@/hooks/use-today';
 import { formatDate, formatMoney } from '@/lib/format';
-
-function currentMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-}
 
 /**
  * One month of one account, for comparing with the bank's own app: the number of movements, the first and last date, the credits and the debits.
  * The oldest date at the bottom says how far back the import reached.
  */
 export function AccountSummary({ accountId }: { accountId: string }) {
-  const [month, setMonth] = useState(currentMonth());
+  const currentMonth = useToday().slice(0, 7);
+  const [month, setMonth] = useState(currentMonth);
   const { data, isPending, error } = useAccountSummary(accountId, month);
 
   return (

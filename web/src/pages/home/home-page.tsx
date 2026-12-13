@@ -1,31 +1,72 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router';
+import { ErrorNotice } from '@/components/error-notice';
+import { NatureSplit } from '@/components/dashboard/nature-split';
+import { InstallPrompt } from '@/components/install-prompt';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useHealth, type HealthState } from '@/hooks/data/health';
+import { useDashboardOverview, type CurrencyOverview } from '@/hooks/data/dashboard';
 import { useSession } from '@/hooks/data/session';
+import { useTree } from '@/hooks/data/trees';
+import { movementsLink, useDashboardFilters } from '@/hooks/use-dashboard-filters';
+import { buildColorMap } from '@/lib/colors';
+import { formatMoney, formatPercent } from '@/lib/format';
+import { contains } from '@/lib/period';
+import { ConnectionsCard } from '@/pages/home/connections-card';
+import { KpiGrid } from '@/pages/home/kpi-grid';
+import { MonthlyChart } from '@/pages/home/monthly-chart';
+import { TopCategories } from '@/pages/home/top-categories';
 
-const badgeVariant: Record<HealthState, 'default' | 'secondary' | 'destructive'> = {
-  Healthy: 'default',
-  Degraded: 'secondary',
-  Unhealthy: 'destructive'
-};
+function HomeSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading the summary">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((n) => (
+          <Skeleton key={n} className="h-28" />
+        ))}
+      </div>
+      <Skeleton className="h-72 w-full" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Skeleton className="h-56" />
+        <Skeleton className="h-56" />
+      </div>
+    </div>
+  );
+}
 
+/** "How are we doing this month?": the figures, the last twelve months, the biggest categories and the state of the banks, for the period and holder in the address. */
 export function HomePage() {
   const { data: session } = useSession();
-  const { data, error, isPending, isFetching, refetch } = useHealth();
+  const { period, holder, search, api, today } = useDashboardFilters();
+  const hasFamily = Boolean(session?.tenant);
+  const overview = useDashboardOverview(api, hasFamily);
+  const { data: categories } = useTree('categories', true);
+  const colors = useMemo(
+    () => buildColorMap((categories ?? []).map((n) => ({ id: n.id, parentId: n.parentId, color: n.color }))),
+    [categories]
+  );
+
+  const running = contains(period, today);
+  const title = period.kind === 'month' && running ? 'How are we doing this month?' : `How did we do · ${period.label}`;
+  const exploreLink = (nodeId: string | null) => {
+    const params = new URLSearchParams(search);
+    params.set('node', nodeId ?? 'uncategorised');
+    return `/explore?${params.toString()}`;
+  };
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight">{session?.tenant?.name ?? 'Welcome'}</h1>
-        <p className="text-muted-foreground">
-          {session?.tenant
-            ? 'Everyone in your family sees the same data. There is nothing to show yet: banks and transactions arrive in the next sessions.'
-            : 'You are signed in as the platform administrator.'}
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">{session?.tenant?.name ?? 'Welcome'}</h1>
+        {hasFamily && (
+          <h2 className="text-lg text-muted-foreground">
+            {title}
+            {running && period.kind === 'month'
+              ? ` · day ${Number(today.slice(8))} of ${Number(period.to.slice(8))}`
+              : ''}
+          </h2>
+        )}
       </div>
 
       {session && !session.tenant && (
@@ -40,44 +81,108 @@ export function HomePage() {
         </Alert>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>System status</CardTitle>
-          <CardDescription>Result of GET /api/health, including the PostgreSQL connection.</CardDescription>
-          <CardAction>
-            <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}>
-              {isFetching ? 'Checking…' : 'Refresh'}
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          {isPending && <Skeleton className="h-20 w-full" />}
+      <ErrorNotice error={overview.error} />
+      {overview.isPending && hasFamily && <HomeSkeleton />}
 
-          {error && (
-            <Alert variant="destructive">
-              <AlertTitle>Cannot reach the API</AlertTitle>
-              <AlertDescription>{error.message}</AlertDescription>
-            </Alert>
-          )}
+      {overview.data && overview.data.currencies.length === 0 && (
+        <Alert>
+          <AlertTitle>No movements in this period</AlertTitle>
+          <AlertDescription>
+            {overview.data.historyStart
+              ? 'Try another period. The history starts on ' + overview.data.historyStart + '.'
+              : 'Connect a bank and the first import will fill this in.'}{' '}
+            <Link to="/banks" className="underline underline-offset-4">
+              Banks
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
 
-          {data && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <Badge variant={badgeVariant[data.status]}>{data.status}</Badge>
-                <span className="text-sm text-muted-foreground">{data.totalDurationMs.toFixed(0)} ms</span>
-              </div>
-              <ul className="divide-y rounded-lg border">
-                {data.checks.map((check) => (
-                  <li key={check.name} className="flex items-center justify-between px-3 py-2 text-sm">
-                    <span className="font-mono">{check.name}</span>
-                    <Badge variant={badgeVariant[check.status]}>{check.status}</Badge>
-                  </li>
-                ))}
-              </ul>
+      {overview.data?.currencies.map((block: CurrencyOverview) => {
+        const { currency, period: flow, pending } = block;
+        const uncategorisedShare = flow.spending > 0 ? flow.uncategorisedSpending / flow.spending : 0;
+        return (
+          <section
+            key={currency}
+            className="space-y-4"
+            aria-label={overview.data.currencies.length > 1 ? `Figures in ${currency}` : undefined}
+          >
+            {overview.data.currencies.length > 1 && <h3 className="text-lg font-medium">{currency}</h3>}
+            <KpiGrid overview={block} inProgress={overview.data.inProgress} />
+
+            <div className="space-y-1 text-sm text-muted-foreground">
+              {pending.count > 0 && (
+                <p>
+                  {pending.count} pending {pending.count === 1 ? 'movement' : 'movements'} ·{' '}
+                  {formatMoney(pending.net, currency)} not counted yet{' '}
+                  <Link
+                    to={movementsLink(period, holder, { status: 'Pending' })}
+                    className="underline underline-offset-4"
+                  >
+                    See them
+                  </Link>
+                </p>
+              )}
+              {uncategorisedShare >= 0.01 && (
+                <p>
+                  {formatPercent(uncategorisedShare)} of the spending has no category yet{' '}
+                  <Link
+                    to={movementsLink(period, holder, { uncategorised: 'true', sign: 'debit' })}
+                    className="underline underline-offset-4"
+                  >
+                    Classify it
+                  </Link>
+                </p>
+              )}
             </div>
-          )}
-        </CardContent>
-      </Card>
+
+            <Card>
+              <CardContent>
+                <MonthlyChart series={block.series} currency={currency} />
+              </CardContent>
+            </Card>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Top categories</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <TopCategories
+                    categories={block.topCategories}
+                    currency={currency}
+                    colors={colors}
+                    inProgress={overview.data.inProgress}
+                    linkTo={exploreLink}
+                  />
+                </CardContent>
+              </Card>
+              <div className="space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Fixed, essential, discretionary</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <NatureSplit nature={block.nature} currency={currency} />
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </section>
+        );
+      })}
+
+      {hasFamily && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Banks</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ConnectionsCard />
+          </CardContent>
+        </Card>
+      )}
+      <InstallPrompt />
     </div>
   );
 }
