@@ -43,6 +43,7 @@ export function CardEditor({ card, onClose }: { card: DashboardCard | null; onCl
       ? card.rows.map((r) => newRow({ label: r.label, categoryId: r.categoryId, tagId: r.tagId, sign: r.sign }))
       : [newRow()]
   );
+  const [showAllTime, setShowAllTime] = useState(card?.showAllTime ?? true);
   const [confirming, setConfirming] = useState(false);
 
   const change = (key: string, patch: Partial<CardRowInput>) =>
@@ -66,6 +67,7 @@ export function CardEditor({ card, onClose }: { card: DashboardCard | null; onCl
   function save() {
     const body = {
       title: title.trim(),
+      showAllTime,
       rows: rows.map((row) => ({
         label: row.label.trim(),
         categoryId: row.categoryId,
@@ -85,6 +87,19 @@ export function CardEditor({ card, onClose }: { card: DashboardCard | null; onCl
           <Input id="card-title" value={title} maxLength={60} onChange={(event) => setTitle(event.target.value)} />
         </div>
         <p className="text-sm text-muted-foreground">{t.hint}</p>
+        <div className="flex items-start gap-2">
+          <input
+            id="card-all-time"
+            type="checkbox"
+            className="mt-1 size-4"
+            checked={showAllTime}
+            onChange={(event) => setShowAllTime(event.target.checked)}
+          />
+          <div>
+            <Label htmlFor="card-all-time">{t.showAllTime}</Label>
+            <p className="text-xs text-muted-foreground">{t.showAllTimeHint}</p>
+          </div>
+        </div>
 
         <fieldset className="space-y-3">
           <legend className="text-sm font-medium">{t.rows}</legend>

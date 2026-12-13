@@ -7,6 +7,8 @@ interface GetOptions {
   /** Non-2xx statuses whose JSON body is still a valid answer (e.g. 503 from the health endpoint). */
   acceptStatuses?: RequestOptions['acceptStatuses'];
   enabled?: boolean;
+  /** Keeps what is on screen while a new key loads, when `keep(previousKey)` says the two belong together (the same page, a part of it narrowed). */
+  keep?: (previousKey: readonly unknown[]) => boolean;
 }
 
 /** Typed GET against the API, cached in memory by TanStack Query only (never persisted). */
@@ -18,7 +20,10 @@ export function useGet<T>(
   return useQuery<T, Error>({
     queryKey,
     queryFn: ({ signal }) => apiRequest<T>('GET', path, { signal, acceptStatuses: options.acceptStatuses }),
-    enabled: options.enabled
+    enabled: options.enabled,
+    placeholderData: options.keep
+      ? (previous, previousQuery) => (previousQuery && options.keep?.(previousQuery.queryKey) ? previous : undefined)
+      : undefined
   });
 }
 

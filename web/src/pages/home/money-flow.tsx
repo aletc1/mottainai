@@ -22,11 +22,13 @@ function colorOf(step: FlowStep): string {
 function FlowTooltip({
   active,
   payload,
-  currency
+  currency,
+  from
 }: {
   active?: boolean;
-  payload?: { payload: { label: string; amount: number } }[];
+  payload?: { payload: { label: string; amount: number; from: number; to: number } }[];
   currency: string;
+  from: (from: string, to: string) => string;
 }) {
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
@@ -36,6 +38,9 @@ function FlowTooltip({
       <p className="tabular-nums">
         {point.amount > 0 ? '+' : ''}
         {formatMoney(point.amount, currency)}
+      </p>
+      <p className="text-muted-foreground tabular-nums">
+        {from(formatMoney(point.from, currency), formatMoney(point.to, currency))}
       </p>
     </div>
   );
@@ -65,6 +70,9 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
   const data = steps.map((step) => ({
     label: labelOf(step.line),
     amount: step.line.amount,
+    // Where the running total stood before and after the step: a floating bar is not drawn from zero.
+    from: step.direction === 'total' ? 0 : step.direction === 'in' ? step.low : step.high,
+    to: step.direction === 'total' ? step.line.amount : step.direction === 'in' ? step.high : step.low,
     range: [step.low, step.high]
   }));
   const format = axisFormatter(steps.flatMap((s) => [s.low, s.high]));
@@ -119,7 +127,10 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
               tickFormatter={(value: string) => (value.length > 21 ? `${value.slice(0, 20)}…` : value)}
             />
             <ReferenceLine x={0} stroke="var(--foreground)" strokeWidth={1.5} />
-            <ChartTooltip cursor={{ fillOpacity: 0.08 }} content={<FlowTooltip currency={currency} />} />
+            <ChartTooltip
+              cursor={{ fillOpacity: 0.08 }}
+              content={<FlowTooltip currency={currency} from={t.fromTo} />}
+            />
             <Bar dataKey="range" radius={2} maxBarSize={22} isAnimationActive={false}>
               {steps.map((step, index) => (
                 <Cell key={`${step.line.kind}-${step.line.nodeId ?? index}`} fill={colorOf(step)} />
@@ -165,6 +176,7 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
           };
         })}
       />
+      <p className="text-xs text-muted-foreground">{t.floatNote}</p>
       {Math.abs(own) >= 0.01 && <p className="text-xs text-muted-foreground">{t.ownAccountsNote}</p>}
     </div>
   );

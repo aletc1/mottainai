@@ -24,6 +24,7 @@ export const explore = {
   natureTitle: 'Fixed, essential, discretionary',
   onlyNature: (label: string) => `Only the spending marked: ${label}`,
   clearNature: 'Show all spending',
+  natureHint: 'Tick a part to see only the categories that feed it, and how it is spread over them.',
   ofParent: (name: string) => `of ${name}`,
   ofWhole: (share: string) => `${share} of all`,
   shareOfAll: (share: string, total: string, direction: 'spend' | 'income') =>

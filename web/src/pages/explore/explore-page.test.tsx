@@ -136,6 +136,25 @@ describe('ExplorePage', () => {
     expect(await screen.findByRole('link', { name: /Ocio/ })).toBeInTheDocument();
   });
 
+  it('ticks a part of fixed / essential / discretionary to narrow the categories to it, and unticks it to go back', async () => {
+    const calls = mockApi({ '/api/dashboard/categories': breakdown, '/api/categories': [] });
+    renderAt(<ExplorePage />, '/explore?p=2026-03');
+
+    const fixed = await screen.findByRole('checkbox', { name: 'Fixed' });
+    expect(fixed).not.toBeChecked();
+    fireEvent.click(fixed);
+
+    await waitFor(() =>
+      expect(calls.some((c) => c.startsWith('/api/dashboard/categories') && c.includes('nature=fixed'))).toBe(true)
+    );
+    // The card stays, with the part ticked, so another can be picked or this one cleared.
+    expect(screen.getByRole('checkbox', { name: 'Fixed' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Essential' })).not.toBeChecked();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Fixed' }));
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Fixed' })).not.toBeChecked());
+  });
+
   it('shows the movements at a leaf', async () => {
     const calls = mockApi({ '/api/dashboard/categories': breakdown, '/api/categories': [], '/api/transactions': page });
     renderAt(<ExplorePage />, '/explore?p=2026-03&node=b2222222-2222-4222-8222-222222222222');

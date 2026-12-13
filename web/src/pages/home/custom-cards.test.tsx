@@ -28,8 +28,11 @@ const card = {
   id: '33333333-3333-4333-8333-333333333333',
   title: 'Vivienda en alquiler',
   position: 0,
+  showAllTime: true,
   overlapCount: 2,
+  allTimeOverlapCount: 0,
   totals: [{ currency: 'EUR', total: 1500, count: 5 }],
+  allTimeTotals: [{ currency: 'EUR', total: -7000, count: 40 }],
   rows: [
     {
       id: 'r1',
@@ -39,7 +42,8 @@ const card = {
       tagId: null,
       tagPath: null,
       sign: 'net',
-      totals: [{ currency: 'EUR', total: -900, count: 3 }]
+      totals: [{ currency: 'EUR', total: -900, count: 3 }],
+      allTimeTotals: [{ currency: 'EUR', total: -9000, count: 30 }]
     },
     {
       id: 'r2',
@@ -49,7 +53,8 @@ const card = {
       tagId: TAG,
       tagPath: 'Casa',
       sign: 'credit',
-      totals: [{ currency: 'EUR', total: 2400, count: 2 }]
+      totals: [{ currency: 'EUR', total: 2400, count: 2 }],
+      allTimeTotals: [{ currency: 'EUR', total: 2000, count: 10 }]
     }
   ]
 };
@@ -100,8 +105,37 @@ describe('CustomCards', () => {
     expect(rent.getAttribute('href')).toContain(`tagId=${TAG}`);
     expect(rent.getAttribute('href')).toContain('sign=credit');
     expect(rent).toHaveTextContent('(money in)');
-    expect(screen.getByText('Total').closest('p')).toHaveTextContent('1.500,00');
+    const total = screen.getByText('Total').closest('tr') as HTMLElement;
+    expect(total).toHaveTextContent('1.500,00');
+    expect(total).toHaveTextContent('-7.000,00');
     expect(screen.getByText(/2 movements are counted in more than one row/)).toBeInTheDocument();
+  });
+
+  it('colours money in green and money out red, and shows the whole history in its own column', async () => {
+    stubApi([card]);
+    renderAt(<CustomCards />, '/?p=2026-03');
+    await screen.findByText('Vivienda en alquiler');
+
+    const mortgage = screen.getByRole('link', { name: 'Hipoteca' }).closest('tr') as HTMLElement;
+    const [period, allTime] = within(mortgage).getAllByRole('cell');
+    expect(period).toHaveTextContent('-900,00');
+    expect(period.className).toContain('text-destructive');
+    expect(allTime).toHaveTextContent('-9.000,00');
+    expect(allTime.className).toContain('text-destructive');
+    const rent = screen.getByRole('link', { name: /Alquiler cobrado/ }).closest('tr') as HTMLElement;
+    expect(within(rent).getAllByRole('cell')[0].className).toContain('text-emerald');
+    expect(screen.getByRole('columnheader', { name: 'All time' })).toBeInTheDocument();
+  });
+
+  it('hides the all-time column when the card opted out', async () => {
+    stubApi([
+      { ...card, showAllTime: false, allTimeTotals: [], rows: card.rows.map((r) => ({ ...r, allTimeTotals: [] })) }
+    ]);
+    renderAt(<CustomCards />, '/?p=2026-03');
+    await screen.findByText('Vivienda en alquiler');
+
+    expect(screen.queryByRole('columnheader', { name: 'All time' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'This period' })).toBeInTheDocument();
   });
 
   it('invites a person to add a first card', async () => {
@@ -135,6 +169,7 @@ describe('CustomCards', () => {
     expect(post.path).toBe('/api/dashboard/cards');
     expect(post.body).toEqual({
       title: 'Mi casa',
+      showAllTime: true,
       rows: [{ label: 'Hipoteca', categoryId: CAT, tagId: null, sign: 'debit' }]
     });
   });

@@ -191,7 +191,9 @@ export function useDashboardOverview(api: string, enabled = true) {
 export function useCategoryBreakdown(api: string, enabled = true, nature: NatureKey | '' = '') {
   const query = nature ? `${api}&nature=${nature}` : api;
   return useGet<CategoryBreakdown>(['dashboard', 'categories', query], `/api/dashboard/categories?${query}`, {
-    enabled
+    enabled,
+    // Ticking a part of the nature split narrows this same page: the card and the bars stay while the new figures load.
+    keep: (previous) => typeof previous[2] === 'string' && previous[2].startsWith(api)
   });
 }
 
@@ -215,16 +217,22 @@ export interface CardRow {
   tagPath: string | null;
   sign: CardSign;
   totals: AmountTotal[];
+  /** The same filter over the whole history; empty when the card does not show that column. */
+  allTimeTotals: AmountTotal[];
 }
 
 export interface DashboardCard {
   id: string;
   title: string;
   position: number;
+  /** Whether the card shows the all-time column beside the period's figures. */
+  showAllTime: boolean;
   rows: CardRow[];
   totals: AmountTotal[];
   /** Movements counted more than once because rows share them. */
   overlapCount: number;
+  allTimeTotals: AmountTotal[];
+  allTimeOverlapCount: number;
 }
 
 export interface DashboardCards {
@@ -250,12 +258,12 @@ export function useDashboardCardMutations() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['dashboard', 'cards'] });
   return {
     create: useApiMutation(
-      (body: { title: string; rows: CardRowInput[] }) =>
+      (body: { title: string; rows: CardRowInput[]; showAllTime?: boolean }) =>
         apiRequest<{ id: string }>('POST', '/api/dashboard/cards', { body }),
       refresh
     ),
     update: useApiMutation(
-      ({ id, ...body }: { id: string; title?: string; rows?: CardRowInput[] }) =>
+      ({ id, ...body }: { id: string; title?: string; rows?: CardRowInput[]; showAllTime?: boolean }) =>
         apiRequest<void>('PUT', `/api/dashboard/cards/${encodeURIComponent(id)}`, { body }),
       refresh
     ),
