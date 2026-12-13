@@ -288,6 +288,31 @@ public class AuthorizationServerTests(PostgresFixture postgres)
         jwtBearer.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [Theory]
+    [Trait("Category", "Integration")]
+    [InlineData("/.well-known/oauth-authorization-server")]
+    [InlineData("/.well-known/openid-configuration")]
+    public async Task Metadata_NamesEveryEndpointOnThePublicOrigin_WhateverHostTheRequestArrivedOn(string path)
+    {
+        // Behind Front Door the app sees its own container address as the host. If an endpoint were built from it, Claude would send the browser to that address, where the
+        // sign-in cookies of the public site do not exist and the person would be dropped on the home screen instead of returning to the client.
+        await using var s = await NewSetupAsync();
+        var browser = s.Host.NewBrowser();
+        var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Host = "ca-web.internal-host.test";
+
+        var metadata = await TestBrowser.ReadJsonAsync(await browser.SendAsync(request));
+
+        foreach (var name in new[] { "issuer", "authorization_endpoint", "token_endpoint", "revocation_endpoint", "registration_endpoint" })
+        {
+            metadata.GetProperty(name).GetString().ShouldStartWith(AuthTestHost.Origin + "/", Case.Sensitive, name);
+        }
+
+        metadata.GetProperty("authorization_endpoint").GetString().ShouldBe(AuthTestHost.Origin + "/oauth/authorize");
+        metadata.GetProperty("token_endpoint").GetString().ShouldBe(AuthTestHost.Origin + "/oauth/token");
+        metadata.GetProperty("revocation_endpoint").GetString().ShouldBe(AuthTestHost.Origin + "/oauth/revoke");
+    }
+
     [Fact]
     [Trait("Category", "Integration")]
     public async Task Metadata_AdvertisesWhatClaudeLooksFor()
