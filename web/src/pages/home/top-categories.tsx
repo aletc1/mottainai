@@ -28,7 +28,7 @@ export function TopCategories({
   const t = useT().home.topCategories;
   const shown = categories.reduce((sum, c) => sum + c.spending, 0);
   const rest = Math.round((total - shown) * 100) / 100;
-  const max = Math.max(...categories.map((c) => c.spending), rest > 0 ? rest : 0, 1);
+  const max = Math.max(...categories.map((c) => c.spending), Math.max(rest, 0), 1);
   if (categories.length === 0) return <p className="text-sm text-muted-foreground">{t.noSpending}</p>;
 
   return (
@@ -69,7 +69,7 @@ export function TopCategories({
           </li>
         );
       })}
-      {rest > 0 && (
+      {rest !== 0 && (
         <li className="space-y-1">
           <div className="flex items-baseline justify-between gap-3">
             <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
@@ -85,7 +85,7 @@ export function TopCategories({
           <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
             <div
               className="h-full rounded-full"
-              style={{ width: `${(rest / max) * 100}%`, backgroundColor: NEUTRAL_COLOR }}
+              style={{ width: `${(Math.max(rest, 0) / max) * 100}%`, backgroundColor: NEUTRAL_COLOR }}
             />
           </div>
         </li>

@@ -198,6 +198,23 @@ describe('TopCategories', () => {
     expect(other).toHaveTextContent('100,00 €');
   });
 
+  it('shows a negative remainder when refunds net against the listed categories', () => {
+    render(
+      <MemoryRouter>
+        <TopCategories
+          currency="EUR"
+          colors={new Map()}
+          inProgress={false}
+          linkTo={() => '/explore'}
+          total={850}
+          categories={[{ nodeId: 'a', name: 'Vivienda', color: null, spending: 900, average: null, count: 3 }]}
+        />
+      </MemoryRouter>
+    );
+    const other = screen.getByText('Other categories').closest('li') as HTMLElement;
+    expect(other).toHaveTextContent('-50,00 €');
+  });
+
   it('adds no extra row when the categories already add up to the total', () => {
     render(
       <MemoryRouter>
