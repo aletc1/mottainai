@@ -35,4 +35,21 @@ public class YahooSymbolMapperTests
         YahooSymbolMapper.Pick(listings, "IE0000000001")!.Figi.ShouldBe("2");
         YahooSymbolMapper.Pick([listings[0]], "ES0000000001").ShouldBeNull();
     }
+
+    [Fact]
+    public void Candidates_AreOrderedHomeMarketThenXetraThenTheRest_WithoutRepeats()
+    {
+        FigiListing[] listings =
+        [
+            new("1", null, "ACM", "LN", null, null),
+            new("2", null, "ACM", "GY", null, null),
+            new("3", null, "ACM", "SM", null, null),
+            new("4", null, "ACM", "GR", null, null),
+            new("5", null, "ACM", "ZZ", null, null),
+        ];
+
+        YahooSymbolMapper.Candidates(listings, "ES0000000001").ShouldBe(["ACM.MC", "ACM.DE", "ACM.L"]);
+        YahooSymbolMapper.Candidates(listings, "IE0000000001").ShouldBe(["ACM.DE", "ACM.L", "ACM.MC"]);
+        YahooSymbolMapper.Candidates([listings[4]], "ES0000000001").ShouldBeEmpty();
+    }
 }

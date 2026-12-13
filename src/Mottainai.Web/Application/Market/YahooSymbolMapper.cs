@@ -45,15 +45,23 @@ public static class YahooSymbolMapper
         _ => "GY",
     };
 
-    /// <summary>The listing to price an ISIN with: its home market, then Xetra, then any exchange Yahoo covers.</summary>
-    public static FigiListing? Pick(IReadOnlyList<FigiListing> listings, string isin)
+    /// <summary>
+    /// The Yahoo symbols to try for an ISIN, best first: its home market, then Xetra, then every other exchange Yahoo covers (without repeats). A caller that gets "not found" for the first
+    /// tries the next and remembers the one that worked: OpenFIGI lists venues whose Yahoo symbol does not exist.
+    /// </summary>
+    public static IReadOnlyList<string> Candidates(IReadOnlyList<FigiListing> listings, string isin)
     {
-        var usable = listings.Where(l => ToYahoo(l.Ticker, l.ExchCode) is not null).ToList();
         var home = HomeExchange(isin);
+        var usable = listings.Where(l => ToYahoo(l.Ticker, l.ExchCode) is not null).ToList();
+        int Rank(FigiListing l) => string.Equals(l.ExchCode, home, StringComparison.OrdinalIgnoreCase) ? 0
+            : home == "US" && Suffixes[l.ExchCode!].Length == 0 ? 0
+            : string.Equals(l.ExchCode, "GY", StringComparison.OrdinalIgnoreCase) ? 1
+            : 2;
 
-        return usable.FirstOrDefault(l => string.Equals(l.ExchCode, home, StringComparison.OrdinalIgnoreCase))
-            ?? (home == "US" ? usable.FirstOrDefault(l => Suffixes[l.ExchCode!].Length == 0) : null)
-            ?? usable.FirstOrDefault(l => string.Equals(l.ExchCode, "GY", StringComparison.OrdinalIgnoreCase))
-            ?? usable.FirstOrDefault();
+        return [.. usable.OrderBy(Rank).Select(l => ToYahoo(l.Ticker, l.ExchCode)!).Distinct(StringComparer.OrdinalIgnoreCase)];
     }
+
+    /// <summary>The first candidate: the listing to price an ISIN with.</summary>
+    public static FigiListing? Pick(IReadOnlyList<FigiListing> listings, string isin) =>
+        Candidates(listings, isin) is [var first, ..] ? listings.First(l => string.Equals(ToYahoo(l.Ticker, l.ExchCode), first, StringComparison.OrdinalIgnoreCase)) : null;
 }
