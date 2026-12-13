@@ -131,7 +131,18 @@ export function yearBefore(value: string): string {
 
 export const contains = (period: Period, date: string) => period.from <= date && date <= period.to;
 
-/** Today as the family's calendar says it (the browser's local date), not UTC. */
-export function todayLocal(now = new Date()): string {
-  return `${pad(now.getFullYear(), 4)}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+/** The zone of a family that has none set (the server's default for a new family). */
+export const DEFAULT_TIME_ZONE = 'Europe/Madrid';
+
+/** Today's calendar date in the family's time zone, never the browser's or UTC's: late on the 31st in Madrid it is already the 1st. */
+export function todayIn(timeZone: string = DEFAULT_TIME_ZONE, now = new Date()): string {
+  const format = (zone: string) =>
+    // en-CA writes the date as YYYY-MM-DD.
+    new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  try {
+    return format(timeZone);
+  } catch {
+    // A zone this browser does not know.
+    return format(DEFAULT_TIME_ZONE);
+  }
 }

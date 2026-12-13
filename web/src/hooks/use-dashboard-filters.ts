@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { isGuid } from '@/lib/utils';
-import { parsePeriod, todayLocal, type Period } from '@/lib/period';
+import { useToday } from '@/hooks/use-today';
+import { parsePeriod, type Period } from '@/lib/period';
 
 /** `''` is the whole family, `joint` the shared accounts, anything else a member's id. */
 export type Holder = '' | 'joint' | string;
@@ -40,7 +41,7 @@ export function movementsLink(period: Period, holder: Holder, extra: Record<stri
  */
 export function useDashboardFilters() {
   const [params, setParams] = useSearchParams();
-  const today = todayLocal();
+  const today = useToday();
   const key = params.get('p');
   const period = useMemo(() => parsePeriod(key, today), [key, today]);
   const holder = parseHolder(params.get('h'));

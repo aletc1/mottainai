@@ -12,7 +12,7 @@ import { transactionFilters, useDashboardFilters } from '@/hooks/use-dashboard-f
 import { buildColorMap } from '@/lib/colors';
 import { currenciesOf, directionSign, prepareEvolution, yoyText } from '@/lib/evolution';
 import { formatMoney } from '@/lib/format';
-import { addDays, todayLocal } from '@/lib/period';
+import { addDays } from '@/lib/period';
 import { isGuid } from '@/lib/utils';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
 import { EvolutionChart } from '@/pages/trees/evolution-chart';
@@ -38,8 +38,7 @@ export function NodePage({ kind }: { kind: TreeKind }) {
 }
 
 /** The first day of the month `months` back from today: where the monthly series starts. */
-function monthsAgo(months: number): string {
-  const today = todayLocal();
+function monthsAgo(today: string, months: number): string {
   const [year, month] = today.split('-').map(Number);
   const index = year * 12 + (month - 1) - months;
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}-01`;
@@ -51,7 +50,7 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
   const tree = kind === 'categories' ? 'category' : 'tag';
   const route = kind === 'categories' ? '/categories' : '/tags';
   const [params, setParams] = useSearchParams();
-  const { period, holder, search } = useDashboardFilters();
+  const { period, holder, search, today } = useDashboardFilters();
   const { data: nodes } = useTree(kind, true);
   const node = nodes?.find((n) => n.id === id);
   const colors = useMemo(
@@ -66,7 +65,7 @@ function Node({ kind, id }: { kind: TreeKind; id: string }) {
     id,
     yearly ? 'year' : 'month',
     holder,
-    yearly ? null : { from: monthsAgo(MONTHS_SHOWN - 1), to: todayLocal() }
+    yearly ? null : { from: monthsAgo(today, MONTHS_SHOWN - 1), to: today }
   );
 
   const buckets = evolution.data?.buckets;

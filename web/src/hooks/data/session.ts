@@ -8,7 +8,7 @@ export type Provider = 'google' | 'microsoft';
 
 export interface Session {
   user: { id: string; displayName: string | null; email: string | null };
-  tenant: { id: string; name: string } | null;
+  tenant: { id: string; name: string; timeZone: string } | null;
   role: Role | null;
   providers: Provider[];
   platformAdmin: boolean;

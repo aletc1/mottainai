@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -9,11 +10,15 @@ function Where() {
 }
 
 function renderAt(search: string) {
+  // The control reads the family's time zone from the session.
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={[`/${search}`]}>
-      <PeriodControl />
-      <Where />
-    </MemoryRouter>
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[`/${search}`]}>
+        <PeriodControl />
+        <Where />
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 

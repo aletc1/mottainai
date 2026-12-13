@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  addDays,
-  contains,
-  currentPeriod,
-  daysBetween,
-  parsePeriod,
-  shiftPeriod,
-  todayLocal,
-  yearBefore
-} from './period';
+import { addDays, contains, currentPeriod, daysBetween, parsePeriod, shiftPeriod, todayIn, yearBefore } from './period';
 
 const today = '2026-12-12';
 
@@ -79,7 +70,16 @@ describe('dates', () => {
     expect(contains(currentPeriod('month', today), '2026-11-30')).toBe(false);
   });
 
-  it('writes the local calendar date', () => {
-    expect(todayLocal(new Date(2026, 11, 3, 23, 59))).toBe('2026-12-03');
+  it("writes the date of the family's zone, not UTC's", () => {
+    // 23:30 UTC on 31 March is 01:30 on 1 April in Madrid (summer time); in winter the offset is one hour.
+    expect(todayIn('Europe/Madrid', new Date('2026-03-31T23:30:00Z'))).toBe('2026-04-01');
+    expect(todayIn('Europe/Madrid', new Date('2026-03-31T21:59:00Z'))).toBe('2026-03-31');
+    expect(todayIn('Europe/Madrid', new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01');
+    expect(todayIn('UTC', new Date('2026-03-31T23:30:00Z'))).toBe('2026-03-31');
+  });
+
+  it('falls back to Madrid for a zone it does not know, and when none is given', () => {
+    expect(todayIn('Not/AZone', new Date('2026-03-31T23:30:00Z'))).toBe('2026-04-01');
+    expect(todayIn(undefined, new Date('2026-03-31T23:30:00Z'))).toBe('2026-04-01');
   });
 });
