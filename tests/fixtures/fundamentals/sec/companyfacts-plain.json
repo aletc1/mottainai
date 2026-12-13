@@ -1,0 +1,877 @@
+{
+ "cik": 1999001,
+ "entityName": "Synthetic Widgets Corporation (fixture)",
+ "facts": {
+  "dei": {
+   "EntityCommonStockSharesOutstanding": {
+    "label": "Entity Common Stock, Shares Outstanding",
+    "description": "Synthetic.",
+    "units": {
+     "shares": [
+      {
+       "end": "2024-02-09",
+       "val": 41200000,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   }
+  },
+  "us-gaap": {
+   "Revenues": {
+    "label": "Revenues",
+    "description": "Synthetic fixture concept. Revenues.",
+    "units": {
+     "USD": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 2400000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 2568000000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 2747760000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 2940103200,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 3145910424,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "GrossProfit": {
+    "label": "Gross Profit",
+    "description": "Synthetic fixture concept. Gross Profit.",
+    "units": {
+     "USD": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 1100000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 1166000000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 1235960000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 1310117600,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 1388724656,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "OperatingIncomeLoss": {
+    "label": "Operating Income (Loss)",
+    "description": "Synthetic fixture concept. Operating Income (Loss).",
+    "units": {
+     "USD": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 410000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 430500000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 452025000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 474626250,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 498357562,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "DepreciationDepletionAndAmortization": {
+    "label": "Depreciation, Depletion and Amortization",
+    "description": "Synthetic fixture concept. Depreciation, Depletion and Amortization.",
+    "units": {
+     "USD": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 120000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 124800000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 129792000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 134983680,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 140383027,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "NetIncomeLoss": {
+    "label": "Net Income (Loss)",
+    "description": "Synthetic fixture concept. Net Income (Loss).",
+    "units": {
+     "USD": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 280000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 294000000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 308700000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 324135000,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 340341750,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "EarningsPerShareDiluted": {
+    "label": "Earnings Per Share, Diluted",
+    "description": "Synthetic fixture concept. Earnings Per Share, Diluted.",
+    "units": {
+     "USD/shares": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 6.5,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 6.8,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 7.1,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 7.4,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 7.7,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "NetCashProvidedByUsedInOperatingActivities": {
+    "label": "Net Cash Provided by Operating Activities",
+    "description": "Synthetic fixture concept. Net Cash Provided by Operating Activities.",
+    "units": {
+     "USD": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 450000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 472500000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 496125000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 520931250,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 546977812,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "PaymentsToAcquirePropertyPlantAndEquipment": {
+    "label": "Payments to Acquire Property, Plant, and Equipment",
+    "description": "Synthetic fixture concept. Payments to Acquire Property, Plant, and Equipment.",
+    "units": {
+     "USD": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 150000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 154500000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 159135000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 163909050,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 168826321,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "LongTermDebt": {
+    "label": "Long-term Debt",
+    "description": "Synthetic fixture concept. Long-term Debt.",
+    "units": {
+     "USD": [
+      {
+       "end": "2019-12-31",
+       "val": 500000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "end": "2020-12-31",
+       "val": 582000000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "end": "2021-12-31",
+       "val": 564359999,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "end": "2022-12-31",
+       "val": 547072799,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "end": "2023-12-31",
+       "val": 530131343,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "CashAndCashEquivalentsAtCarryingValue": {
+    "label": "Cash and Cash Equivalents",
+    "description": "Synthetic fixture concept. Cash and Cash Equivalents.",
+    "units": {
+     "USD": [
+      {
+       "end": "2019-12-31",
+       "val": 300000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "end": "2020-12-31",
+       "val": 318000000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "end": "2021-12-31",
+       "val": 337080000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "end": "2022-12-31",
+       "val": 357304800,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "end": "2023-12-31",
+       "val": 378743088,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "WeightedAverageNumberOfDilutedSharesOutstanding": {
+    "label": "Weighted Average Number of Diluted Shares Outstanding",
+    "description": "Synthetic fixture concept. Weighted Average Number of Diluted Shares Outstanding.",
+    "units": {
+     "shares": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 43000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 42800000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 42500000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 42100000,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 41700000,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "PaymentsOfDividends": {
+    "label": "Payments of Dividends",
+    "description": "Synthetic fixture concept. Payments of Dividends.",
+    "units": {
+     "USD": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 90000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 93600000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 97344000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 101237760,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 105287270,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "Assets": {
+    "label": "Assets",
+    "description": "Synthetic fixture concept. Assets.",
+    "units": {
+     "USD": [
+      {
+       "end": "2019-12-31",
+       "val": 3100000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "end": "2020-12-31",
+       "val": 3255000000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "end": "2021-12-31",
+       "val": 3417750000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "end": "2022-12-31",
+       "val": 3588637500,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "end": "2023-12-31",
+       "val": 3768069375,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "StockholdersEquity": {
+    "label": "Stockholders' Equity",
+    "description": "Synthetic fixture concept. Stockholders' Equity.",
+    "units": {
+     "USD": [
+      {
+       "end": "2019-12-31",
+       "val": 1500000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "end": "2020-12-31",
+       "val": 1560000000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "end": "2021-12-31",
+       "val": 1622400000,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "end": "2022-12-31",
+       "val": 1687296000,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "end": "2023-12-31",
+       "val": 1754787840,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   },
+   "InterestExpense": {
+    "label": "Interest Expense",
+    "description": "Synthetic fixture concept. Interest Expense.",
+    "units": {
+     "USD": [
+      {
+       "start": "2019-01-01",
+       "end": "2019-12-31",
+       "val": 45000000,
+       "accn": "0001999001-20-000001",
+       "fy": 2019,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2020-02-21"
+      },
+      {
+       "start": "2020-01-01",
+       "end": "2020-12-31",
+       "val": 44550000,
+       "accn": "0001999001-21-000002",
+       "fy": 2020,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2021-02-22"
+      },
+      {
+       "start": "2021-01-01",
+       "end": "2021-12-31",
+       "val": 44104500,
+       "accn": "0001999001-22-000003",
+       "fy": 2021,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2022-02-23"
+      },
+      {
+       "start": "2022-01-01",
+       "end": "2022-12-31",
+       "val": 43663455,
+       "accn": "0001999001-23-000005",
+       "fy": 2022,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-02-24"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-12-31",
+       "val": 43226820,
+       "accn": "0001999001-24-000005",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-25"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
