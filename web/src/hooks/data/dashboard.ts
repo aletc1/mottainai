@@ -256,10 +256,13 @@ export function useDashboardCardMutations() {
     ),
     update: useApiMutation(
       ({ id, ...body }: { id: string; title?: string; rows?: CardRowInput[] }) =>
-        apiRequest<void>('PUT', `/api/dashboard/cards/${id}`, { body }),
+        apiRequest<void>('PUT', `/api/dashboard/cards/${encodeURIComponent(id)}`, { body }),
       refresh
     ),
-    remove: useApiMutation((id: string) => apiRequest<void>('DELETE', `/api/dashboard/cards/${id}`), refresh),
+    remove: useApiMutation(
+      (id: string) => apiRequest<void>('DELETE', `/api/dashboard/cards/${encodeURIComponent(id)}`),
+      refresh
+    ),
     reorder: useApiMutation(
       (ids: string[]) => apiRequest<void>('PUT', '/api/dashboard/cards/order', { body: { ids } }),
       refresh

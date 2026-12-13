@@ -189,6 +189,7 @@ public class DashboardCardTests(PostgresFixture postgres) : DashboardTestBase(po
         (await H.QueryAsync(db => db.DashboardCardRows.CountAsync(Ct))).ShouldBe(1);
         (await H.AskAsync(m => m.Send(new UpdateDashboardCard(Guid.NewGuid(), "x", null, Ui), Ct))).Code.ShouldBe("card-not-found");
         (await H.AskAsync(m => m.Send(new UpdateDashboardCard(id, "", null, Ui), Ct))).Code.ShouldBe("invalid-card");
+        (await H.AskAsync(m => m.Send(new UpdateDashboardCard(id, null, null, Ui), Ct))).Code.ShouldBe("invalid-card"); // nothing to change is a mistake, not an update
     }
 
     [Fact]

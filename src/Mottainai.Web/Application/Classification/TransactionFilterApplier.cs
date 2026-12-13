@@ -40,7 +40,7 @@ public static class TransactionFilterApplier
             }
         }
 
-        IReadOnlySet<Guid>? natureIds = null;
+        HashSet<Guid>? natureIds = null;
         IReadOnlySet<Guid>? natureUncategorised = null;
         if (filter.Nature is { } nature)
         {
@@ -50,6 +50,9 @@ public static class TransactionFilterApplier
             if (nature == NatureFilter.Unassigned)
             {
                 natureUncategorised = cashflow.UncategorisedRootId is { } root ? cashflow.Tree.SubtreeIds(root).ToHashSet() : new HashSet<Guid>();
+
+                // The uncategorised node counts debits only (as NatureSpending does): its credits are not spending, so it must not match by id.
+                natureIds.ExceptWith(natureUncategorised);
             }
         }
 
@@ -119,6 +122,8 @@ public static class TransactionFilterApplier
 
         if (resolved.NatureIds is { } natureIds)
         {
+            // Transfers between the family's own accounts are not spending, whatever their category (the split's TotalsQuery leaves them out too).
+            query = query.Where(t => t.MovementType != MovementType.InternalTransfer);
             if (resolved.NatureUncategorisedIds is { } natureUncategorised)
             {
                 // The unassigned part: categories with no nature, and the uncategorised debits.

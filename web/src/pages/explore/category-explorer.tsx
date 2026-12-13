@@ -209,7 +209,7 @@ export function CategoryExplorer({
                 currency={block.currency}
                 showTotal={false}
                 exploreTo={natureTo}
-                movementsTo={(part) => movementsLink(period, holder, { ...narrowing, nature: part, sign: 'debit' })}
+                movementsTo={(part) => movementsLink(period, holder, { ...narrowing, nature: part, status: 'Booked' })}
               />
             </CardContent>
           </Card>

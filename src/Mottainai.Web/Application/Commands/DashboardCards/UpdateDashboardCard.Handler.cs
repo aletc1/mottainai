@@ -15,6 +15,12 @@ public sealed class UpdateDashboardCardHandler(IAppDbContext db, ICurrentUser cu
             return Result.Fail(ErrorKind.NotFound, "card-not-found");
         }
 
+        if (request.Title is null && request.Rows is null)
+        {
+            // Nothing to change is a mistake of the caller, not an update (and not an audit row).
+            return Result.Fail(ErrorKind.Invalid, "invalid-card");
+        }
+
         var title = request.Title is null ? card.Title : DashboardCardRules.CleanTitle(request.Title);
         var existing = await db.DashboardCardRows.Where(r => r.CardId == card.Id).OrderBy(r => r.Position).ToListAsync(cancellationToken);
         var rows = request.Rows ?? [.. existing.Select(r => new DashboardCardRowInput(r.Label, r.CategoryId, r.TagId, DashboardCardRules.SignName(r.Sign)))];

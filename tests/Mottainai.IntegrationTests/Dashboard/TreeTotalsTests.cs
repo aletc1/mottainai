@@ -67,6 +67,32 @@ public class TreeTotalsTests(PostgresFixture postgres) : DashboardTestBase(postg
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task InternalTransfers_AreLeftOutOfTheTotals_ExceptOnANodeOfATransferTree()
+    {
+        var groceries = await CategoryIdAsync("groceries.supermarket");
+        var transfer = await CategoryIdAsync("internal_transfer");
+        var tag = await NodeAsync(TreeKind.Tag, "Casa");
+        await AddAsync(-100m, "2026-03-05", groceries);
+        var own = await AddAsync(-50m, "2026-03-06", groceries, MovementType.InternalTransfer); // by type: out of every other figure, so out here
+        await AddAsync(-300m, "2026-03-07", transfer, MovementType.InternalTransfer); // what a Transfer node is about
+        await H.QueryAsync(async db =>
+        {
+            db.TransactionTags.Add(new TransactionTag { TransactionId = own, TagId = tag, Source = TagSource.Manual });
+            await db.SaveChangesAsync(Ct);
+
+            return true;
+        });
+
+        var categories = await TreeAsync(TreeKind.Category);
+        var tags = await TreeAsync(TreeKind.Tag);
+
+        categories.Single(n => n.Id == groceries).BookedTotals.Select(t => t.Total).ShouldBe([-100m]);
+        categories.Single(n => n.Id == transfer).BookedTotals.Select(t => t.Total).ShouldBe([-300m]);
+        tags.Single(n => n.Id == tag).BookedTotals.ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task AnotherFamily_SeesNoTotalsOfThisOnes()
     {
         await AddAsync(-100m, "2026-03-05", await CategoryIdAsync("groceries.supermarket"));

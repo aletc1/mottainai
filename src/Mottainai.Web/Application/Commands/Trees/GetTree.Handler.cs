@@ -14,7 +14,7 @@ public sealed class GetTreeHandler(IAppDbContext db) : IRequestHandler<GetTree, 
     {
         var index = await TreeStore.LoadAsync(db, request.Kind, cancellationToken);
         var counts = await CountsAsync(request.Kind, cancellationToken);
-        var totals = await TotalsAsync(request.Kind, cancellationToken);
+        var totals = await TotalsAsync(request.Kind, index, cancellationToken);
 
         var items = new List<TreeNodeDto>();
         void Visit(ITreeNode node)
@@ -61,13 +61,17 @@ public sealed class GetTreeHandler(IAppDbContext db) : IRequestHandler<GetTree, 
             totals);
     }
 
-    /// <summary>What the booked movements directly on each node add up to, one signed total per currency (pending movements are never in a figure, docs/decisions/0010).</summary>
-    private async Task<Dictionary<Guid, IReadOnlyList<AmountTotalDto>>> TotalsAsync(TreeKind kind, CancellationToken cancellationToken)
+    /// <summary>
+    /// What the booked movements directly on each node add up to, one signed total per currency (pending movements are never in a figure, docs/decisions/0010). Internal transfers
+    /// are left out, as everywhere else, except on a node of a Transfer tree, where they are what the node is about (the same rule as <see cref="NodeTotals"/>).
+    /// </summary>
+    private async Task<Dictionary<Guid, IReadOnlyList<AmountTotalDto>>> TotalsAsync(TreeKind kind, TreeIndex index, CancellationToken cancellationToken)
     {
         if (kind == TreeKind.Category)
         {
+            var transferIds = index.Nodes.OfType<Category>().Where(c => c.Kind == CategoryKind.Transfer).Select(c => c.Id).ToHashSet();
             var rows = await db.Transactions
-                .Where(t => t.CategoryId != null && t.Status == TransactionStatus.Booked)
+                .Where(t => t.CategoryId != null && t.Status == TransactionStatus.Booked && (t.MovementType != MovementType.InternalTransfer || transferIds.Contains(t.CategoryId.Value)))
                 .GroupBy(t => new { Id = t.CategoryId!.Value, t.Amount.Currency })
                 .Select(g => new { g.Key.Id, g.Key.Currency, Total = g.Sum(t => t.Amount.Amount), Count = g.Count() })
                 .ToListAsync(cancellationToken);
@@ -75,7 +79,7 @@ public sealed class GetTreeHandler(IAppDbContext db) : IRequestHandler<GetTree, 
         }
 
         var tagged = await db.TransactionTags
-            .Join(db.Transactions.Where(t => t.Status == TransactionStatus.Booked), tt => tt.TransactionId, t => t.Id, (tt, t) => new { tt.TagId, t.Amount.Currency, t.Amount.Amount })
+            .Join(db.Transactions.Where(t => t.Status == TransactionStatus.Booked && t.MovementType != MovementType.InternalTransfer), tt => tt.TransactionId, t => t.Id, (tt, t) => new { tt.TagId, t.Amount.Currency, t.Amount.Amount })
             .GroupBy(x => new { x.TagId, x.Currency })
             .Select(g => new { g.Key.TagId, g.Key.Currency, Total = g.Sum(x => x.Amount), Count = g.Count() })
             .ToListAsync(cancellationToken);

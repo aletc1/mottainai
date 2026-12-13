@@ -2,6 +2,7 @@ using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Application.Commands.Dashboard;
 using Mottainai.Web.Application.Commands.Transactions;
 using Mottainai.Web.Application.Dashboard;
+using Mottainai.Web.Domain.Enums;
 
 namespace Mottainai.IntegrationTests.Dashboard;
 
@@ -69,6 +70,20 @@ public class NatureFilterTests(PostgresFixture postgres) : DashboardTestBase(pos
         // Unassigned takes the uncategorised debit but not the uncategorised credit, and not the income category.
         (await MovementsAsync("unassigned")).ShouldBe([-20m]);
         (await MovementsAsync("Unassigned", sign: "debit")).ShouldBe([-20m]);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Unassigned_TakesNeitherCreditsOnTheUncategorisedNode_NorInternalTransfers()
+    {
+        await SeedAsync();
+        var uncategorised = await CategoryIdAsync(Mottainai.Web.Domain.Categories.ProtectedCategories.Uncategorised);
+        await AddAsync(30m, "2026-03-11", uncategorised); // a credit on the "Sin categorizar" node is not spending
+        await AddAsync(-40m, "2026-03-12", await CategoryIdAsync("groceries.supermarket"), MovementType.InternalTransfer); // an own-account transfer is not spending whatever its category says
+
+        // The list reads the nature exactly as the split does: same movements as before the two extra rows.
+        (await MovementsAsync("unassigned")).ShouldBe([-20m]);
+        (await MovementsAsync("essential")).ShouldBe([-250m]);
     }
 
     [Fact]

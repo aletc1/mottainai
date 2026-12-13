@@ -29,7 +29,7 @@ function CardView({
   const currencies = card.totals.map((x) => x.currency);
 
   const linkOf = (row: CardRow) => {
-    const extra: Record<string, string> = {};
+    const extra: Record<string, string> = { status: 'Booked' };
     if (row.categoryId) extra.categoryId = row.categoryId;
     if (row.tagId) extra.tagId = row.tagId;
     if (row.sign !== 'net') extra.sign = row.sign;

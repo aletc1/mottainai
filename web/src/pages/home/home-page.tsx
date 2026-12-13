@@ -213,7 +213,7 @@ export function HomePage() {
                         params.set('nature', part);
                         return `/explore?${params.toString()}`;
                       }}
-                      movementsTo={(part) => movementsLink(period, holder, { nature: part, sign: 'debit' })}
+                      movementsTo={(part) => movementsLink(period, holder, { nature: part, status: 'Booked' })}
                     />
                   </CardContent>
                 </Card>
