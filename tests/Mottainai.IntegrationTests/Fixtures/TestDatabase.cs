@@ -26,11 +26,15 @@ public sealed class TestDatabase : IAsyncDisposable
 
     public static async Task<TestDatabase> CreateAsync(PostgresFixture postgres)
     {
-        var database = new TestDatabase(await postgres.CreateDatabaseAsync());
-        await using var db = database.NewContext();
-        await db.Database.MigrateAsync();
+        // Migrated once per run into a template and copied: see PostgresFixture.CreateMigratedDatabaseAsync.
+        var connectionString = await postgres.CreateMigratedDatabaseAsync(async template =>
+        {
+            await using var source = new TestDatabase(template);
+            await using var db = source.NewContext();
+            await db.Database.MigrateAsync();
+        });
 
-        return database;
+        return new TestDatabase(connectionString);
     }
 
     /// <summary>An empty database migrated only up to <paramref name="targetMigration"/> (a name such as <c>20261212201920_S7SyncWindowPlanned</c>), to test a migration against older data.</summary>
