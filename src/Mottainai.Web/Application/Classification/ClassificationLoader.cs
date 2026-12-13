@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Mottainai.Web.Domain.Categories;
 
 namespace Mottainai.Web.Application.Classification;
 
@@ -38,6 +39,7 @@ public sealed class ClassificationLoader(IAppDbContext db)
             OwnAccountHashes = ownHashes,
             HoldersByAccount = holders,
             Mcc = new MccResolver(ranges, activeByKey),
+            InternalTransferCategoryId = activeByKey.TryGetValue(ProtectedCategories.InternalTransfer, out var transfers) ? transfers : null,
             CategoryKinds = categories.Nodes.OfType<Domain.Entities.Category>().ToDictionary(c => c.Id, c => c.Kind),
             ActiveCategories = categories.Nodes.Where(c => c.IsActive).Select(c => c.Id).ToHashSet(),
             ActiveTags = tags.Nodes.Where(t => t.IsActive).Select(t => t.Id).ToHashSet(),
