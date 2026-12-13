@@ -41,4 +41,22 @@ public class DashboardIsolationTests(PostgresFixture postgres) : DashboardTestBa
 
         overview.Value!.Currencies.ShouldBeEmpty();
     }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AnotherFamily_SeesNothingOfThisOnes_InTheMoneyFlow_OrWithANatureFilter()
+    {
+        await AddAsync(-123m, "2026-03-05", await CategoryIdAsync("groceries.supermarket"));
+        await AddAsync(-50m, "2026-03-06", await CategoryIdAsync("internal_transfer"), Web.Domain.Enums.MovementType.InternalTransfer);
+        await using var other = await ClassificationHarness.CreateAsync(Database, "Family B");
+        other.Clock.Now = Today;
+
+        var flow = await other.AskAsync(m => m.Send(new GetMoneyFlow(Scope("2026-03-01", "2026-03-31")), Ct));
+        var filtered = await other.AskAsync(m => m.Send(new GetCategoryBreakdown(Scope("2026-03-01", "2026-03-31"), Web.Application.Dashboard.NatureFilter.Essential), Ct));
+        var movements = await other.AskAsync(m => m.Send(new Web.Application.Commands.Transactions.ListTransactions(null, null, null, null, null, null, 1, 50) { Nature = "essential" }, Ct));
+
+        flow.Value!.Currencies.ShouldBeEmpty();
+        filtered.Value!.Currencies.ShouldBeEmpty();
+        movements.Value!.Items.ShouldBeEmpty();
+    }
 }

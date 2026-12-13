@@ -17,7 +17,7 @@ public sealed class DashboardController(IMediator mediator) : ControllerBase
     [HttpGet("overview")]
     public async Task<IActionResult> Overview([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? holder, CancellationToken cancellationToken)
     {
-        if (!TryScope(from, to, holder, out var scope))
+        if (!DashboardScopes.TryParse(from, to, holder, out var scope))
         {
             return this.ToProblem(Result.Fail(ErrorKind.Invalid, "invalid-filter"));
         }
@@ -28,38 +28,41 @@ public sealed class DashboardController(IMediator mediator) : ControllerBase
     }
 
     [HttpGet("categories")]
-    public async Task<IActionResult> Categories([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? holder, CancellationToken cancellationToken)
+    public async Task<IActionResult> Categories([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? holder, [FromQuery] string? nature, CancellationToken cancellationToken)
     {
-        if (!TryScope(from, to, holder, out var scope))
+        if (!DashboardScopes.TryParse(from, to, holder, out var scope) || !NatureFilters.TryParse(nature, out var natureFilter))
         {
             return this.ToProblem(Result.Fail(ErrorKind.Invalid, "invalid-filter"));
         }
 
-        var result = await mediator.Send(new GetCategoryBreakdown(scope), cancellationToken);
+        var result = await mediator.Send(new GetCategoryBreakdown(scope, natureFilter), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
-    private static bool TryScope(DateOnly? from, DateOnly? to, string? holder, out DashboardScope scope)
+    [HttpGet("flow")]
+    public async Task<IActionResult> Flow([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? holder, CancellationToken cancellationToken)
     {
-        scope = new DashboardScope(from, to, null, false);
-        if (string.IsNullOrWhiteSpace(holder))
+        if (!DashboardScopes.TryParse(from, to, holder, out var scope))
         {
-            return true;
+            return this.ToProblem(Result.Fail(ErrorKind.Invalid, "invalid-filter"));
         }
 
-        if (string.Equals(holder, "joint", StringComparison.OrdinalIgnoreCase))
+        var result = await mediator.Send(new GetMoneyFlow(scope), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    [HttpGet("biggest")]
+    public async Task<IActionResult> Biggest([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? holder, CancellationToken cancellationToken)
+    {
+        if (!DashboardScopes.TryParse(from, to, holder, out var scope))
         {
-            scope = scope with { JointOnly = true };
-            return true;
+            return this.ToProblem(Result.Fail(ErrorKind.Invalid, "invalid-filter"));
         }
 
-        if (!Guid.TryParse(holder, out var id))
-        {
-            return false;
-        }
+        var result = await mediator.Send(new GetBiggestMovements(scope), cancellationToken);
 
-        scope = scope with { HolderUserId = id };
-        return true;
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 }

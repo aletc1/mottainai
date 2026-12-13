@@ -100,6 +100,25 @@ public class DashboardOverviewTests(PostgresFixture postgres) : DashboardTestBas
         overview.Average.MonthsUsed.ShouldBe(12);
         overview.Average.Value.Spending.ShouldBe(141.67m, 0.01m); // (11 x 100 + 100 + 500) / 12: March 2025 is one of the twelve
         overview.Average.Value.Income.ShouldBe(1000m);
+        // Fifteen of March's thirty-one days have gone by, so the figures to read the to-date ones against are 15/31 of the usual.
+        overview.Average.ToDate.ShouldNotBeNull();
+        overview.Average.ToDate.Spending.ShouldBe(141.67m * 15m / 31m, 0.01m);
+        overview.Average.ToDate.Income.ShouldBe(1000m * 15m / 31m, 0.01m);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AFinishedPeriod_HasNoUsualToDate()
+    {
+        var groceries = await CategoryIdAsync("groceries.supermarket");
+        await AddAsync(-100m, "2026-01-01", groceries); // the history starts on the 1st, so January is a full month
+        await AddAsync(-100m, "2026-02-05", groceries);
+
+        var overview = Eur(await OverviewAsync(Scope("2026-02-01", "2026-02-28")));
+
+        overview.Average.ShouldNotBeNull();
+        overview.Average.ToDate.ShouldBeNull();
+        overview.TopCategories.ShouldAllBe(t => t.AverageToDate == null);
     }
 
     [Fact]
@@ -177,6 +196,56 @@ public class DashboardOverviewTests(PostgresFixture postgres) : DashboardTestBas
 
         top.Select(t => (t.Name, t.Spending)).ShouldBe([("Alimentación", 350m), ("Restaurantes", 80m), ("Sin categorizar", 30m)]);
         top[0].Average.ShouldBe(100m); // February is the only full month with history
+        top[0].AverageToDate.ShouldBe(Math.Round(100m * 15m / 31m, 2));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheTopIncome_IsBySourceCategory_NotRolledUpToItsRoot_WithUncategorisedCreditsAsOnePart()
+    {
+        var salary = await CategoryIdAsync("income.salary");
+        var otherIncome = await CategoryIdAsync("income.other_income");
+        await AddAsync(1000m, "2026-01-01", salary); // the history starts on the 1st, so January is a full month
+        await AddAsync(1000m, "2026-02-05", salary);
+        await AddAsync(200m, "2026-02-06", otherIncome);
+        await AddAsync(3000m, "2026-03-05", salary);
+        await AddAsync(400m, "2026-03-06", otherIncome);
+        await AddAsync(25m, "2026-03-07"); // an uncategorised credit
+        await AddAsync(-60m, "2026-03-08"); // an uncategorised debit is not income
+        await AddAsync(-10m, "2026-03-09", await CategoryIdAsync("groceries.supermarket"));
+
+        var overview = Eur(await OverviewAsync());
+
+        overview.TopIncome.Select(t => (t.Name, t.Income)).ShouldBe([("Nómina", 3000m), ("Otros ingresos", 400m), ("", 25m)]);
+        overview.TopIncome[0].Average.ShouldBe(1000m); // January and February are the full months before March
+        overview.TopIncome[1].Average.ShouldBe(100m);
+        overview.TopIncome[0].AverageToDate.ShouldBe(Math.Round(1000m * 15m / 31m, 2));
+        overview.TopIncome[2].NodeId.ShouldBeNull();
+        overview.TopIncome.Sum(t => t.Income).ShouldBe(overview.Period.Income); // the parts add up to the card's income
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Coverage_SaysWhereEachAccountsHistoryStartsAndEnds_AndListsAnAccountWithNone()
+    {
+        var groceries = await CategoryIdAsync("groceries.supermarket");
+        var second = await H.AddAccountAsync();
+        await AddAsync(-10m, "2025-12-05", groceries);
+        await AddAsync(-10m, "2026-03-05", groceries);
+        await AddAsync(-10m, "2026-02-01", groceries, account: second);
+        await AddAsync(-10m, "2026-03-09", groceries, status: TransactionStatus.Pending, account: second); // pending: not part of the history
+        var (_, empty) = await AddMemberWithJointAccountAsync();
+
+        var coverage = (await OverviewAsync()).Coverage;
+
+        coverage.Count.ShouldBe(3);
+        var first = coverage.Single(c => c.AccountId == H.AccountId);
+        (first.First, first.Last).ShouldBe((D("2025-12-05"), D("2026-03-05")));
+        var other = coverage.Single(c => c.AccountId == second);
+        (other.First, other.Last).ShouldBe((D("2026-02-01"), D("2026-02-01")));
+        var none = coverage.Single(c => c.AccountId == empty);
+        (none.First, none.Last).ShouldBe((null, null));
+        coverage[^1].AccountId.ShouldBe(empty); // an account with no history is last
     }
 
     [Fact]

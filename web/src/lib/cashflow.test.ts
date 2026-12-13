@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeRatio, daysInMonthOf, directionOf, progress } from './cashflow';
+import { changeRatio, daysInMonthOf, directionOf } from './cashflow';
 
 describe('changeRatio', () => {
   it('is the change over the reference', () => {
@@ -25,13 +25,7 @@ describe('directionOf', () => {
   });
 });
 
-describe('progress and months', () => {
-  it('is how far a typical period the figure already is', () => {
-    expect(progress(59, 100)).toBeCloseTo(0.59);
-    expect(progress(5, null)).toBeNull();
-    expect(progress(5, 0)).toBeNull();
-  });
-
+describe('months', () => {
   it('knows the length of the month', () => {
     expect(daysInMonthOf('2026-02-10')).toBe(28);
     expect(daysInMonthOf('2024-02-10')).toBe(29);

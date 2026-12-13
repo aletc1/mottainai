@@ -55,6 +55,10 @@ public interface IAppDbContext
     /// <summary>Global (not tenant-scoped): one row per scheduled window, counts only.</summary>
     DbSet<SyncWindow> SyncWindows { get; }
 
+    DbSet<DashboardCard> DashboardCards { get; }
+
+    DbSet<DashboardCardRow> DashboardCardRows { get; }
+
     /// <summary>The tracker of the context; bulk work clears it between chunks so a 50,000-row change set never holds them all.</summary>
     ChangeTracker ChangeTracker { get; }
 

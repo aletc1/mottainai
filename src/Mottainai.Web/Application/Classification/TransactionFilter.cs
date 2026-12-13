@@ -1,3 +1,4 @@
+using Mottainai.Web.Application.Dashboard;
 using Mottainai.Web.Domain.Enums;
 
 namespace Mottainai.Web.Application.Classification;
@@ -24,4 +25,7 @@ public sealed record TransactionFilter(
 {
     /// <summary>Only the movements of accounts that have more than one holder (S10's "joint" view); not combined with a holder.</summary>
     public bool JointOnly { get; init; }
+
+    /// <summary>Only the spending of that nature (the dashboard's fixed, essential, discretionary split); intersected with <c>CategoryId</c> when both are given.</summary>
+    public NatureFilter? Nature { get; init; }
 }

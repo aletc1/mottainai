@@ -131,7 +131,8 @@ export function EvolutionChart({
             dataKey="total"
             stroke="var(--foreground)"
             strokeWidth={2}
-            dot={{ r: 3, strokeWidth: 2, stroke: 'var(--background)' }}
+            dot={{ r: 3.5, fill: 'var(--foreground)', stroke: 'var(--foreground)' }}
+            activeDot={{ r: 5, fill: 'var(--foreground)', stroke: 'var(--background)', strokeWidth: 2 }}
             isAnimationActive={false}
           />
         </ComposedChart>

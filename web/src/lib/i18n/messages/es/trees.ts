@@ -25,6 +25,8 @@ export const trees: Messages['trees'] = {
     collapse: 'Contraer',
     inherited: ' (heredada)',
     builtIn: 'Integrada',
+    totalHint:
+      'Movimientos contabilizados directamente en ella, no en lo que cuelga de ella. Los pendientes no cuentan.',
     movementCount: (n) => (n === 1 ? '1 movimiento' : `${n} movimientos`),
     addBelow: 'Añadir debajo',
     rename: 'Renombrar',

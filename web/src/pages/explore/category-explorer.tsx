@@ -20,7 +20,8 @@ import {
   valueOf,
   type Direction
 } from '@/lib/explore';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, formatPercent } from '@/lib/format';
+import type { NatureKey } from '@/lib/nature';
 import { useT } from '@/lib/i18n/use-t';
 import { LeafMovements } from '@/pages/explore/leaf-movements';
 import { LevelBars, type Bar } from '@/pages/explore/level-bars';
@@ -33,17 +34,25 @@ export function CategoryExplorer({
   view,
   nodeParam,
   currency,
-  goTo
+  goTo,
+  nature,
+  natureTo
 }: {
   direction: Direction;
   view: 'bars' | 'treemap';
   nodeParam: string | null;
   currency: string | null;
   goTo: (key: string | null) => string;
+  /** Only the spending of this part of the fixed / essential / discretionary split; `''` for all of it. */
+  nature: NatureKey | '';
+  /** The explorer address for a part of the split (null for all spending), keeping the place in the tree. */
+  natureTo: (nature: NatureKey | null) => string;
 }) {
-  const t = useT().explore;
+  const messages = useT();
+  const t = messages.explore;
+  const dashboardT = messages.dashboard;
   const { period, holder, api, search } = useDashboardFilters();
-  const breakdown = useCategoryBreakdown(api);
+  const breakdown = useCategoryBreakdown(api, true, nature);
   const { data: tree } = useTree('categories', true);
   const colors = useMemo(
     () => buildColorMap((tree ?? []).map((n) => ({ id: n.id, parentId: n.parentId, color: n.color }))),
@@ -65,11 +74,13 @@ export function CategoryExplorer({
   const key = resolveKey(index, nodeParam);
   const node = key ? index.byKey.get(key) : null;
   const path = pathTo(index, key);
+  // The whole of what the page is about, whatever the filter: the figure a share "of everything" is taken from.
+  const whole = direction === 'spend' ? block.totals.spending : block.totals.income;
   const total = node
     ? (valueOf(node, direction) ?? 0)
-    : direction === 'spend'
-      ? block.totals.spending
-      : block.totals.income;
+    : nature
+      ? levelItems(index, null, direction).reduce((sum, item) => sum + item.value, 0)
+      : whole;
   const colorOf = (id: string, own: string | null) =>
     id === UNCATEGORISED ? NEUTRAL_COLOR : (colors.get(id) ?? safeColor(own));
 
@@ -84,13 +95,14 @@ export function CategoryExplorer({
   }));
 
   const leaf = key !== null && isLeaf(index, key);
-  const nature = natureOfSubtree(index, key);
+  const natureSplit = natureOfSubtree(index, key);
   const nodeId = node && node.kind !== 'Uncategorised' ? node.id : null;
   const sign = direction === 'income' ? 'credit' : 'debit';
   // The list inside the page and the link to the full list are the same filter, so the two counts agree.
   const narrowing: Record<string, string> =
     key === UNCATEGORISED ? { uncategorised: 'true', sign } : key ? { categoryId: key } : {};
   if (direction === 'income') narrowing.sign = 'credit';
+  if (nature) narrowing.nature = nature;
   const seeAll = movementsLink(period, holder, narrowing);
   const leafFilters = {
     from: period.from,
@@ -103,6 +115,16 @@ export function CategoryExplorer({
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="space-y-4">
+        {nature && (
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="inline-flex min-h-8 items-center rounded-full border bg-muted/50 px-3">
+              {t.onlyNature(dashboardT.nature[nature])}
+            </span>
+            <Link to={natureTo(null)} className="underline underline-offset-4">
+              {t.clearNature}
+            </Link>
+          </p>
+        )}
         <nav aria-label={t.breadcrumb} className="flex flex-wrap items-center gap-1 text-sm">
           <Link to={goTo(null)} className="hover:underline">
             {t.allCategories}
@@ -130,6 +152,13 @@ export function CategoryExplorer({
             {direction === 'spend' ? t.spending : t.income} · {t.movementCount(node ? node.count : block.totals.count)}
           </p>
           <p className="text-2xl font-semibold tracking-tight tabular-nums">{formatMoney(total, block.currency)}</p>
+          {whole > 0 && (nature || node) && (
+            <p className="text-sm text-muted-foreground">
+              {nature
+                ? t.natureShare(formatPercent(total / whole), formatMoney(whole, block.currency))
+                : t.shareOfAll(formatPercent(total / whole), formatMoney(whole, block.currency), direction)}
+            </p>
+          )}
         </div>
 
         {bars.length > 0 &&
@@ -139,9 +168,16 @@ export function CategoryExplorer({
               currency={block.currency}
               title={path.at(-1)?.name || t.allCategories}
               nameHeader={t.treemapFigure.category}
+              whole={key ? whole : undefined}
             />
           ) : (
-            <LevelBars bars={bars} currency={block.currency} total={total} />
+            <LevelBars
+              bars={bars}
+              currency={block.currency}
+              total={total}
+              whole={whole}
+              parentName={path.at(-1)?.name || undefined}
+            />
           ))}
         {bars.length === 0 && !leaf && <p className="text-sm text-muted-foreground">{t.nothingInView}</p>}
         {leaf && <LeafMovements filters={leafFilters} seeAll={seeAll} />}
@@ -162,13 +198,19 @@ export function CategoryExplorer({
       </div>
 
       <div className="space-y-4">
-        {direction === 'spend' && (
+        {direction === 'spend' && !nature && (
           <Card>
             <CardHeader>
               <CardTitle>{t.natureTitle}</CardTitle>
             </CardHeader>
             <CardContent>
-              <NatureSplit nature={nature} currency={block.currency} />
+              <NatureSplit
+                nature={natureSplit}
+                currency={block.currency}
+                showTotal={false}
+                exploreTo={natureTo}
+                movementsTo={(part) => movementsLink(period, holder, { ...narrowing, nature: part, sign: 'debit' })}
+              />
             </CardContent>
           </Card>
         )}

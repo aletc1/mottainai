@@ -2,6 +2,7 @@ using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
 using Mottainai.Web.Application.Classification;
 using Mottainai.Web.Application.Common;
+using Mottainai.Web.Application.Dashboard;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
 
@@ -52,8 +53,13 @@ public sealed class ListTransactionsHandler(IAppDbContext db) : IRequestHandler<
             return Result.Fail<TransactionPageDto>(ErrorKind.Invalid, "invalid-sort");
         }
 
+        if (!NatureFilters.TryParse(request.Nature, out var nature))
+        {
+            return Result.Fail<TransactionPageDto>(ErrorKind.Invalid, "invalid-filter");
+        }
+
         var filter = new TransactionFilter(request.Search, request.From, request.To, request.AccountId, request.HolderUserId, request.CategoryId, request.Uncategorised, request.TagId,
-            request.MinAmount, request.MaxAmount, request.Sign?.ToLowerInvariant(), movement, status, missing) { JointOnly = request.Joint };
+            request.MinAmount, request.MaxAmount, request.Sign?.ToLowerInvariant(), movement, status, missing) { JointOnly = request.Joint, Nature = nature };
         var (resolved, error) = await TransactionFilterApplier.ResolveAsync(db, filter, cancellationToken);
         if (resolved is null)
         {

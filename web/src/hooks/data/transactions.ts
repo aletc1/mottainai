@@ -61,6 +61,8 @@ export interface TransactionFilters {
   maxAmount: string;
   sign: string;
   movementType: string;
+  /** `fixed`, `essential`, `discretionary` or `unassigned`: the spending of one part of the dashboard's split. */
+  nature: string;
   sort: string;
   ascending: string;
   page: number;
@@ -83,6 +85,7 @@ export const filterKeys = [
   'maxAmount',
   'sign',
   'movementType',
+  'nature',
   'sort',
   'ascending'
 ] as const;
@@ -122,6 +125,7 @@ export const noFilters: TransactionFilters = {
   maxAmount: '',
   sign: '',
   movementType: '',
+  nature: '',
   sort: '',
   ascending: '',
   page: 1

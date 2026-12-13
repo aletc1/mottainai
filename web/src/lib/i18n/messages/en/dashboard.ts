@@ -12,6 +12,10 @@ export const dashboard = {
     essential: 'Essential',
     discretionary: 'Discretionary',
     unassigned: 'No nature set',
+    explore: (label: string) => `Explore ${label}`,
+    movements: 'Movements',
+    movementsOf: (label: string) => `See the movements of ${label}`,
+    total: 'of spending',
     noSpending: 'No spending in this period.'
   },
   holder: {

@@ -167,6 +167,46 @@ test('the home page reads the year from the address, and its four figures are th
   await shot(desktop, 'home-desktop');
 });
 
+test('the home page says where the money went, ranks spending and income, lists the biggest movements and the accounts, and a person adds a card', async () => {
+  await desktop.goto(`/?p=${YEAR}`);
+
+  // Where did the money go: the chart has a sentence, and the table behind it ends in the change in cash, which is the sum of every booked movement.
+  await expect(desktop.getByRole('figure', { name: 'Where did the money go?' })).toBeVisible();
+  const flow = desktop.getByRole('table', { name: /Where the money went/ });
+  await expect(flow.getByRole('row', { name: /Income minus spending/ })).toBeVisible();
+  const booked = movements.filter((m) => m.status === 'Booked');
+  const change = Math.round(booked.reduce((sum, m) => sum + m.amount, 0) * 100) / 100;
+  await expect(flow.getByRole('row', { name: /Change in cash/ })).toContainText(await money(desktop, change));
+
+  // Spending and income are ranked apart, each with its total; the biggest movements and the accounts with their balances follow.
+  await expect(desktop.getByText('Top spending categories')).toBeVisible();
+  await expect(desktop.getByText('Top income sources')).toBeVisible();
+  await expect(desktop.getByText('Biggest movements')).toBeVisible();
+  await expect(desktop.getByText(/^Total in EUR$/)).toBeVisible();
+
+  // A card of one's own: a title, a row with a category, saved, shown with its total and a link to its movements.
+  await desktop.getByRole('button', { name: 'Add a card' }).click();
+  const dialog = desktop.getByRole('dialog', { name: 'New card' });
+  await dialog.getByLabel('Title').fill('Mi casa');
+  await dialog.getByLabel('Label').fill('Housekeeping');
+  await dialog.getByLabel('Category').selectOption({ label: 'Housekeeping' });
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  const card = desktop.getByRole('region', { name: 'Your cards' });
+  await expect(card.getByText('Mi casa')).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Housekeeping' })).toHaveAttribute('href', new RegExp(`categoryId=${housekeepingId}`));
+  await expectAccessible(desktop);
+
+  // Deleting it takes a second confirmation, and leaves the movements alone.
+  await card.getByRole('button', { name: 'Edit the card Mi casa' }).click();
+  const editor = desktop.getByRole('dialog', { name: 'Edit card' });
+  await editor.getByRole('button', { name: 'Delete this card' }).click();
+  await editor.getByRole('button', { name: 'Yes, delete it' }).click();
+  await expect(editor).toBeHidden();
+  await expect(desktop.getByText('Mi casa')).toBeHidden();
+  expect((await loadMovements(desktop)).length).toBe(movements.length);
+});
+
 test('the period and the holder are in the address: stepping, switching kind, a person, the joint accounts', async () => {
   await desktop.goto('/?p=2021-06');
   await desktop.getByRole('button', { name: 'Previous period' }).click();
@@ -245,7 +285,11 @@ test('the evolution of Housekeeping by year is split into Salary and Taxes, with
   const salary = sum(movements.filter((m) => m.categoryPath === 'Housekeeping/Salary' && m.status === 'Booked'));
   const taxes = sum(movements.filter((m) => m.categoryPath === 'Housekeeping/Taxes' && m.status === 'Booked'));
 
+  // The page opens by month; the years are one click (or `g=year`) away.
   await desktop.goto(`/categories/${housekeepingId}?p=${YEAR}`);
+  await expect(desktop.getByRole('button', { name: 'By month' })).toHaveAttribute('aria-pressed', 'true');
+  await desktop.getByRole('button', { name: 'By year' }).click();
+  await expect(desktop).toHaveURL(/g=year/);
   const figure = desktop.getByRole('figure', { name: 'Housekeeping by year' });
   await expect(figure).toBeVisible();
   await expect(figure.getByText('Salary', { exact: true })).toBeVisible();
@@ -305,7 +349,7 @@ test('on a phone: the bottom bar, the home page, the explorer and the evolution 
   await expectAccessible(page);
   await shot(page, 'explore-level-mobile');
 
-  await page.goto(`/categories/${housekeepingId}?p=${YEAR}`);
+  await page.goto(`/categories/${housekeepingId}?p=${YEAR}&g=year`);
   await expect(page.getByRole('figure', { name: 'Housekeeping by year' })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await expectAccessible(page);

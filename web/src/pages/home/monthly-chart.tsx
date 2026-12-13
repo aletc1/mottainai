@@ -120,7 +120,7 @@ export function MonthlyChart({ series, currency }: { series: SeriesPoint[]; curr
               stroke={INCOME_COLOR}
               strokeWidth={2.5}
               dot={seriesDot(INCOME_COLOR)}
-              activeDot={{ r: 5 }}
+              activeDot={{ r: 5, fill: INCOME_COLOR, stroke: 'var(--background)', strokeWidth: 2 }}
               isAnimationActive={false}
             />
             <Line
@@ -128,7 +128,7 @@ export function MonthlyChart({ series, currency }: { series: SeriesPoint[]; curr
               stroke={SPENDING_COLOR}
               strokeWidth={2.5}
               dot={seriesDot(SPENDING_COLOR)}
-              activeDot={{ r: 5 }}
+              activeDot={{ r: 5, fill: SPENDING_COLOR, stroke: 'var(--background)', strokeWidth: 2 }}
               isAnimationActive={false}
             />
           </LineChart>

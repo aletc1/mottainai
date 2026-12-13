@@ -27,6 +27,7 @@ public sealed class GetDashboardOverviewHandler(IAppDbContext db, TenantToday te
         }
 
         var inProgress = from <= today && today <= to;
+        var elapsed = inProgress ? DashboardPeriods.ElapsedFraction(from, to, today) : null;
         var tree = new CashflowTree(await TreeStore.LoadAsync(db, TreeKind.Category, cancellationToken));
         var historyStart = await CashflowQueries.HistoryStartAsync(db, scope, cancellationToken);
 
@@ -101,24 +102,32 @@ public sealed class GetDashboardOverviewHandler(IAppDbContext db, TenantToday te
 
             AverageDto? average = null;
             Dictionary<Guid, decimal>? typicalByRoot = null;
+            Dictionary<Guid, decimal>? typicalIncome = null;
             if (averageMonths.Count > 0)
             {
                 var typical = new Cashflow();
                 typicalByRoot = [];
+                typicalIncome = [];
                 foreach (var month in averageMonths)
                 {
                     foreach (var group in byMonth[(currency, month.Year, month.Month)])
                     {
                         typical.Add(tree, group.ToCategoryGroup());
                         AddSpendingByRoot(tree, group.ToCategoryGroup(), typicalByRoot);
+                        AddIncomeByCategory(tree, group.ToCategoryGroup(), typicalIncome);
                     }
                 }
 
                 var factor = months / averageMonths.Count;
-                average = new AverageDto(averageMonths.Count, typical.ToDto(factor));
+                average = new AverageDto(averageMonths.Count, typical.ToDto(factor), elapsed is { } e ? typical.ToDto(factor * e) : null);
                 foreach (var key in typicalByRoot.Keys.ToList())
                 {
                     typicalByRoot[key] *= factor;
+                }
+
+                foreach (var key in typicalIncome.Keys.ToList())
+                {
+                    typicalIncome[key] *= factor;
                 }
             }
 
@@ -128,12 +137,15 @@ public sealed class GetDashboardOverviewHandler(IAppDbContext db, TenantToday te
                 comparison,
                 average,
                 series,
-                TopCategories(tree, periodCurrency, typicalByRoot),
+                TopCategories(tree, periodCurrency, typicalByRoot, elapsed),
+                TopIncome(tree, periodCurrency, typicalIncome, elapsed),
                 nature.ToDto(),
                 pending.TryGetValue(currency, out var p) ? new PendingDto(p.Count, DashboardDtos.Round(p.Net)) : new PendingDto(0, 0m)));
         }
 
-        return Result.Ok(new DashboardOverviewDto(from, to, inProgress, historyStart, result));
+        var coverage = await CashflowQueries.CoverageAsync(db, scope, cancellationToken);
+
+        return Result.Ok(new DashboardOverviewDto(from, to, inProgress, historyStart, result, coverage));
     }
 
     // The uncategorised part has no node when the family never had one; it still needs a key.
@@ -155,7 +167,61 @@ public sealed class GetDashboardOverviewHandler(IAppDbContext db, TenantToday te
         }
     }
 
-    private static List<TopCategoryDto> TopCategories(CashflowTree tree, List<CategoryGroup> groups, Dictionary<Guid, decimal>? typicalByRoot)
+    /// <summary>
+    /// Income by the category it was booked under, not rolled up to its root: the point is to tell salary from dividends, and they share a root. Uncategorised credits are one part (key <see cref="Guid.Empty"/>);
+    /// an income category's signed sum nets a reversal, like everywhere else.
+    /// </summary>
+    private static void AddIncomeByCategory(CashflowTree tree, CategoryGroup group, Dictionary<Guid, decimal> into)
+    {
+        var entry = tree.Of(group.CategoryId);
+        switch (entry.Bucket)
+        {
+            case CashflowBucket.Income when group.CategoryId is { } id:
+                into[id] = into.GetValueOrDefault(id) + group.Credits + group.Debits;
+                break;
+            case CashflowBucket.Uncategorised when group.Credits > 0m:
+                into[Guid.Empty] = into.GetValueOrDefault(Guid.Empty) + group.Credits;
+                break;
+        }
+    }
+
+    private static List<TopIncomeDto> TopIncome(CashflowTree tree, List<CategoryGroup> groups, Dictionary<Guid, decimal>? typicalIncome, decimal? elapsed)
+    {
+        var incomeByCategory = new Dictionary<Guid, decimal>();
+        var countByCategory = new Dictionary<Guid, int>();
+        foreach (var group in groups)
+        {
+            AddIncomeByCategory(tree, group, incomeByCategory);
+            var entry = tree.Of(group.CategoryId);
+            if (entry.Bucket == CashflowBucket.Income && group.CategoryId is { } id)
+            {
+                countByCategory[id] = countByCategory.GetValueOrDefault(id) + group.Count;
+            }
+            else if (entry.Bucket == CashflowBucket.Uncategorised && group.Credits > 0m)
+            {
+                countByCategory[Guid.Empty] = countByCategory.GetValueOrDefault(Guid.Empty) + group.Count;
+            }
+        }
+
+        return [.. incomeByCategory
+            .Where(kv => kv.Value > 0m)
+            .OrderByDescending(kv => kv.Value)
+            .Take(TopCount)
+            .Select(kv =>
+            {
+                var node = kv.Key == Guid.Empty ? null : tree.Tree.Find(kv.Key) as Category;
+                return new TopIncomeDto(
+                    kv.Key == Guid.Empty ? null : kv.Key,
+                    node?.Name ?? "",
+                    node?.Color,
+                    DashboardDtos.Round(kv.Value),
+                    typicalIncome is null ? null : DashboardDtos.Round(typicalIncome.GetValueOrDefault(kv.Key)),
+                    countByCategory.GetValueOrDefault(kv.Key),
+                    typicalIncome is null || elapsed is not { } share ? null : DashboardDtos.Round(typicalIncome.GetValueOrDefault(kv.Key) * share));
+            })];
+    }
+
+    private static List<TopCategoryDto> TopCategories(CashflowTree tree, List<CategoryGroup> groups, Dictionary<Guid, decimal>? typicalByRoot, decimal? elapsed)
     {
         var spendingByRoot = new Dictionary<Guid, decimal>();
         var countByRoot = new Dictionary<Guid, int>();
@@ -184,7 +250,8 @@ public sealed class GetDashboardOverviewHandler(IAppDbContext db, TenantToday te
                     node?.Color,
                     DashboardDtos.Round(kv.Value),
                     typicalByRoot is null ? null : DashboardDtos.Round(typicalByRoot.GetValueOrDefault(kv.Key)),
-                    countByRoot.GetValueOrDefault(kv.Key));
+                    countByRoot.GetValueOrDefault(kv.Key),
+                    typicalByRoot is null || elapsed is not { } share ? null : DashboardDtos.Round(typicalByRoot.GetValueOrDefault(kv.Key) * share));
             })];
     }
 }

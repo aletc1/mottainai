@@ -4,6 +4,7 @@ import { useCategoryBreakdown } from '@/hooks/data/dashboard';
 import { useDashboardFilters } from '@/hooks/use-dashboard-filters';
 import { useT } from '@/lib/i18n/use-t';
 import type { Direction } from '@/lib/explore';
+import { parseNature, type NatureKey } from '@/lib/nature';
 import { CategoryExplorer } from '@/pages/explore/category-explorer';
 import { TagExplorer } from '@/pages/explore/tag-explorer';
 
@@ -16,10 +17,12 @@ export function ExplorePage() {
   const [params, setParams] = useSearchParams();
   const { api } = useDashboardFilters();
   const tree = params.get('tree') === 'tag' ? 'tag' : 'category';
-  const direction: Direction = params.get('dir') === 'income' ? 'income' : 'spend';
+  const nature = parseNature(params.get('nature'));
+  // A part of the spending split is spending by definition.
+  const direction: Direction = params.get('dir') === 'income' && !nature ? 'income' : 'spend';
   const view = params.get('view') === 'treemap' ? 'treemap' : 'bars';
   const currencyParam = params.get('c');
-  const breakdown = useCategoryBreakdown(api, tree === 'category');
+  const breakdown = useCategoryBreakdown(api, tree === 'category', nature);
   const currencies = breakdown.data?.currencies.map((c) => c.currency) ?? [];
 
   const update = (change: (next: URLSearchParams) => void) => {
@@ -31,6 +34,15 @@ export function ExplorePage() {
     const next = new URLSearchParams(params);
     if (key) next.set('node', key);
     else next.delete('node');
+    return `/explore?${next.toString()}`;
+  };
+
+  const natureTo = (key: NatureKey | null) => {
+    const next = new URLSearchParams(params);
+    if (key) {
+      next.set('nature', key);
+      next.delete('dir');
+    } else next.delete('nature');
     return `/explore?${next.toString()}`;
   };
 
@@ -50,6 +62,7 @@ export function ExplorePage() {
             update((next) => {
               next.set('tree', value);
               next.delete('node');
+              next.delete('nature');
             })
           }
         />
@@ -65,6 +78,7 @@ export function ExplorePage() {
               update((next) => {
                 next.set('dir', value);
                 next.delete('node');
+                next.delete('nature');
               })
             }
           />
@@ -103,6 +117,8 @@ export function ExplorePage() {
           nodeParam={params.get('node')}
           currency={currencyParam}
           goTo={goTo}
+          nature={nature}
+          natureTo={natureTo}
         />
       ) : (
         <TagExplorer nodeParam={params.get('node')} view={view} currency={currencyParam} goTo={goTo} />

@@ -8,5 +8,6 @@ public sealed record CurrencyOverviewDto(
     AverageDto? Average,
     IReadOnlyList<SeriesPointDto> Series,
     IReadOnlyList<TopCategoryDto> TopCategories,
+    IReadOnlyList<TopIncomeDto> TopIncome,
     NatureSplitDto Nature,
     PendingDto Pending);

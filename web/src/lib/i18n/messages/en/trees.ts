@@ -23,6 +23,7 @@ export const trees = {
     collapse: 'Collapse',
     inherited: ' (inherited)',
     builtIn: 'Built in',
+    totalHint: 'Booked movements directly in it, not in what is below it. Pending ones are not counted.',
     movementCount: (n: number) => (n === 1 ? '1 movement' : `${n} movements`),
     addBelow: 'Add below',
     rename: 'Rename',

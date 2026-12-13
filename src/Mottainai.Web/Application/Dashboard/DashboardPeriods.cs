@@ -29,6 +29,25 @@ public static class DashboardPeriods
         return (from, to);
     }
 
+    /// <summary>
+    /// The share of the period that has gone by, from its first day to <paramref name="today"/> inclusive: 1 for a finished period, null for one that has not started. It scales "the usual" down to the usual to date,
+    /// so a half-finished month is read against half a typical one (it assumes spending spreads evenly over the period).
+    /// </summary>
+    public static decimal? ElapsedFraction(DateOnly from, DateOnly to, DateOnly today)
+    {
+        if (today < from)
+        {
+            return null;
+        }
+
+        if (today >= to)
+        {
+            return 1m;
+        }
+
+        return (decimal)(today.DayNumber - from.DayNumber + 1) / (to.DayNumber - from.DayNumber + 1);
+    }
+
     /// <summary>How many months the period is: exact for whole calendar months (a quarter is 3, a year 12), by length otherwise.</summary>
     public static decimal MonthsIn(DateOnly from, DateOnly to)
     {

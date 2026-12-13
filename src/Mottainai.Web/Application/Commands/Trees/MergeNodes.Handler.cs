@@ -53,6 +53,7 @@ public sealed class MergeNodesHandler(IAppDbContext db, ChangePlanner planner, C
 
         var childIds = children.Select(c => c.Id).ToList();
         var rulesUpdated = 0;
+        var cardRows = 0;
         var actor = new ChangeActor(current.UserId, request.Origin);
 
         async Task MutateAsync(CancellationToken ct)
@@ -67,7 +68,8 @@ public sealed class MergeNodesHandler(IAppDbContext db, ChangePlanner planner, C
 
             fresh.Find(request.SourceId)!.IsActive = false;
             rulesUpdated = await RepointRulesAsync(request, ct);
-            db.AuditLog.Add(AuditEntries.Create(current.UserId, "tree.node.merged", clock.GetUtcNow(), request.Kind.ToString(), request.SourceId.ToString(), new { origin = request.Origin.ToString(), target = request.TargetId, children = childIds.Count, rules = rulesUpdated }));
+            cardRows = await RepointCardRowsAsync(request, ct);
+            db.AuditLog.Add(AuditEntries.Create(current.UserId, "tree.node.merged", clock.GetUtcNow(), request.Kind.ToString(), request.SourceId.ToString(), new { origin = request.Origin.ToString(), target = request.TargetId, children = childIds.Count, rules = rulesUpdated, cardRows }));
             await db.SaveChangesAsync(ct);
         }
 
@@ -91,6 +93,27 @@ public sealed class MergeNodesHandler(IAppDbContext db, ChangePlanner planner, C
         {
             return Result.Fail<MergeResultDto>(ErrorKind.Conflict, "duplicate-name");
         }
+    }
+
+    /// <summary>Dashboard card rows that filtered by the merged node now filter by the target, so a card keeps adding up the same movements.</summary>
+    private async Task<int> RepointCardRowsAsync(MergeNodes request, CancellationToken cancellationToken)
+    {
+        var rows = request.Kind == TreeKind.Category
+            ? await db.DashboardCardRows.Where(r => r.CategoryId == request.SourceId).ToListAsync(cancellationToken)
+            : await db.DashboardCardRows.Where(r => r.TagId == request.SourceId).ToListAsync(cancellationToken);
+        foreach (var row in rows)
+        {
+            if (request.Kind == TreeKind.Category)
+            {
+                row.CategoryId = request.TargetId;
+            }
+            else
+            {
+                row.TagId = request.TargetId;
+            }
+        }
+
+        return rows.Count;
     }
 
     /// <summary>Rules that set the merged category or add the merged tag now name the target. Each changed rule is a new version.</summary>

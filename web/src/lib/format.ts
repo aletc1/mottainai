@@ -3,11 +3,17 @@ import { messages } from '@/lib/i18n/messages';
 
 /**
  * Amounts are shown in the family's locale (es-ES) with the movement's own currency, never an assumed one.
- * CLDR's Spanish does not group four-digit numbers (1234,56 €); the family reads 1.234,56 €, so grouping is always on.
+ * CLDR's Spanish does not group four-digit numbers (1234,56 €); the family reads 1.234,56 €, so grouping is always on. `signDisplay: 'negative'` keeps
+ * a sum that is nothing (or rounds to nothing) from reading `-0,00 €`.
  */
 export function formatMoney(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency, useGrouping: 'always' }).format(amount);
+    return new Intl.NumberFormat('es-ES', {
+      style: 'currency',
+      currency,
+      useGrouping: 'always',
+      signDisplay: 'negative'
+    }).format(amount);
   } catch {
     return `${new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, useGrouping: 'always' }).format(amount)} ${currency}`;
   }
@@ -20,7 +26,8 @@ export function formatMoneyShort(amount: number, currency: string): string {
       style: 'currency',
       currency,
       maximumFractionDigits: 0,
-      useGrouping: 'always'
+      useGrouping: 'always',
+      signDisplay: 'negative'
     }).format(amount);
   } catch {
     return `${Math.round(amount)} ${currency}`;

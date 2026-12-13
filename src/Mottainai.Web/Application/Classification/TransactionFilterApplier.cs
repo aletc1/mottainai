@@ -1,3 +1,4 @@
+using Mottainai.Web.Application.Dashboard;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
 
@@ -39,6 +40,19 @@ public static class TransactionFilterApplier
             }
         }
 
+        IReadOnlySet<Guid>? natureIds = null;
+        IReadOnlySet<Guid>? natureUncategorised = null;
+        if (filter.Nature is { } nature)
+        {
+            // The same reading of the tree as the dashboard's split (CashflowTree), so a part of it and the movements behind it agree.
+            var cashflow = new CashflowTree(await TreeStore.LoadAsync(db, TreeKind.Category, cancellationToken));
+            natureIds = cashflow.Tree.Nodes.OfType<Category>().Where(c => nature.Matches(cashflow.Of(c.Id))).Select(c => c.Id).ToHashSet();
+            if (nature == NatureFilter.Unassigned)
+            {
+                natureUncategorised = cashflow.UncategorisedRootId is { } root ? cashflow.Tree.SubtreeIds(root).ToHashSet() : new HashSet<Guid>();
+            }
+        }
+
         IReadOnlySet<Guid>? tagIds = null;
         if (filter.TagId is { } tagId)
         {
@@ -51,7 +65,7 @@ public static class TransactionFilterApplier
             tagIds = tags.SubtreeIds(tagId);
         }
 
-        return (new ResolvedFilter(filter, categoryIds, tagIds, uncategorised), null);
+        return (new ResolvedFilter(filter, categoryIds, tagIds, uncategorised, natureIds, natureUncategorised), null);
     }
 
     public static IQueryable<Transaction> Apply(IAppDbContext db, IQueryable<Transaction> query, ResolvedFilter resolved)
@@ -101,6 +115,21 @@ public static class TransactionFilterApplier
         {
             var uncategorised = resolved.UncategorisedIds ?? new HashSet<Guid>();
             query = query.Where(t => t.CategoryId == null || uncategorised.Contains(t.CategoryId.Value));
+        }
+
+        if (resolved.NatureIds is { } natureIds)
+        {
+            if (resolved.NatureUncategorisedIds is { } natureUncategorised)
+            {
+                // The unassigned part: categories with no nature, and the uncategorised debits.
+                query = query.Where(t =>
+                    (t.CategoryId != null && natureIds.Contains(t.CategoryId.Value))
+                    || (t.Amount.Amount < 0 && (t.CategoryId == null || natureUncategorised.Contains(t.CategoryId.Value))));
+            }
+            else
+            {
+                query = query.Where(t => t.CategoryId != null && natureIds.Contains(t.CategoryId.Value));
+            }
         }
 
         if (resolved.TagIds is { } tagIds)

@@ -22,7 +22,8 @@ const tree = [
     color: null,
     isActive: true,
     isProtected: false,
-    transactionCount: 6
+    transactionCount: 6,
+    bookedTotals: []
   },
   {
     id: SAL,
@@ -37,7 +38,8 @@ const tree = [
     color: null,
     isActive: true,
     isProtected: false,
-    transactionCount: 3
+    transactionCount: 3,
+    bookedTotals: []
   },
   {
     id: TAX,
@@ -52,7 +54,8 @@ const tree = [
     color: null,
     isActive: true,
     isProtected: false,
-    transactionCount: 3
+    transactionCount: 3,
+    bookedTotals: []
   }
 ];
 
@@ -120,7 +123,7 @@ const plain = (text: string | null) => (text ?? '').replace(/\s/g, ' ');
 
 afterEach(() => vi.unstubAllGlobals());
 
-function open(address = `/categories/${HK}?p=2026-03`) {
+function open(address = `/categories/${HK}?p=2026-03&g=year`) {
   return renderAt(<NodePage kind="categories" />, address, '/categories/:id');
 }
 
@@ -210,6 +213,20 @@ describe('NodePage', () => {
     expect(request).toContain('granularity=month');
     expect(request).toContain('joint=true');
     expect(request).toContain('from=');
+  });
+
+  it('shows the months unless the address asks for years', async () => {
+    const calls = mockApi({
+      '/api/classification/evolution': { ...evolution, granularity: 'month', buckets: [] },
+      '/api/classification/summary': summary,
+      '/api/categories': tree,
+      '/api/tags': []
+    });
+    open(`/categories/${HK}?p=2026-03`);
+
+    await screen.findByText(/No booked movements/);
+    expect(calls.find((c) => c.startsWith('/api/classification/evolution'))).toContain('granularity=month');
+    expect(screen.getByRole('button', { name: 'By month' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('finds another node from the search box', async () => {

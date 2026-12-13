@@ -1020,6 +1020,102 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.ToTable("classification_rule_versions", (string)null);
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.DashboardCard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dashboard_cards");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_dashboard_cards_tenant_id_id");
+
+                    b.HasIndex("TenantId", "Position")
+                        .HasDatabaseName("ix_dashboard_cards_tenant_id_position");
+
+                    b.ToTable("dashboard_cards", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.DashboardCardRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CardId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("card_id");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("label");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Sign")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("sign");
+
+                    b.Property<Guid?>("TagId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tag_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dashboard_card_rows");
+
+                    b.HasIndex("TenantId", "CategoryId")
+                        .HasDatabaseName("ix_dashboard_card_rows_tenant_id_category_id");
+
+                    b.HasIndex("TenantId", "TagId")
+                        .HasDatabaseName("ix_dashboard_card_rows_tenant_id_tag_id");
+
+                    b.HasIndex("TenantId", "CardId", "Position")
+                        .HasDatabaseName("ix_dashboard_card_rows_tenant_id_card_id_position");
+
+                    b.ToTable("dashboard_card_rows", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_dashboard_card_rows_a_node", "category_id IS NOT NULL OR tag_id IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.EbApplication", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2624,6 +2720,48 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_classification_rule_versions_classification_rules_tenant_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.DashboardCard", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_dashboard_cards_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.DashboardCardRow", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_dashboard_card_rows_tenants_tenant_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.DashboardCard", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CardId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_dashboard_card_rows_dashboard_cards_tenant_id_card_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.Category", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CategoryId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_dashboard_card_rows_categories_tenant_id_category_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TagId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_dashboard_card_rows_tags_tenant_id_tag_id");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.EbApplication", b =>
