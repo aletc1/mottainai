@@ -12,6 +12,12 @@ export const market = {
     all: 'All',
     noResults: (query: string) => `No results${query ? ` for "${query}"` : ''}. Try another name, a ticker or an ISIN.`,
     noResultsShort: 'No results.',
+    lookup: {
+      lead: (isin: string) => `${isin} is not in the catalogue.`,
+      hint: 'It may still be a stock or an ETF we can find from its ISIN. Adding it makes it searchable for everyone.',
+      action: 'Look it up and add it',
+      working: 'Looking it up…'
+    },
     seeAll: (total: string) => `See all ${total}`,
     seeMore: 'See more',
     loading: 'Loading…'

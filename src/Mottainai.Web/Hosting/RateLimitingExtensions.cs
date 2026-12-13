@@ -65,6 +65,10 @@ public static class RateLimitingExtensions
                         ? RateLimitPartition.GetFixedWindowLimiter("bulk:" + ClientKey(context), _ => Window(limits.BulkChangesPerMinute))
                         : RateLimitPartition.GetNoLimiter("none")),
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    HttpMethods.IsPost(context.Request.Method) && IsPath(context, "/api/market/instruments/lookup")
+                        ? RateLimitPartition.GetFixedWindowLimiter("market-lookup:" + ClientKey(context), _ => Window(limits.MarketLookupsPerMinute))
+                        : RateLimitPartition.GetNoLimiter("none")),
+                PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     context.Request.Path.StartsWithSegments("/api/oauth/consent")
                         ? RateLimitPartition.GetFixedWindowLimiter("consent:" + ClientKey(context), _ => Window(limits.ConsentPerMinute))
                         : RateLimitPartition.GetNoLimiter("none")),

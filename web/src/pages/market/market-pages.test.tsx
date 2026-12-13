@@ -91,6 +91,34 @@ describe('ExplorerPage', () => {
     renderAt(<ExplorerPage />, '/market?q=zzz');
 
     expect(await screen.findByText(/No results for "zzz"/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Look it up and add it' })).not.toBeInTheDocument(); // not an ISIN
+  });
+
+  it('offers to look up an ISIN the catalogue does not list, and opens the asset that was added', async () => {
+    const calls: { method: string; path: string; body: unknown }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = String(input);
+        const method = init?.method ?? 'GET';
+        calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+        const json = (value: unknown) =>
+          new Response(JSON.stringify(value), { status: 200, headers: { 'content-type': 'application/json' } });
+        if (path.startsWith('/auth/csrf')) return json({ token: 't' });
+        if (path === '/api/market/instruments/lookup')
+          return json(summary({ key: 'JP3726800000', name: 'JAPAN TOBACCO INC' }));
+        return json({ items: [], total: 0, counts: { ...counts, all: 0, stock: 0, etp: 0, crypto: 0 } });
+      })
+    );
+    renderAt(<ExplorerPage />, '/market?q=jp3726800000');
+
+    expect(await screen.findByText('JP3726800000 is not in the catalogue.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Look it up and add it' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    const post = calls.find((c) => c.method === 'POST')!;
+    expect(post.path).toBe('/api/market/instruments/lookup');
+    expect(post.body).toEqual({ isin: 'JP3726800000' });
   });
 });
 

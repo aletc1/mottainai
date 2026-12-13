@@ -45,6 +45,7 @@ export RateLimits__ApiWritePerMinute=100000
 export RateLimits__BankOperationsPerMinute=100000
 export RateLimits__BulkChangesPerMinute=100000
 export RateLimits__ConsentPerMinute=100000
+export RateLimits__MarketLookupsPerMinute=100000
 export RateLimits__SessionChecksPerMinute=100000
 # Several specs sign users in and out within a minute from the one test address.
 export Auth__AuthRequestsPerMinute=2000

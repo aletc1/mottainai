@@ -15,6 +15,12 @@ export const market: Messages['market'] = {
     noResults: (query) =>
       `No hay resultados${query ? ` para «${query}»` : ''}. Prueba con otro nombre, un ticker o un ISIN.`,
     noResultsShort: 'No hay resultados.',
+    lookup: {
+      lead: (isin) => `${isin} no está en el catálogo.`,
+      hint: 'Aun así puede ser una acción o un ETF que encontremos por su ISIN. Al añadirlo, queda disponible en el buscador para todos.',
+      action: 'Buscarlo y añadirlo',
+      working: 'Buscando…'
+    },
     seeAll: (total) => `Ver los ${total}`,
     seeMore: 'Ver más',
     loading: 'Cargando…'
