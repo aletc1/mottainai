@@ -37,6 +37,7 @@ public sealed class MarketOptions
             UserAgent = configured.UserAgent ?? defaults.UserAgent,
             CookieUrl = configured.CookieUrl ?? defaults.CookieUrl,
             CsvUrl = configured.CsvUrl ?? defaults.CsvUrl,
+            PageUrl = configured.PageUrl ?? defaults.PageUrl,
         };
     }
 }

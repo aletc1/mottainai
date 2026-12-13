@@ -4,20 +4,30 @@ using Mottainai.Web.Application.Market;
 namespace Mottainai.Web.Infrastructure.Market.Sources;
 
 /// <summary>
-/// Deutsche Börse's "All tradable instruments" CSV for Xetra (official, free). The file address changes with each publication, so it is configured
-/// (<c>Market:Sources:Xetra:CsvUrl</c>). The columns are found by their header names.
+/// Deutsche Börse's "All tradable instruments" CSV for Xetra (official, free). The file address changes with each publication (an id and a hash in the path), so it is read from the
+/// instruments page (<c>Market:Sources:Xetra:PageUrl</c>) unless <c>CsvUrl</c> pins it. The columns are found by their header names.
 /// </summary>
 public sealed class XetraInstrumentSource(HttpClient http, IOptions<MarketOptions> options) : IXetraInstrumentSource
 {
     public async Task<IReadOnlyList<XetraInstrument>> GetAllAsync(CancellationToken cancellationToken)
     {
-        var url = options.Value.Source(MarketSources.Xetra).CsvUrl;
+        var settings = options.Value.Source(MarketSources.Xetra);
+        var url = settings.CsvUrl;
         if (string.IsNullOrWhiteSpace(url))
         {
-            throw new MarketSourceException(MarketSources.Xetra, "not-configured");
+            var page = await MarketHttp.SendForTextAsync(http, MarketSources.Xetra, new HttpRequestMessage(HttpMethod.Get, settings.PageUrl), cancellationToken);
+            url = FindCsvLink(page, settings.PageUrl!) ?? throw new MarketSourceException(MarketSources.Xetra, "schema-changed");
         }
 
         return Parse(await MarketHttp.SendForTextAsync(http, MarketSources.Xetra, new HttpRequestMessage(HttpMethod.Get, url), cancellationToken));
+    }
+
+    /// <summary>The link of the CSV on the instruments page, made absolute; <c>null</c> when the page no longer has one.</summary>
+    public static string? FindCsvLink(string html, string pageUrl)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(html, "href=\"([^\"]*allTradableInstruments[^\"]*\\.csv[^\"]*)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
+
+        return match.Success ? new Uri(new Uri(pageUrl), System.Net.WebUtility.HtmlDecode(match.Groups[1].Value)).ToString() : null;
     }
 
     public static IReadOnlyList<XetraInstrument> Parse(string csv)

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Mottainai.Web.Application.Market;
+using Mottainai.Web.Infrastructure.Market.Catalogue;
 using Mottainai.Web.Infrastructure.Market.Sources;
 using Polly;
 
@@ -33,6 +34,8 @@ public static class MarketServiceCollectionExtensions
         services.AddSource<IFxRateSource, EcbFxRateSource>(MarketSources.Ecb);
         services.AddSource<ISymbolResolver, OpenFigiSymbolResolver>(MarketSources.OpenFigi);
         services.AddSource<IXetraInstrumentSource, XetraInstrumentSource>(MarketSources.Xetra, absoluteAddresses: true);
+        services.AddSingleton(MarketSeed.Load());
+        services.AddTransient<IBrokerCatalogSource, XetraSeedCatalogueSource>();
 
         return builder;
     }
