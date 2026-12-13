@@ -32,6 +32,8 @@ public sealed class LookupInstrumentHandler(IAppDbContext db, ISymbolResolver fi
             return Result.Ok(InstrumentMapper.Summary(known));
         }
 
+        // The daily cap counts what was stored; every attempt, found or not, is bounded by the endpoint's per-minute window (RateLimits:MarketLookupsPerMinute). Two requests racing past the cap
+        // can overshoot it by at most that window: it protects the shared catalogue from growth, it is not an exact quota.
         var now = clock.GetUtcNow();
         var since = now.AddDays(-1);
         if (settings.IsinLookupsPerDay <= 0 || await db.BrokerCatalog.CountAsync(b => b.Source == Isin.SourceName && b.FetchedAt > since, cancellationToken) >= settings.IsinLookupsPerDay)

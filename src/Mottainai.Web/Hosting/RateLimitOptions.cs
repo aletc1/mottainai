@@ -17,6 +17,9 @@ public sealed class RateLimitOptions
     /// <summary>Applying and undoing change sets, reclassifying, applying rules and merging categories or tags: each can rewrite thousands of rows. Classifying one movement is an ordinary write.</summary>
     public int BulkChangesPerMinute { get; set; } = 20;
 
+    /// <summary>Asking for an asset by its ISIN (<c>POST /api/market/instruments/lookup</c>): every attempt counts, found or not, because each one calls OpenFIGI. The daily cap on additions (<c>Market:IsinLookupsPerDay</c>) only counts what was stored.</summary>
+    public int MarketLookupsPerMinute { get; set; } = 10;
+
     /// <summary>The consent screen's approve and deny calls.</summary>
     public int ConsentPerMinute { get; set; } = 30;
 

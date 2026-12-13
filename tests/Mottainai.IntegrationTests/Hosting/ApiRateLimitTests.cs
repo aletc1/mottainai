@@ -21,6 +21,7 @@ public class ApiRateLimitTests(PostgresFixture postgres)
     [InlineData("BulkChangesPerMinute", "/api/tags/00000000-0000-0000-0000-000000000001/merge")]
     [InlineData("BulkChangesPerMinute", "/api/change-sets/00000000-0000-0000-0000-000000000001/apply/")]
     [InlineData("BulkChangesPerMinute", "/API/Change-Sets/00000000-0000-0000-0000-000000000001/UNDO")]
+    [InlineData("MarketLookupsPerMinute", "/api/market/instruments/lookup")]
     [InlineData("ConsentPerMinute", "/api/oauth/consent/approve")]
     [InlineData("ApiWritePerMinute", "/api/members")]
     public async Task AnUnsafeApiCall_IsLimitedPerAddress_WithTheWindowItsBucketHas(string setting, string path)
