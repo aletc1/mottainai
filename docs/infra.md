@@ -88,7 +88,8 @@ role definition to own; the built-in one is enough while the vault holds nothing
 
 ### Who can deploy (read this)
 
-The CI identity is **deploy authority**: whoever can push to `main` can deploy code that runs as the app identity. It is
+The CI identity is **deploy authority**: whoever can push to `main` can get code deployed that runs as the app identity (by merging the
+release pull request, or by a manual run). It is
 protected by:
 
 - the GitHub environment `prod`, which only accepts the `main` branch, and the OIDC federated credential, which only
@@ -156,15 +157,36 @@ live in your shell and in the azd and GitHub environments, never in the reposito
 
 4. **Custom domain** (section 4).
 
-5. **From now on** every push to `main` runs [`deploy.yml`](../.github/workflows/deploy.yml): the same checks as a pull
-   request, then `azd provision`, publish the image, run `caj-migrate` with it, `azd deploy` the same image, and a smoke test
-   (health with PostgreSQL, the SPA, HSTS, HTTP redirect). The checks are **not run twice**: the job `tested` skips them when
-   the push is the squash merge of a pull request whose branch already contained everything that was on `main` and whose last CI
-   run succeeded, because then the merged code is byte for byte the code that was tested. If `main` moved after the pull request
-   was last updated, if its CI was still running, failed or never ran when it was merged, or if the run is manual
-   (`workflow_dispatch`), or if anything in that check errors, CI runs before the deployment as before. The ruleset on `main` does
-   not require status checks, so a pull request can be merged with red or unfinished CI; this gate is what stops that code from
-   being deployed untested.
+5. **From now on** a deployment happens only when a release is cut ([Releasing](#releasing)). Every push to `main` runs
+   [`deploy.yml`](../.github/workflows/deploy.yml), whose job `release` (Release Please) opens or updates the release pull request;
+   nothing is deployed. Merging that pull request creates the tag and the GitHub release in the same run, and then the deployment
+   runs: the same checks as a pull request, `azd provision`, publish the image, run `caj-migrate` with it, `azd deploy` the same
+   image, and a smoke test (health with PostgreSQL, the SPA, HSTS, HTTP redirect). A manual run (`workflow_dispatch`) redeploys
+   `main` as it is, without a release.
+
+   The checks are **not run twice**: the job `tested` skips them when the push is the squash merge of a pull request whose branch
+   already contained everything that was on `main` and whose last CI run succeeded, because then the merged code is byte for byte
+   the code that was tested. The release pull request is opened with the workflow token, which never starts other workflows, so
+   it has no CI run and the checks always run for a release (and also if `main` moved, if CI was unfinished or failed, for a manual
+   run, or if anything in that check errors). The ruleset on `main` does not require status checks, so a pull request can be
+   merged with red or unfinished CI; this gate is what stops that code from being deployed untested.
+
+### Releasing
+
+- **Ship**: review the open pull request titled `chore: publicar la versión X.Y.Z` (its body is the changelog built from the
+  Conventional Commits: `feat` → *Funcionalidades*, `fix`/`perf`/`revert` → *Correcciones*; `docs`, `test`, `build`, `ci`,
+  `refactor`, `chore` and `style` stay out) and squash-merge it. That is the deployment. Not merging it means production keeps
+  the last release however many pull requests land on `main`.
+- **Version**: 0.x while M1 is open (a `feat` bumps the minor, a `fix` the patch). To force a version, put a `Release-As: 1.0.0`
+  footer in a commit on `main`. `version.txt` and `CHANGELOG.md` are maintained by Release Please; do not edit them by hand.
+- **Hotfix**: merge the fix as a normal pull request, then merge the release pull request.
+- **Configuration**: `release-please-config.json` and `.release-please-manifest.json` at the root.
+- **Why it is one run and not a tag-triggered deployment**: the `prod` environment only accepts the `main` branch (a job on a tag
+  is refused), and a tag or release created with the workflow token does not start another workflow.
+- **Repository setting it depends on** (manual, once): Settings → Actions → General → Workflow permissions → *Allow GitHub Actions to
+  create and approve pull requests* (`gh api -X PUT repos/aletc1/mottainai/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true`).
+  Without it the `release` job fails and nothing is deployed. Trade-off: Actions could also approve pull requests; the ruleset on `main`
+  requires no approvals, and the job `release` is the only one with write permissions.
 
 ## 4. Public hostname: through the shared Front Door
 
@@ -244,7 +266,7 @@ pipeline sets just before starting it. It carries two identities and no new Azur
 identity to pull the image (already `AcrPull`). The `migrate` verb applies the EF Core migrations, runs `AppRoleGrants` and applies the MCC seed; each
 step is idempotent, so a failed or repeated run is safe. It never runs at application start-up.
 
-**Pipeline** (`deploy.yml`): `azd provision` → `azd publish web --to <registry>/mottainai-web:<sha>` → `run-job.sh caj-migrate <image>` →
+**Pipeline** (`deploy.yml`, on a release or a manual run): `azd provision` → `azd publish web --to <registry>/mottainai-web:<sha>` → `run-job.sh caj-migrate <image>` →
 `azd deploy web --from-package <image>` → smoke test. The same image is migrated and deployed. Because migrations run **before** the new revision
 while the old one still serves, each one must work for both (expand, then contract).
 
@@ -344,7 +366,7 @@ on for the scheduler. Smaller `ca-web` (0.25 vCPU / 0.5 GiB) would save about 6 
 2. Set the values in your shell / azd environment / GitHub environment (owner, alert e-mail, budget, database administrator).
 3. The Front Door attachment and its DNS records, and the `PUBLIC_HOSTNAME` variable (section 4). Needs rights on the shared profile and zone.
 4. Enable Banking redirect URL for the domain (S6).
-5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do.
+5. Protect `main` on GitHub (required PR, status checks), which is not something Bicep can do. Also allow Actions to create pull requests (Releasing, in section 3), which Release Please needs.
 6. Create the IBAN hashing key in Key Vault, once, before the first S3 deployment (section 3, step 3). Needs a control-plane role on the vault.
 7. S4: create the `dataprotection` key, register the Microsoft and/or Google applications, set the `Auth--` secrets and `PUBLIC_HOSTNAME` in the azd environment (section 12).
 8. S5: **re-run `infra/bootstrap/bootstrap.sh` before the deployment that adds the `Certificates Officer` assignment**. It widens the condition of the CI identity's
