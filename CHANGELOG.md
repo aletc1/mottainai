@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/aletc1/mottainai/compare/v0.3.0...v0.4.0) (2026-12-13)
+
+
+### Funcionalidades
+
+* **categorias:** añadir la naturaleza variable para el gasto que sigue a los ingresos ([#56](https://github.com/aletc1/mottainai/issues/56)) ([96b3e64](https://github.com/aletc1/mottainai/commit/96b3e64f050b6155740d93645ff05457983f7ca7)), closes [#55](https://github.com/aletc1/mottainai/issues/55)
+
 ## [0.3.0](https://github.com/aletc1/mottainai/compare/v0.2.0...v0.3.0) (2026-12-13)
 
 
