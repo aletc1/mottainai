@@ -126,7 +126,7 @@ internal static class SecBulk
         Console.WriteLine("\nweekly incremental (EDGAR daily index): companies of the universe that filed a periodic report (10-K, 10-Q, 20-F, 40-F and amendments)");
         var weeks = new List<(string Label, DateOnly From)>
         {
-            ("last 7 days", DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-7)),
+            ("latest week with an index (newest days come later)", DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-14)),
             ("peak 10-K week (late Feb)", new DateOnly(DateTime.UtcNow.Year, 2, 23)),
             ("peak 10-Q week (early May)", new DateOnly(DateTime.UtcNow.Year, 5, 4)),
             ("quiet week (mid Jul)", new DateOnly(DateTime.UtcNow.Year, 7, 20)),
