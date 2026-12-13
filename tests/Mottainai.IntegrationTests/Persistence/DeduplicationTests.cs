@@ -4,7 +4,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Persistence;
 
 /// <summary>Docs: docs/decisions/0001-transaction-deduplication.md.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class DeduplicationTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
 {
     private const string UniqueViolation = "23505";

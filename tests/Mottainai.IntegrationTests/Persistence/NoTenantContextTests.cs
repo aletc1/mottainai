@@ -7,7 +7,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Persistence;
 
 /// <summary>It must be impossible to reach tenant data without either a tenant context or the explicit system scope.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class NoTenantContextTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
 {
     [Fact]

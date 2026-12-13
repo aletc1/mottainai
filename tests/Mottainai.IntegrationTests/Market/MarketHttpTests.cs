@@ -5,7 +5,6 @@ using Mottainai.Web.Domain.Market;
 namespace Mottainai.IntegrationTests.Market;
 
 /// <summary>The market API through the real host: who may call it, what the routes accept, and the admin run being claimed once.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class MarketHttpTests(PostgresFixture postgres)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

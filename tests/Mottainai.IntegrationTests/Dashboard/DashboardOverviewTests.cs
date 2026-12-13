@@ -6,7 +6,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>The metric rules of docs/dashboard.md, as the home page's one answer.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class DashboardOverviewTests(PostgresFixture postgres) : DashboardTestBase(postgres)
 {
     [Fact]

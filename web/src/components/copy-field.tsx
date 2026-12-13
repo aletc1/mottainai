@@ -5,7 +5,18 @@ import { Input } from '@/components/ui/input';
 import { useT } from '@/lib/i18n/use-t';
 
 /** A read-only value with a copy button, for what the person has to paste somewhere else. */
-export function CopyField({ label, value }: { label: string; value: string }) {
+export function CopyField({
+  label,
+  value,
+  copyLabel,
+  copiedLabel
+}: {
+  label: string;
+  value: string;
+  /** Instead of the generic "Copy" (for example "Copy instruction"). */
+  copyLabel?: string;
+  copiedLabel?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const t = useT();
 
@@ -22,7 +33,7 @@ export function CopyField({ label, value }: { label: string; value: string }) {
         }}
       >
         {copied ? <Check /> : <Copy />}
-        {copied ? t.common.copied : t.common.copy}
+        {copied ? (copiedLabel ?? t.common.copied) : (copyLabel ?? t.common.copy)}
       </Button>
     </div>
   );

@@ -138,6 +138,7 @@ export const errors = {
   'invalid-currency': 'That currency is not available.',
   'invalid-simulation': 'Check the amounts and the years of the simulation.',
   'no-history': 'This asset does not have enough history.',
+  'analysis-not-found': 'That analysis does not exist any more.',
   'run-already-active': 'That run is already queued or running.',
   'invalid-kind': 'That kind of run does not exist.',
   'invalid-scope': 'That venue is not valid for this kind of run.',

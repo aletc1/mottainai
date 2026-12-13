@@ -105,10 +105,12 @@ All under `/api/market` (any signed-in member; global data, no tenant scope) and
 
 | Endpoint | |
 |---|---|
-| `GET instruments?q=&type=&derivatives=&page=&size=` | the explorer: `{items, total, counts}`; ordered by curated rank then name; `size` ≤ 100; the counts follow `q` and `derivatives`, not `type`, so the chips add up |
-| `GET instruments/{key}?currency=` | the page: header, quote, risk (both bases), key data, dividends, about, catalogue, `blocks`, `notices` |
+| `GET instruments?q=&type=&derivatives=&page=&size=` | the explorer: `{items, total, counts}` (each item also carries `lastQuote`, the **stored** quote, never fetched for a list, and `analysis`, the mark of the family's saved analysis); ordered by curated rank then name; `size` ≤ 100; the counts follow `q` and `derivatives`, not `type`, so the chips add up |
+| `GET instruments/{key}?currency=` | the page: header, quote, risk (both bases, each with the `source` of the bars it was computed on), key data, dividends, about, catalogue, `blocks`, `notices` |
 | `GET instruments/{key}/history?range=1D\|1M\|6M\|1Y\|5Y\|MAX&basis=&currency=` | the chart series; `1D` is intraday |
 | `GET instruments/{key}/simulation?initial=&monthly=&years=&basis=&currency=` | the simulator (initial ≤ 10 M, monthly ≤ 1 M, 1–30 years) |
+| `GET instruments/{key}/analysis?version=` | the family's saved analysis (latest, or a version) and its list of versions (INV-2, section 12); needs a family |
+| `DELETE instruments/{key}/analysis/{version}` | any member deletes a version (soft delete, audited, antiforgery as every SPA write). **There is no endpoint that creates an analysis**: only Claude, over MCP, writes one |
 | `GET status`, `GET runs`, `POST runs`, `GET issues`, `PUT instruments/{key}/symbol`, `PUT instruments/{key}/asset-class` | administration |
 
 `{key}` is an ISIN or a seed key (`bitcoin`, `cuenta-remunerada`), checked by a route constraint (`marketkey`) and again in the handler. Errors are problem+json whose `title` is a technical code. Administrator actions are written to the log with ids and codes (events 7104–7105), **not** to `audit_log`, which is per family.
@@ -166,3 +168,23 @@ select kind, scope, status, trigger, total, ok, failed from market_refresh_runs 
 select asset_class, count(*) from market_instruments where is_active group by 1;
 select source, consecutive_failures, last_error_code from market_source_health;
 ```
+
+## 12. Claude's analysis and market information for Claude (INV-2)
+
+The second session of the investment path. **The app calls no model**: it gives a family's own Claude, connected over MCP, the market information of this page, offers it a prompt, and has a block on the asset page
+that shows what Claude saves. Claude does the reasoning, the person decides. The tools, scopes, prompt and security model are in [mcp.md](mcp.md); the reasons for a direct save in [ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md).
+
+- **The block** `analysis` is in `blocks` for **every** asset class, after `about` (`AssetPageBlocks`), so the API remains the one list the page and the end-to-end tests share. Empty: "Todavía no hay análisis. Pídeselo a Claude:" with the instruction
+  to copy ("Analiza Iberdrola (ES0144580Y14) con Mottainai") and a line on connecting Claude (Account → Connected apps). Filled: the sections, who saved it and with which client, "Datos de la app del {date}" (the last day of history
+  the analysis saw, from the stamped context), "Versiones anteriores" (list and view), **Delete** (confirmed, any member, audited) and the fixed note "Texto escrito por Claude a petición de tu familia. Información general, no asesoramiento."
+  **Out of date** after 90 days by the family's calendar, or when the asset class changed since it was saved: a notice with the same instruction (`AnalysisFreshness`, one rule for the page, the explorer mark and the tools).
+- **Text** is plain text with minimal markdown (bold, bullet and numbered lists). The SPA renders it with `PlainMarkdown`, which builds React elements from text: no HTML, no links, no images.
+- **The explorer card** carries "Analizado el {date}" or "Análisis desactualizado" from the search answer (one query over the page's ids; no call per card).
+- **Table** `instrument_analyses` (tenant data under the global filter, one row per version): `sections` and `context` are `jsonb`; the context is stamped by the server from **stored** data (it never fetches): quote source and time, risk
+  as-of date per basis, first and last stored bar and its source, asset class. A delete sets `deleted_at` (filtered explicitly in each query: a second global filter would replace the tenant one); a version number is never reused;
+  a unique index on `(tenant_id, instrument_id, version)` makes two racing saves take different numbers (the loser retries once). The 21st live version hides the oldest (soft delete, the row stays).
+- **Schema** version 1: `summary`, `performanceAndRisk`, `whatToWatch` required; `income`, `openQuestions` optional; lengths 800, 1,500, 1,200, 600, 800; unknown fields refused and verdict-like ones (`recommendation`, `verdict`,
+  `buy`, `sell`, `target...`, `allocation`...) refused by name; a language code such as `es` or `en-GB`. INV-9 will add the "tarjeta 8" questions and annual-report risks as version 2.
+- **No bank data**: the investment tools send only market and analysis requests. A test records the SQL of every one of them and fails if a bank or classification table appears.
+- **Status**: implemented and tested locally. ✅ only once, from Claude connected in production with the new scopes, "Analiza Iberdrola con Mottainai" (or the `analyze_asset` prompt) uses the tools, shows the analysis, saves it after
+  the person agrees, and the asset page shows it to both members; and a connection made before this release still works and lists the 21 finance tools until it reconnects.

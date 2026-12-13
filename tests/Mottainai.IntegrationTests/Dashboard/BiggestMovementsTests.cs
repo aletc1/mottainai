@@ -8,7 +8,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>The period's biggest movements: by size whatever the sign, without internal transfers, one list per currency.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class BiggestMovementsTests(PostgresFixture postgres) : DashboardTestBase(postgres)
 {
     private async Task<BiggestMovementsDto> BiggestAsync(DashboardScope? scope = null)

@@ -3,7 +3,6 @@ using Mottainai.IntegrationTests.Fixtures;
 
 namespace Mottainai.IntegrationTests.Persistence;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class ModelSmokeTests(PostgresFixture postgres)
 {
     [Fact]

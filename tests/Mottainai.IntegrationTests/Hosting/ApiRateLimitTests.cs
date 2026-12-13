@@ -4,7 +4,6 @@ using Mottainai.IntegrationTests.Fixtures;
 namespace Mottainai.IntegrationTests.Hosting;
 
 /// <summary>The S11 per-address limits of the API. The limiter runs before authentication, so an anonymous caller exhausts a window the same way a signed-in one does.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class ApiRateLimitTests(PostgresFixture postgres)
 {
     private static Dictionary<string, string?> Limit(string key, int value) => new() { [$"RateLimits:{key}"] = value.ToString(System.Globalization.CultureInfo.InvariantCulture) };

@@ -8,7 +8,6 @@ namespace Mottainai.IntegrationTests.Classification;
 /// The two legs of a transfer between the family's accounts, found without the counterparty IBAN (the bank does not send it): "Run all rules" proposes them over the history, and the post-sync
 /// hook pairs a new movement with the leg an earlier sync of another account already imported.
 /// </summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class TransferPairingTests(PostgresFixture postgres) : ClassificationTestBase(postgres)
 {
     private async Task AssertTransferAsync(Guid id, Guid transferCategory)

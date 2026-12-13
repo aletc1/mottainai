@@ -5,7 +5,6 @@ using Mottainai.IntegrationTests.Fixtures;
 
 namespace Mottainai.IntegrationTests.Banking;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class BankConnectionTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

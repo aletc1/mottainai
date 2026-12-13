@@ -8,7 +8,6 @@ using Mottainai.Web.Infrastructure.Market.Refresh;
 
 namespace Mottainai.IntegrationTests.Market;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class MarketRefreshTests(PostgresFixture postgres)
 {
     // Wednesday 2026-01-14, 17:10 UTC: Xetra closed at 16:30 UTC (17:30 Berlin), so its end-of-day window (17:00 UTC) is due.

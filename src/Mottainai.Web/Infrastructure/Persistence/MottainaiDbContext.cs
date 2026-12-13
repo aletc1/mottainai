@@ -57,6 +57,8 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<ChangeSet> ChangeSets => Set<ChangeSet>();
 
+    public DbSet<InstrumentAnalysis> InstrumentAnalyses => Set<InstrumentAnalysis>();
+
     public DbSet<ChangeSetItem> ChangeSetItems => Set<ChangeSetItem>();
 
     public DbSet<MccRange> MccMap => Set<MccRange>();

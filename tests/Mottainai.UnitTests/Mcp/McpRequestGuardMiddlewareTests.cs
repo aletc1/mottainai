@@ -87,7 +87,7 @@ public class McpRequestGuardMiddlewareTests
         passed.ShouldBeFalse();
         context.Response.StatusCode.ShouldBe(401);
         var challenge = context.Response.Headers.WWWAuthenticate.ToString();
-        challenge.ShouldBe("Bearer resource_metadata=\"https://mottainai.test/.well-known/oauth-protected-resource/mcp\", scope=\"finance.read finance.write\"");
+        challenge.ShouldBe("Bearer resource_metadata=\"https://mottainai.test/.well-known/oauth-protected-resource/mcp\", scope=\"finance.read finance.write market.read investment.write\"");
     }
 
     [Fact]

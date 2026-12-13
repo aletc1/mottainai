@@ -35,7 +35,7 @@ public class McpClientDocumentsTests
         document!.ClientId.ShouldBe("https://claude.ai/oauth/mcp-oauth-client-metadata");
         document.Name.ShouldBe("Claude");
         document.RedirectUris.Select(u => u.OriginalString).ShouldBe(["https://claude.ai/api/mcp/auth_callback"]);
-        document.Scopes.ShouldBe(["finance.read", "finance.write", "offline_access"]);
+        document.Scopes.ShouldBe(["finance.read", "finance.write", "market.read", "investment.write", "offline_access"]);
         document.RefreshToken.ShouldBeTrue();
     }
 

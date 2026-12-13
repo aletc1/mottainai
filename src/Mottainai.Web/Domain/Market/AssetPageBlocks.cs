@@ -1,18 +1,18 @@
 namespace Mottainai.Web.Domain.Market;
 
-/// <summary>Which blocks of the asset page each asset class shows. The API returns this list, so the page and the end-to-end tests share one source of truth.</summary>
+/// <summary>Which blocks of the asset page each asset class shows (every class shows the family's analysis, INV-2). The API returns this list, so the page and the end-to-end tests share one source of truth.</summary>
 public static class AssetPageBlocks
 {
-    private static readonly PageBlock[] Priced = [PageBlock.Chart, PageBlock.Quote, PageBlock.Risk, PageBlock.Simulator, PageBlock.KeyData, PageBlock.About, PageBlock.Catalogue];
+    private static readonly PageBlock[] Priced = [PageBlock.Chart, PageBlock.Quote, PageBlock.Risk, PageBlock.Simulator, PageBlock.KeyData, PageBlock.About, PageBlock.Analysis, PageBlock.Catalogue];
 
     public static IReadOnlyList<PageBlock> For(AssetClass assetClass) => assetClass switch
     {
         // Stocks and ETPs: dividends too (an accumulating ETF says so instead of showing figures).
-        AssetClass.Stock or AssetClass.Etp => [PageBlock.Chart, PageBlock.Quote, PageBlock.Risk, PageBlock.Simulator, PageBlock.Dividends, PageBlock.KeyData, PageBlock.About, PageBlock.Catalogue],
+        AssetClass.Stock or AssetClass.Etp => [PageBlock.Chart, PageBlock.Quote, PageBlock.Risk, PageBlock.Simulator, PageBlock.Dividends, PageBlock.KeyData, PageBlock.About, PageBlock.Analysis, PageBlock.Catalogue],
         AssetClass.Crypto or AssetClass.Index or AssetClass.Commodity => Priced,
         // The remunerated account has a rate and conditions, no price.
-        AssetClass.Cash => [PageBlock.About, PageBlock.Catalogue],
-        _ => [PageBlock.About, PageBlock.Catalogue],
+        AssetClass.Cash => [PageBlock.About, PageBlock.Analysis, PageBlock.Catalogue],
+        _ => [PageBlock.About, PageBlock.Analysis, PageBlock.Catalogue],
     };
 
     /// <summary>An index has a price and a history but cannot be bought: the page says so next to its simulator.</summary>

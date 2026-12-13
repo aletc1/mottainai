@@ -6,7 +6,6 @@ using Mottainai.Web.Infrastructure.OAuth;
 namespace Mottainai.IntegrationTests.Mcp;
 
 /// <summary>The authorisation server of S9 against the real host: the order of the flow, what a consent ticket must match, and what a token is good for.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class AuthorizationServerTests(PostgresFixture postgres)
 {
     private sealed record Setup(AuthTestHost Host, Family Family, TestBrowser Browser, OAuthTestClient Client) : IAsyncDisposable
@@ -332,7 +331,7 @@ public class AuthorizationServerTests(PostgresFixture postgres)
         asMetadata.GetProperty("token_endpoint_auth_methods_supported").EnumerateArray().Select(e => e.GetString()).ShouldContain("none");
         asMetadata.GetProperty("grant_types_supported").EnumerateArray().Select(e => e.GetString()).ShouldBe(["authorization_code", "refresh_token"], ignoreOrder: true);
         asMetadata.GetProperty("authorization_response_iss_parameter_supported").GetBoolean().ShouldBeTrue();
-        asMetadata.GetProperty("scopes_supported").EnumerateArray().Select(e => e.GetString()).ShouldBeSubsetOf(["openid", "finance.read", "finance.write", "offline_access"]);
+        asMetadata.GetProperty("scopes_supported").EnumerateArray().Select(e => e.GetString()).ShouldBeSubsetOf(["openid", "finance.read", "finance.write", "market.read", "investment.write", "offline_access"]);
         asMetadata.GetProperty("scopes_supported").EnumerateArray().Select(e => e.GetString()).ShouldContain("finance.read");
         asMetadata.GetProperty("authorization_endpoint").GetString().ShouldBe(AuthTestHost.Origin + "/oauth/authorize");
 

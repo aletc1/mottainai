@@ -47,6 +47,24 @@ describe('ExplorerPage', () => {
     expect(screen.getByText(/order is curated/i)).toBeInTheDocument();
   });
 
+  it('marks the cards the family has an analysis of, and says when it is out of date', async () => {
+    mockApi({
+      '/api/market/instruments': {
+        ...all,
+        items: [
+          { ...all.items[0], analysis: { savedAt: '2026-12-12T10:00:00Z', outOfDate: false } },
+          { ...all.items[1], analysis: { savedAt: '2026-01-02T10:00:00Z', outOfDate: true } },
+          all.items[2]
+        ]
+      }
+    });
+    renderAt(<ExplorerPage />, '/market');
+
+    expect(await screen.findByText('Analysed 12/12/2026')).toBeInTheDocument();
+    expect(screen.getByText('Analysis out of date')).toBeInTheDocument();
+    expect(screen.getAllByText(/Analys/)).toHaveLength(2);
+  });
+
   it('puts the type in the address and asks the API for it', async () => {
     const calls = mockApi({ '/api/market/instruments': all });
     renderAt(<ExplorerPage />, '/market?type=crypto');

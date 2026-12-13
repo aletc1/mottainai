@@ -7,6 +7,8 @@ internal static class ConsentRequests
 {
     public const string Read = "finance.read";
     public const string Write = "finance.write";
+    public const string MarketRead = "market.read";
+    public const string InvestmentWrite = "investment.write";
     public const string OfflineAccess = "offline_access";
 
     public readonly record struct Resolved(McpAuthorizeRequest? Request, McpClientInfo? Client, string? Failure);
@@ -26,7 +28,7 @@ internal static class ConsentRequests
     public static IReadOnlyList<string> OfferedScopes(McpAuthorizeRequest request, McpClientInfo client)
     {
         var asked = request.Scopes.Count == 0 ? [Read] : request.Scopes;
-        var offered = asked.Where(client.RegisteredScopes.Contains).Where(s => s is Read or Write or OfflineAccess).ToList();
+        var offered = asked.Where(client.RegisteredScopes.Contains).Where(s => s is Read or Write or MarketRead or InvestmentWrite or OfflineAccess).ToList();
         if (client.RegisteredScopes.Contains(Read) && !offered.Contains(Read))
         {
             offered.Insert(0, Read);

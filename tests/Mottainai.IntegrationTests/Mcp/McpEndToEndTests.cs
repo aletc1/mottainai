@@ -8,7 +8,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Mcp;
 
 /// <summary>The whole journey a person has with Claude, through the official MCP client against the real host; and what must never leak while it happens.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class McpEndToEndTests(PostgresFixture postgres)
 {
     private const string SentinelDescription = "SENTINEL-DESC-7f3a Pago a MARIA";

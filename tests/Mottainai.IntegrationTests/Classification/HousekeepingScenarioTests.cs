@@ -11,7 +11,6 @@ namespace Mottainai.IntegrationTests.Classification;
 /// The reference scenario of S8: a family pays a domestic worker and the social security contribution. Three years of monthly payments, two rules written by a person, a preview of each,
 /// applied to the whole history, the yearly totals of "Housekeeping" split into Salary and Taxes, then one of the two applications undone.
 /// </summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class HousekeepingScenarioTests(PostgresFixture postgres) : ClassificationTestBase(postgres)
 {
     // A made-up IBAN that passes the check digits.

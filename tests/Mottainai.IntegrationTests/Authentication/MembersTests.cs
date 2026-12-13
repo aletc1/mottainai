@@ -4,7 +4,6 @@ using Mottainai.IntegrationTests.Fixtures;
 
 namespace Mottainai.IntegrationTests.Authentication;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class MembersTests(PostgresFixture postgres)
 {
     private static string TokenOf(JsonElement created) => created.GetProperty("link").GetString()![(created.GetProperty("link").GetString()!.IndexOf('#', StringComparison.Ordinal) + 1)..];

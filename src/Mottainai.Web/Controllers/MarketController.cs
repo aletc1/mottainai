@@ -1,5 +1,6 @@
 using DispatchR;
 using Microsoft.AspNetCore.Mvc;
+using Mottainai.Web.Application.Commands.Investment;
 using Mottainai.Web.Application.Commands.Market;
 using Mottainai.Web.Hosting;
 
@@ -42,5 +43,22 @@ public sealed class MarketController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(new GetSimulation(key, initial, monthly, years, basis, currency), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>The family's saved analysis (the latest, or <c>?version=</c>) and its versions. Only the family's own Claude writes one, over MCP: there is no endpoint that creates it.</summary>
+    [HttpGet("instruments/" + Key + "/analysis")]
+    public async Task<IActionResult> Analysis(string key, [FromQuery] int? version, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetInstrumentAnalysis(key, version), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    [HttpDelete("instruments/" + Key + "/analysis/{version:int}")]
+    public async Task<IActionResult> DeleteAnalysis(string key, int version, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new DeleteInstrumentAnalysis(key, version), cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result);
     }
 }

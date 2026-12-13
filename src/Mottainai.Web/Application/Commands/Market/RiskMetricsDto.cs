@@ -17,4 +17,5 @@ public sealed record RiskMetricsDto(
     decimal? ReturnRiskRatio,
     decimal? PositiveMonthsPct,
     string? Currency,
-    DateTimeOffset ComputedAt);
+    DateTimeOffset ComputedAt,
+    string? Source = null);

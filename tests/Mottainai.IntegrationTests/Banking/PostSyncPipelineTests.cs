@@ -7,7 +7,6 @@ using Mottainai.Web.Application.Tenancy;
 namespace Mottainai.IntegrationTests.Banking;
 
 /// <summary>The classification hook that runs after each account's sync (S8 adds the rules engine as a step).</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class PostSyncPipelineTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

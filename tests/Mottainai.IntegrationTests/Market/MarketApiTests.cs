@@ -7,7 +7,6 @@ using Mottainai.Web.Domain.Market;
 
 namespace Mottainai.IntegrationTests.Market;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class MarketApiTests(PostgresFixture postgres)
 {
     // Wednesday 2026-01-14, 18:00 UTC: Xetra has closed.
@@ -34,13 +33,14 @@ public class MarketApiTests(PostgresFixture postgres)
         await db.SaveChangesAsync(Ct);
     }
 
-    private static SearchInstrumentsHandler Search(MarketHarness harness) => new(harness.NewContext());
+    private static SearchInstrumentsHandler Search(MarketHarness harness) => new(harness.NewContext(), harness.Clock);
 
     [Fact]
     [Trait("Category", "Integration")]
     public async Task TheExplorer_OrdersByPopularityThenName_AndTheCountsFollowTheSearchNotTheType()
     {
         await using var harness = await MarketHarness.CreateAsync(postgres, Closed);
+        using var system = harness.AsSystem();
         await AddAsync(harness, "DE0000000001", "Zeta AG", AssetClass.Stock, rank: 1, ticker: "ZET");
         await AddAsync(harness, "DE0000000002", "Alfa AG", AssetClass.Stock, ticker: "ALF");
         await AddAsync(harness, "DE0000000003", "Beta AG", AssetClass.Stock, ticker: "BET");
@@ -72,6 +72,7 @@ public class MarketApiTests(PostgresFixture postgres)
     public async Task TheSearch_FindsByNameTickerAndIsin_IgnoringCaseAndAccents()
     {
         await using var harness = await MarketHarness.CreateAsync(postgres, Closed);
+        using var system = harness.AsSystem();
         await AddAsync(harness, "ES0000000001", "Iberdrola Energía", AssetClass.Stock, ticker: "IBE1");
         await AddAsync(harness, "DE0000000002", "Otra AG", AssetClass.Stock, ticker: "OTR");
 
@@ -89,6 +90,7 @@ public class MarketApiTests(PostgresFixture postgres)
     public async Task APercentSignInTheSearch_IsLiteral_NotAWildcard()
     {
         await using var harness = await MarketHarness.CreateAsync(postgres, Closed);
+        using var system = harness.AsSystem();
         await AddAsync(harness, "DE0000000001", "Alfa AG", AssetClass.Stock);
 
         (await Search(harness).Handle(new SearchInstruments("%", null, false, 1, 10), Ct)).Value!.Items.ShouldBeEmpty();
@@ -100,6 +102,7 @@ public class MarketApiTests(PostgresFixture postgres)
     public async Task Paging_IsStable_AndLimited()
     {
         await using var harness = await MarketHarness.CreateAsync(postgres, Closed);
+        using var system = harness.AsSystem();
         for (var i = 1; i <= 5; i++)
         {
             await AddAsync(harness, $"DE000000000{i}", $"Empresa {i}", AssetClass.Stock, rank: i);
@@ -137,7 +140,7 @@ public class MarketApiTests(PostgresFixture postgres)
 
         var page = (await handler.Handle(new GetInstrument("DE0000000001", null), Ct)).Value!;
 
-        page.Blocks.ShouldBe(["chart", "quote", "risk", "simulator", "dividends", "keyData", "about", "catalogue"]);
+        page.Blocks.ShouldBe(["chart", "quote", "risk", "simulator", "dividends", "keyData", "about", "analysis", "catalogue"]);
         page.Quote!.Price.ShouldBe(499m);
         page.Quote.Currency.ShouldBe("EUR");
         page.Quote.MarketOpen.ShouldBeFalse();
@@ -198,7 +201,7 @@ public class MarketApiTests(PostgresFixture postgres)
         var handler = new GetInstrumentHandler(harness.NewContext(), harness.Loader, harness.Calendar, harness.Clock);
         var page = (await handler.Handle(new GetInstrument("cash-trade-republic", null), Ct)).Value!;
 
-        page.Blocks.ShouldBe(["about", "catalogue"]);
+        page.Blocks.ShouldBe(["about", "analysis", "catalogue"]);
         page.Quote.ShouldBeNull();
         page.About!.Text.ShouldBe("Texto propio");
         page.Notices.ShouldBeEmpty();

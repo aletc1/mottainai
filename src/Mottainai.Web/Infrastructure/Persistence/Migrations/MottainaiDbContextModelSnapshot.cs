@@ -1190,6 +1190,93 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.ToTable("eb_applications", (string)null);
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.InstrumentAnalysis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AssetClass")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("asset_class");
+
+                    b.Property<string>("Context")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("context");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by_user_id");
+
+                    b.Property<Guid>("InstrumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instrument_id");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("language");
+
+                    b.Property<string>("McpClient")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("mcp_client");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origin");
+
+                    b.Property<Guid?>("SavedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("saved_by_user_id");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("schema_version");
+
+                    b.Property<string>("Sections")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("sections");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_instrument_analyses");
+
+                    b.HasIndex("InstrumentId")
+                        .HasDatabaseName("ix_instrument_analyses_instrument_id");
+
+                    b.HasIndex("TenantId", "InstrumentId", "CreatedAt")
+                        .HasDatabaseName("ix_instrument_analyses_tenant_id_instrument_id_created_at");
+
+                    b.HasIndex("TenantId", "InstrumentId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_instrument_analyses_tenant_id_instrument_id_version");
+
+                    b.ToTable("instrument_analyses", (string)null);
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.Invitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3631,6 +3718,23 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_eb_applications_tenant_members_tenant_id_owner_user_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Entities.InstrumentAnalysis", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketInstrument", null)
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrument_analyses_market_instruments_instrument_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrument_analyses_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.Invitation", b =>

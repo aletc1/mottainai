@@ -21,9 +21,7 @@ public sealed class McpAudit(IServiceScopeFactory scopes, ITenantScopeFactory te
         await using var scope = scopes.CreateAsyncScope();
         using var tenant = tenancy.BeginTenantScope(caller.TenantId);
         var db = scope.ServiceProvider.GetRequiredService<MottainaiDbContext>();
-        db.AuditLog.Add(AuditEntries.Create(caller.UserId, "mcp.tool.called", clock.GetUtcNow(), "mcp_tool", tool, new { origin = "Mcp", client = ClientLabel(caller.ClientId), tool, outcome }));
+        db.AuditLog.Add(AuditEntries.Create(caller.UserId, "mcp.tool.called", clock.GetUtcNow(), "mcp_tool", tool, new { origin = "Mcp", client = caller.ClientLabel, tool, outcome }));
         await db.SaveChangesAsync(cancellationToken);
     }
-
-    private static string ClientLabel(string clientId) => Uri.TryCreate(clientId, UriKind.Absolute, out var uri) ? uri.Host : clientId;
 }

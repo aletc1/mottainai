@@ -13,6 +13,7 @@ import { useT } from '@/lib/i18n/use-t';
 import { classLabel, describeNotice, isMarketKey } from '@/lib/market';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
 import { AboutBlock } from '@/pages/market/blocks/about-block';
+import { AnalysisBlock } from '@/pages/market/blocks/analysis-block';
 import { CatalogueBlock } from '@/pages/market/blocks/catalogue-block';
 import { DividendsBlock } from '@/pages/market/blocks/dividends-block';
 import { KeyDataBlock } from '@/pages/market/blocks/key-data-block';
@@ -145,6 +146,15 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
             return <KeyDataBlock key={block} data={detail.keyData} />;
           case 'about':
             return <AboutBlock key={block} about={detail.about} />;
+          case 'analysis':
+            return (
+              <AnalysisBlock
+                key={block}
+                instrumentKey={instrumentKey}
+                name={detail.header.name}
+                reference={detail.header.isin ?? detail.header.ticker ?? instrumentKey}
+              />
+            );
           case 'catalogue':
             return <CatalogueBlock key={block} catalogue={detail.catalogue} />;
         }

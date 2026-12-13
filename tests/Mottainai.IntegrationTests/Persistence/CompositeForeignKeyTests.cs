@@ -10,7 +10,6 @@ namespace Mottainai.IntegrationTests.Persistence;
 /// Cross-tenant references must be impossible in the database itself. These writes use the system scope with an explicit tenant, which the
 /// SaveChanges guard allows, so what rejects them here is PostgreSQL (SQLSTATE 23503, foreign key violation).
 /// </summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class CompositeForeignKeyTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
 {
     private const string ForeignKeyViolation = "23503";

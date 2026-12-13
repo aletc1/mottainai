@@ -11,7 +11,6 @@ using Mottainai.Web.Infrastructure.Persistence.Seeds;
 
 namespace Mottainai.IntegrationTests.Persistence;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class SeedAndMigrationTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
 {
     private static readonly int TemplateSize = CategoryTemplate.Keys.Count();

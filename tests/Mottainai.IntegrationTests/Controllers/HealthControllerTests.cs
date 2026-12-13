@@ -7,7 +7,6 @@ using Mottainai.Web.Application.Commands.Health;
 
 namespace Mottainai.IntegrationTests.Controllers;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class HealthControllerTests(PostgresFixture postgres)
 {
     [Fact]

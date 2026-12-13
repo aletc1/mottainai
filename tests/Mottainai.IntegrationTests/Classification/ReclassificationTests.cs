@@ -6,7 +6,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Classification;
 
 /// <summary>Bulk changes by a person: by ids or by filter, with a category, a movement type and tags, always through a change set.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class ReclassificationTests(PostgresFixture postgres) : ClassificationTestBase(postgres)
 {
     private async Task<ChangeSetDto> ProposeAsync(IReadOnlyList<Guid>? ids, TransactionFilter? filter, ManualChange change)

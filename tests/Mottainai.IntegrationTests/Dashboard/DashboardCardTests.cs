@@ -10,7 +10,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>The family's own cards: what a row adds up to, what it refuses, and that a family only ever reaches its own.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class DashboardCardTests(PostgresFixture postgres) : DashboardTestBase(postgres)
 {
     private static DashboardCardRowInput Row(string label, Guid? category = null, Guid? tag = null, string? sign = null) => new(label, category, tag, sign);

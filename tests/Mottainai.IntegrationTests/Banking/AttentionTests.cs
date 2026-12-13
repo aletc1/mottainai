@@ -5,7 +5,6 @@ using Mottainai.IntegrationTests.Fixtures;
 namespace Mottainai.IntegrationTests.Banking;
 
 /// <summary>What needs a person (<c>/api/attention</c>) and how superseded, cancelled and missing movements show in the lists and the summary (docs/decisions/0010-pending-in-totals.md).</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class AttentionTests(PostgresFixture postgres)
 {
     private static async Task<Guid> AddConnectionAsync(BankingTestHost host, Family family, string bank, string set)

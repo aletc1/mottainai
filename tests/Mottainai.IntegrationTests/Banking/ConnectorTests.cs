@@ -9,7 +9,6 @@ using Mottainai.Web.Domain.Enums;
 
 namespace Mottainai.IntegrationTests.Banking;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class ConnectorTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

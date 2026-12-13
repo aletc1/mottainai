@@ -10,7 +10,6 @@ using OpenIddict.Abstractions;
 namespace Mottainai.IntegrationTests.Mcp;
 
 /// <summary>How a client becomes known: a published metadata document fetched with every guard on, or dynamic registration. The fetch is stubbed, never the network.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class ClientRegistrationTests(PostgresFixture postgres)
 {
     private const string ClaudeClientId = "https://claude.ai/oauth/mcp-oauth-client-metadata";

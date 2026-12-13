@@ -1,4 +1,5 @@
 using System.Globalization;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -11,14 +12,46 @@ namespace Mottainai.Web.Mcp;
 /// </summary>
 public static partial class McpFilters
 {
-    /// <summary>A tool is read-only only if it says so. Anything else needs write access: a tool nobody classified fails closed.</summary>
+    /// <summary>
+    /// A tool is listed only if it is classified (<see cref="McpAccessAttribute"/>) and the connection's scopes allow that class. The SDK's read-only hint is not used:
+    /// it cannot say which scope a tool needs, and a market tool is read-only yet must stay hidden from a connection that has only finance access.
+    /// </summary>
     public static McpRequestHandler<ListToolsRequestParams, ListToolsResult> ListTools(McpRequestHandler<ListToolsRequestParams, ListToolsResult> next) =>
         async (context, cancellationToken) =>
         {
             var result = await next(context, cancellationToken);
             var caller = context.Services!.GetRequiredService<McpCaller>();
-            result.Tools = result.Tools.Where(tool => caller.Allows(tool.Annotations?.ReadOnlyHint == true ? McpAccess.Read : McpAccess.Write)).ToList();
+            result.Tools = result.Tools.Where(tool => McpCatalogue.Tools.TryGetValue(tool.Name, out var access) && caller.Allows(access)).ToList();
             return result;
+        };
+
+    /// <summary>Prompts follow the same rule as tools.</summary>
+    public static McpRequestHandler<ListPromptsRequestParams, ListPromptsResult> ListPrompts(McpRequestHandler<ListPromptsRequestParams, ListPromptsResult> next) =>
+        async (context, cancellationToken) =>
+        {
+            var result = await next(context, cancellationToken);
+            var caller = context.Services!.GetRequiredService<McpCaller>();
+            result.Prompts = result.Prompts.Where(prompt => McpCatalogue.Prompts.TryGetValue(prompt.Name, out var access) && caller.Allows(access)).ToList();
+            return result;
+        };
+
+    /// <summary>A prompt that is not classified, or that the scopes do not allow, is refused as if it did not exist for this connection.</summary>
+    public static McpRequestHandler<GetPromptRequestParams, GetPromptResult> GetPrompt(McpRequestHandler<GetPromptRequestParams, GetPromptResult> next) =>
+        async (context, cancellationToken) =>
+        {
+            var caller = context.Services!.GetRequiredService<McpCaller>();
+            var name = context.Params?.Name ?? string.Empty;
+            if (!caller.IsConnected || !McpCatalogue.Prompts.TryGetValue(name, out var access))
+            {
+                throw new McpProtocolException(McpRefusals.Describe("unknown-prompt"), McpErrorCode.InvalidParams);
+            }
+
+            if (!caller.Allows(access))
+            {
+                throw new McpProtocolException(McpRefusals.Describe(McpAccessRules.RefusalCode(access)), McpErrorCode.InvalidParams);
+            }
+
+            return await next(context, cancellationToken);
         };
 
     public static McpRequestHandler<CallToolRequestParams, CallToolResult> CallTool(McpRequestHandler<CallToolRequestParams, CallToolResult> next) =>
@@ -52,10 +85,10 @@ public static partial class McpFilters
 
             if (!caller.Allows(access.Value))
             {
-                return await Finish(Refusal(McpRefusals.Describe("write-access-needed")), "denied");
+                return await Finish(Refusal(McpRefusals.Describe(McpAccessRules.RefusalCode(access.Value))), "denied");
             }
 
-            if (access == McpAccess.Write)
+            if (McpAccessRules.IsWrite(access.Value))
             {
                 var wait = services.GetRequiredService<McpWriteQuota>().TryTake(caller.AuthorizationId, caller.UserId);
                 if (wait > 0)

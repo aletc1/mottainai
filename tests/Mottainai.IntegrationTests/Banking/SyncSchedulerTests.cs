@@ -5,7 +5,6 @@ using Mottainai.Web.Infrastructure.Banking.Sync;
 namespace Mottainai.IntegrationTests.Banking;
 
 /// <summary>The scheduled window across families: what it queues, what it skips and why, and that two replicas plan it once.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class SyncSchedulerTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

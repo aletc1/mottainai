@@ -9,7 +9,7 @@ namespace Mottainai.IntegrationTests.Banking;
 /// Invariant 7 across the whole connection flow: the one-time authorisation code, the <c>state</c> and the JWTs reach no log line, exception or trace tag, on success and on every way the callback is
 /// refused. The redirect is the sensitive moment: both secrets are in its query string.
 /// </summary>
-[Collection(PostgresCollectionDefinition.Name)]
+[Collection(SerialCollectionDefinition.Name)]
 public class BankingLogGuardTests(PostgresFixture postgres)
 {
     private const string CodeSentinel = "SENTINEL-CODE-K3-0123456789";

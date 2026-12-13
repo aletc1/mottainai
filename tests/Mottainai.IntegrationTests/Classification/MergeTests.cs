@@ -8,7 +8,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Classification;
 
 /// <summary>Merging a node into another: movements, tags, children and rules move; the source is archived; the set is recorded and cannot be undone as a whole.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class MergeTests(PostgresFixture postgres) : ClassificationTestBase(postgres)
 {
     private Task<Result<MergeResultDto>> MergeAsync(TreeKind kind, Guid source, Guid target) => H.AskAsync(m => m.Send(new MergeNodes(kind, source, target, Ui), Ct));

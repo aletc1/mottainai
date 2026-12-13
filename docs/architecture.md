@@ -35,6 +35,9 @@ Hosting/          pipeline helpers (static files, SPA fallback)
 Market data (INV-1) lives in the same layers under `Market` folders and is **global**, not tenant, data: tables without `tenant_id` ([ADR 0017](decisions/0017-market-data-global-reference.md)), sources behind
 interfaces in `Application/Market`, a scheduler and worker in `Infrastructure/Market/Refresh`, and `/api/market` for any member and `/api/admin/market` for the platform administrator. See [market-data.md](market-data.md).
 
+The family's saved investment analyses (INV-2) are **tenant** data that points at that global data: `Domain/Investment` (the analysis schema, pure), `Application/Investment` (freshness) and `Application/Commands/Investment`
+(save, get, delete), with the MCP adapters in `Mcp/Tools/MarketTools.cs`, `Mcp/Tools/AnalysisWriteTools.cs` and the prompt in `Mcp/Prompts`. See [mcp.md](mcp.md) and [ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md).
+
 Dependency rule (enforced by review, namespaces `Mottainai.Web.*`):
 
 - `Domain` depends on nothing.

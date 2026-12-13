@@ -8,7 +8,6 @@ using Mottainai.Web.Application.Abstractions;
 namespace Mottainai.IntegrationTests.Classification;
 
 /// <summary>The HTTP surface of S8: who may use it, CSRF, status codes and the shape of what comes back.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class ClassificationApiTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

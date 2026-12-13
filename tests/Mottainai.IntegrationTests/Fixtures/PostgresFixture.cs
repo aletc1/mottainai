@@ -4,7 +4,7 @@ using Testcontainers.PostgreSql;
 namespace Mottainai.IntegrationTests.Fixtures;
 
 /// <summary>
-/// One throwaway PostgreSQL container shared by every test in the <see cref="PostgresCollectionDefinition"/>.
+/// One throwaway PostgreSQL container shared by every test class of the run (an assembly fixture).
 /// It is unrelated to the persistent local development container (<c>mottainai-postgres</c>).
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
@@ -12,7 +12,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     // Same major version as the local development container and Azure.
     // The database is thrown away at the end of the run, so durability is pure cost: no fsync, no synchronous commits (each test commits many times).
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17")
-        .WithCommand("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off")
+        .WithCommand("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off", "-c", "max_connections=1000")
         .Build();
 
     public string ConnectionString => _container.GetConnectionString();
@@ -64,14 +64,16 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public async Task RunScriptAsync(string database, string sql, IReadOnlyDictionary<string, string>? variables = null)
     {
-        await _container.CopyAsync(System.Text.Encoding.UTF8.GetBytes(sql), "/tmp/script.sql");
+        // A file name of its own: classes run in parallel against this one container.
+        var file = $"/tmp/script-{Guid.NewGuid():N}.sql";
+        await _container.CopyAsync(System.Text.Encoding.UTF8.GetBytes(sql), file);
         var command = new List<string> { "psql", "-U", "postgres", "-d", database, "-v", "ON_ERROR_STOP=1" };
         foreach (var (name, value) in variables ?? new Dictionary<string, string>())
         {
             command.AddRange(["-v", $"{name}={value}"]);
         }
 
-        command.AddRange(["-f", "/tmp/script.sql"]);
+        command.AddRange(["-f", file]);
         var result = await _container.ExecAsync(command);
         if (result.ExitCode != 0)
         {

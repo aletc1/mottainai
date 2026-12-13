@@ -4,7 +4,6 @@ using Npgsql;
 namespace Mottainai.IntegrationTests.Banking;
 
 /// <summary>One run per connection at a time, whatever started it (docs/decisions/0009-sync-concurrency-control.md), and the time budget of an incremental run.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class SyncConcurrencyTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

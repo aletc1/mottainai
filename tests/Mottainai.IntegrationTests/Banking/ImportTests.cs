@@ -7,7 +7,6 @@ using Mottainai.Web.Application.Banking.Import;
 
 namespace Mottainai.IntegrationTests.Banking;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class ImportTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

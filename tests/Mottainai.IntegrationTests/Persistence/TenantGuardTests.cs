@@ -6,7 +6,6 @@ using Mottainai.Web.Domain.Enums;
 
 namespace Mottainai.IntegrationTests.Persistence;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class TenantGuardTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
 {
     private static Category NewCategory(Guid tenantId, string key = "new-category") =>

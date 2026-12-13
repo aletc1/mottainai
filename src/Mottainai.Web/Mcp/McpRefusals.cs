@@ -60,6 +60,27 @@ public static class McpRefusals
         ["invalid-iban-hash"] = "That stored IBAN condition is malformed. Give the IBAN again.",
         ["rule-changed"] = "Someone changed the rule at the same time. Read it again with get_rule and retry.",
 
+        // Market information and analyses (INV-2)
+        ["instrument-not-found"] = "That asset does not exist, or has no data of that kind. Use search_instruments to find its key.",
+        ["invalid-range"] = "Unknown range. Use 1M, 6M, 1Y, 5Y or MAX.",
+        ["intraday-not-available"] = "Intraday prices are not available to tools. Use 1M for the most recent daily history.",
+        ["invalid-basis"] = "Unknown basis. Use TotalReturn or PriceOnly.",
+        ["invalid-currency"] = "Unknown currency. Use EUR or USD, or leave it out for the quoted currency.",
+        ["invalid-type"] = "Unknown type. Use stock, etp, crypto, index, commodity, cash or other.",
+        ["invalid-page"] = "The page must be 1 or more.",
+        ["invalid-simulation"] = "Check the simulation: amounts of 0 or more (not both 0), and 1 to 30 years.",
+        ["no-history"] = "This asset has no price history stored yet. Try again in a moment, or use get_instrument to see which sources failed.",
+        ["analysis-not-found"] = "There is no such version. Use get_saved_analysis to see the versions that exist.",
+        ["analysis-invalid-sections"] = "sections must be an object with the section names as keys.",
+        ["analysis-invalid-language"] = "language must be a code such as es or en.",
+        ["analysis-unknown-field"] = "The analysis has a section that does not exist. Use only summary, performanceAndRisk, income, whatToWatch and openQuestions.",
+        ["analysis-verdict-field"] = "The analysis has a field that reads as a verdict or advice. There is no place for buy or sell, target prices or portfolio splits: describe and explain, the person decides.",
+        ["analysis-section-missing"] = "A required section is missing or empty. summary, performanceAndRisk and whatToWatch are required.",
+        ["analysis-section-invalid"] = "A section must be a single text.",
+        ["analysis-section-too-long"] = "A section is longer than its limit (summary 800, performanceAndRisk 1500, income 600, whatToWatch 1200, openQuestions 800 characters). Shorten it.",
+        ["analysis-too-large"] = "The analysis is too large. Shorten the sections.",
+        ["analysis-save-conflict"] = "Another save happened at the same moment. Check get_saved_analysis and, if yours is not there, save again.",
+
         // Trees
         ["invalid-name"] = "Check the name: up to 200 characters and no \"/\".",
         ["invalid-node"] = "Give a path (like Housekeeping/Taxes) and, for a new top-level category, optionally its kind.",
@@ -93,6 +114,9 @@ public static class McpRefusals
         // MCP's own
         ["not-for-mcp"] = "That change set is too large for a connection to apply or undo (the limit is 2,000 movements). Do it in the app, or propose a smaller one.",
         ["write-access-needed"] = "This connection was not granted write access. Disconnect and connect again, leaving \"Change how it is classified\" ticked.",
+        ["market-access-needed"] = "This connection was not granted market access. Disconnect and connect again, leaving \"Read market information\" ticked.",
+        ["investment-write-needed"] = "This connection cannot save analyses. Disconnect and connect again, leaving both \"Read market information\" and \"Save investment analyses for your family\" ticked.",
+        ["unknown-prompt"] = "There is no such prompt for this connection.",
         ["unknown-tool"] = "There is no such tool.",
         ["tool-unavailable"] = "That tool is not available to this connection.",
         ["both-or-neither"] = "Give exactly one of the alternatives named in the tool description.",

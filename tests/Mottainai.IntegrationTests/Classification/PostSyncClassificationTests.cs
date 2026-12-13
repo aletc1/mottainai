@@ -5,7 +5,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Classification;
 
 /// <summary>The rules engine in the post-sync hook of S7: only what nobody classified, one System change set per run, nothing twice.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class PostSyncClassificationTests(PostgresFixture postgres) : ClassificationTestBase(postgres)
 {
     private Task RunHookAsync(Guid? runId, params Guid[] ids) => H.RunPostSyncAsync(runId, ids);

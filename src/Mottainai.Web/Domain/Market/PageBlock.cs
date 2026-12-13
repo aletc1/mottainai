@@ -10,5 +10,7 @@ public enum PageBlock
     Dividends,
     KeyData,
     About,
+    /// <summary>The family's saved analysis of the instrument, written by its Claude (INV-2). Shown for every class.</summary>
+    Analysis,
     Catalogue,
 }

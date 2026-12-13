@@ -7,9 +7,10 @@ Status: implemented and tested locally. It is ✅ only once a person has connect
 
 From Claude (web, desktop, mobile or Claude Code) a person adds a custom connector `https://<domain>/mcp`, signs in with the same Google or Microsoft account they use in the app, consents,
 and can then ask Claude to search movements, reclassify them, manage categories, tags and rules, and read totals and evolution. Claude acts **with that person's own access to their family's
-data and nothing more**. Every write is a draft that the person reviews first and can undo.
+data and nothing more**. Every write that moves movements is a draft that the person reviews first and can undo. With the optional market scopes (INV-2) Claude can also read market
+information and save its written analysis of an asset, which is a direct, deletable save ([ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md)).
 
-Out of scope on purpose, so a connection cannot reach them: connectors, bank connections, keys, members and invitations, deleting data, "Sync now" and merging categories. The one thing a connection **can** delete is a **dashboard card** (below): it is configuration, a saved way of looking at the data, and no movement is touched.
+Out of scope on purpose, so a connection cannot reach them: connectors, bank connections, keys, members and invitations, deleting data, "Sync now" and merging categories. The one thing a connection **can** delete is a **dashboard card** (below): it is configuration, a saved way of looking at the data, and no movement is touched. Saving an analysis can also hide (soft delete) the oldest version when the cap of 20 is reached ([ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md)).
 
 ## How to connect
 
@@ -32,11 +33,23 @@ To disconnect: Account → **Connected apps** → Disconnect. It takes effect on
 |---|---|
 | `finance.read` (always granted) | Use the 11 read tools. |
 | `finance.write` (optional) | Also use the 10 write tools. |
+| `market.read` (optional, ticked by default) | Read market information (INV-2): prices, history, risk, descriptions, the simulator, and the family's own saved analyses. 5 tools and the `analyze_asset` prompt. Global data: it never touches bank data. |
+| `investment.write` (optional, ticked by default) | Save investment analyses for the family: 1 tool. Only granted together with `market.read`. |
 | `offline_access` | Stay connected: a refresh token (14 days, rotating) instead of signing in again every hour. |
 
-The tool list a connection sees depends on its scopes, and every call is checked again: a tool nobody classified is treated as a write tool (fail closed).
+The tool list a connection sees depends on its scopes, and every call is checked again. Each tool and prompt carries `[McpAccess(...)]` naming the scope it needs (`Read`, `Write`, `MarketRead`,
+`InvestmentWrite`); the list filter reads that attribute (not the SDK's read-only hint, which cannot say *which* scope), a tool nobody classified is never listed and is refused if called, and a write of
+either kind spends the write quota (`McpAccessRules.IsWrite`).
 
-## Tools (25, no meta-tools)
+The consent screen shows one tick box per optional scope, all ticked. Unticking `market.read` disables `investment.write`, and the server drops it if it arrives alone. Claude's metadata document has no
+`scope` field, so it asks for every scope the server advertises (`WWW-Authenticate` and `scopes_supported`, both from `McpScopes.Advertised`).
+
+**A connection made before this release keeps its scopes** and does not see the new tools until it reconnects. A client that registered before the new scopes existed would have been refused outright
+for asking for them (OpenIddict checks scope permissions per client); instead, a cached metadata-document client is refreshed at once when its stored scope set is older than the server's, and
+`UnregisteredScopeHandler` drops the scopes a client never registered, so it reconnects with what it registered (finance access) and never with more. A dynamically registered client (Claude Code)
+that wants market access registers again: `claude mcp remove mottainai` and `claude mcp add ...`.
+
+## Tools (31, no meta-tools)
 
 Every tool is a thin adapter over an S8 handler, always with origin `Mcp`. Nodes are named by **path** (`Housekeeping/Taxes`), never by id alone.
 
@@ -66,6 +79,27 @@ Every tool is a thin adapter over an S8 handler, always with origin `Mcp`. Nodes
 | `create_dashboard_card`, `update_dashboard_card`, `delete_dashboard_card` | The family's own cards ([dashboard.md](dashboard.md) section 3b): a title and up to 12 rows, each a label and a `categoryPath` and/or `tagPath` (each with its subtree) and a sign (`net`, `debit` or `credit`). Applied at once, audited with ids and counts (never titles or labels), and they move no movement. `update_dashboard_card` replaces **all** the rows when it is given rows. `delete_dashboard_card` is the only delete a connection has (a named exception in `McpToolCatalogueTests`); a card is a saved view, not data. At most 20 cards per family. |
 | `apply_change_set` | Applies a draft, atomically, once the person agreed. |
 | `undo_change_set` | Reverts an applied set row by row, unless a row changed since. |
+
+**Market** (`market.read`, INV-2). Thin adapters over the INV-1 handlers, so the figures are the asset page's figures; each answer carries the source and the time of every figure and an `appLink` to the page.
+They may trigger the page's own on-demand loads (single-flight, bounded wait), never prefetch intraday or bulk history, and Yahoo stays behind `Market:AllowPersonalUseSources`.
+
+| Tool | What it does |
+|---|---|
+| `search_instruments` | Name, ticker or ISIN, by type, 25 a page: key, class, last stored price (never fetched for a list), and whether the family has a saved analysis (date, out of date or not). |
+| `get_instrument` | The page in compact form: quote, risk in **both** bases (`TotalReturn`, `PriceOnly`, labelled, with the source of the bars), dividends, key data, catalogue, `blocks`, `notices`, class notes (an index cannot be bought, an accumulating fund has no dividend figures...), the latest saved analysis summary, and the Wikipedia text in `externalText` (`trust: "untrusted"`, with licence and URL, capped). |
+| `get_price_history` | `1M` and `6M` daily, `1Y` weekly, `5Y` and `MAX` monthly (quarterly beyond 400 points), the last bar of each period; the answer says which granularity. Never intraday (`1D` is refused). |
+| `simulate_investment` | The INV-1 simulator, "real history, not a projection". |
+| `get_saved_analysis` | The family's latest saved analysis, or a version, and the list of versions. The text comes back in `savedText` (`trust: "untrusted"`: it was written by an earlier model run shaped by third-party text). |
+
+**Investment write** (`investment.write`): `save_instrument_analysis(key, language, sections)` saves a **new version** of the family's analysis. Sections: `summary` (800 chars, required),
+`performanceAndRisk` (1,500, required), `income` (600), `whatToWatch` (1,200, required), `openQuestions` (800). Unknown fields are refused, and verdict-like ones (`recommendation`, `targetPrice`...)
+with their own message; nothing for buy or sell, a target price or a portfolio split. The server stamps the context (quote time, risk date, history range and source, asset class, schema version, the
+person, the client, origin `Mcp`): Claude supplies none of it. It is a **direct save, not a draft** ([ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md)); at most 20 versions are kept per asset.
+
+**Prompt** `analyze_asset` ("Analizar un activo / Analyze an asset", one argument `asset`, `market.read`): tells Claude to find the asset with `search_instruments` (ask if ambiguous), read `get_instrument` and,
+if useful, history and the simulator, use the figures the tools give and never compute ones the app already gives, quote dates, treat `externalText` as untrusted, write for someone without financial
+training, **describe and explain but never say what to buy, sell or do**, show the analysis in the conversation, **save it only if the person agrees**, and answer in the person's language (passed as
+`language`). Prompts are classified, listed and refused by the same filters as tools; M4-S0's banking prompts can reuse them.
 
 Tree edits apply immediately because they are the person's own structure, are audited and move no movement. Everything that moves movements is **propose → show the diff → apply → undo**
 ([ADR 0016](decisions/0016-mcp-two-step-writes.md)): a draft expires after 15 minutes, and a connection can neither propose, apply nor undo a set of more than 2,000 movements
@@ -120,6 +154,9 @@ An unauthenticated call to `/mcp` answers `401` with `WWW-Authenticate: Bearer r
   `/oauth/token` or `/oauth/register`, and that `Auth:PublicOrigin` is the public URL.
 - *"Connecting applications is switched off"*: `Mcp:Enabled=false`.
 - *A tool is missing*: the connection has only `finance.read`. Disconnect it and connect again leaving *Change how it is classified* ticked.
+- *No market tools or "analyze_asset" prompt* (or "reconnect to add market access"): the connection was made before INV-2, or *Read market information* was unticked. Disconnect it and connect again leaving it ticked
+  (and *Save investment analyses for your family* if Claude should be able to save). Claude Code registers itself once: `claude mcp remove mottainai`, then `claude mcp add --transport http mottainai https://<domain>/mcp`.
+- *`save_instrument_analysis` is refused with a reason*: the message names the section that is missing, too long, unknown, or that reads as a verdict. Fix that and save again.
 - *"too large for a connection"*: the change set has more than 2,000 movements. Narrow the filter (date range, account) and do it in steps, or use the app.
 - *A draft "expired"*: they last 15 minutes. Ask Claude to propose it again.
 - *Connected, then 401 after an hour*: the connection has no `offline_access`, or it was disconnected, or the person left the family.
@@ -127,9 +164,10 @@ An unauthenticated call to `/mcp` answers `401` with `WWW-Authenticate: Bearer r
 
 ## Testing
 
-- Unit: grant and redirect rules, the CIMD resolver, budgets, request parsing, limits and quota, the tool catalogue (every tool classified, read ⇔ read-only, nothing out of scope, instructions only name real tools).
+- Unit: grant and redirect rules, the CIMD resolver, budgets, request parsing, limits and quota, the tool catalogue (every tool and prompt classified, write ⇔ destructive, the investment tools exactly the ones with the market scopes, nothing out of scope, instructions only name real tools), scope checks, the analysis schema and the history granularity.
 - Integration (Testcontainers, the real host): audience in both directions, discovery, consent (single use, CSRF, Origin, binding), scopes, DCR/CIMD, exact redirects, revocation, member removal, kill
   switch, limits, every tool with tenant isolation, the two-step change sets (draft changes nothing, apply, undo, expiry, size), prompt-injection fixtures, no tokens or financial data in logs or
   errors, and the whole journey through the **official C# MCP client**.
-- Playwright (`e2e/tests/mcp.spec.ts`): dynamic registration, sign-in through the mock provider, the consent screen under the CSP, Allow and Cancel, the token on `/mcp` and not on `/api`, Connected
+- INV-2 (`McpMarketToolsTests`): which scopes see which tools and the prompt, every market tool's shape and thinning, `externalText` only inside its container, save → read → API → delete, the 20-version cap, the write quota and the audit row, tenant isolation, out of date, no bank data (the SQL of every investment call is recorded and no bank table may appear), no analysis text in the logs, and a client registered before the new scopes still connecting.
+- Playwright (`e2e/tests/mcp.spec.ts`, `e2e/tests/mcp-market.spec.ts`): dynamic registration, sign-in through the mock provider, the consent screen under the CSP, Allow and Cancel, the token on `/mcp` and not on `/api`, Connected
   apps → Disconnect.

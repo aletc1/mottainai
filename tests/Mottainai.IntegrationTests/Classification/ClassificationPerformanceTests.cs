@@ -11,7 +11,7 @@ namespace Mottainai.IntegrationTests.Classification;
 /// Applying a rule over a family's whole history: 50,000 movements (about ten years of a busy household). The measurements go to the test output and to docs/classification.md; the assertion is a
 /// generous bound so a slow CI machine does not make it flaky, and a real regression (something quadratic) still fails it.
 /// </summary>
-[Collection(PostgresCollectionDefinition.Name)]
+[Collection(SerialCollectionDefinition.Name)]
 public class ClassificationPerformanceTests(PostgresFixture postgres) : ClassificationTestBase(postgres)
 {
     private const int Rows = 50_000;

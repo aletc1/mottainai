@@ -6,7 +6,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Mcp;
 
 /// <summary>Account → Connected apps: a person sees and ends only their own connections, and ending one is felt on the very next call and refresh.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class ConnectedAppsTests(PostgresFixture postgres)
 {
     private sealed record Person(Guid UserId, TestBrowser Browser, OAuthTestClient Client, OAuthTestClient.Tokens Tokens);

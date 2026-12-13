@@ -4,7 +4,6 @@ using Mottainai.Web.Application.Market;
 
 namespace Mottainai.IntegrationTests.Market;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class InstrumentDataLoaderTests(PostgresFixture postgres)
 {
     // Wednesday 2026-01-14: Xetra is open from 08:00 to 16:30 UTC.

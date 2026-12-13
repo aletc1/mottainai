@@ -8,11 +8,13 @@ namespace Mottainai.Web.Mcp;
 /// </summary>
 public static class McpChallenge
 {
+    private static readonly string AdvertisedScopes = string.Join(' ', McpScopes.Advertised);
+
     public static Task WriteAsync(HttpContext context, McpUrls urls, int status, string? error = null, string? description = null)
     {
         var header = error is null
-            ? $"Bearer resource_metadata=\"{urls.ProtectedResourceMetadata}\", scope=\"{McpScopes.Read} {McpScopes.Write}\""
-            : $"Bearer error=\"{error}\", error_description=\"{description}\", resource_metadata=\"{urls.ProtectedResourceMetadata}\", scope=\"{McpScopes.Read} {McpScopes.Write}\"";
+            ? $"Bearer resource_metadata=\"{urls.ProtectedResourceMetadata}\", scope=\"{AdvertisedScopes}\""
+            : $"Bearer error=\"{error}\", error_description=\"{description}\", resource_metadata=\"{urls.ProtectedResourceMetadata}\", scope=\"{AdvertisedScopes}\"";
 
         context.Response.StatusCode = status;
         context.Response.Headers.WWWAuthenticate = header;

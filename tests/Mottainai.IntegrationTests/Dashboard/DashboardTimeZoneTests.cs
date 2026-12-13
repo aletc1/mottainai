@@ -4,7 +4,6 @@ using Mottainai.IntegrationTests.Fixtures;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>"Today" is the date in the family's time zone (Madrid unless set), not the UTC date: late on the last day of a month, a family in Madrid is already in the next one.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class DashboardTimeZoneTests(PostgresFixture postgres) : DashboardTestBase(postgres)
 {
     [Fact]

@@ -4,7 +4,6 @@ using Mottainai.IntegrationTests.Fixtures;
 namespace Mottainai.IntegrationTests.Hosting;
 
 /// <summary>What exists only to help development must not exist in Production: a real 404, never the SPA and never a response from the endpoint.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class DevelopmentOnlyRoutesTests(PostgresFixture postgres)
 {
     [Theory]

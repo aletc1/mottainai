@@ -20,10 +20,13 @@ public static class McpServerExtensions
             })
             .WithHttpTransport(transport => transport.Stateless = true)
             .WithToolsFromAssembly(typeof(McpServerExtensions).Assembly)
+            .WithPromptsFromAssembly(typeof(McpServerExtensions).Assembly)
             .WithRequestFilters(filters =>
             {
                 filters.AddListToolsFilter(McpFilters.ListTools);
                 filters.AddCallToolFilter(McpFilters.CallTool);
+                filters.AddListPromptsFilter(McpFilters.ListPrompts);
+                filters.AddGetPromptFilter(McpFilters.GetPrompt);
             });
 
         return services;

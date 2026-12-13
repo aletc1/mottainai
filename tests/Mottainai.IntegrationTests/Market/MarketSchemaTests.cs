@@ -5,7 +5,6 @@ using Mottainai.Web.Domain.Market;
 namespace Mottainai.IntegrationTests.Market;
 
 /// <summary>The market tables are global (no tenant scope is needed to read or write them) and the refresh runs are their own lock (docs/decisions/0009 pattern).</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class MarketSchemaTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private TestDatabase _database = null!;

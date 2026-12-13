@@ -9,7 +9,6 @@ namespace Mottainai.IntegrationTests.Persistence;
 /// Runs the very script the pipeline runs (infra/dbinit/roles.sql), then the migrate verb as the owner role, and checks what the
 /// application role can and cannot do: data manipulation yes, DDL and the protected tables no.
 /// </summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class DatabaseRoleTests(PostgresFixture postgres)
 {
     private const string AccessDenied = "42501";

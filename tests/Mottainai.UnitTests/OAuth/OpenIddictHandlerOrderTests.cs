@@ -41,4 +41,15 @@ public class OpenIddictHandlerOrderTests
     {
         OpenIddictServerHandlers.Discovery.AttachEndpoints.Descriptor.Order.ShouldBeLessThan(int.MaxValue);
     }
+
+    [Fact]
+    public void TheUnregisteredScopeFilter_RunsAfterTheClientIsKnown_AndBeforeOpenIddictChecksScopePermissions()
+    {
+        var order = OpenIddictServerHandlers.Authentication.ValidateScopePermissions.Descriptor.Order - 1;
+
+        order.ShouldBeLessThan(OpenIddictServerHandlers.Authentication.ValidateScopePermissions.Descriptor.Order);
+        // The metadata-document fetch (which may refresh a stale client) runs first, so the filter sees the client's current permissions.
+        order.ShouldBeGreaterThan(OpenIddictServerHandlers.Authentication.ValidateClientIdParameter.Descriptor.Order + 1);
+        order.ShouldBeGreaterThan(OpenIddictServerHandlers.Authentication.ValidateScopes.Descriptor.Order);
+    }
 }
