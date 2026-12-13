@@ -99,6 +99,13 @@ const messages: Record<string, string> = {
   'max-depth': 'That is too many levels deep.',
   'too-deep': 'That is too many levels deep.',
   'tree-too-large': 'There are too many items in this tree.',
+  // Connected apps (MCP)
+  'invalid-request': 'This connection request is not valid. Start it again from the application.',
+  'unknown-client':
+    'That application is not known, or it asked to be sent somewhere it did not register. Start again from the application.',
+  'client-cannot-read': 'That application cannot ask for read access, so it cannot be connected.',
+  'mcp-disabled': 'Connecting applications is switched off.',
+  'no-family': 'Only a member of a family can connect an application.',
   // Rules and change sets
   'rule-not-found': 'That rule does not exist any more.',
   'rule-changed': 'The rule was edited by someone else. Reload it and try again.',

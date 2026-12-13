@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Infrastructure.Identity;
+using Mottainai.Web.Infrastructure.OAuth;
 using Mottainai.Web.Infrastructure.Persistence;
 
 namespace Mottainai.IntegrationTests.Persistence;
@@ -12,6 +13,7 @@ public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBas
     // Global reference data, the sync windows (counts only) and the ASP.NET Identity tables are the only entities without a tenant. Anything else must be tenant-scoped.
     private static bool IsAllowlistedGlobal(Type type) =>
         type == typeof(MccRange) || type == typeof(SyncWindow) || type == typeof(ApplicationUser) || type == typeof(AuthSession) || type == typeof(PlatformAdmin)
+        || type == typeof(OAuthConsentTicket) || type.Namespace?.StartsWith("OpenIddict.EntityFrameworkCore.Models", StringComparison.Ordinal) == true
         || type.Namespace?.StartsWith("Microsoft.AspNetCore.Identity", StringComparison.Ordinal) == true
         || type.Namespace?.StartsWith("Microsoft.AspNetCore.DataProtection", StringComparison.Ordinal) == true;
 
@@ -46,7 +48,7 @@ public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBas
             """);
 
         // tenants is the tenant itself; mcc_map is global reference data; sync_windows is global and holds counts only; the rest belongs to EF Core and ASP.NET Identity.
-        tablesWithoutTenantId.Where(t => !t.StartsWith("AspNet", StringComparison.Ordinal)).ShouldBe(["__EFMigrationsHistory", "auth_sessions", "data_protection_keys", "mcc_map", "platform_admins", "sync_windows", "tenants"]);
+        tablesWithoutTenantId.Where(t => !t.StartsWith("AspNet", StringComparison.Ordinal)).ShouldBe(["__EFMigrationsHistory", "auth_sessions", "data_protection_keys", "mcc_map", "oauth_applications", "oauth_authorizations", "oauth_consent_tickets", "oauth_scopes", "oauth_tokens", "platform_admins", "sync_windows", "tenants"]);
     }
 
     [Fact]

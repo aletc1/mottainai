@@ -5,12 +5,14 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
+using OpenIddict.EntityFrameworkCore.Models;
 using Mottainai.Web.Application;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
 using Mottainai.Web.Domain.ValueObjects;
 using Mottainai.Web.Infrastructure.Identity;
+using Mottainai.Web.Infrastructure.OAuth;
 using Mottainai.Web.Infrastructure.Persistence.Converters;
 
 namespace Mottainai.Web.Infrastructure.Persistence;
@@ -79,6 +81,9 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
+    // Global tables of S9 (ADR 0014/0015): the OpenIddict stores (applications, authorizations, scopes, tokens) and the single-use consent tickets.
+    public DbSet<OAuthConsentTicket> OAuthConsentTickets => Set<OAuthConsentTicket>();
+
     // Read by the query filters. They must be members of the context instance, never a captured service: EF caches the model once per
     // context type and re-evaluates these members on the current instance for every query.
     private bool IsSystemScope => tenantContext.IsSystem;
@@ -129,6 +134,13 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
         }
 
         builder.Entity<DataProtectionKey>().ToTable("data_protection_keys");
+
+        // OpenIddict (S9) in the model, not in the options: the test and design-time contexts build their options by hand and must not diverge.
+        builder.UseOpenIddict<Guid>();
+        builder.Entity<OpenIddictEntityFrameworkCoreApplication<Guid>>().ToTable("oauth_applications");
+        builder.Entity<OpenIddictEntityFrameworkCoreAuthorization<Guid>>().ToTable("oauth_authorizations");
+        builder.Entity<OpenIddictEntityFrameworkCoreScope<Guid>>().ToTable("oauth_scopes");
+        builder.Entity<OpenIddictEntityFrameworkCoreToken<Guid>>().ToTable("oauth_tokens");
 
         // Sign-in is only through Google and Microsoft: there is no password, and the database refuses one.
         builder.Entity<ApplicationUser>().ToTable(table => table.HasCheckConstraint("ck_users_no_password", "password_hash IS NULL"));

@@ -53,6 +53,10 @@ public sealed class MottainaiWebApplicationFactory(
             builder.UseSetting(key, value);
         }
 
+        // The OpenIddict server needs signing and encryption keys; a deployed instance reads them from Key Vault and refuses to start without them. Tests get
+        // throwaway ones, like the IBAN key.
+        builder.ConfigureServices(services => Mottainai.Web.Infrastructure.OAuth.OAuthServerExtensions.AddEphemeralOAuthKeys(services));
+
         if (configureServices is not null)
         {
             builder.ConfigureServices(configureServices);

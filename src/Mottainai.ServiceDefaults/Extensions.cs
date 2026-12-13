@@ -23,6 +23,9 @@ public static class Extensions
 
     // The OIDC callbacks carry a one-time authorisation code and the state in the query string, like the bank redirect.
     private const string AuthCallbackPath = "/auth/callback";
+
+    // S9: the authorisation request of an MCP client holds its state and PKCE challenge, and the consent screen's API takes that whole request as one query value.
+    private static readonly string[] OAuthPaths = ["/oauth", "/api/oauth/consent"];
     private const string ApplicationInsightsConnectionStringKey = "APPLICATIONINSIGHTS_CONNECTION_STRING";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
@@ -74,7 +77,8 @@ public static class Extensions
                         // which the instrumentation would otherwise record verbatim as url.query.
                         options.EnrichWithHttpRequest = (activity, request) =>
                         {
-                            if (request.Path.StartsWithSegments(BankingCallbackPath) || request.Path.StartsWithSegments(AuthCallbackPath))
+                            if (request.Path.StartsWithSegments(BankingCallbackPath) || request.Path.StartsWithSegments(AuthCallbackPath)
+                                || OAuthPaths.Any(path => request.Path.StartsWithSegments(path)))
                             {
                                 activity.SetTag("url.query", "[redacted]");
                             }

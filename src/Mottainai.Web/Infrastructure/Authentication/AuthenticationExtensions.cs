@@ -164,6 +164,7 @@ public static class AuthenticationExtensions
             .AddPolicy(AuthPolicies.Authenticated, policy => policy.RequireAuthenticatedUser())
             .AddPolicy(AuthPolicies.Member, member)
             .AddPolicy(AuthPolicies.Owner, policy => policy.RequireAuthenticatedUser().RequireClaim(AuthClaims.TenantId).RequireClaim(ClaimTypes.Role, nameof(Domain.Enums.MemberRole.Owner)))
+            .AddPolicy(AuthPolicies.Mcp, p => p.RequireAuthenticatedUser().RequireClaim(OAuth.McpClaims.AuthorizationId).RequireClaim(AuthClaims.TenantId).RequireClaim(ClaimTypes.Role))
             .AddPolicy(AuthPolicies.PlatformAdmin, policy => policy.RequireAuthenticatedUser().AddRequirements(new PlatformAdminRequirement()))
             // Every endpoint needs a family member unless it says otherwise.
             .SetFallbackPolicy(member);
