@@ -64,7 +64,7 @@ export function ConnectionsCard() {
           const own = (accounts ?? []).filter((a) => a.connectionId === connection.id);
           return (
             <tbody key={connection.id} className="border-b last:border-b-0">
-              <tr className="bg-muted/40">
+              <tr>
                 <th scope="colgroup" colSpan={2} className="py-1.5 pr-2 pl-2 text-left font-normal">
                   <span className="flex items-center justify-between gap-2">
                     <Link to={`/banks/${connection.id}`} className="truncate font-medium hover:underline">
