@@ -112,6 +112,7 @@ erDiagram
 
     tenants { uuid id PK
         text name
+        text time_zone "IANA id, default Europe/Madrid"
         timestamptz created_at }
     tenant_members { uuid tenant_id PK
         uuid user_id PK

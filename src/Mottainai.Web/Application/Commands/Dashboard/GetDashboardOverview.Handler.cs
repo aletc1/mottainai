@@ -4,6 +4,7 @@ using Mottainai.Web.Application.Common;
 using Mottainai.Web.Application.Dashboard;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
+using Mottainai.Web.Application.Tenancy;
 
 namespace Mottainai.Web.Application.Commands.Dashboard;
 
@@ -11,7 +12,7 @@ namespace Mottainai.Web.Application.Commands.Dashboard;
 /// A handful of grouped queries (the period, the same days last year, the months around it, the pending ones, how far back the history goes) and the rest in memory over the category tree. The metric
 /// rules are in docs/dashboard.md; the cash-flow classification is <see cref="CashflowTree"/>.
 /// </summary>
-public sealed class GetDashboardOverviewHandler(IAppDbContext db, TimeProvider clock) : IRequestHandler<GetDashboardOverview, ValueTask<Result<DashboardOverviewDto>>>
+public sealed class GetDashboardOverviewHandler(IAppDbContext db, TenantToday tenantToday) : IRequestHandler<GetDashboardOverview, ValueTask<Result<DashboardOverviewDto>>>
 {
     private const int SeriesMonths = 12;
     private const int TopCount = 8;
@@ -19,7 +20,7 @@ public sealed class GetDashboardOverviewHandler(IAppDbContext db, TimeProvider c
     public async ValueTask<Result<DashboardOverviewDto>> Handle(GetDashboardOverview request, CancellationToken cancellationToken)
     {
         var scope = request.Scope;
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = await tenantToday.GetAsync(cancellationToken);
         if (DashboardPeriods.Resolve(scope, today) is not var (from, to))
         {
             return Result.Fail<DashboardOverviewDto>(ErrorKind.Invalid, "invalid-filter");

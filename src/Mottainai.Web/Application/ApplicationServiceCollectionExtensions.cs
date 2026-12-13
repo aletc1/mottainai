@@ -3,6 +3,7 @@ using Mottainai.Web.Application.Banking.Import;
 using Mottainai.Web.Application.Classification;
 using Mottainai.Web.Application.Banking.Sync;
 using Mottainai.Web.Application.Commands.BankConnections;
+using Mottainai.Web.Application.Tenancy;
 
 namespace Mottainai.Web.Application;
 
@@ -31,6 +32,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ChangeSetService>();
         services.AddScoped<RuleNormalizer>();
         services.AddScoped<PlanPresenter>();
+        services.AddScoped<TenantToday>();
         services.AddScoped<NodeTotals>();
         services.AddScoped<ManualChangeValidator>();
 

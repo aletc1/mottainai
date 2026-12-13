@@ -8,4 +8,9 @@ public sealed class Tenant
     public required string Name { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>The IANA zone of the family's calendar: it decides what "today" and "this month" are. Madrid until a family says otherwise.</summary>
+    public string TimeZone { get; set; } = DefaultTimeZone;
+
+    public const string DefaultTimeZone = "Europe/Madrid";
 }

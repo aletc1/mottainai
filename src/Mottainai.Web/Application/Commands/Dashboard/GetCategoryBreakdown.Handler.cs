@@ -4,6 +4,7 @@ using Mottainai.Web.Application.Common;
 using Mottainai.Web.Application.Dashboard;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
+using Mottainai.Web.Application.Tenancy;
 
 namespace Mottainai.Web.Application.Commands.Dashboard;
 
@@ -11,7 +12,7 @@ namespace Mottainai.Web.Application.Commands.Dashboard;
 /// One grouped query by category and currency, rolled up the tree in memory: every node's total is the sum of its subtree, so the parts add up to the parent. Internal transfers (by type or by category)
 /// are left out; the uncategorised movements and the family's "uncategorised" node are one node. Only nodes with movements are listed.
 /// </summary>
-public sealed class GetCategoryBreakdownHandler(IAppDbContext db, TimeProvider clock) : IRequestHandler<GetCategoryBreakdown, ValueTask<Result<CategoryBreakdownDto>>>
+public sealed class GetCategoryBreakdownHandler(IAppDbContext db, TenantToday tenantToday) : IRequestHandler<GetCategoryBreakdown, ValueTask<Result<CategoryBreakdownDto>>>
 {
     private sealed class Sums
     {
@@ -31,7 +32,7 @@ public sealed class GetCategoryBreakdownHandler(IAppDbContext db, TimeProvider c
     public async ValueTask<Result<CategoryBreakdownDto>> Handle(GetCategoryBreakdown request, CancellationToken cancellationToken)
     {
         var scope = request.Scope;
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = await tenantToday.GetAsync(cancellationToken);
         if (DashboardPeriods.Resolve(scope, today) is not var (from, to))
         {
             return Result.Fail<CategoryBreakdownDto>(ErrorKind.Invalid, "invalid-filter");

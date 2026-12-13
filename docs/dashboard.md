@@ -23,6 +23,10 @@ Everything below counts **booked movements only**, by booking date, **one block 
 - **Charts show money out as a positive amount**, and the table that sits with a chart has the same numbers. The transaction list and the tree totals keep the bank's sign.
 - **Tags** can overlap: a movement counts once per tag node, but the children of a tag can share movements. Every tag view says so, with the count when the API reports one (`childrenOverlap`, `overlapCount`); tag totals are signed (money in minus money out).
 
+### Today and the family's time zone
+
+"Today", "this month", "in progress" and every `partial` flag use the **calendar date in the family's time zone**, never UTC's and never the browser's: `tenants.time_zone` (an IANA id, `Europe/Madrid` for every family until it says otherwise). Late on the 31st in Madrid it is already the 1st, so the default month is the new one. The server decides it through `TenantToday` (the dashboard handlers and `NodeTotals`); the SPA gets the zone in `GET /auth/me` (`tenant.timeZone`) and uses `todayIn(zone)` for the default period and the date limits. There is no screen to change the zone yet (see `docs/backlog.md`). Booking dates are calendar dates already and are not converted.
+
 ### Comparisons (against ourselves)
 
 - **Same period last year**: the same calendar dates one year earlier. While the period is still running (it contains today) it is **to-date**: the same days last year, so half a month is not set against a whole one. If the history does not reach it the card says so; if the history starts inside it the figure is flagged `partial`.
