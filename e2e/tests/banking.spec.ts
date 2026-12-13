@@ -90,6 +90,8 @@ test('the account is named and shows its balance, and its movements can be searc
   await page.getByLabel('Name', { exact: true }).fill('Nómina');
   await page.getByLabel('Holder').selectOption({ label: 'Me' });
   await page.getByRole('button', { name: 'Save' }).click();
+  // The editor closes only when the save succeeded: leaving before that cancels the request and the name is lost.
+  await expect(page.getByRole('button', { name: 'Save' })).toBeHidden();
 
   await page.getByRole('link', { name: 'Accounts' }).first().click();
   await expect(page.getByText('Nómina')).toBeVisible();
