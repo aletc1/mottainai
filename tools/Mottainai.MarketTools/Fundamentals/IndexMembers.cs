@@ -101,7 +101,25 @@ internal static partial class IndexMembers
                 }
             }
 
-            var titleByTarget = redirects.GroupBy(x => x.Value).ToDictionary(g => g.Key, g => g.Select(x => x.Key).ToList());
+            if (query.TryGetProperty("normalized", out var normalized))
+            {
+                foreach (var x in normalized.EnumerateArray())
+                {
+                    redirects[x.GetProperty("from").GetString()!] = x.GetProperty("to").GetString()!;
+                }
+            }
+
+            string Final(string title)
+            {
+                for (var i = 0; i < 5 && redirects.TryGetValue(title, out var next); i++)
+                {
+                    title = next;
+                }
+
+                return title;
+            }
+
+            var titleByTarget = redirects.Keys.GroupBy(Final).ToDictionary(g => g.Key, g => g.ToList());
             var items = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var page in query.GetProperty("pages").EnumerateArray())
             {

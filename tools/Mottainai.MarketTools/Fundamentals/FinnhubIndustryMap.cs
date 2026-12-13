@@ -6,12 +6,3 @@ internal sealed class FinnhubIndustryMap
 
     public static FinnhubIndustryMap Load() => Drafts.Read<FinnhubIndustryMap>("finnhub-industry-map.json");
 }
-
-internal sealed class FinnhubLabel
-{
-    public string Label { get; set; } = string.Empty;
-
-    public string Sector { get; set; } = string.Empty;
-
-    public string? Industry { get; set; }
-}

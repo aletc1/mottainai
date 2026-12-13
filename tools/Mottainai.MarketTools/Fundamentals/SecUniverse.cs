@@ -172,7 +172,7 @@ internal static partial class SecUniverse
         return company.HasRecentAnnual ? "operating-company" : "no-recent-annual-report";
     }
 
-    [GeneratedRegex(@"(-P[A-Z]?$|-WT[A-Z]?$|-W[A-Z]?$|-U$|-UN$|-R$|-RT$|\.WS$|\.U$|\.RT$|PR[A-Z]$)")]
+    [GeneratedRegex(@"(-P[A-Z]?$|-WT[A-Z]?$|-W[A-Z]?$|-U$|-UN$|-R$|-RT$|\.WS$|\.U$|\.RT$)")]
     private static partial Regex SuffixPattern();
 
     private static void PrintIndustry(List<SecCompany> listed)
@@ -232,7 +232,9 @@ internal static partial class SecUniverse
         Console.WriteLine($"    explorer stocks whose ISIN starts with US: {usIsins.Count}, linked: {Pct(usLinked, usIsins.Count)}");
 
         var linkedCiks = matched.Where(m => m.Company is not null).Select(m => m.Company!.Cik).ToHashSet();
-        var universe = listed.Where(c => UsExchanges.Contains(c.Exchange) && c.HasRecentAnnual && c.Tickers.Any(t => Kind(c, t) == "operating-company" && !FinancialByDraft(c))).ToList();
+        var sicMap = SicMap.Load();
+        var taxonomy = Drafts.Read<Taxonomy>("taxonomy.json");
+        var universe = listed.Where(c => UsExchanges.Contains(c.Exchange) && c.HasRecentAnnual && c.Tickers.Any(t => Kind(c, t) == "operating-company" && !FinancialByDraft(c, sicMap, taxonomy))).ToList();
         var universeAll = listed.Where(c => c.HasRecentAnnual && c.Tickers.Any(t => Kind(c, t) == "operating-company")).ToList();
         var missing = universeAll.Where(c => !linkedCiks.Contains(c.Cik)).ToList();
         Console.WriteLine($"\nQ13 US: companies with a recent annual report and a common listing: {universeAll.Count} (of which non-financial by the draft SIC map: {universe.Count}); in the explorer: {universeAll.Count - missing.Count}; MISSING from the explorer: {missing.Count} ({Pct(missing.Count, universeAll.Count)})");
@@ -251,13 +253,8 @@ internal static partial class SecUniverse
         }
     }
 
-    private static bool FinancialByDraft(SecCompany company)
-    {
-        var map = SicMap.Load();
-        var taxonomy = Drafts.Read<Taxonomy>("taxonomy.json");
-
-        return company.Sic is not null && map.Industry(company.Sic) is { } industry && taxonomy.Funnel(industry) != "included";
-    }
+    private static bool FinancialByDraft(SecCompany company, SicMap map, Taxonomy taxonomy) =>
+        company.Sic is not null && map.Industry(company.Sic) is { } industry && taxonomy.Funnel(industry) != "included";
 
     public static string NormaliseTicker(string ticker) => ticker.Replace('/', '-').Replace('.', '-').ToUpperInvariant();
 

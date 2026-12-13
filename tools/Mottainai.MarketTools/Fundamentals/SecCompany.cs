@@ -29,5 +29,3 @@ internal sealed class SecCompany
 
     public string? PrimaryForm { get; set; }
 }
-
-internal sealed record SecAnnualFiling(string Form, string Filed, string? Period);

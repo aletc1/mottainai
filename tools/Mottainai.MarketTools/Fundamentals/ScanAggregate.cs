@@ -32,7 +32,7 @@ internal sealed class ScanAggregate(string label, ConceptMap map, int years = Co
             Console.WriteLine($"{map.Figures[f].Figure,-26} {string.Join("  ", cells)}   {Pct(long5.Count(s => s.Covered[f].Take(years).All(x => x)), long5.Count),22}  {Pct(withData.Count(s => s.Covered[f].Take(years).All(x => x)), withData.Count),13}");
         }
 
-        Console.WriteLine("\nderived figures (needs every component)  latest   all 5 (of 5y history)");
+        Console.WriteLine($"\nderived figures (needs every component)  latest   all {years} (of {years}y history)");
         foreach (var (name, parts) in Derived)
         {
             if (parts.Any(p => Figure(p[0]) < 0))

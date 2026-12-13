@@ -42,16 +42,16 @@ internal static class TaxonomyProbe
         var sic = SicAnswers(labels, sicMap, taxonomy);
         var finnhub = await FinnhubAnswersAsync(services, labels, finnhubMap, cancellationToken);
         var wikidata = await WikidataAnswersAsync(wiki, labels, wikidataMap, refresh, cancellationToken);
-        var chain = labels.Select(l => (l.Isin, Answer: First(sic.GetValueOrDefault(l.Isin), finnhub?.GetValueOrDefault(l.Isin), wikidata.GetValueOrDefault(l.Isin)))).Where(x => x.Answer is not null).ToDictionary(x => x.Isin, x => x.Answer!);
+        var chain = labels.Select(l => (l.Isin, Answer: First(sic?.GetValueOrDefault(l.Isin), finnhub?.GetValueOrDefault(l.Isin), wikidata?.GetValueOrDefault(l.Isin)))).Where(x => x.Answer is not null).ToDictionary(x => x.Isin, x => x.Answer!);
 
         Console.WriteLine("\nsource                 answered   sector right (of all)   industry right (of all)   industry right (of those giving one)");
         foreach (var region in new[] { "ALL", "US", "EU" })
         {
             var subset = labels.Where(l => region == "ALL" || l.Region == region).ToList();
             Console.WriteLine($"-- {region} ({subset.Count})");
-            Line("SIC", subset, sic, available: region != "EU");
+            Line("SIC", subset, sic, available: region != "EU" && sic is not null);
             Line("Finnhub", subset, finnhub, available: finnhub is not null);
-            Line("Wikidata P452", subset, wikidata, available: true);
+            Line("Wikidata P452", subset, wikidata, available: wikidata is not null);
             Line("chain SIC>Finnhub>Wikidata", subset, chain, available: true);
         }
 
@@ -77,14 +77,14 @@ internal static class TaxonomyProbe
         Console.WriteLine($"{name,-26} {Pct(got.Count, subset.Count),8}   {Pct(got.Count(x => x.Answer!.Sector == x.Label.Sector), subset.Count),20}   {Pct(withIndustry.Count(x => x.Answer!.Industry == x.Label.Industry), subset.Count),22}   {Pct(withIndustry.Count(x => x.Answer!.Industry == x.Label.Industry), withIndustry.Count),30}");
     }
 
-    private static Dictionary<string, Answer> SicAnswers(List<LabelledCompany> labels, SicMap sicMap, Taxonomy taxonomy)
+    private static Dictionary<string, Answer>? SicAnswers(List<LabelledCompany> labels, SicMap sicMap, Taxonomy taxonomy)
     {
         var answers = new Dictionary<string, Answer>();
         if (!File.Exists(SecUniverse.UniversePath()))
         {
             Console.WriteLine("SIC: the SEC universe is not built yet (probe-sec universe): NOT MEASURED");
 
-            return answers;
+            return null;
         }
 
         var universe = JsonSerializer.Deserialize<List<SecCompany>>(File.ReadAllText(SecUniverse.UniversePath())) ?? [];
@@ -172,9 +172,16 @@ internal static class TaxonomyProbe
         }
     }
 
-    private static async Task<Dictionary<string, Answer>> WikidataAnswersAsync(SourceClient wiki, List<LabelledCompany> labels, WikidataIndustryMap map, bool refresh, CancellationToken cancellationToken)
+    private static async Task<Dictionary<string, Answer>?> WikidataAnswersAsync(SourceClient wiki, List<LabelledCompany> labels, WikidataIndustryMap map, bool refresh, CancellationToken cancellationToken)
     {
         var industries = await Wikidata.IndustriesAsync(wiki, [.. labels.Select(l => l.Isin)], refresh, cancellationToken);
+        if (industries.Count == 0)
+        {
+            Console.WriteLine("Wikidata: no answer from the SPARQL endpoint: NOT MEASURED");
+
+            return null;
+        }
+
         var answers = new Dictionary<string, Answer>();
         var found = 0;
         var withIndustry = 0;

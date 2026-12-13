@@ -14,12 +14,3 @@ internal sealed class SicMap
             ? Ranges.Where(r => code >= r.From && code <= r.To).OrderBy(r => r.To - r.From).FirstOrDefault()?.Industry
             : null;
 }
-
-internal sealed class SicRange
-{
-    public int From { get; set; }
-
-    public int To { get; set; }
-
-    public string Industry { get; set; } = string.Empty;
-}

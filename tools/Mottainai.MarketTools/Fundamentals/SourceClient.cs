@@ -21,7 +21,12 @@ internal sealed class SourceClient : IDisposable
         {
             Timeout = timeout ?? TimeSpan.FromMinutes(10),
         };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
+        // A contact such as "name <address>" is not a valid product token ('@' is not a token character): fall back to sending the text as it is.
+        if (!_http.DefaultRequestHeaders.UserAgent.TryParseAdd(userAgent))
+        {
+            _http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", userAgent);
+        }
+
         _limiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
         {
             TokenLimit = 1,

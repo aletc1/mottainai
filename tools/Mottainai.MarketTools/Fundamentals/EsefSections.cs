@@ -26,20 +26,22 @@ internal static partial class EsefSections
             position += lines[i].Length + 1;
         }
 
-        var headingIndexes = Enumerable.Range(0, lines.Length).Where(i => lines[i].StartsWith(HtmlText.HeadingMark, StringComparison.Ordinal)).ToList();
+        var headingIndexes = Enumerable.Range(0, lines.Length).Where(i => IsHeading(lines[i])).ToList();
         var cuts = new List<SectionCut>();
         foreach (var (key, words) in Keywords)
         {
             SectionCut? best = null;
             foreach (var index in headingIndexes)
             {
-                var heading = lines[index][HtmlText.HeadingMark.Length..];
+                var heading = lines[index][(lines[index].IndexOf("# ", StringComparison.Ordinal) + 2)..];
                 if (heading.Length > 120 || !words.Any(w => heading.Contains(w, StringComparison.OrdinalIgnoreCase)) || NumbersOnly().IsMatch(heading))
                 {
                     continue;
                 }
 
-                var next = headingIndexes.FirstOrDefault(h => h > index);
+                // A section runs to the next heading of the same or a higher level: its own subheadings belong to it.
+                var level = Level(lines[index]);
+                var next = headingIndexes.FirstOrDefault(h => h > index && Level(lines[h]) <= level);
                 var end = next == 0 ? text.Length : offsets[next];
                 var cut = new SectionCut(key, offsets[index], end - offsets[index], heading.Length > 80 ? heading[..80] : heading);
                 if (best is null || cut.Length > best.Length)
@@ -56,6 +58,10 @@ internal static partial class EsefSections
 
         return (cuts, headingIndexes.Count);
     }
+
+    private static bool IsHeading(string line) => line.StartsWith(HtmlText.HeadingMark, StringComparison.Ordinal) && line.Length > HtmlText.HeadingMark.Length + 1 && char.IsDigit(line[HtmlText.HeadingMark.Length]);
+
+    private static int Level(string line) => line[HtmlText.HeadingMark.Length] - '0';
 
     [GeneratedRegex(@"^[\d\s\.\|]+$")]
     private static partial Regex NumbersOnly();

@@ -56,6 +56,13 @@ internal static class EsefTextBlocks
             totalChars.Add(seen.Values.Sum(v => (long)v));
         }
 
+        if (reports == 0)
+        {
+            Console.WriteLine("text blocks: no readable report in the folder: NOT MEASURED");
+
+            return;
+        }
+
         Console.WriteLine($"\ntagged text blocks (non-dimensional string facts over 2,000 chars, markup included) in {reports} downloaded reports; the longest instance per concept and report; tokens are chars / 3.5 (estimate)");
         Console.WriteLine($"  per report, all text blocks together: median {totalChars.Order().ElementAt(totalChars.Count / 2) / 3.5:N0} estimated tokens");
         foreach (var (name, list) in lengths.OrderByDescending(l => l.Value.Count).Take(top))
