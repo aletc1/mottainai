@@ -4,6 +4,7 @@ import { ErrorNotice } from '@/components/error-notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ConnectedAppsCard } from '@/pages/mcp/connected-apps-card';
 import { useLinkProvider, useUnlinkProvider } from '@/hooks/data/account';
 import { useAvailableProviders, useSession, useSignOutEverywhere, type Provider } from '@/hooks/data/session';
 
@@ -80,6 +81,8 @@ export function AccountPage() {
       </Card>
 
       <MfaRecommendation />
+
+      <ConnectedAppsCard />
 
       <Card>
         <CardHeader>

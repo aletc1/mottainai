@@ -42,6 +42,7 @@ public static class OAuthServerExtensions
         services.AddSingleton<IConsentTickets, ConsentTickets>();
         services.AddSingleton<IMcpMembership, McpMembership>();
         services.AddScoped<IMcpGrantStatus, McpGrantStatus>();
+        services.AddScoped<IConnectedApps, ConnectedApps>();
 
         var origin = (string.IsNullOrWhiteSpace(auth.PublicOrigin) ? "https://localhost:7443" : auth.PublicOrigin).TrimEnd('/');
         var resource = origin + "/mcp";

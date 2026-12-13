@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useGet, useApiMutation } from '@/hooks/core';
 import { apiRequest } from '@/lib/api';
 
@@ -61,4 +62,29 @@ export function useDenyConsent() {
     if (!isSafeClientRedirect(redirect)) throw new Error('unexpected redirect');
     window.location.assign(redirect);
   });
+}
+
+export interface ConnectedApp {
+  id: string;
+  /** Self-asserted by the application: never proof of who it is. */
+  clientName: string;
+  clientHost: string | null;
+  scopes: string[];
+  connectedAt: string;
+  lastUsedAt: string | null;
+}
+
+const connectedAppsKey = ['connected-apps'] as const;
+
+export function useConnectedApps() {
+  return useGet<ConnectedApp[]>(connectedAppsKey, '/api/account/connected-apps');
+}
+
+/** Ends a connection at once: the application's next call and its next refresh are refused. */
+export function useRevokeConnectedApp() {
+  const queryClient = useQueryClient();
+  return useApiMutation(
+    (id: string) => apiRequest<void>('POST', `/api/account/connected-apps/${encodeURIComponent(id)}/revoke`),
+    () => queryClient.invalidateQueries({ queryKey: connectedAppsKey })
+  );
 }

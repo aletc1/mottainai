@@ -3,17 +3,18 @@ using Microsoft.EntityFrameworkCore;
 using Mottainai.Web.Application.Accounts;
 using Mottainai.Web.Application.Common;
 using Mottainai.Web.Domain.Entities;
+using Mottainai.Web.Application.OAuth;
 using Mottainai.Web.Domain.Enums;
 
 namespace Mottainai.Web.Application.Commands.Members;
 
 /// <summary>
-/// Removes a member. Their sessions and external logins are revoked first and always, so they are out at once. The membership and the user are then
+/// Removes a member. Their sessions, MCP connections and external logins are revoked first and always, so they are out at once. The membership and the user are then
 /// deleted unless something still refers to them (a share of a joint account, a connector or a connection they own): that is a 409 until those are
 /// reassigned, and the access stays revoked meanwhile. A platform administrator is a global account that a family Owner must not be able to destroy: for them only
 /// the membership (and their sessions) go; the user, the logins and the administrator grant stay. If the membership cannot be deleted either, nothing changes (409).
 /// </summary>
-public sealed class RemoveMemberHandler(IAppDbContext db, IUserAccountStore users, ISessionRevoker sessions, ICurrentUser current, TimeProvider clock)
+public sealed class RemoveMemberHandler(IAppDbContext db, IUserAccountStore users, ISessionRevoker sessions, IConnectedApps connectedApps, ICurrentUser current, TimeProvider clock)
     : IRequestHandler<RemoveMember, ValueTask<Result>>
 {
     public async ValueTask<Result> Handle(RemoveMember request, CancellationToken cancellationToken)
@@ -48,6 +49,9 @@ public sealed class RemoveMemberHandler(IAppDbContext db, IUserAccountStore user
         }
 
         await sessions.RevokeAllAsync(member.UserId, cancellationToken);
+
+        // Their MCP connections go with their sessions: Claude must lose access to this family at once (the guard and the refresh also re-check membership).
+        await connectedApps.RevokeAllAsync(member.UserId, cancellationToken);
         if (!isPlatformAdmin)
         {
             await users.RemoveAllLoginsAsync(member.UserId, cancellationToken);
