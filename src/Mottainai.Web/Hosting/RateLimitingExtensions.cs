@@ -40,7 +40,7 @@ public static class RateLimitingExtensions
                         : RateLimitPartition.GetNoLimiter("none")),
                 // The OAuth endpoints of the MCP server (S9). Registration is the expensive one: it creates a client row for anyone who asks.
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                    HttpMethods.IsPost(context.Request.Method) && context.Request.Path.Equals("/oauth/register", StringComparison.OrdinalIgnoreCase)
+                    HttpMethods.IsPost(context.Request.Method) && IsPath(context, "/oauth/register")
                         ? RateLimitPartition.GetFixedWindowLimiter("oauth-register:" + ClientKey(context), _ => Window(20, TimeSpan.FromHours(1)))
                         : context.Request.Path.StartsWithSegments("/oauth/authorize")
                             ? RateLimitPartition.GetFixedWindowLimiter("oauth-authorize:" + ClientKey(context), _ => Window(60))
@@ -72,7 +72,7 @@ public static class RateLimitingExtensions
                         ? RateLimitPartition.GetFixedWindowLimiter("consent:" + ClientKey(context), _ => Window(limits.ConsentPerMinute))
                         : RateLimitPartition.GetNoLimiter("none")),
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                    context.Request.Path.Equals("/api/health", StringComparison.OrdinalIgnoreCase)
+                    IsPath(context, "/api/health")
                         ? RateLimitPartition.GetFixedWindowLimiter("health:" + ClientKey(context), _ => Window(limits.HealthPerMinute))
                         : RateLimitPartition.GetNoLimiter("none")));
             limiter.OnRejected = async (context, _) =>
@@ -89,7 +89,7 @@ public static class RateLimitingExtensions
 
     private static bool IsSessionCheck(HttpContext context) =>
         HttpMethods.IsGet(context.Request.Method)
-        && (context.Request.Path.Equals("/auth/me", StringComparison.OrdinalIgnoreCase) || context.Request.Path.Equals("/auth/csrf", StringComparison.OrdinalIgnoreCase));
+        && (IsPath(context, "/auth/me") || IsPath(context, "/auth/csrf"));
 
     private static bool IsUnsafeApi(HttpContext context) =>
         context.Request.Path.StartsWithSegments("/api") && !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method) && !HttpMethods.IsOptions(context.Request.Method);
@@ -104,16 +104,22 @@ public static class RateLimitingExtensions
             return false;
         }
 
+        // Routing ignores a trailing slash, so the last segment is read without it: "/apply/" is "/apply".
         var path = context.Request.Path;
-        return path.StartsWithSegments("/api/change-sets")
-               && (path.Value!.EndsWith("/apply", StringComparison.OrdinalIgnoreCase) || path.Value.EndsWith("/undo", StringComparison.OrdinalIgnoreCase)
-                   || path.StartsWithSegments("/api/change-sets/reclassify") || path.StartsWithSegments("/api/change-sets/classify"))
-               || path.StartsWithSegments("/api/rules") && (path.Value!.EndsWith("/apply", StringComparison.OrdinalIgnoreCase) || path.Value.EndsWith("/apply-all", StringComparison.OrdinalIgnoreCase));
+        var last = (path.Value ?? "").TrimEnd('/').Split('/')[^1].ToLowerInvariant();
+        var changeSet = path.StartsWithSegments("/api/change-sets")
+                        && (last is "apply" or "undo" || path.StartsWithSegments("/api/change-sets/reclassify") || path.StartsWithSegments("/api/change-sets/classify"));
+        var rule = path.StartsWithSegments("/api/rules") && last is "apply" or "apply-all";
+        return changeSet || rule;
     }
+
+    /// <summary>The exact path, with or without a trailing slash and in any case: the router matches all of those, so the limiter must too.</summary>
+    private static bool IsPath(HttpContext context, string path) =>
+        context.Request.Path.StartsWithSegments(path, StringComparison.OrdinalIgnoreCase, out var rest) && rest.Value is null or "" or "/";
 
     private static bool IsInvitationEndpoint(HttpContext context) =>
         HttpMethods.IsPost(context.Request.Method)
-        && (context.Request.Path.Equals("/auth/invitation", StringComparison.OrdinalIgnoreCase) || context.Request.Path.Equals("/api/invitations", StringComparison.OrdinalIgnoreCase));
+        && (IsPath(context, "/auth/invitation") || IsPath(context, "/api/invitations"));
 
     private static FixedWindowRateLimiterOptions Window(int permitLimit, TimeSpan? window = null) =>
         new() { PermitLimit = permitLimit, Window = window ?? TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true };

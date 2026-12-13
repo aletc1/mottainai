@@ -16,6 +16,9 @@ public class ApiRateLimitTests(PostgresFixture postgres)
     [InlineData("BulkChangesPerMinute", "/api/change-sets/00000000-0000-0000-0000-000000000001/apply")]
     [InlineData("BulkChangesPerMinute", "/api/change-sets/00000000-0000-0000-0000-000000000001/undo")]
     [InlineData("BulkChangesPerMinute", "/api/rules/apply-all")]
+    [InlineData("BulkChangesPerMinute", "/api/rules/apply-all/")]
+    [InlineData("BulkChangesPerMinute", "/api/change-sets/00000000-0000-0000-0000-000000000001/apply/")]
+    [InlineData("BulkChangesPerMinute", "/API/Change-Sets/00000000-0000-0000-0000-000000000001/UNDO")]
     [InlineData("ConsentPerMinute", "/api/oauth/consent/approve")]
     [InlineData("ApiWritePerMinute", "/api/members")]
     public async Task AnUnsafeApiCall_IsLimitedPerAddress_WithTheWindowItsBucketHas(string setting, string path)
@@ -67,14 +70,15 @@ public class ApiRateLimitTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task TheHealthEndpoint_IsLimited()
+    public async Task TheHealthEndpoint_IsLimited_WhateverSpellingTheRouterAccepts()
     {
-        await using var host = await AuthTestHost.CreateAsync(postgres, Limit("HealthPerMinute", 2));
+        await using var host = await AuthTestHost.CreateAsync(postgres, Limit("HealthPerMinute", 3));
         var browser = host.NewBrowser();
 
         (await browser.GetAsync("/api/health")).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
-        (await browser.GetAsync("/api/health")).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
-        (await browser.GetAsync("/api/health")).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        (await browser.GetAsync("/api/health/")).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+        (await browser.GetAsync("/API/Health")).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+        (await browser.GetAsync("/api/health/")).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
     }
 
     [Fact]
