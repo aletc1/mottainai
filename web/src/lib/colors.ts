@@ -13,6 +13,9 @@ export const INCOME_COLOR = seriesVar(0);
 export const SPENDING_COLOR = seriesVar(1);
 export const NEUTRAL_COLOR = 'var(--muted-foreground)';
 
+/** A negative net, in the theme's red (its own value for light and dark). The sign and the side of the zero line say it too; red is never the only cue. */
+export const NEGATIVE_COLOR = 'var(--destructive)';
+
 /** How avoidable the spending is: three adjacent slots (validated together) and grey for what has no nature. */
 export const NATURE_COLORS = {
   Fixed: seriesVar(0),

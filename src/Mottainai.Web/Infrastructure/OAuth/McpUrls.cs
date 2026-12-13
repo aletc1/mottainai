@@ -26,6 +26,14 @@ public sealed class McpUrls
 
     public string RegistrationEndpoint => Origin + "/oauth/register";
 
+    public string AuthorizationEndpoint => Origin + "/oauth/authorize";
+
+    public string TokenEndpoint => Origin + "/oauth/token";
+
+    public string RevocationEndpoint => Origin + "/oauth/revoke";
+
+    public string JsonWebKeySetUri => Origin + "/.well-known/jwks";
+
     public static bool SameResource(string? candidate, string resource) =>
         candidate is not null && string.Equals(candidate.TrimEnd('/'), resource.TrimEnd('/'), StringComparison.Ordinal);
 }

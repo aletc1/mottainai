@@ -224,10 +224,10 @@ public class ApiProtectionTests(PostgresFixture postgres)
 
         for (var i = 0; i < 3; i++)
         {
-            (await browser.GetAsync("/auth/csrf")).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await browser.GetAsync("/auth/providers")).StatusCode.ShouldBe(HttpStatusCode.OK);
         }
 
-        var limited = await browser.GetAsync("/auth/csrf");
+        var limited = await browser.GetAsync("/auth/providers");
         limited.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         limited.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
 

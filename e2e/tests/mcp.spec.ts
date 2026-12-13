@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './fixtures';
 import { googleClaims, JWT_PATTERN, signInThroughMock } from './helpers';
 
 // S9 in the browser, told after housekeeping.spec.ts (it needs the family): an MCP client registers itself, the Owner signs in, reads what the application tells them and

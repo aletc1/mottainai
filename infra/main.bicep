@@ -41,6 +41,9 @@ param customDomain string = ''
 @description('Hostname users reach (through the shared Front Door), without scheme. It becomes the public origin of the sign-in redirect. Empty until it exists.')
 param publicHostname string = ''
 
+@description('The id of the Front Door profile that fronts the public hostname (the X-Azure-FDID header). An identifier, not a secret; empty trusts X-Azure-ClientIP as sent.')
+param frontDoorId string = ''
+
 @description('azd sets it to true after the first deploy so that re-provisioning keeps the deployed image.')
 param webAppExists bool = false
 
@@ -176,6 +179,7 @@ module web 'modules/web-app.bicep' = {
     appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
     keyVaultUri: keyVault.outputs.keyVaultUri
     publicOrigin: empty(publicHostname) ? '' : 'https://${publicHostname}'
+    frontDoorId: frontDoorId
     exists: webAppExists
     customDomain: customDomain
   }

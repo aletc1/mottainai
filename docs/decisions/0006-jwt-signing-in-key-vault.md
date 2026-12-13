@@ -32,5 +32,5 @@ container's environment (invariants 8 and 12), and a compromised application sho
 - **A bad day at the vault is a bad day for sync.** Signing needs the vault; the one-hour cache absorbs short outages. Nothing is signed locally as a fallback, on purpose.
 - **Backups.** Certificates Officer can back a certificate up; the backup of a non-exportable key can only be restored into a vault of the same subscription and geography, so it is not a way out.
 - **Local development is unchanged** (a PEM in `~/.secrets/enablebanking/`), and so is the real-bank run of the spike.
-- **A diagnostic proves it in Azure** (`POST /api/admin/diagnostics/connector-key`, platform administrator): create, sign, verify with the public certificate, delete. It is temporary and
+- **A diagnostic proved it in Azure** (`POST /api/admin/diagnostics/connector-key`: create, sign, verify with the public certificate, delete). It was temporary and was removed in S11, after a real bank import had signed with a Key Vault key in production.
   removed once it has been seen to pass.
