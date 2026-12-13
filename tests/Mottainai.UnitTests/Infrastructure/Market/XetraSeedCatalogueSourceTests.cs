@@ -23,7 +23,7 @@ public class XetraSeedCatalogueSourceTests
     [Fact]
     public void OnlyStocksAndExchangeTradedProducts_AreTaken_Once()
     {
-        Build().Where(e => e.Venue == "XETR").Select(e => e.Key).ShouldBe(["XX0000000001", "XX0000000002"]);
+        Build().Where(e => e.RawType != "Seed").Select(e => e.Key).ShouldBe(["XX0000000001", "XX0000000002"]);
     }
 
     [Fact]

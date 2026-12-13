@@ -25,6 +25,26 @@ public static class YahooSymbolMapper
         return ticker.Trim().Replace('/', '-').Replace(' ', '-').ToUpperInvariant() + suffix;
     }
 
+    /// <summary>
+    /// The venue whose hours decide when a Yahoo symbol is refreshed: from its suffix (<c>.MC</c> is BME), futures are COMEX, a crypto pair is CRYPTO, and a symbol with no suffix is a US
+    /// listing (NYSE and Nasdaq share their hours). Indices (<c>^…</c>) and exchanges with no venue configured have none: the curated seed names an index's venue.
+    /// </summary>
+    public static string? VenueOf(string symbol) => symbol switch
+    {
+        _ when symbol.StartsWith('^') => null,
+        _ when symbol.EndsWith("=F", StringComparison.OrdinalIgnoreCase) => "COMEX",
+        _ when symbol.EndsWith("-EUR", StringComparison.OrdinalIgnoreCase) || symbol.EndsWith("-USD", StringComparison.OrdinalIgnoreCase) => "CRYPTO",
+        _ when symbol.EndsWith(".MC", StringComparison.OrdinalIgnoreCase) => "BME",
+        _ when symbol.EndsWith(".DE", StringComparison.OrdinalIgnoreCase) => "XETR",
+        _ when symbol.EndsWith(".PA", StringComparison.OrdinalIgnoreCase) => "XPAR",
+        _ when symbol.EndsWith(".AS", StringComparison.OrdinalIgnoreCase) => "XAMS",
+        _ when symbol.EndsWith(".L", StringComparison.OrdinalIgnoreCase) => "XLON",
+        _ when symbol.EndsWith(".MI", StringComparison.OrdinalIgnoreCase) => "XMIL",
+        _ when symbol.EndsWith(".SW", StringComparison.OrdinalIgnoreCase) => "XSWX",
+        _ when symbol.Contains('.', StringComparison.Ordinal) => null,
+        _ => "XNYS",
+    };
+
     /// <summary>The exchange where an ISIN's own market is: the one its country prefix points to; Xetra for the Irish and Luxembourg funds and anything else.</summary>
     public static string HomeExchange(string isin) => isin.Length < 2 ? "GY" : isin[..2].ToUpperInvariant() switch
     {

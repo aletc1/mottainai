@@ -39,7 +39,7 @@ public sealed class XetraSeedCatalogueSource(IXetraInstrumentSource xetra, Marke
                 isEtp ? EtpIssuers.FromName(instrument.Name) : CountryNames.FromIsin(instrument.Isin),
                 isEtp || CountryNames.FromIsin(instrument.Isin) is null ? null : instrument.Isin[..2].ToUpperInvariant(),
                 instrument.Currency,
-                "XETR",
+                null, // the venue that prices it follows its Yahoo symbol, once known
                 null,
                 null,
                 null,
@@ -61,7 +61,7 @@ public sealed class XetraSeedCatalogueSource(IXetraInstrumentSource xetra, Marke
                 item.Subtitle,
                 item.Country,
                 item.Currency,
-                null,
+                item.Venue,
                 item.Symbol,
                 item.WikidataId,
                 item.Description,

@@ -1,0 +1,112 @@
+using Microsoft.EntityFrameworkCore;
+using Mottainai.Web.Application.Market;
+using Mottainai.Web.Domain.Market;
+using Mottainai.Web.Infrastructure.Persistence;
+
+namespace Mottainai.Web.Infrastructure.Market.Refresh;
+
+/// <summary>
+/// The weekly catalogue refresh: the source's instruments are upserted (class derived by <see cref="AssetClassifier"/> unless a person set it), their raw rows kept, and instruments the source
+/// stopped listing are deactivated, never deleted. Idempotent: a second run changes nothing. Symbols are not resolved here (thousands of ISINs against a paced source): the warm-up does it for
+/// the most popular ones and the asset page does it on first view.
+/// </summary>
+public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSource source, TimeProvider clock) : IMarketRefreshJob
+{
+    private const string YahooProvider = "yahoo";
+
+    public MarketRunKind Kind => MarketRunKind.Catalogue;
+
+    public async Task<JobResult> RunAsync(MarketRefreshRun run, CancellationToken cancellationToken)
+    {
+        var entries = await source.FetchAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MottainaiDbContext>();
+
+        var instruments = await db.MarketInstruments.ToDictionaryAsync(i => i.Key, cancellationToken);
+        var catalogue = await db.BrokerCatalog.Where(b => b.Source == source.Name).ToDictionaryAsync(b => b.InstrumentId, cancellationToken);
+        var symbols = await db.InstrumentSymbols.Where(s => s.Provider == YahooProvider).ToDictionaryAsync(s => s.InstrumentId, cancellationToken);
+        var seen = new HashSet<Guid>();
+        var processed = 0;
+
+        foreach (var entry in entries)
+        {
+            var classification = AssetClassifier.Classify(new CatalogueFacts(entry.RawType, entry.Isin, null, entry.SeedClass));
+            if (!instruments.TryGetValue(entry.Key, out var instrument))
+            {
+                instrument = new MarketInstrument { Key = entry.Key, Name = entry.Name, AssetClass = classification.AssetClass, AssetClassOrigin = classification.Origin, SearchText = string.Empty };
+                db.MarketInstruments.Add(instrument);
+                instruments[entry.Key] = instrument;
+            }
+
+            Apply(instrument, entry, classification);
+            seen.Add(instrument.Id);
+
+            if (entry.YahooSymbol is { } symbol && (!symbols.TryGetValue(instrument.Id, out var stored) || stored.Origin == SymbolOrigin.Seed))
+            {
+                if (stored is null)
+                {
+                    stored = new InstrumentSymbol { InstrumentId = instrument.Id, Provider = YahooProvider, Symbol = symbol, Origin = SymbolOrigin.Seed };
+                    db.InstrumentSymbols.Add(stored);
+                    symbols[instrument.Id] = stored;
+                }
+
+                stored.Symbol = symbol;
+                instrument.Venue ??= entry.Venue ?? YahooSymbolMapper.VenueOf(symbol);
+            }
+
+            if (!catalogue.TryGetValue(instrument.Id, out var row))
+            {
+                row = new BrokerCatalogEntry { Source = source.Name, InstrumentId = instrument.Id, RawType = entry.RawType, FetchedAt = now, LastSeenAt = now };
+                db.BrokerCatalog.Add(row);
+                catalogue[instrument.Id] = row;
+            }
+
+            (row.RawType, row.Country, row.Derivatives, row.Indices, row.PopularityRank, row.FetchedAt, row.LastSeenAt) = (entry.RawType, entry.Country, entry.Derivatives, entry.Indices, entry.PopularityRank, now, now);
+
+            if (++processed % 1000 == 0)
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        // Listed before, not listed now: deactivated (and the explorer stops showing it), never deleted.
+        var vanished = 0;
+        foreach (var instrumentId in catalogue.Keys.Where(id => !seen.Contains(id)))
+        {
+            var gone = instruments.Values.First(i => i.Id == instrumentId);
+            if (gone.IsActive)
+            {
+                gone.IsActive = false;
+                vanished++;
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new JobResult(entries.Count, entries.Count, 0, vanished);
+    }
+
+    private static void Apply(MarketInstrument instrument, CatalogueEntry entry, AssetClassification classification)
+    {
+        // A class a person set in /admin is never overwritten by an import.
+        if (instrument.AssetClassOrigin != ClassOrigin.Manual)
+        {
+            instrument.AssetClass = classification.AssetClass;
+            instrument.AssetClassOrigin = classification.Origin;
+            instrument.EtpKind = classification.EtpKind;
+        }
+
+        instrument.Isin = entry.Isin;
+        instrument.Name = entry.Name;
+        instrument.DisplayTicker ??= entry.DisplayTicker;
+        instrument.Subtitle = entry.Subtitle ?? instrument.Subtitle;
+        instrument.Country ??= entry.Country;
+        instrument.Currency ??= entry.Currency;
+        instrument.Venue ??= entry.Venue;
+        instrument.Derivatives = entry.Derivatives;
+        instrument.PopularityRank = entry.PopularityRank;
+        instrument.SearchText = SearchText.Normalise(entry.Name, instrument.DisplayTicker, entry.Isin, entry.Key);
+        instrument.IsActive = true;
+    }
+}

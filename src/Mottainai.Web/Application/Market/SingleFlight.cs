@@ -14,15 +14,26 @@ public sealed class SingleFlight<TKey, T>
 
     public Task<T> RunAsync(TKey key, Func<Task<T>> fetch)
     {
-        var created = new Lazy<Task<T>>(() => Invoke(fetch), LazyThreadSafetyMode.ExecutionAndPublication);
-        var shared = _inFlight.GetOrAdd(key, created);
-        var task = shared.Value;
-        if (ReferenceEquals(shared, created))
+        while (true)
         {
-            _ = task.ContinueWith(_ => _inFlight.TryRemove(new KeyValuePair<TKey, Lazy<Task<T>>>(key, shared)), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        }
+            var created = new Lazy<Task<T>>(() => Invoke(fetch), LazyThreadSafetyMode.ExecutionAndPublication);
+            var shared = _inFlight.GetOrAdd(key, created);
+            if (!ReferenceEquals(shared, created) && shared.IsValueCreated && shared.Value.IsCompleted)
+            {
+                // A finished fetch whose entry has not been removed yet: it is not shared with a new caller (nothing is cached), so drop it and start again.
+                _inFlight.TryRemove(new KeyValuePair<TKey, Lazy<Task<T>>>(key, shared));
 
-        return task;
+                continue;
+            }
+
+            var task = shared.Value;
+            if (ReferenceEquals(shared, created))
+            {
+                _ = task.ContinueWith(_ => _inFlight.TryRemove(new KeyValuePair<TKey, Lazy<Task<T>>>(key, shared)), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            }
+
+            return task;
+        }
     }
 
     // A fetch that throws before its first await still becomes a faulted task, so the entry is always removed.

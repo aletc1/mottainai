@@ -25,7 +25,7 @@ public static class MarketServiceCollectionExtensions
 
         services.AddSource<IMarketDataProvider, YahooMarketDataProvider>(MarketSources.Yahoo)
             // The cookie jar must be shared: the crumb is tied to the cookie.
-            .ConfigurePrimaryHttpMessageHandler(sp => new SocketsHttpHandler { UseCookies = true, CookieContainer = sp.GetRequiredService<YahooSession>().Cookies, AllowAutoRedirect = false });
+            .ConfigurePrimaryHttpMessageHandler(sp => new SocketsHttpHandler { UseCookies = true, CookieContainer = sp.GetRequiredService<YahooSession>().Cookies, AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
         services.AddSource<FinnhubProfileSource, FinnhubProfileSource>(MarketSources.Finnhub);
         services.AddSource<FmpProfileSource, FmpProfileSource>(MarketSources.Fmp);
         services.AddTransient<ICompanyProfileSource>(sp => sp.GetRequiredService<FinnhubProfileSource>());
@@ -65,7 +65,9 @@ public static class MarketServiceCollectionExtensions
                 client.Timeout = Timeout.InfiniteTimeSpan;
             })
             .RemoveAllLoggers()
-            .RemoveAllResilienceHandlers();
+            .RemoveAllResilienceHandlers()
+            // The clients are used by long-lived services (the loader, the jobs): connections are recycled so DNS changes are followed. Yahoo replaces this handler with its cookie jar.
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5), UseCookies = false });
         builder.AddResilienceHandler($"market-{source}", pipeline =>
         {
             pipeline.AddTimeout(TimeSpan.FromMinutes(3));

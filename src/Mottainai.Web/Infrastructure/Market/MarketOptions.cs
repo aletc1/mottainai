@@ -1,3 +1,6 @@
+using System.Globalization;
+using Mottainai.Web.Application.Market;
+
 namespace Mottainai.Web.Infrastructure.Market;
 
 public sealed class MarketOptions
@@ -19,6 +22,39 @@ public sealed class MarketOptions
 
     public ApiKeyOptions OpenFigi { get; set; } = new();
 
+    /// <summary>Turns the scheduler (which only queues runs) off: tests and local work. The worker is unaffected.</summary>
+    public bool SchedulerEnabled { get; set; } = true;
+
+    public bool WorkerEnabled { get; set; } = true;
+
+    /// <summary>How long after a venue closes its end-of-day refresh runs, so the closing prices are final.</summary>
+    public TimeSpan EodDelay { get; set; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>How late a window may still be planned after a restart or a deployment.</summary>
+    public TimeSpan CatchUp { get; set; } = TimeSpan.FromHours(6);
+
+    /// <summary>How long a 1-minute intraday series and a live quote of an open market are served before the source is asked again.</summary>
+    public TimeSpan IntradayTtl { get; set; } = TimeSpan.FromSeconds(60);
+
+    public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(60);
+
+    public TimeSpan Lease { get; set; } = TimeSpan.FromMinutes(5);
+
+    public TimeSpan LeaseRenewal { get; set; } = TimeSpan.FromMinutes(1);
+
+    public int MaxAttempts { get; set; } = 3;
+
+    /// <summary>A profile, a description or the dividend figures older than this are fetched again when the page is viewed.</summary>
+    public TimeSpan ProfileMaxAge { get; set; } = TimeSpan.FromDays(30);
+
+    /// <summary>How many of the most popular instruments the nightly warm-up keeps ready (symbol, profile, description).</summary>
+    public int WarmupCount { get; set; } = 200;
+
+    /// <summary>The currencies whose ECB rates are kept (for the € / $ toggle and for converting a history quoted in another currency).</summary>
+    public string[] FxCurrencies { get; set; } = ["USD", "GBP", "CHF", "JPY", "SEK", "DKK", "NOK", "CAD", "AUD"];
+
+    public Dictionary<string, ExchangeOptions> Exchanges { get; set; } = new(StringComparer.Ordinal);
+
     public Dictionary<string, MarketSourceOptions> Sources { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The source's settings: what is configured, with the defaults underneath.</summary>
@@ -39,5 +75,24 @@ public sealed class MarketOptions
             CsvUrl = configured.CsvUrl ?? defaults.CsvUrl,
             PageUrl = configured.PageUrl ?? defaults.PageUrl,
         };
+    }
+
+    /// <summary>The trading hours of every venue: the defaults, with <c>Market:Exchanges</c> on top.</summary>
+    public IReadOnlyDictionary<string, ExchangeSchedule> Schedules()
+    {
+        var schedules = new Dictionary<string, ExchangeSchedule>(ExchangeSchedules.Defaults(), StringComparer.Ordinal);
+        foreach (var (venue, o) in Exchanges)
+        {
+            var current = schedules.GetValueOrDefault(venue);
+            var zone = o.TimeZone is { } id ? MarketTimeZones.Resolve(id) : current?.Zone ?? throw new InvalidOperationException($"Market:Exchanges:{venue} needs a TimeZone.");
+            schedules[venue] = new ExchangeSchedule(
+                zone,
+                o.Open is { } open ? TimeOnly.Parse(open, CultureInfo.InvariantCulture) : current?.Open ?? TimeOnly.MinValue,
+                o.Close is { } close ? TimeOnly.Parse(close, CultureInfo.InvariantCulture) : current?.Close ?? TimeOnly.MinValue,
+                current?.Days ?? ExchangeSchedules.Weekdays,
+                o.AllDay ?? current?.AllDay ?? false);
+        }
+
+        return schedules;
     }
 }

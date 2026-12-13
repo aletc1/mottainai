@@ -12,6 +12,8 @@ public static class ExchangeSchedules
         ["BME"] = Day("Europe/Madrid", "09:00", "17:35"),
         ["XPAR"] = Day("Europe/Paris", "09:00", "17:30"),
         ["XAMS"] = Day("Europe/Amsterdam", "09:00", "17:30"),
+        ["XMIL"] = Day("Europe/Rome", "09:00", "17:30"),
+        ["XSWX"] = Day("Europe/Zurich", "09:00", "17:30"),
         ["XLON"] = Day("Europe/London", "08:00", "16:30"),
         ["XNYS"] = Day("America/New_York", "09:30", "16:00"),
         ["XNAS"] = Day("America/New_York", "09:30", "16:00"),
