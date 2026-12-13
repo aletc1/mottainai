@@ -25,11 +25,11 @@ public static class TransportSecurityExtensions
 
         services.AddHsts(options =>
         {
-            options.MaxAge = TimeSpan.FromDays(365);
+            options.MaxAge = TimeSpan.FromDays(730);
 
-            // Subdomains and the preload list are a one-way door for the whole parent domain, which is shared with other
-            // applications: do not opt in from here.
-            options.IncludeSubDomains = false;
+            // Names below this host only. The preload list is a one-way door for the apex of the parent domain, which is shared with other
+            // applications and not ours to bind: never opt in from here.
+            options.IncludeSubDomains = true;
             options.Preload = false;
         });
 

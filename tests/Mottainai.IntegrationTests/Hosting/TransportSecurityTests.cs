@@ -18,7 +18,7 @@ public class TransportSecurityTests
         var response = await GetHealthAsync(Environments.Production, host: PublicHost, forwardedProto: "https");
 
         response.Headers.TryGetValues(HstsHeader, out var values).ShouldBeTrue();
-        values!.Single().ShouldBe("max-age=31536000");
+        values!.Single().ShouldBe("max-age=63072000; includeSubDomains");
     }
 
     [Fact]

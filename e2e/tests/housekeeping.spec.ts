@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './fixtures';
 import { googleClaims, signInThroughMock } from './helpers';
 
 // The S8 reference scenario in the browser, told after banking.spec.ts (it needs the family and the imported movements that story left): the Owner creates "Housekeeping" with "Salary" and "Taxes" below it, writes two rules,
