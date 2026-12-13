@@ -53,12 +53,12 @@ describe('ConnectionsCard', () => {
         <ConnectionsCard />
       </MemoryRouter>
     );
-    const nomina = screen.getByText('Nómina').closest('li') as HTMLElement;
+    const nomina = screen.getByText('Nómina').closest('tr') as HTMLElement;
     expect(within(nomina).getByText('1.000,00 €', { normalizer: plain })).toBeInTheDocument();
-    const visa = screen.getByText('Visa').closest('li') as HTMLElement;
+    const visa = screen.getByText('Visa').closest('tr') as HTMLElement;
     expect(visa).toHaveTextContent('-250,00 €');
     expect(visa).toHaveTextContent(/owed/i);
-    expect(screen.getByText('Vieja').closest('li')).toHaveTextContent(/inactive/i);
+    expect(screen.getByText('Vieja').closest('tr')).toHaveTextContent(/inactive/i);
   });
 
   it('adds the active balances into one total per currency, cards that owe lowering it', () => {

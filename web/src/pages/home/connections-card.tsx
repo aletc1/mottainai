@@ -3,8 +3,9 @@ import { Badge } from '@/components/ui/badge';
 import { accountLabel, useAccounts } from '@/hooks/data/accounts';
 import { useBankConnections } from '@/hooks/data/banks';
 import { totalsByCurrency } from '@/lib/accounts';
-import { formatAgo, formatMoney } from '@/lib/format';
+import { amountTone, formatAgo, formatMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n/use-t';
+import { cn } from '@/lib/utils';
 import { ConnectionStatusBadge } from '@/pages/banks/connection-status';
 
 /**
@@ -51,52 +52,71 @@ export function ConnectionsCard() {
         </dl>
       )}
       <p className="text-sm text-muted-foreground">{c.lastSync(formatAgo(last))}</p>
-      <ul className="space-y-3">
+      <table className="w-full text-sm">
+        <caption className="sr-only">{c.caption}</caption>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">{c.account}</th>
+            <th scope="col">{c.balance}</th>
+          </tr>
+        </thead>
         {data.map((connection) => {
           const own = (accounts ?? []).filter((a) => a.connectionId === connection.id);
           return (
-            <li key={connection.id} className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <Link to={`/banks/${connection.id}`} className="truncate font-medium hover:underline">
-                  {connection.aspspName}
-                </Link>
-                {connection.status === 'Active' ? (
-                  <Badge variant="secondary">{c.active}</Badge>
-                ) : (
-                  <ConnectionStatusBadge connection={connection} />
-                )}
-              </div>
-              {own.length > 0 && (
-                <ul className="space-y-1 border-l pl-3">
-                  {own.map((account) => (
-                    <li key={account.id} className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className={account.isActive ? 'truncate' : 'truncate text-muted-foreground'}>
-                        {accountLabel(account)}
-                        {account.ibanMasked && (
-                          <span className="ml-2 text-xs text-muted-foreground">{account.ibanMasked}</span>
+            <tbody key={connection.id} className="border-b last:border-b-0">
+              <tr>
+                <th scope="colgroup" colSpan={2} className="py-1.5 pr-2 pl-2 text-left font-normal">
+                  <span className="flex items-center justify-between gap-2">
+                    <Link to={`/banks/${connection.id}`} className="truncate font-medium hover:underline">
+                      {connection.aspspName}
+                    </Link>
+                    {connection.status === 'Active' ? (
+                      <Badge variant="secondary">{c.active}</Badge>
+                    ) : (
+                      <ConnectionStatusBadge connection={connection} />
+                    )}
+                  </span>
+                </th>
+              </tr>
+              {own.map((account) => (
+                <tr key={account.id} className="border-t">
+                  <th
+                    scope="row"
+                    className={
+                      account.isActive
+                        ? 'py-1.5 pr-3 pl-5 text-left font-normal'
+                        : 'py-1.5 pr-3 pl-5 text-left font-normal text-muted-foreground'
+                    }
+                  >
+                    {accountLabel(account)}
+                    {account.ibanMasked && (
+                      <span className="ml-2 text-xs text-muted-foreground">{account.ibanMasked}</span>
+                    )}
+                    {!account.isActive && <span className="ml-2 text-xs">{t.accounts.inactive}</span>}
+                  </th>
+                  <td
+                    className={cn(
+                      'py-1.5 pr-2 text-right tabular-nums',
+                      account.balance && amountTone(account.balance.amount)
+                    )}
+                  >
+                    {account.balance ? (
+                      <>
+                        {formatMoney(account.balance.amount, account.balance.currency)}
+                        {account.kind === 'Card' && account.balance.amount < 0 && (
+                          <span className="ml-1 text-xs text-muted-foreground">{t.accounts.owed}</span>
                         )}
-                        {!account.isActive && <span className="ml-2 text-xs">{t.accounts.inactive}</span>}
-                      </span>
-                      <span className="shrink-0 tabular-nums">
-                        {account.balance ? (
-                          <>
-                            {formatMoney(account.balance.amount, account.balance.currency)}
-                            {account.kind === 'Card' && account.balance.amount < 0 && (
-                              <span className="ml-1 text-xs text-muted-foreground">{t.accounts.owed}</span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">{t.accounts.noBalanceYet}</span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
+                      </>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">{t.accounts.noBalanceYet}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
           );
         })}
-      </ul>
+      </table>
       <Link to="/accounts" className="inline-block text-sm underline underline-offset-4">
         {c.allAccounts}
       </Link>

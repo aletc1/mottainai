@@ -193,7 +193,8 @@ test('the home page says where the money went, ranks spending and income, lists 
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   const card = desktop.getByRole('region', { name: 'Your cards' });
-  await expect(card.getByText('Mi casa')).toBeVisible();
+  // Exact: the table's screen-reader caption also starts with the title.
+  await expect(card.getByText('Mi casa', { exact: true })).toBeVisible();
   await expect(card.getByRole('link', { name: 'Housekeeping' })).toHaveAttribute('href', new RegExp(`categoryId=${housekeepingId}`));
   await expectAccessible(desktop);
 

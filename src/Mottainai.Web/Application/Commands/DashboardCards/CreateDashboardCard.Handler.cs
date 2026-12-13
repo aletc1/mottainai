@@ -27,7 +27,7 @@ public sealed class CreateDashboardCardHandler(IAppDbContext db, ICurrentUser cu
         }
 
         var last = await db.DashboardCards.MaxAsync(c => (int?)c.Position, cancellationToken) ?? -1;
-        var card = new DashboardCard { Title = title, Position = last + 1 };
+        var card = new DashboardCard { Title = title, Position = last + 1, ShowAllTime = request.ShowAllTime };
         db.DashboardCards.Add(card);
         db.DashboardCardRows.AddRange(NewRows(card.Id, request.Rows));
         db.AuditLog.Add(AuditEntries.Create(current.UserId, "dashboard.card.created", clock.GetUtcNow(), nameof(DashboardCard), card.Id.ToString(), new { origin = request.Origin.ToString(), rows = request.Rows.Count }));

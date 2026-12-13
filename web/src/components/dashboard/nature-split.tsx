@@ -21,12 +21,17 @@ export function NatureSplit({
   currency,
   exploreTo,
   movementsTo,
+  selected = '',
+  onSelect,
   showTotal = true
 }: {
   nature: NatureSplitData;
   currency: string;
   exploreTo?: (key: NatureKey) => string;
   movementsTo?: (key: NatureKey) => string;
+  /** With `onSelect` each part gets a tick box: ticking one narrows the page to it, unticking it (null) shows everything again. One part at a time. */
+  selected?: NatureKey | '';
+  onSelect?: (key: NatureKey | null) => void;
   /** Off where the page already shows the figure the parts add up to. */
   showTotal?: boolean;
 }) {
@@ -60,7 +65,18 @@ export function NatureSplit({
                 className="inline-block size-2.5 rounded-xs"
                 style={{ backgroundColor: part.color }}
               />
-              {exploreTo && nature[part.key] > 0 ? (
+              {onSelect ? (
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={selected === part.key}
+                    disabled={selected !== part.key && nature[part.key] <= 0}
+                    onChange={(event) => onSelect(event.target.checked ? part.key : null)}
+                  />
+                  {t[part.key]}
+                </label>
+              ) : exploreTo && nature[part.key] > 0 ? (
                 <Link to={exploreTo(part.key)} className="hover:underline">
                   {t[part.key]}
                 </Link>

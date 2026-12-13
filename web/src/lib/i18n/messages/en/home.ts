@@ -45,6 +45,10 @@ export const home = {
       'Follow what matters to you: a house, your loans, a subscription. A card adds up the movements of a category and/or a tag, and Claude can set one up for you.',
     noMovements: 'No movements in this period',
     total: 'Total',
+    caption: (title: string) => `${title}: what each row adds up to`,
+    concept: 'Row',
+    period: 'This period',
+    allTime: 'All time',
     overlap: (n: number) =>
       `${n} ${n === 1 ? 'movement is' : 'movements are'} counted in more than one row, so the rows add up to more than the movements.`,
     sign: { net: 'net', debit: 'money out', credit: 'money in' } as Record<string, string>,
@@ -53,6 +57,8 @@ export const home = {
       editTitle: 'Edit card',
       title: 'Title',
       hint: 'Each row adds up the booked movements in a category and/or a tag, with their subcategories. With both, a movement must match both.',
+      showAllTime: 'Show the all-time column',
+      showAllTimeHint: 'Beside the period, shows what each row adds up to over the whole history.',
       rows: 'Rows',
       label: 'Label',
       category: 'Category',
@@ -107,6 +113,10 @@ export const home = {
     moneyOut: 'Money out',
     subtotal: 'Subtotal or total',
     totalBelowZero: 'Total below zero',
+    readNote:
+      'Every bar starts at zero and shows that step on its own: green is money in, red is money out. The "Left after" column keeps the running balance, step by step.',
+    balanceAfter: (balance: string) => `Left after: ${balance}`,
+    balance: 'Left after',
     caption: (currency: string) => `Where the money went, in ${currency}`,
     step: 'Step',
     amount: 'Amount',
@@ -123,6 +133,9 @@ export const home = {
     none: 'No bank connected yet.',
     connectOne: 'Connect one',
     lastSync: (ago: string) => `Last synchronisation ${ago}`,
+    caption: 'Banks and accounts, with the balance each one reports',
+    account: 'Account',
+    balance: 'Balance',
     active: 'Active'
   },
   kpi: {

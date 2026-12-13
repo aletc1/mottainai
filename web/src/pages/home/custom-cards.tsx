@@ -6,10 +6,21 @@ import { ErrorNotice } from '@/components/error-notice';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { AmountTotal } from '@/hooks/data/classification';
 import { useDashboardCardMutations, useDashboardCards, type CardRow, type DashboardCard } from '@/hooks/data/dashboard';
 import { movementsLink, useDashboardFilters } from '@/hooks/use-dashboard-filters';
-import { formatMoney } from '@/lib/format';
+import { amountTone, formatMoney } from '@/lib/format';
 import { useT } from '@/lib/i18n/use-t';
+
+/** One amount cell: green above zero, red below, in the row's own currency. */
+function Amount({ totals, currency }: { totals: AmountTotal[]; currency: string | null }) {
+  const total = currency ? (totals.find((x) => x.currency === currency)?.total ?? 0) : null;
+  return (
+    <td className={`py-1.5 pl-3 text-right tabular-nums ${total === null ? '' : amountTone(total)}`}>
+      {currency && total !== null ? formatMoney(total, currency) : '—'}
+    </td>
+  );
+}
 
 function CardView({
   card,
@@ -26,7 +37,11 @@ function CardView({
 }) {
   const t = useT().home.cards;
   const { period, holder } = useDashboardFilters();
-  const currencies = card.totals.map((x) => x.currency);
+  // A currency can appear only in the whole history (nothing booked in the period), so the table is the union.
+  const currencies = [
+    ...new Set([...card.totals, ...(card.showAllTime ? card.allTimeTotals : [])].map((x) => x.currency))
+  ];
+  const overlap = Math.max(card.overlapCount, card.showAllTime ? card.allTimeOverlapCount : 0);
 
   const linkOf = (row: CardRow) => {
     const extra: Record<string, string> = { status: 'Booked' };
@@ -65,40 +80,59 @@ function CardView({
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-4">
         {(currencies.length > 0 ? currencies : [null]).map((currency) => (
           <div key={currency ?? 'none'} className="space-y-1.5">
             {currencies.length > 1 && <p className="text-sm font-medium">{currency}</p>}
-            <ul className="space-y-1.5 text-sm">
-              {card.rows.map((row) => {
-                const total = currency ? row.totals.find((x) => x.currency === currency) : undefined;
-                return (
-                  <li key={row.id} className="flex items-baseline justify-between gap-3">
-                    <Link to={linkOf(row)} className="min-w-0 truncate hover:underline">
-                      {row.label}
-                      {row.sign !== 'net' && (
-                        <span className="ml-1.5 text-xs text-muted-foreground">({t.sign[row.sign]})</span>
-                      )}
-                    </Link>
-                    <span className="shrink-0 tabular-nums">
-                      {currency ? formatMoney(total?.total ?? 0, currency) : '—'}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            {currency && card.rows.length > 1 && (
-              <p className="flex items-baseline justify-between gap-3 border-t pt-1.5 text-sm font-medium">
-                <span>{t.total}</span>
-                <span className="tabular-nums">
-                  {formatMoney(card.totals.find((x) => x.currency === currency)?.total ?? 0, currency)}
-                </span>
-              </p>
-            )}
+            <table className="w-full text-sm">
+              <caption className="sr-only">{t.caption(card.title)}</caption>
+              <thead>
+                <tr className="border-b text-xs text-muted-foreground">
+                  <th scope="col" className="py-1.5 pr-3 text-left font-normal">
+                    {t.concept}
+                  </th>
+                  <th scope="col" className="py-1.5 pl-3 text-right font-normal">
+                    {t.period}
+                  </th>
+                  {card.showAllTime && (
+                    <th scope="col" className="py-1.5 pl-3 text-right font-normal">
+                      {t.allTime}
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {card.rows.map((row) => (
+                  <tr key={row.id} className="border-b last:border-b-0">
+                    <th scope="row" className="min-w-0 py-1.5 pr-3 text-left font-normal">
+                      <Link to={linkOf(row)} className="hover:underline">
+                        {row.label}
+                        {row.sign !== 'net' && (
+                          <span className="ml-1.5 text-xs text-muted-foreground">({t.sign[row.sign]})</span>
+                        )}
+                      </Link>
+                    </th>
+                    <Amount totals={row.totals} currency={currency} />
+                    {card.showAllTime && <Amount totals={row.allTimeTotals} currency={currency} />}
+                  </tr>
+                ))}
+              </tbody>
+              {currency && card.rows.length > 1 && (
+                <tfoot>
+                  <tr className="border-t-2 font-medium">
+                    <th scope="row" className="py-1.5 pr-3 text-left font-medium">
+                      {t.total}
+                    </th>
+                    <Amount totals={card.totals} currency={currency} />
+                    {card.showAllTime && <Amount totals={card.allTimeTotals} currency={currency} />}
+                  </tr>
+                </tfoot>
+              )}
+            </table>
           </div>
         ))}
         {currencies.length === 0 && <p className="text-xs text-muted-foreground">{t.noMovements}</p>}
-        {card.overlapCount > 0 && <p className="text-xs text-muted-foreground">{t.overlap(card.overlapCount)}</p>}
+        {overlap > 0 && <p className="text-xs text-muted-foreground">{t.overlap(overlap)}</p>}
       </CardContent>
     </Card>
   );

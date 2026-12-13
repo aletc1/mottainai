@@ -32,6 +32,11 @@ describe('toSteps', () => {
     ]);
   });
 
+  it('keeps what is left after each step, a total being its own figure', () => {
+    const steps = toSteps([line('Income', 1000), line('Spending', -300), line('Net', 700), line('Saving', -400)]);
+    expect(steps.map((s) => s.balance)).toEqual([1000, 700, 700, 300]);
+  });
+
   it('lets a step cross zero when savings take the total below it', () => {
     const steps = toSteps([
       line('Income', 100),

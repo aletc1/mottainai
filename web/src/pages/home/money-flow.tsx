@@ -22,11 +22,13 @@ function colorOf(step: FlowStep): string {
 function FlowTooltip({
   active,
   payload,
-  currency
+  currency,
+  balanceAfter
 }: {
   active?: boolean;
-  payload?: { payload: { label: string; amount: number } }[];
+  payload?: { payload: { label: string; amount: number; balance: number } }[];
   currency: string;
+  balanceAfter: (balance: string) => string;
 }) {
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
@@ -37,6 +39,7 @@ function FlowTooltip({
         {point.amount > 0 ? '+' : ''}
         {formatMoney(point.amount, currency)}
       </p>
+      <p className="text-muted-foreground tabular-nums">{balanceAfter(formatMoney(point.balance, currency))}</p>
     </div>
   );
 }
@@ -65,9 +68,11 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
   const data = steps.map((step) => ({
     label: labelOf(step.line),
     amount: step.line.amount,
-    range: [step.low, step.high]
+    // What is left after the step (a total is its own figure): shown apart, so every bar can be read from zero.
+    balance: step.balance,
+    range: [Math.min(0, step.line.amount), Math.max(0, step.line.amount)]
   }));
-  const format = axisFormatter(steps.flatMap((s) => [s.low, s.high]));
+  const format = axisFormatter(steps.flatMap((s) => [0, s.line.amount]));
   const own = amountOf('OwnAccounts');
 
   function linkOf(line: MoneyFlowLine): string | null {
@@ -119,7 +124,10 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
               tickFormatter={(value: string) => (value.length > 21 ? `${value.slice(0, 20)}…` : value)}
             />
             <ReferenceLine x={0} stroke="var(--foreground)" strokeWidth={1.5} />
-            <ChartTooltip cursor={{ fillOpacity: 0.08 }} content={<FlowTooltip currency={currency} />} />
+            <ChartTooltip
+              cursor={{ fillOpacity: 0.08 }}
+              content={<FlowTooltip currency={currency} balanceAfter={t.balanceAfter} />}
+            />
             <Bar dataKey="range" radius={2} maxBarSize={22} isAnimationActive={false}>
               {steps.map((step, index) => (
                 <Cell key={`${step.line.kind}-${step.line.nodeId ?? index}`} fill={colorOf(step)} />
@@ -134,9 +142,10 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
         columns={[
           { key: 'step', header: t.step },
           { key: 'amount', header: t.amount, numeric: true },
+          { key: 'balance', header: t.balance, numeric: true },
           { key: 'count', header: t.movements, numeric: true }
         ]}
-        rows={flow.lines.map((line) => {
+        rows={flow.lines.map((line, index) => {
           const to = linkOf(line);
           const total = line.kind === 'Net' || line.kind === 'Change';
           return {
@@ -161,10 +170,16 @@ export function MoneyFlow({ flow }: { flow: CurrencyMoneyFlow }) {
                 {formatMoney(line.amount, currency)}
               </span>
             ),
+            balance: (
+              <span className={cn('tabular-nums', steps[index].balance < 0 && 'text-destructive')}>
+                {formatMoney(steps[index].balance, currency)}
+              </span>
+            ),
             count: line.count > 0 ? line.count : ''
           };
         })}
       />
+      <p className="text-xs text-muted-foreground">{t.readNote}</p>
       {Math.abs(own) >= 0.01 && <p className="text-xs text-muted-foreground">{t.ownAccountsNote}</p>}
     </div>
   );

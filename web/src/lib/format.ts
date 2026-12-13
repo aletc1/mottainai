@@ -35,6 +35,17 @@ export function formatMoneyShort(amount: number, currency: string): string {
 }
 
 /** `0.1234` is `12 %`. Pass a ratio, not a percentage. */
+/**
+ * The text colour of an amount: the app's red for money out and green for money in, none for zero. The figure always carries its own sign too, so the colour is never the only way to tell them apart.
+ */
+export function amountTone(amount: number): string {
+  // Judged on the cents, so an amount shown as 0,00 is never red or green.
+  const cents = Math.round(amount * 100);
+  if (cents < 0) return 'text-destructive';
+  if (cents > 0) return 'text-emerald-700 dark:text-emerald-400';
+  return '';
+}
+
 export function formatPercent(ratio: number, digits = 0): string {
   return new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: digits }).format(ratio);
 }

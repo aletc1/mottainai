@@ -33,7 +33,7 @@ public sealed class DashboardCardsController(IMediator mediator) : ControllerBas
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SaveDashboardCardRequest request, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new CreateDashboardCard(request.Title ?? "", Inputs(request.Rows), Origin), cancellationToken);
+        var result = await mediator.Send(new CreateDashboardCard(request.Title ?? "", Inputs(request.Rows), Origin, request.ShowAllTime ?? true), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
@@ -41,7 +41,7 @@ public sealed class DashboardCardsController(IMediator mediator) : ControllerBas
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] SaveDashboardCardRequest request, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new UpdateDashboardCard(id, request.Title, request.Rows is null ? null : Inputs(request.Rows), Origin), cancellationToken);
+        var result = await mediator.Send(new UpdateDashboardCard(id, request.Title, request.Rows is null ? null : Inputs(request.Rows), Origin, request.ShowAllTime), cancellationToken);
 
         return result.IsSuccess ? NoContent() : this.ToProblem(result);
     }
