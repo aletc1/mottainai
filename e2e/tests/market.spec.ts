@@ -1,10 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './fixtures';
 import { googleClaims, signInThroughMock } from './helpers';
 
 // INV-1 in the browser: the administrator loads the catalogue and the exchange rates from the FAKE market sources (invented instruments, no request leaves
 // this machine), then a person explores the market and opens the page of each kind of asset. It needs the family auth.spec.ts leaves, and sorts before the
-// dashboard spec. The numbers are the fake's: nothing here is a real price.
+// dashboard spec (it must import from './fixtures' like the others: Playwright runs files with another fixture set apart, last, so the order would not hold). The numbers are the fake's: nothing here is a real price.
 test.describe.configure({ mode: 'serial' });
 
 const OWNER = { subject: 'google-admin-1', claims: googleClaims('admin@e2e.test', 'Admin Owner') };

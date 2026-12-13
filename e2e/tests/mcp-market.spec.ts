@@ -44,7 +44,10 @@ async function callTool(name: string, args: object) {
     data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }
   });
   expect(response.status()).toBe(200);
-  return response.text();
+  // The answer is a server-sent event whose data line is the JSON-RPC message; the tool's own result is JSON text inside it.
+  const line = (await response.text()).split('\n').find((l) => l.startsWith('data:'));
+  const result = JSON.parse(line!.slice(5)).result as { isError?: boolean; content: { text: string }[] };
+  return { isError: result.isError === true, payload: JSON.parse(result.content[0].text) as Record<string, unknown> };
 }
 
 const sections = (version: number) => ({
@@ -96,7 +99,7 @@ test('with no analysis, the block gives the instruction to ask Claude, and copie
 test('Claude connects with the market scopes through the consent screen, with market access that can be unticked', async () => {
   const registration = await page.request.post('/oauth/register', {
     data: {
-      client_name: 'E2E Claude',
+      client_name: 'E2E Market Claude',
       redirect_uris: [REDIRECT],
       token_endpoint_auth_method: 'none',
       grant_types: ['authorization_code', 'refresh_token'],
@@ -181,14 +184,18 @@ test('the connection lists the market tools and saves two versions; nothing else
       language: 'en',
       sections: sections(version)
     });
-    expect(answer).toContain(`\\"version\\":${version}`);
-    expect(answer).not.toContain('"isError":true');
+    expect(answer.isError).toBe(false);
+    expect(answer.payload.version).toBe(version);
   }
 
   // The app has no way to write one.
-  const csrf = (await (await page.request.get('/auth/csrf')).json()) as { token: string };
+  const csrf = (await (
+    await page.request.get('/auth/csrf', { headers: { 'x-mottainai-request': '1', origin: ORIGIN } })
+  ).json()) as {
+    token: string;
+  };
   const attempt = await page.request.post(`/api/market/instruments/${KEY}/analysis`, {
-    headers: { 'x-mottainai-request': '1', 'x-xsrf-token': csrf.token },
+    headers: { 'x-mottainai-request': '1', 'x-xsrf-token': csrf.token, origin: ORIGIN },
     data: { language: 'en', sections: sections(3) }
   });
   expect([404, 405]).toContain(attempt.status());
@@ -201,7 +208,7 @@ test('the page shows the analysis as text, with who saved it, its versions and t
   await expect(page.getByText('A made-up energy company, version 2.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Performance and risk' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What to watch' })).toBeVisible();
-  await expect(page.getByText(/Saved by Admin Owner with mcp-/)).toBeVisible();
+  await expect(page.getByText(/Saved by Admin Owner with mcp-/).first()).toBeVisible();
   await expect(page.getByText(/App data from \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
   await expect(page.getByText(/General information, not advice/)).toBeVisible();
   await expect(page.getByText('volatile')).toBeVisible();
@@ -239,7 +246,12 @@ test('any member deletes a version, after being asked; the block is empty again 
   await expect(page.getByText(/There is no analysis yet/)).toBeVisible();
 
   const saved = await callTool('get_saved_analysis', { key: KEY });
-  expect(saved).toContain('\\"analysis\\":null');
+  expect(saved.payload.analysis).toBeNull();
   await page.goto(`/market?q=${KEY}`);
   await expect(page.getByText(/Analysed/)).toHaveCount(0);
+
+  // Leave the connected apps as this spec found them: mcp.spec.ts, which comes next, expects its own client to be the only one.
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(page.getByText('E2E Market Claude')).toHaveCount(0);
 });
