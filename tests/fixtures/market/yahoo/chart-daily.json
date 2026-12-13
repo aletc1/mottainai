@@ -1,0 +1,86 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "EUR",
+          "symbol": "ACME.MC",
+          "exchangeName": "MCE",
+          "fullExchangeName": "Madrid",
+          "instrumentType": "EQUITY",
+          "gmtoffset": 3600,
+          "regularMarketPrice": 10.5,
+          "dataGranularity": "1d"
+        },
+        "timestamp": [
+          1767600000,
+          1767686400,
+          1767772800,
+          1767859200,
+          1767945600
+        ],
+        "events": {
+          "dividends": {
+            "1767772800": {
+              "amount": 0.25,
+              "date": 1767772800
+            }
+          }
+        },
+        "indicators": {
+          "quote": [
+            {
+              "open": [
+                10.0,
+                10.1,
+                10.2,
+                10.3,
+                10.4
+              ],
+              "high": [
+                10.2,
+                10.3,
+                10.4,
+                10.5,
+                10.6
+              ],
+              "low": [
+                9.9,
+                10.0,
+                10.1,
+                10.2,
+                10.3
+              ],
+              "close": [
+                10.1,
+                10.2,
+                null,
+                10.4,
+                10.5
+              ],
+              "volume": [
+                1000,
+                1100,
+                1200,
+                1300,
+                1400
+              ]
+            }
+          ],
+          "adjclose": [
+            {
+              "adjclose": [
+                9.9,
+                10.0,
+                null,
+                10.2,
+                10.5
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "error": null
+  }
+}

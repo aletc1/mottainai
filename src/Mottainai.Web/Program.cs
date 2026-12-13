@@ -30,6 +30,7 @@ builder.Services.AddControllers(options =>
         options.Filters.Add<AntiforgeryFilter>();
     })
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.Configure<RouteOptions>(options => options.ConstraintMap[MarketKeyRouteConstraint.Name] = typeof(MarketKeyRouteConstraint));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 

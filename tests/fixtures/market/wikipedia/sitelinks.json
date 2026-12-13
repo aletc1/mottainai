@@ -1,0 +1,16 @@
+{
+  "entities": {
+    "Q900001": {
+      "sitelinks": {
+        "eswiki": {
+          "site": "eswiki",
+          "title": "Acme Energ\u00eda"
+        },
+        "enwiki": {
+          "site": "enwiki",
+          "title": "Acme Energy"
+        }
+      }
+    }
+  }
+}

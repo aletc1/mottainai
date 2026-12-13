@@ -10,6 +10,7 @@ using Mottainai.Web.Application;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
+using Mottainai.Web.Domain.Market;
 using Mottainai.Web.Domain.ValueObjects;
 using Mottainai.Web.Infrastructure.Identity;
 using Mottainai.Web.Infrastructure.OAuth;
@@ -88,6 +89,37 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
     // Global tables of S9 (ADR 0014/0015): the OpenIddict stores (applications, authorizations, scopes, tokens) and the single-use consent tickets.
     public DbSet<OAuthConsentTicket> OAuthConsentTickets => Set<OAuthConsentTicket>();
 
+    // Global tables of INV-1 (market data, ADR 0017): reference data written by the app's own jobs, never tenant data.
+    public DbSet<MarketInstrument> MarketInstruments => Set<MarketInstrument>();
+
+    public DbSet<BrokerCatalogEntry> BrokerCatalog => Set<BrokerCatalogEntry>();
+
+    public DbSet<InstrumentSymbol> InstrumentSymbols => Set<InstrumentSymbol>();
+
+    public DbSet<MarketQuote> MarketQuotes => Set<MarketQuote>();
+
+    public DbSet<MarketDailyBar> MarketDailyBars => Set<MarketDailyBar>();
+
+    public DbSet<MarketDividend> MarketDividends => Set<MarketDividend>();
+
+    public DbSet<MarketDividendStats> MarketDividendStats => Set<MarketDividendStats>();
+
+    public DbSet<MarketIntradayCache> MarketIntradayCache => Set<MarketIntradayCache>();
+
+    public DbSet<MarketCompanyProfile> CompanyProfiles => Set<MarketCompanyProfile>();
+
+    public DbSet<MarketAssetDescription> AssetDescriptions => Set<MarketAssetDescription>();
+
+    public DbSet<FxRate> FxRates => Set<FxRate>();
+
+    public DbSet<IndexMembership> IndexMemberships => Set<IndexMembership>();
+
+    public DbSet<InstrumentRiskMetrics> InstrumentRiskMetrics => Set<InstrumentRiskMetrics>();
+
+    public DbSet<MarketRefreshRun> MarketRefreshRuns => Set<MarketRefreshRun>();
+
+    public DbSet<MarketSourceHealthRecord> MarketSourceHealth => Set<MarketSourceHealthRecord>();
+
     // Read by the query filters. They must be members of the context instance, never a captured service: EF caches the model once per
     // context type and re-evaluates these members on the current instance for every query.
     private bool IsSystemScope => tenantContext.IsSystem;
@@ -121,6 +153,15 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
         configurationBuilder.Properties<SyncRunStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<AccountKind>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<CardRowSign>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<AssetClass>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ClassOrigin>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<EtpKind>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<SymbolOrigin>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<DistributionKind>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ReturnBasis>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<MarketRunKind>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<MarketRunTrigger>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<MarketRunStatus>().HaveConversion<string>().HaveMaxLength(20);
     }
 
     protected override void OnModelCreating(ModelBuilder builder)

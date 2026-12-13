@@ -1,0 +1,10 @@
+{
+  "country": "ES",
+  "currency": "EUR",
+  "exchange": "MADRID",
+  "finnhubIndustry": "Utilities",
+  "logo": "https://logos.example.test/acme.png",
+  "name": "Acme Energia",
+  "ticker": "ACME",
+  "weburl": "https://acme.example.test"
+}

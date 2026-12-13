@@ -128,5 +128,18 @@ export const errors = {
   'change-set-not-applied': 'This change was not applied, so there is nothing to undo.',
   'change-set-not-undoable': 'A merge cannot be undone as a whole.',
   'changed-since-draft': 'A movement changed while this was being applied. Nothing was changed: try again.',
-  'change-set-too-large': 'That would change too many movements at once. Narrow the filter.'
+  'change-set-too-large': 'That would change too many movements at once. Narrow the filter.',
+  // Market (INV-1)
+  'instrument-not-found': 'We could not find that asset.',
+  'invalid-type': 'That asset type does not exist.',
+  'invalid-page': 'That page is not valid.',
+  'invalid-range': 'That period is not valid.',
+  'invalid-basis': 'That return basis is not valid.',
+  'invalid-currency': 'That currency is not available.',
+  'invalid-simulation': 'Check the amounts and the years of the simulation.',
+  'no-history': 'This asset does not have enough history.',
+  'run-already-active': 'That run is already queued or running.',
+  'invalid-kind': 'That kind of run does not exist.',
+  'invalid-scope': 'That venue is not valid for this kind of run.',
+  'invalid-symbol': 'That does not look like a Yahoo symbol.'
 };

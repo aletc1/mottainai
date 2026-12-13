@@ -1,0 +1,184 @@
+using System.Net;
+using Mottainai.IntegrationTests.Fixtures;
+using Mottainai.Web.Domain.Market;
+
+namespace Mottainai.IntegrationTests.Market;
+
+/// <summary>The market API through the real host: who may call it, what the routes accept, and the admin run being claimed once.</summary>
+[Collection(PostgresCollectionDefinition.Name)]
+public class MarketHttpTests(PostgresFixture postgres)
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static async Task<TestBrowser> SignInAdminAsync(AuthTestHost host)
+    {
+        var admin = host.NewBrowser();
+        (await host.ReceiveAsync("google", AuthTestHost.GoogleClaims("g-admin", AuthTestHost.AdminEmail), admin)).SignedIn.ShouldBeTrue();
+
+        return admin;
+    }
+
+    private static async Task<TestBrowser> SignInMemberAsync(AuthTestHost host)
+    {
+        var family = await TenantTestData.CreateFamilyAsync(host.Database, "fam");
+        var member = host.NewBrowser();
+        await host.OpenSessionAsync(member, family.OwnerUserId, family.TenantId);
+
+        return member;
+    }
+
+    private static async Task AddInstrumentAsync(AuthTestHost host, string key, string name, AssetClass assetClass)
+    {
+        await using var db = host.Database.NewContext();
+        db.MarketInstruments.Add(new MarketInstrument { Key = key, Name = name, AssetClass = assetClass, AssetClassOrigin = ClassOrigin.Seed, SearchText = SearchText.Normalise(name), IsActive = true });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    [Theory]
+    [Trait("Category", "Integration")]
+    [InlineData("/api/market/instruments")]
+    [InlineData("/api/market/instruments/cash-trade-republic")]
+    [InlineData("/api/market/instruments/cash-trade-republic/history")]
+    [InlineData("/api/admin/market/status")]
+    public async Task WithoutASession_TheMarketApi_Answers401(string path)
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+
+        (await host.NewBrowser().GetAsync(path)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AFamilyMember_ReadsTheExplorer_ButNeverTheAdminSide()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        await AddInstrumentAsync(host, "cash-trade-republic", "Cuenta remunerada", AssetClass.Cash);
+        var member = await SignInMemberAsync(host);
+
+        var response = await member.GetAsync("/api/market/instruments?q=cuenta");
+        var json = await TestBrowser.ReadJsonAsync(response);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        json.GetProperty("items")[0].GetProperty("key").GetString().ShouldBe("cash-trade-republic");
+        json.GetProperty("counts").GetProperty("cash").GetInt32().ShouldBe(1);
+        (await member.GetAsync("/api/market/instruments/cash-trade-republic")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await member.GetAsync("/api/admin/market/status")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await member.GetAsync("/api/admin/market/runs")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await member.PostAsync("/api/admin/market/runs", new { kind = "Catalogue" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await member.PutAsync("/api/admin/market/instruments/cash-trade-republic/asset-class", new { assetClass = "Stock" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Theory]
+    [Trait("Category", "Integration")]
+    [InlineData("/api/market/instruments/not%20a%20key")]
+    [InlineData("/api/market/instruments/de0000000001")]
+    [InlineData("/api/market/instruments/DE000000001")]
+    [InlineData("/api/market/instruments/x")]
+    public async Task AMalformedKey_NeverReachesAHandler(string path)
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        var member = await SignInMemberAsync(host);
+
+        (await member.GetAsync(path)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AnUnknownInstrument_IsA404ProblemWithATechnicalCode_AndBadParametersAre400()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        var member = await SignInMemberAsync(host);
+
+        var missing = await member.GetAsync("/api/market/instruments/DE0000000001");
+        (await TestBrowser.ReadJsonAsync(missing)).GetProperty("title").GetString().ShouldBe("instrument-not-found");
+
+        missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await member.GetAsync("/api/market/instruments?type=bonds")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await member.GetAsync("/api/market/instruments?size=1000")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await member.GetAsync("/api/market/instruments/cash-trade-republic/history?range=7Y")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AnAdminRun_IsAccepted_ThenRefusedWhileItIsActive_AndTheScopeIsValidated()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        var admin = await SignInAdminAsync(host);
+
+        (await admin.PostAsync("/api/admin/market/runs", new { kind = "Catalogue" })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        (await admin.PostAsync("/api/admin/market/runs", new { kind = "Catalogue" })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await admin.PostAsync("/api/admin/market/runs", new { kind = "Nope" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PostAsync("/api/admin/market/runs", new { kind = "EndOfDay" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PostAsync("/api/admin/market/runs", new { kind = "EndOfDay", scope = "NOWHERE" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PostAsync("/api/admin/market/runs", new { kind = "EndOfDay", scope = "XETR" })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+
+        var runs = await TestBrowser.ReadJsonAsync(await admin.GetAsync("/api/admin/market/runs"));
+        runs.GetArrayLength().ShouldBe(2);
+        runs.EnumerateArray().ShouldAllBe(r => r.GetProperty("status").GetString() == "Queued" && r.GetProperty("trigger").GetString() == "Admin");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheAdminSeesStatusAndIssues_AndFixesAnInstrumentByHand()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        await AddInstrumentAsync(host, "DE0000000001", "Mal clasificada AG", AssetClass.Other);
+        await AddInstrumentAsync(host, "DE0000000002", "Sin símbolo AG", AssetClass.Stock);
+        var admin = await SignInAdminAsync(host);
+
+        var status = await TestBrowser.ReadJsonAsync(await admin.GetAsync("/api/admin/market/status"));
+        status.GetProperty("issueCount").GetInt32().ShouldBe(2);
+        status.GetProperty("classCounts").GetProperty("other").GetInt32().ShouldBe(1);
+        status.GetProperty("personalUseSources").GetBoolean().ShouldBeTrue();
+
+        var issues = await TestBrowser.ReadJsonAsync(await admin.GetAsync("/api/admin/market/issues"));
+        issues.GetArrayLength().ShouldBe(2);
+        issues.EnumerateArray().Select(i => i.GetProperty("reason").GetString()).Order().ShouldBe(["no-symbol", "unclassified"]);
+
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000001/asset-class", new { assetClass = "Stock" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000001/asset-class", new { assetClass = "Bonos" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000002/symbol", new { symbol = "SIN.DE" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000002/symbol", new { symbol = "bad symbol; drop" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        await using var db = host.Database.NewContext();
+        var fixedClass = db.MarketInstruments.Single(i => i.Key == "DE0000000001");
+        fixedClass.AssetClass.ShouldBe(AssetClass.Stock);
+        fixedClass.AssetClassOrigin.ShouldBe(ClassOrigin.Manual);
+        db.InstrumentSymbols.Single().Origin.ShouldBe(SymbolOrigin.Manual);
+        // Reclassified, the first one is a stock with no symbol yet; the second is fixed.
+        var remaining = await TestBrowser.ReadJsonAsync(await admin.GetAsync("/api/admin/market/issues"));
+        remaining.GetArrayLength().ShouldBe(1);
+        remaining[0].GetProperty("key").GetString().ShouldBe("DE0000000001");
+        remaining[0].GetProperty("reason").GetString().ShouldBe("no-symbol");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task ChangingASymbol_DropsTheSeriesStoredUnderTheOldOne()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        await AddInstrumentAsync(host, "DE0000000001", "Alfa AG", AssetClass.Stock);
+        Guid id;
+        await using (var db = host.Database.NewContext())
+        {
+            id = db.MarketInstruments.Single().Id;
+            db.InstrumentSymbols.Add(new InstrumentSymbol { InstrumentId = id, Provider = "yahoo", Symbol = "OLD.DE", Origin = SymbolOrigin.Figi });
+            db.MarketDailyBars.Add(new MarketDailyBar { InstrumentId = id, BarDate = new DateOnly(2026, 1, 2), Close = 1m, AdjClose = 1m, Source = "yahoo" });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var admin = await SignInAdminAsync(host);
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000001/symbol", new { symbol = "OLD.DE" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await using (var db = host.Database.NewContext())
+        {
+            db.MarketDailyBars.Count(b => b.InstrumentId == id).ShouldBe(1);
+        }
+
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000001/symbol", new { symbol = "NEW.DE" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await using (var db = host.Database.NewContext())
+        {
+            db.MarketDailyBars.Count(b => b.InstrumentId == id).ShouldBe(0);
+            db.InstrumentSymbols.Single().Symbol.ShouldBe("NEW.DE");
+        }
+    }
+}

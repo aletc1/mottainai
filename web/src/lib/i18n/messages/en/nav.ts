@@ -8,6 +8,7 @@ export const nav = {
   groups: {
     overview: 'Overview',
     money: 'Money',
+    investing: 'Investing',
     classification: 'Classification',
     banks: 'Banks',
     family: 'Family'
@@ -17,6 +18,7 @@ export const nav = {
     explore: 'Explore',
     accounts: 'Accounts',
     transactions: 'Transactions',
+    market: 'Market',
     categories: 'Categories',
     tags: 'Tags',
     rules: 'Rules',

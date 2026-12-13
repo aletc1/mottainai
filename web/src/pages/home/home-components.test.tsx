@@ -253,6 +253,23 @@ describe('TopCategories', () => {
     expect(other.closest('li')).toHaveTextContent('5 %');
   });
 
+  it('shows a negative remainder when refunds net against the listed categories', () => {
+    render(
+      <MemoryRouter>
+        <TopCategories
+          currency="EUR"
+          colors={new Map()}
+          inProgress={false}
+          total={850}
+          allTo="/explore"
+          linkTo={() => '/explore'}
+          categories={[{ nodeId: 'a', name: 'Vivienda', color: null, amount: 900, average: null, averageToDate: null }]}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name: 'Other categories' }).closest('li')).toHaveTextContent('-50,00 €');
+  });
+
   it('has no Other row when the list is everything', () => {
     render(
       <MemoryRouter>

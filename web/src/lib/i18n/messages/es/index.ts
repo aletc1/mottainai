@@ -19,6 +19,7 @@ import { account } from './account';
 import { admin } from './admin';
 import { auth } from './auth';
 import { notFound } from './notFound';
+import { market } from './market';
 
 export const es: Messages = {
   common,
@@ -40,5 +41,6 @@ export const es: Messages = {
   account,
   admin,
   auth,
-  notFound
+  notFound,
+  market
 };

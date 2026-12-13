@@ -1,0 +1,52 @@
+using Mottainai.Web.Domain.Market;
+
+namespace Mottainai.Web.Application.Market;
+
+/// <summary>
+/// Which refresh windows are due. Pure, like <c>SyncWindowPlanner</c>: it follows the exchange calendar, so each venue's end-of-day refresh comes <c>eodDelay</c> after its close,
+/// whatever daylight-saving time is doing. A window missed by a restart is still planned while it is less than <c>catchUp</c> late. A day without a new bar is a no-op for the job, so
+/// there is no holiday calendar.
+/// </summary>
+public sealed class MarketWindowPlanner(IReadOnlyList<WindowRule> rules, TimeSpan catchUp)
+{
+    /// <summary>The rules of INV-1: end of day per venue, crypto daily, FX after the ECB publishes, the catalogue weekly and the warm-up nightly.</summary>
+    public static MarketWindowPlanner Default(ExchangeCalendar calendar, TimeSpan eodDelay, TimeSpan catchUp)
+    {
+        var madrid = MarketTimeZones.Resolve("Europe/Madrid");
+        var rules = new List<WindowRule>();
+        foreach (var venue in calendar.Venues.Where(v => !calendar.Schedule(v).AllDay))
+        {
+            var schedule = calendar.Schedule(venue);
+            rules.Add(new WindowRule(MarketRunKind.EndOfDay, venue, schedule.Zone, schedule.Close.Add(eodDelay), schedule.Days));
+        }
+
+        rules.Add(new WindowRule(MarketRunKind.Crypto, "CRYPTO", TimeZoneInfo.Utc, new TimeOnly(0, 30), ExchangeSchedules.EveryDay));
+        rules.Add(new WindowRule(MarketRunKind.Fx, "ECB", MarketTimeZones.Resolve("Europe/Berlin"), new TimeOnly(16, 30), ExchangeSchedules.Weekdays));
+        rules.Add(new WindowRule(MarketRunKind.Catalogue, "*", madrid, new TimeOnly(3, 0), [DayOfWeek.Sunday]));
+        rules.Add(new WindowRule(MarketRunKind.Warmup, "*", madrid, new TimeOnly(4, 0), ExchangeSchedules.EveryDay));
+
+        return new MarketWindowPlanner(rules, catchUp);
+    }
+
+    public IReadOnlyList<PlannedWindow> Due(DateTimeOffset now)
+    {
+        var due = new List<PlannedWindow>();
+        foreach (var rule in rules)
+        {
+            var today = ZoneTime.LocalDate(rule.Zone, now);
+            var latest = Enumerable.Range(0, 3).Select(back => today.AddDays(-back))
+                .Where(date => rule.Days.Contains(date.DayOfWeek))
+                .Select(date => ZoneTime.At(rule.Zone, date, rule.Time))
+                .Where(instant => instant <= now)
+                .DefaultIfEmpty()
+                .Max();
+
+            if (latest != default && now - latest <= catchUp)
+            {
+                due.Add(new PlannedWindow(rule.Kind, rule.Scope, latest));
+            }
+        }
+
+        return due;
+    }
+}

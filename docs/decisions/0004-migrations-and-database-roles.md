@@ -24,7 +24,7 @@ application role has no DDL anyway.
 | Role | Members | Rights |
 |---|---|---|
 | `mottainai_owner` | the `dbadmin` identity (the login of `caj-dbinit` and `caj-migrate`) | owns every table and the migration history; the only one with `CREATE` on `public`. The migrate step switches to it with `SET ROLE` on each connection |
-| `mottainai_app` | the application's managed identity | `SELECT/INSERT/UPDATE/DELETE` on the owner's tables by default privileges; **no** access to `__EFMigrationsHistory`, `SELECT` only on `mcc_map`, `INSERT`/`SELECT` only on `audit_log`; no DDL; cannot become the owner |
+| `mottainai_app` | the application's managed identity | `SELECT/INSERT/UPDATE/DELETE` on the owner's tables by default privileges; **no** access to `__EFMigrationsHistory`, `SELECT` only on `mcc_map`, `INSERT`/`SELECT` only on `audit_log`; no DDL; cannot become the owner. The INV-1 market tables (global reference data the app's own jobs write, [0017](0017-market-data-global-reference.md)) keep the default data rights and are not narrowed |
 
 Separating owner from application is also what makes M2's Row-Level Security effective: a table owner is exempt from it.
 

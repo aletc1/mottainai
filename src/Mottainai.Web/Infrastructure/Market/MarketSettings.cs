@@ -1,0 +1,9 @@
+using Microsoft.Extensions.Options;
+using Mottainai.Web.Application.Market;
+
+namespace Mottainai.Web.Infrastructure.Market;
+
+public sealed class MarketSettings(IOptions<MarketOptions> options) : IMarketSettings
+{
+    public bool AllowPersonalUseSources => options.Value.AllowPersonalUseSources;
+}

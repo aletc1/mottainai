@@ -1,0 +1,46 @@
+using DispatchR;
+using Microsoft.AspNetCore.Mvc;
+using Mottainai.Web.Application.Commands.Market;
+using Mottainai.Web.Hosting;
+
+namespace Mottainai.Web.Controllers;
+
+/// <summary>The market explorer and the asset page. Global reference data, open to any signed-in member; nothing here is cached by the PWA (<c>/api</c> never is).</summary>
+[ApiController]
+[Route("api/market")]
+public sealed class MarketController(IMediator mediator) : ControllerBase
+{
+    private const string Key = "{key:" + MarketKeyRouteConstraint.Name + "}";
+
+    [HttpGet("instruments")]
+    public async Task<IActionResult> Search([FromQuery] string? q, [FromQuery] string? type, [FromQuery] bool derivatives, [FromQuery] int page = 1, [FromQuery] int size = 24, CancellationToken cancellationToken = default)
+    {
+        var result = await mediator.Send(new SearchInstruments(q, type, derivatives, page, size), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    [HttpGet("instruments/" + Key)]
+    public async Task<IActionResult> Get(string key, [FromQuery] string? currency, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetInstrument(key, currency), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    [HttpGet("instruments/" + Key + "/history")]
+    public async Task<IActionResult> History(string key, [FromQuery] string range = "1Y", [FromQuery] string? basis = null, [FromQuery] string? currency = null, CancellationToken cancellationToken = default)
+    {
+        var result = await mediator.Send(new GetInstrumentHistory(key, range, basis, currency), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    [HttpGet("instruments/" + Key + "/simulation")]
+    public async Task<IActionResult> Simulation(string key, [FromQuery] decimal initial, [FromQuery] decimal monthly, [FromQuery] int years = 5, [FromQuery] string? basis = null, [FromQuery] string? currency = null, CancellationToken cancellationToken = default)
+    {
+        var result = await mediator.Send(new GetSimulation(key, initial, monthly, years, basis, currency), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+}

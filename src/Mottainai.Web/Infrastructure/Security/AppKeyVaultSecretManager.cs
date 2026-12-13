@@ -10,5 +10,5 @@ namespace Mottainai.Web.Infrastructure.Security;
 public sealed class AppKeyVaultSecretManager : KeyVaultSecretManager
 {
     public override bool Load(SecretProperties secret) =>
-        secret.Name.StartsWith("Iban--", StringComparison.Ordinal) || secret.Name.StartsWith("Auth--", StringComparison.Ordinal);
+        secret.Name.StartsWith("Iban--", StringComparison.Ordinal) || secret.Name.StartsWith("Auth--", StringComparison.Ordinal) || secret.Name.StartsWith("Market--", StringComparison.Ordinal);
 }

@@ -1,0 +1,17 @@
+{
+  "quoteSummary": {
+    "result": [
+      {
+        "summaryDetail": {
+          "dividendRate": {
+            "raw": 0
+          },
+          "payoutRatio": {
+            "raw": 0
+          }
+        }
+      }
+    ],
+    "error": null
+  }
+}

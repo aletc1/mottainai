@@ -1,0 +1,25 @@
+[
+  {
+    "data": [
+      {
+        "figi": "BBG000TEST01",
+        "name": "ACME ENERGIA",
+        "ticker": "ACM",
+        "exchCode": "SM",
+        "securityType": "Common Stock",
+        "marketSector": "Equity"
+      },
+      {
+        "figi": "BBG000TEST02",
+        "name": "ACME ENERGIA",
+        "ticker": "ACM",
+        "exchCode": "GY",
+        "securityType": "Common Stock",
+        "marketSector": "Equity"
+      }
+    ]
+  },
+  {
+    "warning": "No identifier found."
+  }
+]

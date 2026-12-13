@@ -1,0 +1,26 @@
+{
+  "quoteResponse": {
+    "result": [
+      {
+        "symbol": "ACME.MC",
+        "regularMarketPrice": 10.5,
+        "regularMarketChange": -0.2,
+        "regularMarketChangePercent": -1.87,
+        "regularMarketDayLow": 10.3,
+        "regularMarketDayHigh": 10.6,
+        "fiftyTwoWeekLow": 8.1,
+        "fiftyTwoWeekHigh": 11.9,
+        "regularMarketPreviousClose": 10.7,
+        "regularMarketVolume": 123456,
+        "fullExchangeName": "Madrid",
+        "currency": "EUR",
+        "regularMarketTime": 1767976200
+      },
+      {
+        "symbol": "NOPRICE",
+        "fullExchangeName": "Nowhere"
+      }
+    ],
+    "error": null
+  }
+}

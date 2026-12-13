@@ -1,0 +1,39 @@
+# 0017 · Market data is global reference data
+
+**Status:** accepted (INV-1). The tables, their rights and the tests are in; the first run of the refresh in Azure is pending.
+
+## Context
+
+The investment path (INV) shows what any family can look at: instruments, prices, histories, dividends, profiles, FX rates. These are public facts about the market, identical for every
+family, and expensive to fetch (rate limits, paced sources). Keeping one copy per tenant would multiply the calls by the number of families for no benefit, and a tenant column would
+say nothing true about them. Invariant 6 ("`tenant_id` on every business table") was written for family data; `mcc_map` was already its one exception.
+
+## Decision
+
+The market tables are **global**: no `tenant_id`, no `ITenantScoped`, no query filter. They are `market_instruments`, `broker_catalog`, `instrument_symbols`, `market_quotes`,
+`market_daily_bars`, `market_dividends`, `market_dividend_stats`, `market_intraday_cache`, `company_profiles`, `asset_descriptions`, `fx_rates`, `index_memberships`, `instrument_risk_metrics`,
+`market_refresh_runs` and `market_source_health`. They live in `Domain/Market`, and the test allowlist admits that namespace and nothing else.
+
+What makes this safe, and what it does not change:
+
+- **No family data in them, ever.** A tenant row never references a market row's content, and a market row never holds a tenant id, a user, a holding or a price a person typed in. If a
+  later session needs per-family market data (a portfolio, a price the family entered), that is a new tenant-scoped table that *references* an instrument by id.
+- **Unlike `mcc_map`, the application writes them**: its own jobs (the refresh worker and the on-demand loaders) keep them current. So `mottainai_app` has the ordinary
+  `SELECT/INSERT/UPDATE/DELETE` on them (the default privileges of `infra/dbinit/roles.sql`; `AppRoleGrants` narrows nothing here) and, like every table, no `TRUNCATE` and no DDL. Schema changes stay with
+  the migrate step (ADR 0004). A test proves the rights (`DatabaseRoleTests`): data manipulation works on the market tables, `TRUNCATE` is refused, and a snapshot of the application role's
+  rights shows that every table has the default rights except the three deliberately narrowed ones, so nothing else was opened by accident.
+- **The tenant guard does not apply, so the code does.** The global filter and the `SaveChanges` guard only look at `ITenantScoped`. Market code opens no tenant scope and no system scope
+  (nothing here needs the explicit, logged system scope). The ban on `ExecuteUpdate`, `ExecuteDelete` and raw SQL (`TenantFilterBypassTests`) stays: writes are tracked EF, and a concurrent
+  insert is settled by the unique key (`IsUniqueViolation`).
+- **Row-Level Security (M2) must exclude these tables**, as it does `mcc_map` and `sync_windows`.
+- **Refresh runs are their own lock**, the ADR 0009 pattern: `ux_market_runs_window (kind, scope, window_at)` lets two replicas plan a window once, and `ux_market_runs_running (kind, scope)`
+  lets one run of a kind and scope execute at a time. Claims are guarded by the row version.
+- **Every stored value keeps its source and the time it was fetched**, and the application shows them. Prices are `numeric(20,8)`, never floating point.
+- **Raw payloads of the sources are not stored** and are never committed: fixtures in the repository are synthetic (CLAUDE.md).
+
+## Consequences
+
+- One fetch serves every family; the cost of the sources does not grow with the number of tenants.
+- Any member of any family can read any market row (the endpoints need a signed-in member, nothing more); a platform administrator can correct classifications and symbols.
+- A bug in market code that wrote a wrong row would be visible to every family. The mitigation is the same as for any shared data: the source and time on every figure, and the admin correction.
+- Opening the app to other families is a licensing question for the sources (Yahoo Finance is personal use only), not a tenancy one: `Market:AllowPersonalUseSources` is the switch.

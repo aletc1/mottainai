@@ -61,7 +61,8 @@ public static class Extensions
                 metrics.AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
-                    .AddMeter("Mottainai.Sync");
+                    .AddMeter("Mottainai.Sync")
+                    .AddMeter("Mottainai.Market");
             })
             .WithTracing(tracing =>
             {
@@ -84,7 +85,17 @@ public static class Extensions
                             }
                         };
                     })
-                    .AddHttpClientInstrumentation();
+                    // Outgoing calls carry the market symbols, the Crumb and, for FMP, the API key in the query string, and
+                    // the bank client's URLs may too: no span keeps a query or a full URL.
+                    .AddHttpClientInstrumentation(options =>
+                        options.EnrichWithHttpRequestMessage = (activity, request) =>
+                        {
+                            activity.SetTag("url.query", "[redacted]");
+                            if (request.RequestUri is { IsAbsoluteUri: true } uri)
+                            {
+                                activity.SetTag("url.full", uri.GetLeftPart(UriPartial.Path));
+                            }
+                        });
             });
 
         builder.AddOpenTelemetryExporters();

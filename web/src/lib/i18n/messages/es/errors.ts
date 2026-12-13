@@ -129,5 +129,18 @@ export const errors: Messages['errors'] = {
   'change-set-not-applied': 'Este cambio no se aplicó, así que no hay nada que deshacer.',
   'change-set-not-undoable': 'Una fusión no se puede deshacer en conjunto.',
   'changed-since-draft': 'Un movimiento cambió mientras se aplicaba esto. No se cambió nada: inténtalo de nuevo.',
-  'change-set-too-large': 'Eso cambiaría demasiados movimientos a la vez. Acota el filtro.'
+  'change-set-too-large': 'Eso cambiaría demasiados movimientos a la vez. Acota el filtro.',
+  // Mercado (INV-1)
+  'instrument-not-found': 'No encontramos ese activo.',
+  'invalid-type': 'Ese tipo de activo no existe.',
+  'invalid-page': 'Esa página no es válida.',
+  'invalid-range': 'Ese periodo no es válido.',
+  'invalid-basis': 'Esa base de rentabilidad no es válida.',
+  'invalid-currency': 'Esa divisa no está disponible.',
+  'invalid-simulation': 'Revisa los importes y los años de la simulación.',
+  'no-history': 'Este activo no tiene histórico suficiente.',
+  'run-already-active': 'Esa ejecución ya está en cola o en curso.',
+  'invalid-kind': 'Ese tipo de ejecución no existe.',
+  'invalid-scope': 'Ese mercado no es válido para este tipo de ejecución.',
+  'invalid-symbol': 'Eso no parece un símbolo de Yahoo.'
 };

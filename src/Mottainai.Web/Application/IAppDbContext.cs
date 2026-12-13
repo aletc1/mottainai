@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
 using Mottainai.Web.Domain.Entities;
+using Mottainai.Web.Domain.Market;
 
 namespace Mottainai.Web.Application;
 
@@ -58,6 +59,37 @@ public interface IAppDbContext
     DbSet<DashboardCard> DashboardCards { get; }
 
     DbSet<DashboardCardRow> DashboardCardRows { get; }
+
+    // INV-1: global market data (ADR 0017).
+    DbSet<MarketInstrument> MarketInstruments { get; }
+
+    DbSet<BrokerCatalogEntry> BrokerCatalog { get; }
+
+    DbSet<InstrumentSymbol> InstrumentSymbols { get; }
+
+    DbSet<MarketQuote> MarketQuotes { get; }
+
+    DbSet<MarketDailyBar> MarketDailyBars { get; }
+
+    DbSet<MarketDividend> MarketDividends { get; }
+
+    DbSet<MarketDividendStats> MarketDividendStats { get; }
+
+    DbSet<MarketIntradayCache> MarketIntradayCache { get; }
+
+    DbSet<MarketCompanyProfile> CompanyProfiles { get; }
+
+    DbSet<MarketAssetDescription> AssetDescriptions { get; }
+
+    DbSet<FxRate> FxRates { get; }
+
+    DbSet<IndexMembership> IndexMemberships { get; }
+
+    DbSet<InstrumentRiskMetrics> InstrumentRiskMetrics { get; }
+
+    DbSet<MarketRefreshRun> MarketRefreshRuns { get; }
+
+    DbSet<MarketSourceHealthRecord> MarketSourceHealth { get; }
 
     /// <summary>The tracker of the context; bulk work clears it between chunks so a 50,000-row change set never holds them all.</summary>
     ChangeTracker ChangeTracker { get; }

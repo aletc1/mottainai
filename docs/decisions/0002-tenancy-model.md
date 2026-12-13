@@ -11,7 +11,7 @@ leak financial data, so isolation cannot depend on every query being written cor
 
 1. **`tenant_id` on every business table** (`NOT NULL`): `tenant_members`, `eb_applications`, `bank_connections`, `bank_accounts`,
    `bank_account_holders`, `balances`, `transactions`, `categories`, `classification_rules`, `sync_runs`, `audit_log`. `tenants` is the tenant itself.
-   A test fails for any entity that is neither tenant-scoped nor on the explicit allowlist (`mcc_map`, ASP.NET Identity tables).
+   A test fails for any entity that is neither tenant-scoped nor on the explicit allowlist (`mcc_map`, the INV-1 market tables of [0017](0017-market-data-global-reference.md), ASP.NET Identity tables).
 2. **Global query filters** generated for every `ITenantScoped` entity. They read members of the **DbContext instance**, never a captured service:
    EF caches the model once per context type, and a captured tenant would leak the first tenant to everyone.
 3. **No scope means an exception, not an empty result.** The filter is `IsSystem || TenantId == FilterTenantId`, and `FilterTenantId` throws

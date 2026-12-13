@@ -102,7 +102,7 @@ export function TopCategories({
             </li>
           );
         })}
-        {others > 0.005 && (
+        {Math.abs(others) > 0.005 && (
           <li className="space-y-1 border-t pt-3">
             <div className="flex items-baseline justify-between gap-3">
               <Link to={allTo} className="flex min-w-0 items-center gap-2 text-sm hover:underline">
