@@ -94,6 +94,8 @@ test('the account is named and shows its balance, and its movements can be searc
   await expect(page.getByRole('button', { name: 'Save' })).toBeHidden();
 
   await page.getByRole('link', { name: 'Accounts' }).first().click();
+  // The connection page also lists the account's name (in its import results): wait until the Accounts page is the one shown.
+  await expect(page).toHaveURL(/\/accounts$/);
   await expect(page.getByText('Nómina')).toBeVisible();
   await expect(page.getByText(/DKK/).first()).toBeVisible();
   await page.getByRole('button', { name: 'Monthly summary' }).click();
