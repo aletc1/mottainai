@@ -43,7 +43,7 @@ instruments. "Resolves" = a Yahoo symbol through OpenFIGI (or the curated symbol
 - **All 20 reference assets** resolve to a symbol, a quote and more than a year of daily bars (the reference crypto, index and commodity through curated symbols: `BTC-EUR`, `^GDAXI`, `^NDX`, `GC=F`…).
 - **Why ETPs are below 90 %:** of 8 failures, 4 are listings under one year old (a real gap in a Xetra spread, not for popular ETFs) and 4 are **wrong listing picks**: OpenFIGI offered a venue whose Yahoo symbol does not exist (`.SW`, `.PA`, one Xetra ticker). The fix is in the design, not in the sources: try the next listing when a symbol is "not found" and remember the one that worked.
 - **Wikipedia:** stocks resolve through the Wikidata ISIN property; ETFs essentially never have an ISIN-linked page; crypto ISINs (`XF000…`) are not in Wikidata. Both need the **curated Wikidata ids** of the seed (or the block says "Sin datos").
-- **Profiles were not measured**: no `Market:Finnhub:ApiKey` / `Market:Fmp:ApiKey` in user-secrets. Set them to measure it (`dotnet user-secrets set Market:Finnhub:ApiKey <key> --project src/Mottainai.Web`).
+- **Profiles were not measured.** The Finnhub key is now in user-secrets and in Key Vault (`Market--Finnhub--ApiKey`), but `finnhub.io` was **unreachable from the development laptop** on the day of the check (connection timeout at 188.114.96.x/97.x, while other Cloudflare sites and every other source answered): a network block on that connection, not the key or the client. Measure it again from another network or from Azure. No FMP key is set.
 - **The 90 % rule** on the real popularity order needs a catalogue with popularity. On this evidence **stocks, crypto, indices and commodities pass; ETPs are borderline** and should pass once listing fallback exists and young ETFs are out of the top 200.
 
 ## 4. Behaviour of the sources (what the design must respect)
@@ -75,4 +75,4 @@ If Trade Republic is not used, these acceptance items are **unattainable** and n
 
 1. **Catalogue source.** (a) Fallback: Xetra CSV + curated seed + a stated popularity proxy, with the unattainable items above accepted; or (b) you read Trade Republic's terms and rule on whether reading `neonSearch` counts as public-page data (I would then build only that, with no token forging and no credentials).
 2. **ETPs below 90 %.** Keep them in the full asset page with listing fallback, or list them with "Sin precio disponible" where history is under a year?
-3. **Finnhub and FMP keys** (free) in user-secrets, to measure profile coverage. Without them "Datos clave" falls back to catalogue/seed text only.
+3. **Finnhub key:** done (user-secrets and Key Vault). Profile coverage stays unmeasured until Finnhub is reachable; "Datos clave" falls back to catalogue/seed text if it is not. Whatever the reason a source is down, the page shows the last stored data with its date.

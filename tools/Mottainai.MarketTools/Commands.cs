@@ -42,7 +42,7 @@ internal static class Commands
             usage: dotnet run --project tools/Mottainai.MarketTools -- <command>
               probe-catalogue                   what Trade Republic's public browse page offers without a login or a bot token (observation only)
               probe-xetra [--url <csv>]         the Deutsche Boerse "All tradable instruments" CSV for Xetra: counts per instrument type
-              coverage [--size 200] [--types stock,etp] [--reference]
+              coverage [--size 30] [--types stock,etp] [--reference] [--only yahoo,profile,wikipedia]
                                                 do the sources cover a sample per asset type (symbol, quote, 1y of history, profile, Wikipedia)
             Output is aggregates and yes/no flags. Raw responses go to .market-data/ (git-ignored).
             """);

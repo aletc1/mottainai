@@ -22,7 +22,7 @@ internal static class CoverageRun
         await using var services = ToolHost.BuildServices(args);
         var options = services.GetRequiredService<IOptions<MarketOptions>>().Value;
         var size = int.TryParse(Commands.Option(args, "--size"), out var s) ? s : 30;
-        var types = (Commands.Option(args, "--types") ?? "stock,etp").Split(',');
+        var types = (Commands.Option(args, "--types") ?? "stock,etp").Split(',', StringSplitOptions.RemoveEmptyEntries);
         var useReference = args.Contains("--reference");
 
         Console.WriteLine($"keys: finnhub={Configured(options.Finnhub.ApiKey)} fmp={Configured(options.Fmp.ApiKey)} openfigi={Configured(options.OpenFigi.ApiKey)} (profile coverage is 'not measured' without a Finnhub or FMP key)");
@@ -48,10 +48,12 @@ internal static class CoverageRun
         var rows = sample.Select(a => new CoverageRow(a)).ToList();
 
         // Each source has its own pace and its own failures: they run side by side, so one source answering 429 never holds up another.
+        // --only yahoo,profile,wikipedia runs just those lanes (a throttled source does not have to be asked again to measure another).
+        var only = (Commands.Option(args, "--only") ?? "yahoo,profile,wikipedia").Split(',');
         await Task.WhenAll(
-            YahooAsync(services, rows, xetra, cancellationToken),
-            ProfilesAsync(services, rows, options, cancellationToken),
-            WikipediaAsync(services, rows, cancellationToken));
+            only.Contains("yahoo") ? YahooAsync(services, rows, xetra, cancellationToken) : Task.CompletedTask,
+            only.Contains("profile") ? ProfilesAsync(services, rows, options, cancellationToken) : Task.CompletedTask,
+            only.Contains("wikipedia") ? WikipediaAsync(services, rows, cancellationToken) : Task.CompletedTask);
 
         Report(rows, useReference);
         await File.WriteAllTextAsync(

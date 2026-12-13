@@ -31,7 +31,8 @@ if ! [[ "$name" =~ ^(Auth|Market)--[A-Za-z0-9]+(--[A-Za-z0-9]+)*$ ]]; then
 fi
 
 printf 'Value for %s (typed, hidden): ' "$name" >&2
-IFS= read -r -s value
+# `|| [ -n "$value" ]`: a value piped in without a final newline (pbpaste) makes read fail at end of input, which set -e would turn into a silent exit.
+IFS= read -r -s value || [ -n "$value" ]
 printf '\n' >&2
 if [ -z "$value" ]; then
   echo "Empty value: nothing was set." >&2
