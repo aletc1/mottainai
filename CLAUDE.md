@@ -197,7 +197,8 @@ resources. One environment, `prod`, in one resource group, at resource-group sco
 - Production is HTTPS only: the ingress redirects, the app adds HSTS behind it (forwarded headers, no
   `UseHttpsRedirection`). Pull-request workflows never sign in to Azure; only `deploy.yml`, in the `prod` environment on
   `main`, does (OIDC, no client secret). Actions are pinned by commit hash.
-- Whoever can push to `main` can deploy code that runs as the app identity: review `infra/` and `.github/` accordingly.
+- Whoever can push to `main` can get code deployed that runs as the app identity: review `infra/` and `.github/` accordingly.
+- **A push to `main` does not deploy; merging the Release Please pull request does** (`deploy.yml`: job `release`, then `tested` → `ci` → `deploy` in the same run, because the `prod` environment only accepts `main` and a tag made with the workflow token starts nothing). Versions and `CHANGELOG.md` come from the Conventional Commits (so the commit type matters: `feat`/`fix` reach the changelog); never edit `version.txt` or `CHANGELOG.md` by hand. `release-please-config.json` and [docs/infra.md](docs/infra.md) ("Releasing").
 - The public hostname is served by a **shared** Front Door (`infra/frontdoor/add-site.sh`, run by a person, section 4 of docs/infra.md). Keep its route uncached, never enable its access log, and never add WAF rules that match `/banking/callback` or `/auth/callback/*`: the one-time code and `state` of the redirects are in those URLs' query strings.
 
 ## Enable Banking client (S5)
