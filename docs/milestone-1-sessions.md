@@ -30,7 +30,7 @@ Ideation plan ticks S1b to S6 once the code exists). Where the code exists but t
 | S8 | Classification: hierarchical categories and tags, rules engine with preview, undoable change sets (**done in the repository; not ✅ until the Housekeeping scenario has run on the real history in production**, [classification.md](classification.md)) |
 | S9 | MCP server for Claude, with its own OAuth 2.1 server (**done in the repository; not ✅ until Claude has been connected in production and the Housekeeping conversation of the Done-when has run**, [mcp.md](mcp.md)) |
 | S10 | 🔄 Dashboard with hierarchical totals, comparisons and the evolution of any node, installable PWA (**done in the repository; not ✅ until both of you have installed it on a phone in production and read the Housekeeping evolution there**, [dashboard.md](dashboard.md)) |
-| S11 | ⏳ Hardening (including the MCP security review), observability and go-live |
+| S11 | 🔄 Hardening (including the MCP security review), observability and go-live. **In progress**; M1 is ✅ only after a 7-day burn-in (checklist prepared by this session) |
 
 ## S1 · Scaffolding
 
