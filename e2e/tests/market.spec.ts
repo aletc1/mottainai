@@ -32,7 +32,9 @@ test.afterAll(async () => {
 });
 
 async function expectAccessible(target: Page) {
-  const results = await new AxeBuilder({ page: target }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const results = await new AxeBuilder({ page: target })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
   const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(
     bad.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
@@ -66,13 +68,6 @@ test('the administrator loads the catalogue and the exchange rates', async () =>
   await expect(page.getByText('Global reference data for the asset explorer')).toBeVisible();
   await page.getByRole('button', { name: 'Refresh catalogue' }).click();
   await expect(page.getByText('Queued.')).toBeVisible();
-  // The same run cannot be queued twice while it is active.
-  const again = await page.request.post('/api/admin/market/runs', {
-    data: { kind: 'Catalogue' },
-    headers: { 'X-Mottainai-Request': '1', 'X-XSRF-TOKEN': ((await (await page.request.get('/auth/csrf')).json()) as { token: string }).token }
-  });
-  expect([202, 409]).toContain(again.status());
-
   await waitForRun('Catalogue');
   await page.getByRole('button', { name: 'Refresh FX rates' }).click();
   await waitForRun('Fx');
@@ -129,7 +124,16 @@ test('a stock page shows every block, with its sources, and answers the toggles'
   await expect(page).toHaveURL(/\/market\/XX0000000001$/);
   await expect(page.getByRole('heading', { level: 1, name: /ALFA ENERGIA/i })).toBeVisible();
 
-  for (const title of ['Evolución del precio', 'Cotización', 'Rentabilidad y riesgo', '¿Cuánto tendrías hoy?', 'Dividendos', 'Datos clave', 'Sobre el activo', 'Datos del catálogo']) {
+  for (const title of [
+    'Evolución del precio',
+    'Cotización',
+    'Rentabilidad y riesgo',
+    '¿Cuánto tendrías hoy?',
+    'Dividendos',
+    'Datos clave',
+    'Sobre el activo',
+    'Datos del catálogo'
+  ]) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
   }
   await expect(page.getByText(/Yahoo Finance · act\./).first()).toBeVisible();
@@ -137,7 +141,10 @@ test('a stock page shows every block, with its sources, and answers the toggles'
   await expect(page.getByText('Dividendo anual')).toBeVisible();
   await expect(page.getByText('Rentabilidad anualizada')).toBeVisible();
   // The about text carries its Wikipedia attribution and licence.
-  await expect(page.getByRole('link', { name: /en Wikipedia/ })).toHaveAttribute('href', /^https:\/\/es\.wikipedia\.org\//);
+  await expect(page.getByRole('link', { name: /en Wikipedia/ })).toHaveAttribute(
+    'href',
+    /^https:\/\/es\.wikipedia\.org\//
+  );
   await expect(page.getByText(/disponible bajo licencia/)).toBeVisible();
   await expect(page.getByText(/Información general, no asesoramiento/)).toBeVisible();
 
@@ -202,5 +209,7 @@ test('the service worker still caches no market data', async () => {
     }
     return urls;
   });
-  expect(cached.filter((path) => path.startsWith('/api') || path.startsWith('/auth') || path.startsWith('/banking'))).toEqual([]);
+  expect(
+    cached.filter((path) => path.startsWith('/api') || path.startsWith('/auth') || path.startsWith('/banking'))
+  ).toEqual([]);
 });

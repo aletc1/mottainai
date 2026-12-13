@@ -20,7 +20,11 @@ const instruments = [
   ['Active', 'Active', 'NOTA ESTRUCTURADA ETN', 'XX0000000009', '9', '19', 'A00009', 'NOT', 'XETR', 'EUR', 'ETN'],
   ['Active', 'Active', 'EPSILON RETAIL INC', 'XX0000000010', '10', '20', 'A00010', 'EPS', 'XETR', 'EUR', 'CS']
 ];
-const csv = ['Date Last Update;09.01.2026', 'Product Status;Instrument Status;Instrument;ISIN;Product ID;Instrument ID;WKN;Mnemonic;MIC Code;Currency;Instrument Type', ...instruments.map((row) => row.join(';'))].join('\n');
+const csv = [
+  'Date Last Update;09.01.2026',
+  'Product Status;Instrument Status;Instrument;ISIN;Product ID;Instrument ID;WKN;Mnemonic;MIC Code;Currency;Instrument Type',
+  ...instruments.map((row) => row.join(';'))
+].join('\n');
 const byIsin = new Map(instruments.map((row) => [row[3], { name: row[2], ticker: row[7] }]));
 // The stocks that pay dividends in the fake; the ETFs "ACC" and the rest do not.
 const paysDividends = new Set(['ALF.DE', 'GAM.DE', 'DEL.DE', 'MUN.DE']);
@@ -46,7 +50,10 @@ function random(seed) {
   };
 }
 
-const currencyOf = (symbol) => (/\.(DE|MC|PA|AS|MI)$/.test(symbol) || /-EUR$/.test(symbol) || symbol === '^GDAXI' || symbol === '^IBEX' ? 'EUR' : 'USD');
+const currencyOf = (symbol) =>
+  /\.(DE|MC|PA|AS|MI)$/.test(symbol) || /-EUR$/.test(symbol) || symbol === '^GDAXI' || symbol === '^IBEX'
+    ? 'EUR'
+    : 'USD';
 
 /** The latest weekday on or before today (UTC): the last bar of the series. */
 function lastWeekday() {
@@ -72,7 +79,15 @@ function series(symbol) {
     const spread = price * 0.01;
     // The adjusted close drifts up to the raw close: dividends reinvested.
     const adjustment = 0.8 + 0.2 * (i / (days.length - 1));
-    return { at: Math.floor(day.getTime() / 1000), open, high: Math.max(open, price) + spread, low: Math.min(open, price) - spread, close: price, adj: price * adjustment, volume: 1000 + Math.floor(next() * 9000) };
+    return {
+      at: Math.floor(day.getTime() / 1000),
+      open,
+      high: Math.max(open, price) + spread,
+      low: Math.min(open, price) - spread,
+      close: price,
+      adj: price * adjustment,
+      volume: 1000 + Math.floor(next() * 9000)
+    };
   });
 }
 
@@ -80,7 +95,14 @@ const round = (value) => Math.round(value * 10000) / 10000;
 
 function chart(symbol, url) {
   const currency = currencyOf(symbol);
-  const base = { currency, symbol, exchangeName: 'GER', fullExchangeName: 'XETRA', instrumentType: 'EQUITY', gmtoffset: 0 };
+  const base = {
+    currency,
+    symbol,
+    exchangeName: 'GER',
+    fullExchangeName: 'XETRA',
+    instrumentType: 'EQUITY',
+    gmtoffset: 0
+  };
   if (url.searchParams.get('interval') === '1m') {
     // Intraday: the last 30 minutes of a weekday, none at the weekend.
     const now = Math.floor(Date.now() / 60000) * 60;
@@ -89,12 +111,26 @@ function chart(symbol, url) {
     const next = random(`${symbol}-1m`);
     let price = series(symbol).at(-1).close;
     const closes = stamps.map(() => round((price *= 1 + (next() - 0.5) * 0.002)));
-    return { chart: { result: [{ meta: { ...base, dataGranularity: '1m' }, timestamp: stamps, indicators: { quote: [{ open: closes, high: closes, low: closes, close: closes, volume: stamps.map(() => 100) }] } }], error: null } };
+    return {
+      chart: {
+        result: [
+          {
+            meta: { ...base, dataGranularity: '1m' },
+            timestamp: stamps,
+            indicators: {
+              quote: [{ open: closes, high: closes, low: closes, close: closes, volume: stamps.map(() => 100) }]
+            }
+          }
+        ],
+        error: null
+      }
+    };
   }
   const bars = series(symbol);
   const dividends = {};
   if (paysDividends.has(symbol)) {
-    for (let i = 60; i < bars.length; i += 63) dividends[bars[i].at] = { amount: round(bars[i].close * 0.008), date: bars[i].at };
+    for (let i = 60; i < bars.length; i += 63)
+      dividends[bars[i].at] = { amount: round(bars[i].close * 0.008), date: bars[i].at };
   }
   return {
     chart: {
@@ -104,7 +140,15 @@ function chart(symbol, url) {
           timestamp: bars.map((b) => b.at),
           events: Object.keys(dividends).length > 0 ? { dividends } : undefined,
           indicators: {
-            quote: [{ open: bars.map((b) => round(b.open)), high: bars.map((b) => round(b.high)), low: bars.map((b) => round(b.low)), close: bars.map((b) => round(b.close)), volume: bars.map((b) => b.volume) }],
+            quote: [
+              {
+                open: bars.map((b) => round(b.open)),
+                high: bars.map((b) => round(b.high)),
+                low: bars.map((b) => round(b.low)),
+                close: bars.map((b) => round(b.close)),
+                volume: bars.map((b) => b.volume)
+              }
+            ],
             adjclose: [{ adjclose: bars.map((b) => round(b.adj)) }]
           }
         }
@@ -141,7 +185,9 @@ function ecb(days) {
   for (let day = new Date(), made = 0; made < days; day.setUTCDate(day.getUTCDate() - 1)) {
     if ([0, 6].includes(day.getUTCDay())) continue;
     const iso = day.toISOString().slice(0, 10);
-    cubes.push(`<Cube time="${iso}"><Cube currency="USD" rate="${(1.05 + (made % 10) / 100).toFixed(4)}"/><Cube currency="GBP" rate="0.8500"/></Cube>`);
+    cubes.push(
+      `<Cube time="${iso}"><Cube currency="USD" rate="${(1.05 + (made % 10) / 100).toFixed(4)}"/><Cube currency="GBP" rate="0.8500"/></Cube>`
+    );
     made++;
   }
   return `<?xml version="1.0" encoding="UTF-8"?><gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref"><gesmes:subject>Reference rates</gesmes:subject><Cube>${cubes.join('')}</Cube></gesmes:Envelope>`;
@@ -184,14 +230,42 @@ createServer(async (request, response) => {
     count('yahoo');
     const symbol = summaryMatch[1];
     const price = series(symbol).at(-1).close;
-    const detail = paysDividends.has(symbol) ? { dividendRate: { raw: round(price * 0.032) }, payoutRatio: { raw: 0.45 } } : { dividendRate: { raw: 0 }, payoutRatio: { raw: 0 } };
-    return send(response, 200, { quoteSummary: { result: [{ summaryDetail: detail, calendarEvents: paysDividends.has(symbol) ? { exDividendDate: { raw: Math.floor(Date.now() / 1000) + 40 * 86400 } } : {} }], error: null } });
+    const detail = paysDividends.has(symbol)
+      ? { dividendRate: { raw: round(price * 0.032) }, payoutRatio: { raw: 0.45 } }
+      : { dividendRate: { raw: 0 }, payoutRatio: { raw: 0 } };
+    return send(response, 200, {
+      quoteSummary: {
+        result: [
+          {
+            summaryDetail: detail,
+            calendarEvents: paysDividends.has(symbol)
+              ? { exDividendDate: { raw: Math.floor(Date.now() / 1000) + 40 * 86400 } }
+              : {}
+          }
+        ],
+        error: null
+      }
+    });
   }
 
   if (path === '/finnhub/api/v1/stock/profile2') {
     count('finnhub');
     const known = byIsin.get(url.searchParams.get('isin') ?? '');
-    return send(response, 200, known ? { country: 'ES', currency: 'EUR', exchange: 'XETRA', finnhubIndustry: 'Utilities', name: known.name, ticker: known.ticker, weburl: 'https://empresa.example.test' } : {});
+    return send(
+      response,
+      200,
+      known
+        ? {
+            country: 'ES',
+            currency: 'EUR',
+            exchange: 'XETRA',
+            finnhubIndustry: 'Utilities',
+            name: known.name,
+            ticker: known.ticker,
+            weburl: 'https://empresa.example.test'
+          }
+        : {}
+    );
   }
 
   if (path === '/ecb/stats/eurofxref/eurofxref-daily.xml') {
@@ -211,7 +285,20 @@ createServer(async (request, response) => {
       200,
       asked.map((item) => {
         const known = byIsin.get(item.idValue);
-        return known ? { data: [{ figi: `BBG${item.idValue}`, name: known.name, ticker: known.ticker, exchCode: 'GY', securityType: 'Common Stock', marketSector: 'Equity' }] } : { warning: 'No identifier found.' };
+        return known
+          ? {
+              data: [
+                {
+                  figi: `BBG${item.idValue}`,
+                  name: known.name,
+                  ticker: known.ticker,
+                  exchCode: 'GY',
+                  securityType: 'Common Stock',
+                  marketSector: 'Equity'
+                }
+              ]
+            }
+          : { warning: 'No identifier found.' };
       })
     );
   }
@@ -225,16 +312,26 @@ createServer(async (request, response) => {
     count('wikipedia');
     if (url.searchParams.get('action') === 'query') {
       const isin = (url.searchParams.get('srsearch') ?? '').split('=').pop() ?? '';
-      return send(response, 200, { query: { search: byIsin.has(isin) ? [{ ns: 0, title: `Q${900000 + [...byIsin.keys()].indexOf(isin)}` }] : [] } });
+      return send(response, 200, {
+        query: { search: byIsin.has(isin) ? [{ ns: 0, title: `Q${900000 + [...byIsin.keys()].indexOf(isin)}` }] : [] }
+      });
     }
     const id = url.searchParams.get('ids') ?? '';
-    return send(response, 200, { entities: { [id]: { sitelinks: { eswiki: { site: 'eswiki', title: `Empresa ${id}` } } } } });
+    return send(response, 200, {
+      entities: { [id]: { sitelinks: { eswiki: { site: 'eswiki', title: `Empresa ${id}` } } } }
+    });
   }
   const summaryPage = path.match(/^\/wiki-(es|en)\/api\/rest_v1\/page\/summary\/(.+)$/);
   if (summaryPage) {
     count('wikipedia');
     const title = summaryPage[2].replaceAll('_', ' ');
-    return send(response, 200, { title, extract: `${title} es una empresa inventada para las pruebas.`, content_urls: { desktop: { page: `https://${summaryPage[1]}.wikipedia.org/wiki/${encodeURIComponent(summaryPage[2])}` } } });
+    return send(response, 200, {
+      title,
+      extract: `${title} es una empresa inventada para las pruebas.`,
+      content_urls: {
+        desktop: { page: `https://${summaryPage[1]}.wikipedia.org/wiki/${encodeURIComponent(summaryPage[2])}` }
+      }
+    });
   }
 
   send(response, 404, { error: 'not found', path });
