@@ -32,6 +32,9 @@ Views/            pure renderers (e.g. the banking callback page)
 Hosting/          pipeline helpers (static files, SPA fallback)
 ```
 
+Market data (INV-1) lives in the same layers under `Market` folders and is **global**, not tenant, data: tables without `tenant_id` ([ADR 0017](decisions/0017-market-data-global-reference.md)), sources behind
+interfaces in `Application/Market`, a scheduler and worker in `Infrastructure/Market/Refresh`, and `/api/market` for any member and `/api/admin/market` for the platform administrator. See [market-data.md](market-data.md).
+
 Dependency rule (enforced by review, namespaces `Mottainai.Web.*`):
 
 - `Domain` depends on nothing.
