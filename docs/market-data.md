@@ -1,6 +1,6 @@
 # Market data: the asset explorer and the asset page (INV-1)
 
-The first session of the investment path. It adds a **market explorer** (`/market`) and an **asset page** (`/market/:key`) in Spanish, backed by **global reference data**
+The first session of the investment path. It adds a **market explorer** (`/market`) and an **asset page** (`/market/:key`) in English and Spanish (the app's language switcher), backed by **global reference data**
 ([ADR 0017](decisions/0017-market-data-global-reference.md)): prices, histories, profiles and descriptions of public instruments, which belong to no family. It touches no banking, sync or
 classification code. What was found about each source before building is in [market-data-sources.md](market-data-sources.md).
 
@@ -60,7 +60,7 @@ Mutual exclusion is the row, as in [ADR 0009](decisions/0009-sync-concurrency-co
 | Intraday | only while the venue is in session, cached 60 s; outside a session the last cached session is served; **never prefetched** |
 | Profile, description, dividend figures | on first view, refreshed after `ProfileMaxAge` (30 days) |
 
-Each is bounded by a wait on the page (15 s). On failure the page shows what is stored with its date and a notice in Spanish. Two replicas can fetch the same thing at once: writes are upserts by natural key and a unique violation is the other replica winning, so it is harmless.
+Each is bounded by a wait on the page (15 s). On failure the page shows what is stored with its date and a notice in the interface language. Two replicas can fetch the same thing at once: writes are upserts by natural key and a unique violation is the other replica winning, so it is harmless.
 
 An administrator can queue a run from `/admin` ("Market data"): `POST /api/admin/market/runs` answers 202, or 409 if the same kind and scope is already queued or running.
 

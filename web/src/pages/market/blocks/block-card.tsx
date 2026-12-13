@@ -1,6 +1,7 @@
 import { Info } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
+import { useT } from '@/lib/i18n/use-t';
 import { sourceLine } from '@/lib/market';
 
 /**
@@ -25,9 +26,10 @@ export function BlockCard({
   empty?: string;
   children?: ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const id = useId();
-  const line = sourceText ?? sourceLine(source, fetchedAt);
+  const line = sourceText ?? sourceLine(source, fetchedAt, t);
 
   return (
     <Card>
@@ -39,7 +41,7 @@ export function BlockCard({
               type="button"
               aria-expanded={open}
               aria-controls={id}
-              aria-label={`Qué es: ${title}`}
+              aria-label={t.market.page.whatIs(title)}
               onClick={() => setOpen((value) => !value)}
               className="rounded-full p-1 text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             >

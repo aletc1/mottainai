@@ -9,6 +9,7 @@ import {
   isMarketKey,
   sourceLine
 } from '@/lib/market';
+import { messages } from '@/lib/i18n/messages';
 
 describe('isMarketKey', () => {
   it.each(['US0378331005', 'ES0000000001', 'cash-trade-republic', 'bitcoin'])('accepts %s', (key) =>
@@ -38,25 +39,29 @@ describe('formatting', () => {
     expect(formatPrice(0.00123456, 'EUR')).toMatch(/0,00123456/);
   });
 
-  it('builds the source line of a block', () => {
-    expect(sourceLine('yahoo', null)).toBe('Yahoo Finance');
-    expect(sourceLine('yahoo', '2026-12-11T17:45:00Z')).toMatch(/^Yahoo Finance · act\. /);
-    expect(sourceLine(null, null)).toBe('');
+  it('builds the source line of a block, in the interface language', () => {
+    expect(sourceLine('yahoo', null, messages.en)).toBe('Yahoo Finance');
+    expect(sourceLine('yahoo', '2026-12-11T17:45:00Z', messages.en)).toMatch(/^Yahoo Finance · upd\. /);
+    expect(sourceLine('yahoo', '2026-12-11T17:45:00Z', messages.es)).toMatch(/^Yahoo Finance · act\. /);
+    expect(sourceLine('seed', null, messages.es)).toBe('Catálogo propio');
+    expect(sourceLine(null, null, messages.en)).toBe('');
   });
 });
 
 describe('labels', () => {
   it('names a product by its mark when it is an ETC or an ETN', () => {
-    expect(classLabel('etp', 'etf')).toBe('ETF');
-    expect(classLabel('etp', 'etc')).toBe('ETC');
-    expect(classLabel('commodity')).toBe('Materia prima');
-    expect(classLabel('index')).toBe('Índice');
+    expect(classLabel('etp', 'etf', messages.en)).toBe('ETF');
+    expect(classLabel('etp', 'etc', messages.en)).toBe('ETC');
+    expect(classLabel('commodity', null, messages.en)).toBe('Commodity');
+    expect(classLabel('commodity', null, messages.es)).toBe('Materia prima');
+    expect(classLabel('index', null, messages.es)).toBe('Índice');
   });
 
-  it('explains a notice in Spanish and never shows its code', () => {
-    expect(describeNotice('quote:rate-limited')).toMatch(/cotización.*limita/);
-    expect(describeNotice('history:timeout')).toMatch(/histórico/);
-    expect(describeNotice('instrument:inactive')).toMatch(/ya no figura/);
-    expect(describeNotice('quote:rate-limited')).not.toMatch(/rate-limited/);
+  it('explains a notice in words, in either language, and never shows its code', () => {
+    expect(describeNotice('quote:rate-limited', messages.en)).toMatch(/the quote.*limiting/);
+    expect(describeNotice('quote:rate-limited', messages.es)).toMatch(/cotización.*limita/);
+    expect(describeNotice('history:timeout', messages.es)).toMatch(/histórico/);
+    expect(describeNotice('instrument:inactive', messages.es)).toMatch(/ya no figura/);
+    expect(describeNotice('quote:rate-limited', messages.en)).not.toMatch(/rate-limited/);
   });
 });

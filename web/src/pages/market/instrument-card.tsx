@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import type { InstrumentSummary } from '@/hooks/data/market';
+import { useT } from '@/lib/i18n/use-t';
 import { classLabel } from '@/lib/market';
 
 /** The logo of a company, or its initials when it has none or the image does not load. The logo host is a third party: no referrer is sent to it. */
@@ -32,6 +33,7 @@ export function InstrumentLogo({ name, url, size = 'md' }: { name: string; url: 
 
 /** One instrument of the explorer: logo, name, what it is, and the derivatives it has. */
 export function InstrumentCard({ instrument }: { instrument: InstrumentSummary }) {
+  const t = useT();
   const identity = [instrument.ticker, instrument.isin].filter(Boolean).join(' · ');
   return (
     <Link
@@ -43,7 +45,7 @@ export function InstrumentCard({ instrument }: { instrument: InstrumentSummary }
         <p className="truncate text-sm font-medium">{instrument.name}</p>
         {instrument.subtitle && <p className="truncate text-xs text-muted-foreground">{instrument.subtitle}</p>}
         <div className="flex flex-wrap items-center gap-1">
-          <Badge variant="secondary">{classLabel(instrument.assetClass, instrument.etpKind)}</Badge>
+          <Badge variant="secondary">{classLabel(instrument.assetClass, instrument.etpKind, t)}</Badge>
           {instrument.derivatives.map((derivative) => (
             <Badge key={derivative} variant="outline">
               {derivative}

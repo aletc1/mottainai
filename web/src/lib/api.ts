@@ -91,7 +91,10 @@ export async function apiRequest<T>(
     throw new ApiError(response.status, `${method} ${path} failed with status ${response.status}`, code);
   }
 
-  if (response.status === 204) return undefined as T;
+  // 204, and 202 Accepted with no body (a request queued for a worker): nothing to read.
+  if (response.status === 204 || (response.status === 202 && !response.headers.get('content-type')?.includes('json'))) {
+    return undefined as T;
+  }
 
   // A proxy or ingress error page (HTML) can carry an accepted status such as 503. Anything that is not JSON is reported with its status.
   if (!response.headers.get('content-type')?.includes('json')) {

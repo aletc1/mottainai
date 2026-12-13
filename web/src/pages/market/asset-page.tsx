@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useInstrument, type Basis, type InstrumentDetail, type PageBlock, type Range } from '@/hooks/data/market';
 import { useDisplayCurrency } from '@/hooks/use-display-currency';
+import { useT } from '@/lib/i18n/use-t';
 import { classLabel, describeNotice, isMarketKey } from '@/lib/market';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
 import { AboutBlock } from '@/pages/market/blocks/about-block';
@@ -23,6 +24,7 @@ import { InstrumentLogo } from '@/pages/market/instrument-card';
 import { MarketDisclaimer } from '@/pages/market/market-disclaimer';
 
 function Header({ detail, logo }: { detail: InstrumentDetail; logo: string | null }) {
+  const t = useT();
   const { header } = detail;
   const identity = [header.ticker, header.isin].filter(Boolean).join(' · ');
   return (
@@ -32,7 +34,7 @@ function Header({ detail, logo }: { detail: InstrumentDetail; logo: string | nul
         <h1 className="text-2xl font-semibold tracking-tight">{header.name}</h1>
         {header.subtitle && <p className="text-sm text-muted-foreground">{header.subtitle}</p>}
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="secondary">{classLabel(header.assetClass, header.etpKind)}</Badge>
+          <Badge variant="secondary">{classLabel(header.assetClass, header.etpKind, t)}</Badge>
           {header.derivatives.map((derivative) => (
             <Badge key={derivative} variant="outline">
               {derivative}
@@ -44,7 +46,7 @@ function Header({ detail, logo }: { detail: InstrumentDetail; logo: string | nul
       {detail.brokerUrl && (
         <Button asChild variant="outline">
           <a href={detail.brokerUrl} target="_blank" rel="noopener noreferrer">
-            Abrir en Trade Republic
+            {t.market.page.openBroker}
             <ExternalLink aria-hidden="true" />
           </a>
         </Button>
@@ -54,6 +56,7 @@ function Header({ detail, logo }: { detail: InstrumentDetail; logo: string | nul
 }
 
 function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumentKey: string }) {
+  const t = useT();
   const [currency, setCurrency] = useDisplayCurrency();
   const [basis, setBasis] = useState<Basis>('PriceOnly');
   const [range, setRange] = useState<Range>('1Y');
@@ -70,7 +73,7 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
           <AlertDescription>
             <ul className="space-y-1">
               {detail.notices.map((notice) => (
-                <li key={notice}>{describeNotice(notice)}</li>
+                <li key={notice}>{describeNotice(notice, t)}</li>
               ))}
             </ul>
           </AlertDescription>
@@ -80,7 +83,7 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
       {priced && (
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
-            label="Divisa"
+            label={t.market.page.currency}
             value={currency}
             options={[
               { value: 'EUR', label: '€' },
@@ -89,11 +92,11 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
             onChange={setCurrency}
           />
           <Segmented
-            label="Base de la rentabilidad"
+            label={t.market.page.basis}
             value={basis}
             options={[
-              { value: 'TotalReturn', label: 'Con dividendos' },
-              { value: 'PriceOnly', label: 'Solo precio' }
+              { value: 'TotalReturn', label: t.market.page.basisTotal },
+              { value: 'PriceOnly', label: t.market.page.basisPrice }
             ]}
             onChange={setBasis}
           />
@@ -152,6 +155,7 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
 
 /** The page of one instrument: only the blocks its class has (the API says which), each with its source and the time it was updated. */
 export function AssetPage() {
+  const t = useT();
   const { key } = useParams();
   const valid = isMarketKey(key);
   const [currency] = useDisplayCurrency();
@@ -164,7 +168,7 @@ export function AssetPage() {
       <Button asChild variant="ghost" size="sm">
         <Link to="/market">
           <ArrowLeft aria-hidden="true" />
-          Volver al mercado
+          {t.market.page.back}
         </Link>
       </Button>
       {query.isPending && (

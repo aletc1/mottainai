@@ -1,68 +1,64 @@
 import type { Dividends } from '@/hooks/data/market';
 import { formatDate } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 import { formatPrice, formatRatio } from '@/lib/market';
 import { BlockCard, Fact, FactGrid } from '@/pages/market/blocks/block-card';
 
 export function DividendsBlock({ dividends }: { dividends: Dividends | null }) {
+  const m = useT().market;
   const currency = dividends?.currency ?? 'EUR';
   const accumulating = dividends?.distribution === 'accumulating';
   const noData = !dividends || (dividends.annualRate === null && dividends.events.length === 0);
 
   return (
     <BlockCard
-      title="Dividendos"
-      info="Lo que el activo reparte a quien lo tiene. El dividendo anual lo da la fuente; la rentabilidad por dividendo es ese importe entre el precio actual. Un fondo de acumulación no reparte: reinvierte."
+      title={m.dividends.title}
+      info={m.dividends.info}
       source={dividends?.source}
       fetchedAt={dividends?.fetchedAt}
-      empty={
-        accumulating
-          ? 'Fondo de acumulación: no reparte dividendos, los reinvierte dentro del fondo.'
-          : noData
-            ? 'Sin datos: no consta ningún dividendo para este activo.'
-            : undefined
-      }
+      empty={accumulating ? m.dividends.accumulating : noData ? m.dividends.empty : undefined}
     >
       {dividends && !noData && !accumulating && (
         <>
           <FactGrid>
             <Fact
-              label="Dividendo anual"
-              value={dividends.annualRate === null ? 'Sin datos' : formatPrice(dividends.annualRate, currency)}
-              hint="Según la fuente"
+              label={m.dividends.annual}
+              value={dividends.annualRate === null ? m.page.noData : formatPrice(dividends.annualRate, currency)}
+              hint={m.dividends.annualHint}
             />
             <Fact
-              label="Rentabilidad por dividendo"
-              value={dividends.yield === null ? 'Sin datos' : formatRatio(dividends.yield, 2)}
+              label={m.dividends.yield}
+              value={dividends.yield === null ? m.page.noData : formatRatio(dividends.yield, 2)}
             />
             <Fact
-              label="Pagado en 12 meses"
+              label={m.dividends.ttm}
               value={
                 dividends.trailingTwelveMonths === null
-                  ? 'Sin datos'
+                  ? m.page.noData
                   : formatPrice(dividends.trailingTwelveMonths, currency)
               }
-              hint="Suma de los pagos"
+              hint={m.dividends.ttmHint}
             />
             <Fact
-              label="Payout"
-              value={dividends.payoutRatio === null ? 'Sin datos' : formatRatio(dividends.payoutRatio, 0)}
+              label={m.dividends.payout}
+              value={dividends.payoutRatio === null ? m.page.noData : formatRatio(dividends.payoutRatio, 0)}
             />
             <Fact
-              label="Próxima fecha ex-dividendo"
-              value={dividends.nextExDate ? formatDate(dividends.nextExDate) : 'Sin datos'}
+              label={m.dividends.nextEx}
+              value={dividends.nextExDate ? formatDate(dividends.nextExDate) : m.page.noData}
             />
           </FactGrid>
           {dividends.events.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <caption className="sr-only">Últimos dividendos</caption>
+                <caption className="sr-only">{m.dividends.latest}</caption>
                 <thead>
                   <tr className="border-b text-left text-muted-foreground">
                     <th scope="col" className="py-1.5 pr-3 font-medium">
-                      Fecha ex-dividendo
+                      {m.dividends.colExDate}
                     </th>
                     <th scope="col" className="py-1.5 text-right font-medium">
-                      Importe
+                      {m.dividends.colAmount}
                     </th>
                   </tr>
                 </thead>

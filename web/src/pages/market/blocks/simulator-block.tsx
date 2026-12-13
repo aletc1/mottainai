@@ -8,6 +8,7 @@ import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import { useSimulation, type Basis } from '@/hooks/data/market';
 import { NEUTRAL_COLOR, seriesVar } from '@/lib/colors';
 import { axisFormatter, formatMoney, formatMonth, formatDate } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 import { formatPointDate } from '@/lib/market';
 import { BlockCard } from '@/pages/market/blocks/block-card';
 
@@ -40,6 +41,7 @@ export function SimulatorBlock({
   currency: string;
   cannotBeBought: boolean;
 }) {
+  const m = useT().market;
   const [initial, setInitial] = useState('1000');
   const [monthly, setMonthly] = useState('200');
   const [years, setYears] = useState(5);
@@ -52,19 +54,11 @@ export function SimulatorBlock({
   const step = result ? Math.max(1, Math.ceil(result.points.length / TABLE_ROWS)) : 1;
 
   return (
-    <BlockCard
-      title="¿Cuánto tendrías hoy?"
-      info="Simula con datos reales del pasado: qué valdría hoy lo que habrías ahorrado cada mes, y qué valdría lo mismo invertido de golpe al principio. No es una previsión ni una promesa."
-      sourceText="Calculado con el histórico de precios"
-    >
-      {cannotBeBought && (
-        <p className="rounded-lg bg-muted px-3 py-2 text-sm">
-          Un índice no se puede comprar directamente: la simulación sirve de referencia de cómo se ha movido el mercado.
-        </p>
-      )}
+    <BlockCard title={m.simulator.title} info={m.simulator.info} sourceText={m.simulator.source}>
+      {cannotBeBought && <p className="rounded-lg bg-muted px-3 py-2 text-sm">{m.simulator.indexNote}</p>}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label htmlFor="sim-initial">Importe inicial ({shown})</Label>
+          <Label htmlFor="sim-initial">{m.simulator.initial(shown)}</Label>
           <Input
             id="sim-initial"
             inputMode="decimal"
@@ -73,7 +67,7 @@ export function SimulatorBlock({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="sim-monthly">Aportación mensual ({shown})</Label>
+          <Label htmlFor="sim-monthly">{m.simulator.monthly(shown)}</Label>
           <Input
             id="sim-monthly"
             inputMode="decimal"
@@ -82,7 +76,7 @@ export function SimulatorBlock({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="sim-years">Años: {years}</Label>
+          <Label htmlFor="sim-years">{m.simulator.years(years)}</Label>
           <input
             id="sim-years"
             type="range"
@@ -96,52 +90,50 @@ export function SimulatorBlock({
         </div>
       </div>
 
-      {noMoney && <p className="text-sm text-muted-foreground">Indica un importe inicial o una aportación mensual.</p>}
-      {!noMoney && simulation.error && (
-        <p className="text-sm text-muted-foreground">
-          Sin datos: este activo no tiene histórico suficiente para simular.
-        </p>
-      )}
+      {noMoney && <p className="text-sm text-muted-foreground">{m.simulator.needAmount}</p>}
+      {!noMoney && simulation.error && <p className="text-sm text-muted-foreground">{m.simulator.noHistory}</p>}
 
       {result && (
         <>
           <p className="text-sm text-muted-foreground">
-            Desde {formatMonth(result.startMonth.slice(0, 7))}
-            {result.truncated && ' (el histórico es más corto de lo pedido, así que empieza más tarde)'}:{' '}
-            {result.months} aportaciones mensuales.
+            {m.simulator.since(formatMonth(result.startMonth.slice(0, 7)), result.truncated, result.months)}
           </p>
           <dl className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Habrías aportado</dt>
+              <dt className="text-xs text-muted-foreground">{m.simulator.contributed}</dt>
               <dd className="text-xl font-semibold tabular-nums">{formatMoney(result.contributed, shown)}</dd>
             </div>
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Hoy, aportando cada mes</dt>
+              <dt className="text-xs text-muted-foreground">{m.simulator.todayMonthly}</dt>
               <dd className="text-xl font-semibold tabular-nums">{formatMoney(result.todayMonthly, shown)}</dd>
             </div>
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Hoy, todo de golpe al principio</dt>
+              <dt className="text-xs text-muted-foreground">{m.simulator.todayLump}</dt>
               <dd className="text-xl font-semibold tabular-nums">{formatMoney(result.todayLumpSum, shown)}</dd>
             </div>
           </dl>
           <ChartFigure
-            title="Valor a lo largo del tiempo"
-            summary={`Con ${formatMoney(result.contributed, shown)} aportados, el ahorro mensual valdría hoy ${formatMoney(result.todayMonthly, shown)} y la inversión de golpe ${formatMoney(result.todayLumpSum, shown)}.`}
+            title={m.simulator.figureTitle}
+            summary={m.simulator.figureSummary(
+              formatMoney(result.contributed, shown),
+              formatMoney(result.todayMonthly, shown),
+              formatMoney(result.todayLumpSum, shown)
+            )}
             legend={
               <>
-                <LegendItem color={NEUTRAL_COLOR} label="Aportado" dashed />
-                <LegendItem color={seriesVar(0)} label="Ahorro mensual" />
-                <LegendItem color={seriesVar(1)} label="Todo de golpe" />
+                <LegendItem color={NEUTRAL_COLOR} label={m.simulator.legendContributed} dashed />
+                <LegendItem color={seriesVar(0)} label={m.simulator.legendMonthly} />
+                <LegendItem color={seriesVar(1)} label={m.simulator.legendLump} />
               </>
             }
             table={
               <DataTable
-                caption={`Valor de la simulación en ${shown}`}
+                caption={m.simulator.tableCaption(shown)}
                 columns={[
-                  { key: 'date', header: 'Fecha' },
-                  { key: 'contributed', header: 'Aportado', numeric: true },
-                  { key: 'monthly', header: 'Ahorro mensual', numeric: true },
-                  { key: 'lump', header: 'Todo de golpe', numeric: true }
+                  { key: 'date', header: m.simulator.colDate },
+                  { key: 'contributed', header: m.simulator.legendContributed, numeric: true },
+                  { key: 'monthly', header: m.simulator.legendMonthly, numeric: true },
+                  { key: 'lump', header: m.simulator.legendLump, numeric: true }
                 ]}
                 rows={result.points
                   .filter((_, index) => index % step === 0 || index === result.points.length - 1)
@@ -178,9 +170,15 @@ export function SimulatorBlock({
                     return (
                       <div className="rounded-lg border bg-background px-3 py-2 text-xs shadow-md">
                         <p className="mb-1 font-medium">{formatDate(point.date)}</p>
-                        <p>Aportado {formatMoney(point.contributed, shown)}</p>
-                        <p>Ahorro mensual {formatMoney(point.monthly, shown)}</p>
-                        <p>Todo de golpe {formatMoney(point.lumpSum, shown)}</p>
+                        <p>
+                          {m.simulator.legendContributed} {formatMoney(point.contributed, shown)}
+                        </p>
+                        <p>
+                          {m.simulator.legendMonthly} {formatMoney(point.monthly, shown)}
+                        </p>
+                        <p>
+                          {m.simulator.legendLump} {formatMoney(point.lumpSum, shown)}
+                        </p>
                       </div>
                     );
                   }}

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useInstrumentList, useInstrumentSections, type InstrumentSummary } from '@/hooks/data/market';
+import { useT } from '@/lib/i18n/use-t';
 import { CLASS_CHIPS, isAssetClass, type AssetClass } from '@/lib/market';
 import { cn } from '@/lib/utils';
 import { InstrumentCard } from '@/pages/market/instrument-card';
@@ -58,11 +59,13 @@ function Chip({
 
 /** The explorer: everything that can be bought, searchable, by type. The order is curated, not a popularity ranking. */
 export function ExplorerPage() {
+  const t = useT();
+  const m = t.market;
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const typeParam = params.get('type');
   const type: AssetClass | 'all' = isAssetClass(typeParam) ? typeParam : 'all';
-  const view: View = params.get('view') === 'tipo' ? 'type' : 'curated';
+  const view: View = params.get('view') === 'type' ? 'type' : 'curated';
   const [text, setText] = useState(q);
 
   // Reads the address as it is now, not as it was when the render closed over it: a search that fires after a chip was clicked must not undo the chip.
@@ -88,8 +91,8 @@ export function ExplorerPage() {
   const counts = list.data?.pages[0]?.counts;
   const firstCounts = useInstrumentList({ q, type: 'all', derivatives: false }, sections);
   const chipCounts = counts ?? firstCounts.data?.pages[0]?.counts;
-  const visibleChips = CLASS_CHIPS.filter((chip) => chip.value !== 'other' || (chipCounts?.other ?? 0) > 0);
-  const sectionTypes = visibleChips.map((chip) => chip.value).filter((value) => (chipCounts?.[value] ?? 0) > 0);
+  const visibleChips = CLASS_CHIPS.filter((chip) => chip !== 'other' || (chipCounts?.other ?? 0) > 0);
+  const sectionTypes = visibleChips.filter((value) => (chipCounts?.[value] ?? 0) > 0);
   const sectionData = useInstrumentSections(
     sectionTypes,
     { q, derivatives: false },
@@ -115,12 +118,9 @@ export function ExplorerPage() {
   return (
     <div className="space-y-5">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Explora el mercado</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{m.explorer.title}</h1>
         <p className="text-sm text-muted-foreground">
-          {total === undefined
-            ? 'Acciones, ETFs, cripto, índices y materias primas.'
-            : `${number.format(total)} activos: acciones, ETFs, cripto, índices y materias primas.`}{' '}
-          El orden es curado, no refleja la popularidad real.
+          {total === undefined ? m.explorer.leadEmpty : m.explorer.lead(number.format(total))} {m.explorer.curatedNote}
         </p>
       </header>
 
@@ -133,8 +133,8 @@ export function ExplorerPage() {
           <Input
             type="search"
             role="searchbox"
-            aria-label="Buscar por nombre, ticker o ISIN"
-            placeholder="Buscar por nombre, ticker o ISIN"
+            aria-label={m.explorer.searchLabel}
+            placeholder={m.explorer.searchLabel}
             className="pl-9"
             value={text}
             maxLength={80}
@@ -142,25 +142,30 @@ export function ExplorerPage() {
           />
         </div>
         <Segmented
-          label="Vista"
+          label={m.explorer.view}
           value={view}
           options={[
-            { value: 'curated', label: 'Orden curado' },
-            { value: 'type', label: 'Por tipo' }
+            { value: 'curated', label: m.explorer.viewCurated },
+            { value: 'type', label: m.explorer.viewByType }
           ]}
-          onChange={(value) => update({ view: value === 'type' ? 'tipo' : null })}
+          onChange={(value) => update({ view: value === 'type' ? 'type' : null })}
         />
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo de activo">
-        <Chip active={type === 'all'} label="Todos" count={chipCounts?.all} onClick={() => update({ type: null })} />
+      <div className="flex flex-wrap gap-2" role="group" aria-label={m.explorer.typeGroup}>
+        <Chip
+          active={type === 'all'}
+          label={m.explorer.all}
+          count={chipCounts?.all}
+          onClick={() => update({ type: null })}
+        />
         {visibleChips.map((chip) => (
           <Chip
-            key={chip.value}
-            active={type === chip.value}
-            label={chip.label}
-            count={chipCounts?.[chip.value]}
-            onClick={() => update({ type: chip.value })}
+            key={chip}
+            active={type === chip}
+            label={m.classes[chip]}
+            count={chipCounts?.[chip]}
+            onClick={() => update({ type: chip })}
           />
         ))}
       </div>
@@ -171,14 +176,19 @@ export function ExplorerPage() {
         <div className="space-y-6">
           {sectionTypes.map((value, index) => {
             const data = sectionData[index]?.data;
-            const label = CLASS_CHIPS.find((chip) => chip.value === value)?.label ?? value;
+            const label = m.classes[value];
             return (
               <section key={value} className="space-y-3" aria-label={label}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-lg font-medium">{label}</h2>
+                  <h2 className="text-lg font-medium">
+                    {label}{' '}
+                    <span className="text-sm font-normal text-muted-foreground tabular-nums">
+                      {number.format(chipCounts?.[value] ?? 0)}
+                    </span>
+                  </h2>
                   {(chipCounts?.[value] ?? 0) > SECTION_SIZE && (
                     <Button variant="link" size="sm" onClick={() => update({ type: value })}>
-                      Ver los {number.format(chipCounts?.[value] ?? 0)}
+                      {m.explorer.seeAll(number.format(chipCounts?.[value] ?? 0))}
                     </Button>
                   )}
                 </div>
@@ -187,23 +197,21 @@ export function ExplorerPage() {
             );
           })}
           {chipCounts && sectionTypes.length === 0 && (
-            <p className="text-sm text-muted-foreground">No hay resultados.</p>
+            <p className="text-sm text-muted-foreground">{m.explorer.noResultsShort}</p>
           )}
         </div>
       ) : (
         <>
           {list.isPending && <Skeleton className="h-40 w-full" />}
           {list.data && items.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              No hay resultados{q ? ` para «${q}»` : ''}. Prueba con otro nombre, un ticker o un ISIN.
-            </p>
+            <p className="text-sm text-muted-foreground">{m.explorer.noResults(q)}</p>
           )}
           <CardGrid items={items} />
           <div ref={sentinel} />
           {hasNextPage && (
             <div className="text-center">
               <Button variant="outline" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-                {isFetchingNextPage ? 'Cargando…' : 'Ver más'}
+                {isFetchingNextPage ? m.explorer.loading : m.explorer.seeMore}
               </Button>
             </div>
           )}

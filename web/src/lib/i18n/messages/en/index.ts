@@ -18,6 +18,7 @@ import { account } from './account';
 import { admin } from './admin';
 import { auth } from './auth';
 import { notFound } from './notFound';
+import { market } from './market';
 
 export const en = {
   common,
@@ -39,5 +40,6 @@ export const en = {
   account,
   admin,
   auth,
-  notFound
+  notFound,
+  market
 };

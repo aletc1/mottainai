@@ -76,8 +76,8 @@ test('the administrator loads the catalogue and the exchange rates', async () =>
 test('the explorer counts add up, in every type and in the total', async () => {
   const yahooBefore = await fakeCalls('yahoo');
   await page.goto('/market');
-  const chips = page.getByRole('group', { name: 'Tipo de activo' });
-  await expect(chips.getByRole('button', { name: /^Todos/ })).toBeVisible();
+  const chips = page.getByRole('group', { name: 'Asset type' });
+  await expect(chips.getByRole('button', { name: /^All/ })).toBeVisible();
 
   const body = (await (await page.request.get('/api/market/instruments?size=1')).json()) as { counts: Counts };
   const { all, ...types } = body.counts;
@@ -88,7 +88,7 @@ test('the explorer counts add up, in every type and in the total', async () => {
   expect(types.etp).toBe(5);
   expect(types.crypto).toBe(8);
   expect(types.cash).toBe(1);
-  await expect(page.getByText(new RegExp(`^${all} activos`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${all} assets`))).toBeVisible();
 
   // Browsing never asks a price source: prices are fetched when somebody opens an asset.
   expect(await fakeCalls('yahoo')).toBe(yahooBefore);
@@ -103,18 +103,18 @@ test('search finds by name, by ticker and by ISIN, and the type lives in the add
     await expect(page).toHaveURL(/q=/);
   }
   await search.fill('zzzzzz');
-  await expect(page.getByText(/No hay resultados para «zzzzzz»/)).toBeVisible();
+  await expect(page.getByText(/No results for "zzzzzz"/)).toBeVisible();
 
   await search.fill('');
-  await page.getByRole('button', { name: /^Cripto/ }).click();
+  await page.getByRole('button', { name: /^Crypto/ }).click();
   await expect(page).toHaveURL(/type=crypto/);
   await expect(page.getByRole('link', { name: /Bitcoin/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /ALFA ENERGIA/i })).toHaveCount(0);
 
   // The view "by type" shows each type with its own heading.
-  await page.goto('/market?view=tipo');
-  for (const heading of ['Acciones', 'ETFs', 'Cripto', 'Índices', 'Materias primas', 'Cuenta remunerada']) {
-    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+  await page.goto('/market?view=type');
+  for (const heading of ['Stocks', 'ETFs', 'Crypto', 'Indices', 'Commodities', 'Interest account']) {
+    await expect(page.getByRole('heading', { name: new RegExp(`^${heading} \\d+$`) })).toBeVisible();
   }
 });
 
@@ -125,73 +125,73 @@ test('a stock page shows every block, with its sources, and answers the toggles'
   await expect(page.getByRole('heading', { level: 1, name: /ALFA ENERGIA/i })).toBeVisible();
 
   for (const title of [
-    'Evolución del precio',
-    'Cotización',
-    'Rentabilidad y riesgo',
-    '¿Cuánto tendrías hoy?',
-    'Dividendos',
-    'Datos clave',
-    'Sobre el activo',
-    'Datos del catálogo'
+    'Price history',
+    'Quote',
+    'Return and risk',
+    'How much would you have today?',
+    'Dividends',
+    'Key data',
+    'About the asset',
+    'Catalogue data'
   ]) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
   }
-  await expect(page.getByText(/Yahoo Finance · act\./).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: /Abrir en Trade Republic/ })).toHaveAttribute('target', '_blank');
-  await expect(page.getByText('Dividendo anual')).toBeVisible();
-  await expect(page.getByText('Rentabilidad anualizada')).toBeVisible();
+  await expect(page.getByText(/Yahoo Finance · upd\./).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Open in Trade Republic/ })).toHaveAttribute('target', '_blank');
+  await expect(page.getByText('Annual dividend')).toBeVisible();
+  await expect(page.getByText('Annualised return')).toBeVisible();
   // The about text carries its Wikipedia attribution and licence.
-  await expect(page.getByRole('link', { name: /en Wikipedia/ })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /on Wikipedia/ })).toHaveAttribute(
     'href',
     /^https:\/\/es\.wikipedia\.org\//
   );
-  await expect(page.getByText(/disponible bajo licencia/)).toBeVisible();
-  await expect(page.getByText(/Información general, no asesoramiento/)).toBeVisible();
+  await expect(page.getByText(/available under the/)).toBeVisible();
+  await expect(page.getByText(/General information, not financial advice/)).toBeVisible();
 
   // Ranges and the footer of the chart.
-  await page.getByRole('group', { name: 'Periodo' }).getByRole('button', { name: '1M' }).click();
-  await expect(page.getByText(/\d+ puntos · EUR/)).toBeVisible();
-  await page.getByRole('group', { name: 'Periodo' }).getByRole('button', { name: '5Y' }).click();
-  await expect(page.getByText(/\d+ puntos · EUR/)).toBeVisible();
+  await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: '1M' }).click();
+  await expect(page.getByText(/\d+ points · EUR/)).toBeVisible();
+  await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: '5Y' }).click();
+  await expect(page.getByText(/\d+ points · EUR/)).toBeVisible();
 
   // The dollar toggle converts day by day with the ECB rates and says what the source quoted.
-  await page.getByRole('group', { name: 'Divisa' }).getByRole('button', { name: '$' }).click();
-  await expect(page.getByText(/convertido desde EUR con los tipos diarios del BCE/)).toBeVisible();
-  await page.getByRole('group', { name: 'Divisa' }).getByRole('button', { name: '€' }).click();
+  await page.getByRole('group', { name: 'Currency' }).getByRole('button', { name: '$' }).click();
+  await expect(page.getByText(/converted from EUR with the daily ECB rates/)).toBeVisible();
+  await page.getByRole('group', { name: 'Currency' }).getByRole('button', { name: '€' }).click();
 
   // The simulator: five years back from now, sixty contributions.
-  await expect(page.getByText(/60 aportaciones mensuales/)).toBeVisible();
-  await expect(page.getByText('Habrías aportado')).toBeVisible();
+  await expect(page.getByText(/60 monthly contributions/)).toBeVisible();
+  await expect(page.getByText('You would have contributed')).toBeVisible();
   await expectAccessible(page);
   await page.screenshot({ path: 'screenshots/market-stock.png', fullPage: true });
 });
 
 test('an accumulating fund says so, and a crypto page has no dividends or catalogue sector', async () => {
   await page.goto('/market/XX0000000006');
-  await expect(page.getByRole('heading', { name: 'Dividendos' })).toBeVisible();
-  await expect(page.getByText(/Fondo de acumulación/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dividends' })).toBeVisible();
+  await expect(page.getByText(/Accumulating fund/)).toBeVisible();
 
   await page.goto('/market/bitcoin');
   await expect(page.getByRole('heading', { level: 1, name: 'Bitcoin' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Evolución del precio' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Dividendos' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Price history' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dividends' })).toHaveCount(0);
 });
 
 test('an index cannot be bought, an ETC is marked, and the cash account has no price blocks', async () => {
   await page.goto('/market/dax');
   await expect(page.getByRole('heading', { level: 1, name: /DAX/ })).toBeVisible();
-  await expect(page.getByText(/Un índice no se puede comprar directamente/)).toBeVisible();
-  await expect(page.getByRole('link', { name: /Abrir en Trade Republic/ })).toHaveCount(0);
+  await expect(page.getByText(/An index cannot be bought directly/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /Open in Trade Republic/ })).toHaveCount(0);
 
   await page.goto('/market?q=oro');
   await expect(page.getByText('ETC', { exact: true })).toBeVisible();
 
   await page.goto('/market/cuenta-remunerada');
   await expect(page.getByRole('heading', { level: 1, name: 'Cuenta remunerada' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Sobre el activo' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Cotización' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Evolución del precio' })).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Divisa' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'About the asset' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quote' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Price history' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Currency' })).toHaveCount(0);
 });
 
 test('an unknown asset and a malformed address are a not-found page', async () => {
@@ -212,4 +212,21 @@ test('the service worker still caches no market data', async () => {
   expect(
     cached.filter((path) => path.startsWith('/api') || path.startsWith('/auth') || path.startsWith('/banking'))
   ).toEqual([]);
+});
+
+test('the market pages follow the language switch', async () => {
+  await page.goto('/market');
+  await page.evaluate(() => localStorage.setItem('mottainai.lang', 'es'));
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Explora el mercado' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Tipo de activo' })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto('/market/XX0000000001');
+  await expect(page.getByRole('heading', { name: 'Evolución del precio' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cuánto tendrías hoy?' })).toBeVisible();
+  await expect(page.getByText(/Yahoo Finance · act\./).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Abrir en Trade Republic/ })).toBeVisible();
+  await expectAccessible(page);
+  await page.evaluate(() => localStorage.removeItem('mottainai.lang'));
 });

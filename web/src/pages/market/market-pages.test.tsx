@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setLanguage } from '@/lib/i18n/language';
 import type { InstrumentDetail, InstrumentPage, InstrumentSummary } from '@/hooks/data/market';
 import { mockApi, renderAt } from '@/test/render';
 import { AssetPage } from './asset-page';
@@ -35,15 +36,15 @@ describe('ExplorerPage', () => {
     mockApi({ '/api/market/instruments': all });
     renderAt(<ExplorerPage />, '/market');
 
-    expect(await screen.findByText(/3 activos/)).toBeInTheDocument();
-    const chips = screen.getByRole('group', { name: 'Tipo de activo' });
-    expect(within(chips).getByRole('button', { name: /Todos/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(chips).getByRole('button', { name: /Acciones/ })).toHaveTextContent('1');
+    expect(await screen.findByText(/3 assets/)).toBeInTheDocument();
+    const chips = screen.getByRole('group', { name: 'Asset type' });
+    expect(within(chips).getByRole('button', { name: /All/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(chips).getByRole('button', { name: /Stocks/ })).toHaveTextContent('1');
     // A type with nothing in it keeps its chip except "Otros", which only appears when something is there.
-    expect(within(chips).queryByRole('button', { name: /Otros/ })).not.toBeInTheDocument();
+    expect(within(chips).queryByRole('button', { name: /Other/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Alfa AG/ })).toHaveAttribute('href', '/market/DE0000000001');
     expect(screen.getByText('ETC')).toBeInTheDocument();
-    expect(screen.getByText(/orden es curado/i)).toBeInTheDocument();
+    expect(screen.getByText(/order is curated/i)).toBeInTheDocument();
   });
 
   it('puts the type in the address and asks the API for it', async () => {
@@ -52,7 +53,7 @@ describe('ExplorerPage', () => {
 
     await screen.findByRole('link', { name: /Bitcoin/ });
     expect(calls.some((call) => call.includes('type=crypto'))).toBe(true);
-    expect(screen.getByRole('button', { name: /Cripto/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Crypto/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('searches after a pause, not on every key', async () => {
@@ -71,7 +72,7 @@ describe('ExplorerPage', () => {
     });
     renderAt(<ExplorerPage />, '/market?q=zzz');
 
-    expect(await screen.findByText(/No hay resultados para «zzz»/)).toBeInTheDocument();
+    expect(await screen.findByText(/No results for "zzz"/)).toBeInTheDocument();
   });
 });
 
@@ -179,27 +180,27 @@ describe('AssetPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Alfa AG' })).toBeInTheDocument();
     for (const title of [
-      'Evolución del precio',
-      'Cotización',
-      'Rentabilidad y riesgo',
-      '¿Cuánto tendrías hoy?',
-      'Dividendos',
-      'Datos clave',
-      'Sobre el activo',
-      'Datos del catálogo'
+      'Price history',
+      'Quote',
+      'Return and risk',
+      'How much would you have today?',
+      'Dividends',
+      'Key data',
+      'About the asset',
+      'Catalogue data'
     ]) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     }
     expect(screen.getByText(/123,45/, { selector: 'p' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Abrir en Trade Republic/ })).toHaveAttribute('target', '_blank');
-    expect(screen.getByRole('link', { name: /Abrir en Trade Republic/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Open in Trade Republic/ })).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: /Open in Trade Republic/ })).toHaveAttribute(
       'rel',
       expect.stringContaining('noopener')
     );
-    expect(screen.getByText(/Fondo de acumulación/)).toBeInTheDocument();
-    expect(screen.getByText(/Información general, no asesoramiento/)).toBeInTheDocument();
+    expect(screen.getByText(/Accumulating fund/)).toBeInTheDocument();
+    expect(screen.getByText(/General information, not financial advice/)).toBeInTheDocument();
     // Too little history is not "no data": the figure says why.
-    expect(screen.getByText('Sin datos: menos de 5 años de histórico')).toBeInTheDocument();
+    expect(screen.getByText('No data: less than 5 years of history')).toBeInTheDocument();
   });
 
   it('hides the blocks a cash account does not have and has no buy link or toggles', async () => {
@@ -224,14 +225,14 @@ describe('AssetPage', () => {
     renderAt(<AssetPage />, '/market/cash-trade-republic', '/market/:key');
 
     expect(await screen.findByText('Texto propio')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Cotización' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Divisa' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Quote' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Currency' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Trade Republic/ })).not.toBeInTheDocument();
     // The text is ours: no Wikipedia attribution.
     expect(screen.queryByText(/Wikipedia/)).not.toBeInTheDocument();
   });
 
-  it('says in Spanish that a source failed and shows what was stored', async () => {
+  it('says in words that a source failed and shows what was stored', async () => {
     mockApi({
       '/api/market/instruments/DE0000000001/history': history,
       '/api/market/instruments/DE0000000001/simulation': {},
@@ -239,7 +240,7 @@ describe('AssetPage', () => {
     });
     renderAt(<AssetPage />, '/market/DE0000000001', '/market/:key');
 
-    expect(await screen.findByText(/No hemos podido actualizar la cotización/)).toBeInTheDocument();
+    expect(await screen.findByText(/We could not update the quote/)).toBeInTheDocument();
     expect(screen.queryByText(/rate-limited/)).not.toBeInTheDocument();
   });
 
@@ -260,7 +261,7 @@ describe('AssetPage', () => {
     });
     renderAt(<AssetPage />, '/market/DE0000000001', '/market/:key');
 
-    const link = await screen.findByRole('link', { name: /Alfa en Wikipedia/ });
+    const link = await screen.findByRole('link', { name: /Alfa on Wikipedia/ });
     expect(link).toHaveAttribute('href', 'https://es.wikipedia.org/wiki/Alfa');
     expect(screen.getByText(/CC BY-SA 4.0/)).toBeInTheDocument();
   });
@@ -271,5 +272,34 @@ describe('AssetPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('Spanish', () => {
+  it('shows the explorer in Spanish when the language is Spanish', async () => {
+    setLanguage('es');
+    mockApi({ '/api/market/instruments': all });
+    renderAt(<ExplorerPage />, '/market');
+
+    expect(await screen.findByText(/3 activos/)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Tipo de activo' })).toBeInTheDocument();
+    expect(screen.getByText(/orden es curado/i)).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Buscar por nombre, ticker o ISIN' })).toBeInTheDocument();
+  });
+
+  it('shows the asset page blocks and a notice in Spanish', async () => {
+    setLanguage('es');
+    mockApi({
+      '/api/market/instruments/DE0000000001/history': history,
+      '/api/market/instruments/DE0000000001/simulation': {},
+      '/api/market/instruments/DE0000000001': detail({ notices: ['quote:rate-limited'] })
+    });
+    renderAt(<AssetPage />, '/market/DE0000000001', '/market/:key');
+
+    expect(await screen.findByRole('heading', { name: 'Evolución del precio' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Rentabilidad y riesgo' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Abrir en Trade Republic/ })).toBeInTheDocument();
+    expect(screen.getByText(/No hemos podido actualizar la cotización/)).toBeInTheDocument();
+    expect(screen.getByText(/Información general, no asesoramiento/)).toBeInTheDocument();
   });
 });

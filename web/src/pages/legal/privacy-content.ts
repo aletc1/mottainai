@@ -67,7 +67,7 @@ export const privacyContent: LegalDocumentContent = {
         heading: 'Cookies and local storage',
         paragraphs: [
           'Only strictly necessary cookies are used, to keep you signed in and to protect requests against forgery. There are no analytics, advertising or tracking cookies, so there is no cookie banner.',
-          'Your browser also keeps one setting on your device, in its local storage: the language you chose for the application. It is never sent to the server and holds no personal data; clearing the site data removes it.'
+          'Your browser also keeps up to two settings on your device, in its local storage: the language you chose for the application and, if you use the market explorer, the currency (euro or dollar) you chose to see prices in. They are never sent to the server and hold no personal data; clearing the site data removes them.'
         ]
       },
       {
@@ -145,7 +145,7 @@ export const privacyContent: LegalDocumentContent = {
         heading: 'Cookies y almacenamiento local',
         paragraphs: [
           'Solo se usan cookies estrictamente necesarias, para mantener tu sesión y proteger las peticiones frente a falsificaciones. No hay cookies de analítica, publicidad ni seguimiento, por lo que no hay banner de cookies.',
-          'Tu navegador guarda además un ajuste en tu dispositivo, en su almacenamiento local: el idioma que elegiste para la aplicación. Nunca se envía al servidor ni contiene datos personales; se elimina al borrar los datos del sitio.'
+          'Tu navegador guarda además hasta dos ajustes en tu dispositivo, en su almacenamiento local: el idioma que elegiste para la aplicación y, si usas el explorador de mercado, la divisa (euro o dólar) en la que elegiste ver los precios. Nunca se envían al servidor ni contienen datos personales; se eliminan al borrar los datos del sitio.'
         ]
       },
       {

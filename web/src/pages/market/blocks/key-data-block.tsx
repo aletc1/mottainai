@@ -1,5 +1,6 @@
 import type { KeyData } from '@/hooks/data/market';
-import { sourceName } from '@/lib/market';
+import { useT } from '@/lib/i18n/use-t';
+import { formatShortDate, sourceName } from '@/lib/market';
 import { BlockCard, Fact, FactGrid } from '@/pages/market/blocks/block-card';
 
 /** The website of a company is a link only when it is an http(s) address. */
@@ -13,37 +14,37 @@ function safeWebsite(value: string | null): string | null {
 }
 
 export function KeyDataBlock({ data }: { data: KeyData | null }) {
+  const t = useT();
+  const m = t.market;
   const website = safeWebsite(data?.website ?? null);
   return (
     <BlockCard
-      title="Datos clave"
-      info="Qué es el activo y dónde cotiza: sector, país, mercado y su identificador (ISIN y ticker)."
+      title={m.keyData.title}
+      info={m.keyData.info}
       sourceText={
         data
           ? [
-              data.sources.map(sourceName).join(' · '),
-              data.fetchedAt
-                ? `act. ${new Date(data.fetchedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')}`
-                : ''
+              data.sources.map((source) => sourceName(source, t)).join(' · '),
+              data.fetchedAt ? `${m.page.updated} ${formatShortDate(data.fetchedAt)}` : ''
             ]
               .filter(Boolean)
               .join(' · ')
           : undefined
       }
-      empty={data ? undefined : 'Sin datos.'}
+      empty={data ? undefined : m.page.noData}
     >
       {data && (
         <FactGrid>
-          <Fact label="Sector" value={data.sector ?? 'Sin datos'} />
-          {data.industry && <Fact label="Industria" value={data.industry} />}
-          <Fact label="País" value={data.country ?? 'Sin datos'} />
-          <Fact label="Mercado" value={data.exchange ?? 'Sin datos'} />
-          <Fact label="Divisa" value={data.currency ?? 'Sin datos'} />
-          <Fact label="Ticker" value={data.ticker ?? 'Sin datos'} />
-          <Fact label="ISIN" value={data.isin ?? 'Sin datos'} />
+          <Fact label={m.keyData.sector} value={data.sector ?? m.page.noData} />
+          {data.industry && <Fact label={m.keyData.industry} value={data.industry} />}
+          <Fact label={m.keyData.country} value={data.country ?? m.page.noData} />
+          <Fact label={m.keyData.exchange} value={data.exchange ?? m.page.noData} />
+          <Fact label={m.keyData.currency} value={data.currency ?? m.page.noData} />
+          <Fact label={m.keyData.ticker} value={data.ticker ?? m.page.noData} />
+          <Fact label={m.keyData.isin} value={data.isin ?? m.page.noData} />
           {website && (
             <Fact
-              label="Web"
+              label={m.keyData.web}
               value={
                 <a href={website} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
                   {new URL(website).hostname}

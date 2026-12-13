@@ -7,6 +7,7 @@ import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useHistory, type Basis, type Range } from '@/hooks/data/market';
 import { seriesVar } from '@/lib/colors';
+import { useT } from '@/lib/i18n/use-t';
 import { axisFormatter } from '@/lib/format';
 import { formatPointDate, formatPrice, formatSignedRatio, sourceLine } from '@/lib/market';
 import { BlockCard } from '@/pages/market/blocks/block-card';
@@ -51,6 +52,8 @@ export function PriceChart({
   currency: string;
   marketOpen: boolean;
 }) {
+  const t = useT();
+  const m = t.market;
   const history = useHistory(instrumentKey, range, basis, currency, marketOpen);
   const data = history.data;
   const points = data?.points ?? [];
@@ -64,12 +67,12 @@ export function PriceChart({
 
   return (
     <BlockCard
-      title="Evolución del precio"
-      info="El precio del activo en el periodo elegido. «1D» es el día de hoy minuto a minuto; el resto, cierres diarios. Con dividendos reinvertidos el precio se ajusta por los pagos."
-      sourceText={data && points.length > 0 ? sourceLine(data.source, data.fetchedAt) : undefined}
+      title={m.chart.title}
+      info={m.chart.info}
+      sourceText={data && points.length > 0 ? sourceLine(data.source, data.fetchedAt, t) : undefined}
     >
       <Segmented
-        label="Periodo"
+        label={m.chart.range}
         value={range}
         options={RANGES.map((value) => ({ value, label: value }))}
         onChange={onRange}
@@ -77,26 +80,28 @@ export function PriceChart({
       <ErrorNotice error={history.error} />
       {history.isPending && <Skeleton className="h-64 w-full" />}
       {unavailable && (
-        <p className="text-sm text-muted-foreground">
-          {intraday
-            ? 'Sin datos de hoy: el mercado no ha operado todavía o la fuente no tiene datos intradía.'
-            : 'Sin datos: no hay histórico de precios para este activo.'}
-        </p>
+        <p className="text-sm text-muted-foreground">{intraday ? m.chart.emptyToday : m.chart.emptyDaily}</p>
       )}
       {data && points.length > 0 && (
         <ChartFigure
-          title="Precio"
+          title={m.chart.figureTitle}
           summary={
             first && last
-              ? `Del ${formatPointDate(first.at, intraday)} al ${formatPointDate(last.at, intraday)} pasó de ${formatPrice(first.value, shown)} a ${formatPrice(last.value, shown)}${change === null ? '' : ` (${formatSignedRatio(change)})`}.`
+              ? m.chart.summary(
+                  formatPointDate(first.at, intraday),
+                  formatPointDate(last.at, intraday),
+                  formatPrice(first.value, shown),
+                  formatPrice(last.value, shown),
+                  change === null ? '' : formatSignedRatio(change)
+                )
               : ''
           }
           table={
             <DataTable
-              caption={`Precio en ${shown}`}
+              caption={m.chart.tableCaption(shown)}
               columns={[
-                { key: 'at', header: intraday ? 'Hora' : 'Fecha' },
-                { key: 'value', header: 'Precio', numeric: true }
+                { key: 'at', header: intraday ? m.chart.colTime : m.chart.colDate },
+                { key: 'value', header: m.chart.colPrice, numeric: true }
               ]}
               rows={points
                 .filter((_, index) => index % step === 0 || index === points.length - 1)
@@ -130,12 +135,10 @@ export function PriceChart({
       )}
       {data && points.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {points.length} puntos · {shown}
-          {data.originalCurrency &&
-            data.originalCurrency !== shown &&
-            ` (convertido desde ${data.originalCurrency} con los tipos diarios del BCE)`}
-          {data.notice === 'fx-unavailable' && ' · Sin tipos de cambio: se muestra en la divisa original'}
-          {range === '1D' && marketOpen && ' · Se actualiza cada minuto'}
+          {m.chart.footer(points.length, shown)}
+          {data.originalCurrency && data.originalCurrency !== shown && m.chart.converted(data.originalCurrency)}
+          {data.notice === 'fx-unavailable' && m.chart.fxUnavailable}
+          {range === '1D' && marketOpen && m.chart.refreshes}
         </p>
       )}
     </BlockCard>
