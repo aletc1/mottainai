@@ -84,23 +84,17 @@ export function CategoryExplorer({
   const leaf = key !== null && isLeaf(index, key);
   const nature = natureOfSubtree(index, key);
   const nodeId = node && node.kind !== 'Uncategorised' ? node.id : null;
-  const movements = (extra: Record<string, string>) =>
-    movementsLink(period, holder, { ...extra, ...(direction === 'income' ? { sign: 'credit' } : {}) });
-  const seeAll =
-    key === UNCATEGORISED
-      ? movementsLink(period, holder, { uncategorised: 'true', sign: direction === 'income' ? 'credit' : 'debit' })
-      : key
-        ? movements({ categoryId: key })
-        : movements({});
+  const sign = direction === 'income' ? 'credit' : 'debit';
+  // The list inside the page and the link to the full list are the same filter, so the two counts agree.
+  const narrowing: Record<string, string> =
+    key === UNCATEGORISED ? { uncategorised: 'true', sign } : key ? { categoryId: key } : {};
+  if (direction === 'income') narrowing.sign = 'credit';
+  const seeAll = movementsLink(period, holder, narrowing);
   const leafFilters = {
     from: period.from,
     to: period.to,
     status: 'Booked',
-    ...(key === UNCATEGORISED
-      ? { uncategorised: 'true', sign: direction === 'income' ? 'credit' : 'debit' }
-      : key
-        ? { categoryId: key }
-        : {}),
+    ...narrowing,
     ...(holder === 'joint' ? { joint: 'true' } : holder ? { holderId: holder } : {})
   };
 
@@ -141,7 +135,7 @@ export function CategoryExplorer({
             <TreemapView
               bars={bars}
               currency={block.currency}
-              total={total}
+
               title={path.at(-1)?.name || 'All categories'}
             />
           ) : (
@@ -162,6 +156,11 @@ export function CategoryExplorer({
             <Link to={seeAll} className="underline underline-offset-4">
               See the movements
             </Link>
+          )}
+          {!leaf && !key && (
+            <span className="text-muted-foreground">
+              The list also holds internal transfers and savings, which the figures leave out.
+            </span>
           )}
         </div>
       </div>

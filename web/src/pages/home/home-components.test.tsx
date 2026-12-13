@@ -74,6 +74,16 @@ describe('KpiGrid', () => {
   });
 });
 
+describe('a last year the history only partly covers', () => {
+  it('tells no change from it and says why', () => {
+    const partial = overview();
+    partial.lastYear = { ...partial.lastYear!, partial: true };
+    render(<KpiGrid overview={partial} inProgress={false} />);
+    expect(screen.getAllByText(/only partly covered/)).toHaveLength(4);
+    expect(screen.queryByText(/vs the same period last year/)).not.toBeInTheDocument();
+  });
+});
+
 describe('a period that is still running', () => {
   it('does not set a to-date net against a whole typical period', () => {
     render(<KpiGrid overview={overview()} inProgress />);

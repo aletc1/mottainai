@@ -16,8 +16,9 @@ export function KpiGrid({ overview, inProgress }: { overview: CurrencyOverview; 
     return {
       label,
       value: money(current),
-      lastYear: lastYear ? changeRatio(current, pick(lastYear.value)) : null,
+      lastYear: lastYear && !lastYear.partial ? changeRatio(current, pick(lastYear.value)) : null,
       lastYearLabel: yearLabel,
+      lastYearPartial: lastYear?.partial === true,
       average:
         inProgress && showProgress && ratio !== null && typical !== null
           ? { kind: 'progress', ratio, typical: money(typical) }
@@ -36,10 +37,11 @@ export function KpiGrid({ overview, inProgress }: { overview: CurrencyOverview; 
     label: 'Savings rate',
     value: period.savingsRate === null ? '—' : formatPercent(period.savingsRate),
     lastYear:
-      lastYear && period.savingsRate !== null && lastYear.value.savingsRate !== null
+      lastYear && !lastYear.partial && period.savingsRate !== null && lastYear.value.savingsRate !== null
         ? period.savingsRate - lastYear.value.savingsRate
         : null,
     lastYearLabel: `${yearLabel} (points)`,
+    lastYearPartial: lastYear?.partial === true,
     average: {
       kind: 'change',
       ratio:

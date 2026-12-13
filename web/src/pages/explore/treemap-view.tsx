@@ -49,17 +49,7 @@ function Cell({ x = 0, y = 0, width = 0, height = 0, name, fill, to }: CellProps
 }
 
 /** The same level as the bars, as a treemap: area is the amount. The table behind it is the list of bars. */
-export function TreemapView({
-  bars,
-  currency,
-  total,
-  title
-}: {
-  bars: Bar[];
-  currency: string;
-  total: number;
-  title: string;
-}) {
+export function TreemapView({ bars, currency, title }: { bars: Bar[]; currency: string; title: string }) {
   const positive = bars.filter((bar) => bar.value > 0);
   const data = positive.map((bar) => ({
     name: bar.name || 'Uncategorised',
@@ -67,6 +57,8 @@ export function TreemapView({
     fill: bar.color ?? NEUTRAL_COLOR,
     to: bar.to
   }));
+  // Shares are of what the rectangles add up to: a refund bar can make the node's own total smaller than its parts.
+  const shown = positive.reduce((sum, bar) => sum + bar.value, 0);
   const biggest = positive[0];
 
   return (
@@ -74,7 +66,7 @@ export function TreemapView({
       title={title}
       summary={
         biggest
-          ? `${biggest.name || 'Uncategorised'} is the biggest part, ${formatPercent(biggest.value / total)} of ${formatMoney(total, currency)}.`
+          ? `${biggest.name || 'Uncategorised'} is the biggest part, ${formatPercent(biggest.value / shown)} of ${formatMoney(shown, currency)}.`
           : 'Nothing to show for this level.'
       }
       table={
@@ -88,7 +80,7 @@ export function TreemapView({
           rows={positive.map((bar) => ({
             name: bar.name || 'Uncategorised',
             amount: formatMoney(bar.value, currency),
-            share: formatPercent(bar.value / total)
+            share: formatPercent(bar.value / shown)
           }))}
         />
       }

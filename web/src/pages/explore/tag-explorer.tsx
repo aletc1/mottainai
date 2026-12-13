@@ -116,12 +116,7 @@ export function TagExplorer({
 
       {bars.length > 0 &&
         (view === 'treemap' ? (
-          <TreemapView
-            bars={bars}
-            currency={code}
-            total={bars.reduce((s, b) => s + b.value, 0)}
-            title={path.at(-1)?.name || 'All tags'}
-          />
+          <TreemapView bars={bars} currency={code} title={path.at(-1)?.name || 'All tags'} />
         ) : (
           <LevelBars bars={bars} currency={code} total={0} />
         ))}

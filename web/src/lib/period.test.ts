@@ -32,12 +32,21 @@ describe('parsePeriod', () => {
     expect(parsePeriod('2024-02', today).to).toBe('2024-02-29');
   });
 
-  it.each([null, '', 'nonsense', '2026-13', '2026-Q5', '2026-02-30..2026-03-01', '2026-03-10..2026-03-01'])(
-    'falls back to the current month for %s',
-    (value) => {
-      expect(parsePeriod(value, today)).toMatchObject({ kind: 'month', from: '2026-12-01', to: '2026-12-31' });
-    }
-  );
+  it.each([
+    null,
+    '',
+    'nonsense',
+    '0050-02',
+    '0050',
+    '0050-Q1',
+    '0050-01-01..0050-02-01',
+    '2026-13',
+    '2026-Q5',
+    '2026-02-30..2026-03-01',
+    '2026-03-10..2026-03-01'
+  ])('falls back to the current month for %s', (value) => {
+    expect(parsePeriod(value, today)).toMatchObject({ kind: 'month', from: '2026-12-01', to: '2026-12-31' });
+  });
 });
 
 describe('shiftPeriod', () => {

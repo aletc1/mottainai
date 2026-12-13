@@ -8,6 +8,8 @@ export interface KpiProps {
   /** Change against the same period a year ago, as a ratio; null when the history does not reach it. */
   lastYear: number | null;
   lastYearLabel: string;
+  /** The history starts inside last year's period, so its figure is a lower bound and no change is told from it. */
+  lastYearPartial?: boolean;
   /** Change against the typical period, or (while the period runs) how much of a typical one is behind us. */
   average:
     | { kind: 'change'; ratio: number | null; label: string }
@@ -17,9 +19,11 @@ export interface KpiProps {
 }
 
 /** One of the four figures of the home page, with how it stands against last year and against what is usual for the family. */
-export function KpiCard({ label, value, lastYear, lastYearLabel, average }: KpiProps) {
+export function KpiCard({ label, value, lastYear, lastYearLabel, lastYearPartial, average }: KpiProps) {
   const nothingToCompare =
-    lastYear === null && (average.kind === 'none' || (average.kind === 'change' && average.ratio === null));
+    lastYear === null &&
+    !lastYearPartial &&
+    (average.kind === 'none' || (average.kind === 'change' && average.ratio === null));
   return (
     <Card size="sm" role="group" aria-label={label}>
       <CardContent className="space-y-1.5">
@@ -28,6 +32,8 @@ export function KpiCard({ label, value, lastYear, lastYearLabel, average }: KpiP
         <div className="space-y-0.5">
           {nothingToCompare ? (
             <p className="text-xs text-muted-foreground">No earlier history to compare with yet</p>
+          ) : lastYearPartial ? (
+            <p className="text-xs text-muted-foreground">Last year is only partly covered by the history</p>
           ) : (
             <ChangeBadge ratio={lastYear} label={lastYearLabel} />
           )}

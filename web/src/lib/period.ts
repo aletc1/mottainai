@@ -80,13 +80,13 @@ export function currentPeriod(kind: PeriodKind, today: string): Period {
 /** An address value, or the current month when it is missing or malformed: a bad link never breaks the page. */
 export function parsePeriod(key: string | null | undefined, today: string): Period {
   const value = key?.trim() ?? '';
-  let match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value);
+  let match = /^((?:19|20)\d{2})-(0[1-9]|1[0-2])$/.exec(value);
   if (match) return monthPeriod(Number(match[1]), Number(match[2]));
-  match = /^(\d{4})-Q([1-4])$/.exec(value);
+  match = /^((?:19|20)\d{2})-Q([1-4])$/.exec(value);
   if (match) return quarterPeriod(Number(match[1]), Number(match[2]));
-  match = /^(\d{4})$/.exec(value);
+  match = /^((?:19|20)\d{2})$/.exec(value);
   if (match) return yearPeriod(Number(match[1]));
-  match = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/.exec(value);
+  match = /^((?:19|20)\d{2}-\d{2}-\d{2})\.\.((?:19|20)\d{2}-\d{2}-\d{2})$/.exec(value);
   if (match && parseDate(match[1]) && parseDate(match[2]) && match[1] <= match[2])
     return customPeriod(match[1], match[2]);
   return currentPeriod('month', today);

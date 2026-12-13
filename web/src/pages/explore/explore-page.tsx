@@ -17,7 +17,7 @@ export function ExplorePage() {
   const direction: Direction = params.get('dir') === 'income' ? 'income' : 'spend';
   const view = params.get('view') === 'treemap' ? 'treemap' : 'bars';
   const currencyParam = params.get('c');
-  const breakdown = useCategoryBreakdown(api);
+  const breakdown = useCategoryBreakdown(api, tree === 'category');
   const currencies = breakdown.data?.currencies.map((c) => c.currency) ?? [];
 
   const update = (change: (next: URLSearchParams) => void) => {
@@ -76,7 +76,7 @@ export function ExplorePage() {
           ]}
           onChange={(value) => update((next) => next.set('view', value))}
         />
-        {currencies.length > 1 && (
+        {tree === 'category' && currencies.length > 1 && (
           <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
             Currency
             <select

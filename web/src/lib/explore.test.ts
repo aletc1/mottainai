@@ -77,6 +77,24 @@ describe('levelItems', () => {
   });
 });
 
+describe('a family with no "uncategorised" node of its own', () => {
+  // The server sends the merged part with no id and no parent; it must not be taken for the root level.
+  const bare = buildIndex([
+    node({ id: 'viv', name: 'Vivienda', net: -900, ownNet: -900, nature: 'Fixed' }),
+    node({ id: null, name: '', kind: 'Uncategorised', net: -40, ownNet: -40, debits: -40 })
+  ]);
+
+  it('has no children under the merged part, and so no endless walk', () => {
+    expect(natureOfSubtree(bare, null)).toEqual({ fixed: 900, essential: 0, discretionary: 0, unassigned: 40 });
+    expect(levelItems(bare, 'uncategorised', 'spend')).toEqual([]);
+    expect(isLeaf(bare, 'uncategorised')).toBe(true);
+    expect(levelItems(bare, null, 'spend').map((i) => [i.key, i.hasChildren])).toEqual([
+      ['viv', false],
+      ['uncategorised', false]
+    ]);
+  });
+});
+
 describe('pathTo and resolveKey', () => {
   it('walks up to the root', () => {
     expect(pathTo(index, 'alq').map((n) => n.name)).toEqual(['Vivienda', 'Alquiler']);

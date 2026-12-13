@@ -110,6 +110,6 @@ export function useDashboardOverview(api: string, enabled = true) {
   return useGet<DashboardOverview>(['dashboard', 'overview', api], `/api/dashboard/overview?${api}`, { enabled });
 }
 
-export function useCategoryBreakdown(api: string) {
-  return useGet<CategoryBreakdown>(['dashboard', 'categories', api], `/api/dashboard/categories?${api}`);
+export function useCategoryBreakdown(api: string, enabled = true) {
+  return useGet<CategoryBreakdown>(['dashboard', 'categories', api], `/api/dashboard/categories?${api}`, { enabled });
 }

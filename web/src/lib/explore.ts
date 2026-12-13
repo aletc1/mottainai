@@ -27,6 +27,11 @@ export interface BreakdownIndex {
 export const keyOf = (node: BreakdownNode): string =>
   node.kind === 'Uncategorised' ? UNCATEGORISED : (node.id as string);
 
+/** The children of a node. The merged uncategorised part has none, and with no id of its own it must not be mistaken for the root level. */
+function childrenOf(index: BreakdownIndex, node: BreakdownNode): BreakdownNode[] {
+  return node.kind === 'Uncategorised' || node.id === null ? [] : (index.children.get(node.id) ?? []);
+}
+
 export function buildIndex(nodes: BreakdownNode[]): BreakdownIndex {
   const byKey = new Map(nodes.map((n) => [keyOf(n), n]));
   const children = new Map<string | null, BreakdownNode[]>();
@@ -67,17 +72,17 @@ export function levelItems(index: BreakdownIndex, key: string | null, direction:
       color: node.color,
       value,
       count: own ? node.ownCount : node.count,
-      hasChildren: !own && (index.children.get(node.id) ?? []).length > 0,
+      hasChildren: !own && childrenOf(index, node).length > 0,
       kind: node.kind,
       own
     };
   };
 
-  for (const child of index.children.get(parent ? parent.id : null) ?? []) {
+  for (const child of parent ? childrenOf(index, parent) : (index.children.get(null) ?? [])) {
     const item = toItem(child, false);
     if (item) items.push(item);
   }
-  if (parent && parent.kind !== 'Uncategorised' && (index.children.get(parent.id) ?? []).length > 0) {
+  if (parent && childrenOf(index, parent).length > 0) {
     const item = toItem(parent, true);
     if (item) items.push(item);
   }
@@ -115,7 +120,7 @@ export function natureOfSubtree(index: BreakdownIndex, key: string | null): Natu
       else if (node.nature === 'Discretionary') totals.discretionary += own;
       else totals.unassigned += own;
     }
-    for (const child of index.children.get(node.id) ?? []) walk(child);
+    for (const child of childrenOf(index, node)) walk(child);
   };
   const start = key ? index.byKey.get(key) : null;
   if (start) walk(start);
@@ -126,5 +131,5 @@ export function natureOfSubtree(index: BreakdownIndex, key: string | null): Natu
 /** The ids of a node and everything below it, for the movement list behind a bar. */
 export function isLeaf(index: BreakdownIndex, key: string): boolean {
   const node = index.byKey.get(key);
-  return !node || node.kind === 'Uncategorised' || (index.children.get(node.id) ?? []).length === 0;
+  return !node || childrenOf(index, node).length === 0;
 }
