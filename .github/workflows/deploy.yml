@@ -68,6 +68,7 @@ jobs:
           BUDGET_AMOUNT: ${{ vars.BUDGET_AMOUNT }}
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
           PUBLIC_HOSTNAME: ${{ vars.PUBLIC_HOSTNAME }}
+          FRONTDOOR_ID: ${{ vars.FRONTDOOR_ID }}
         run: |
           azd env new "$AZURE_ENV_NAME" --subscription "$AZURE_SUBSCRIPTION_ID" --location "$AZURE_LOCATION" --no-prompt
           azd env set AZURE_RESOURCE_GROUP "$AZURE_RESOURCE_GROUP"
@@ -80,6 +81,7 @@ jobs:
           azd env set BUDGET_AMOUNT "${BUDGET_AMOUNT:-60}"
           azd env set CUSTOM_DOMAIN "${CUSTOM_DOMAIN:-}"
           azd env set PUBLIC_HOSTNAME "${PUBLIC_HOSTNAME:-}"
+          azd env set FRONTDOOR_ID "${FRONTDOOR_ID:-}"
 
       # Every run starts from a fresh azd environment, so azd cannot remember that the app was deployed. Without this, the
       # provision below would put the placeholder image and no probes back on ca-web until `azd deploy` restores the image

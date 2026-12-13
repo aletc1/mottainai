@@ -14,6 +14,7 @@
     "budgetAlertEmail": { "value": "${BUDGET_ALERT_EMAIL}" },
     "customDomain": { "value": "${CUSTOM_DOMAIN=}" },
     "publicHostname": { "value": "${PUBLIC_HOSTNAME=}" },
+    "frontDoorId": { "value": "${FRONTDOOR_ID=}" },
     "webAppExists": { "value": "${SERVICE_WEB_RESOURCE_EXISTS=false}" }
   }
 }

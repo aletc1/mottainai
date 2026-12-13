@@ -188,8 +188,14 @@ one-time authorisation code and the `state` in their query string):
 - keep the route without caching, and keep the route's forwarding protocol HTTPS-only.
 
 Through the Front Door the app still sees HTTPS (`X-Forwarded-Proto`), so HSTS is passed through. The `ca-web` address on
-`*.azurecontainerapps.io` keeps answering directly (the ingress is public); the Front Door id header is not enforced. Hardening
-that (an `X-Azure-FDID` check in the app, or a WAF rule) is a candidate for S11.
+`*.azurecontainerapps.io` keeps answering directly (the ingress is public). S11 sets `FRONTDOOR_ID` (below) so that the client address is only trusted from our
+Front Door; refusing every request without the right id (the origin lock) is a separate, later step.
+
+Set the Front Door id once, as a GitHub environment variable (an identifier, not a secret; the deploy puts it on `ca-web` as `Hosting__FrontDoorId`):
+
+```bash
+gh variable set FRONTDOOR_ID --env prod --body "$(az afd profile show -g <profile resource group> --profile-name <profile> --query frontDoorId -o tsv)"
+```
 
 Roll back by deleting the route, origin, origin group, custom domain, endpoint, security policy and WAF policy it created, and
 the two DNS records.
@@ -206,9 +212,9 @@ so it does not trust a forwarded host for the `redirect_uri`.
 Register `https://<host>.<zone>/banking/callback` as the redirect URL of each connector in the Enable Banking Control Panel (the connector wizard shows it, S6). The local
 `https://localhost:7443/banking/callback` is frozen and unrelated.
 
-**Pending (security follow-up of S6):** the app reads the client address from `X-Azure-ClientIP` (rate limiting, and the PSU headers sent to the banks). The origin is also reachable without the Front Door,
+**Done in S11 once `FRONTDOOR_ID` is set (section 4):** the app reads the client address from `X-Azure-ClientIP` (rate limiting, and the PSU headers sent to the banks). The origin is also reachable without the Front Door,
 where anybody can send that header. Setting `Hosting__FrontDoorId` (the id of the shared Front Door profile, not a secret) makes the app trust the header only on requests that carry the same
-`X-Azure-FDID`; it is **not set yet**, so today the header is trusted as sent. Set it on `ca-web` or enforce the Front Door id at the ingress in S11.
+`X-Azure-FDID`; until the variable is set the header is trusted as sent.
 
 ## 5. Database roles and migrations
 
@@ -410,7 +416,7 @@ pipeline) becomes `Auth__PublicOrigin`. The pipeline smoke test checks that `/au
 redirect.
 
 **Rate limiting** keys on `X-Azure-ClientIP` (set by the Front Door) and falls back to the remote address; since the origin is also reachable directly, the
-limit can be sidestepped by sending that header to the `ca-web` address. Accepted for now; the `X-Azure-FDID` hardening of section 4 closes it (S11).
+limit can be sidestepped by sending that header to the `ca-web` address unless `Hosting__FrontDoorId` is set (S11, section 4), which makes the app trust it only with our Front Door's `X-Azure-FDID`. The windows are in memory per replica, so with two replicas the effective limit is up to double. The API buckets are in `RateLimits:*` (docs/security/asvs-l2-review.md lists them).
 
 **Evidence (S4, after the first sign-in):** DevTools, *Network*: no response contains an `id_token`, `access_token` or JWT; *Application*: only the
 `__Host-mottainai` cookie (HttpOnly, Secure, SameSite=Lax, path `/`), empty local and session storage and no `/api` or `/auth` entry in the service worker
