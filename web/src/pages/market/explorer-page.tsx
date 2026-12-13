@@ -65,18 +65,15 @@ export function ExplorerPage() {
   const view: View = params.get('view') === 'tipo' ? 'type' : 'curated';
   const [text, setText] = useState(q);
 
-  const update = (changes: Record<string, string | null>) =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        for (const [key, value] of Object.entries(changes)) {
-          if (value) next.set(key, value);
-          else next.delete(key);
-        }
-        return next;
-      },
-      { replace: true }
-    );
+  // Reads the address as it is now, not as it was when the render closed over it: a search that fires after a chip was clicked must not undo the chip.
+  const update = (changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(window.location.search);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    setParams(next, { replace: true });
+  };
 
   // The search follows the typing after a pause, so each key does not become a request.
   useEffect(() => {

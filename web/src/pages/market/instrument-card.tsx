@@ -23,7 +23,7 @@ export function InstrumentLogo({ name, url, size = 'md' }: { name: string; url: 
   ) : (
     <span
       aria-hidden="true"
-      className={`${box} flex shrink-0 items-center justify-center rounded-lg bg-muted font-medium text-muted-foreground`}
+      className={`${box} flex shrink-0 items-center justify-center rounded-lg bg-muted font-medium text-foreground`}
     >
       {initials}
     </span>
