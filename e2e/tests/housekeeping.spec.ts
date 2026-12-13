@@ -28,13 +28,18 @@ let taxesId = '';
 let housekeepingId = '';
 
 // What each rule should match: the same predicates as the rules, written independently over the application's own list of movements.
-const salaryRule = (m: Movement) => `${m.description ?? ''} ${m.counterpartyName ?? ''}`.toLowerCase().includes('mobilepay') && m.amount < 0;
+const salaryRule = (m: Movement) =>
+  `${m.description ?? ''} ${m.counterpartyName ?? ''}`.toLowerCase().includes('mobilepay') && m.amount < 0;
 const taxesRule = (m: Movement) => /comercio ficticio 0[1-3]/i.test(m.description ?? '') && m.amount < 0;
 const sum = (rows: Movement[]) => Math.round(rows.reduce((total, m) => total + m.amount, 0) * 100) / 100;
 
 /** The amount as the screens write it: the same Intl call, in the browser, so the test does not depend on the ICU data of Node. */
 const money = (amount: number) =>
-  page.evaluate((value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'DKK' }).format(value), amount);
+  page.evaluate(
+    (value) =>
+      new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'DKK', useGrouping: 'always' }).format(value),
+    amount
+  );
 
 async function loadMovements(): Promise<Movement[]> {
   const all: Movement[] = [];
@@ -57,7 +62,14 @@ async function createCategory(path: string) {
 }
 
 /** A rule with a text condition on `field`, money out only, that sets `categoryId`; returns once the preview shows `matched`. */
-async function writeRule(name: string, field: 'text' | 'description', operator: 'contains' | 'regex', value: string, categoryId: string, matched: number) {
+async function writeRule(
+  name: string,
+  field: 'text' | 'description',
+  operator: 'contains' | 'regex',
+  value: string,
+  categoryId: string,
+  matched: number
+) {
   await page.goto('/rules/new');
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel('Field').first().selectOption(field);
@@ -124,7 +136,9 @@ test('rule 2, the taxes: the same, with a pattern', async () => {
 });
 
 test('nothing has been classified yet: a preview and a save change no movement', async () => {
-  const summary = await (await page.request.get(`/api/classification/summary?tree=category&nodeId=${housekeepingId}`)).json();
+  const summary = await (
+    await page.request.get(`/api/classification/summary?tree=category&nodeId=${housekeepingId}`)
+  ).json();
   expect(summary.totals).toEqual([]);
 });
 
@@ -156,14 +170,16 @@ test('Housekeeping shows its total for the period split into Salary and Taxes, a
   await expect(page).toHaveURL(new RegExp(`/categories/${housekeepingId}$`));
   await expect(page.getByRole('heading', { name: 'Housekeeping', level: 1 })).toBeVisible();
 
-  const period = page.locator('section', { hasText: 'Total for the period' }).first();
+  // The page is about the current month unless the address says otherwise; the fake bank's movements are all of 2021.
+  await page.goto(`/categories/${housekeepingId}?p=2021`);
+  const period = page.getByRole('region', { name: 'Total for the period' });
   await expect(period.locator('p').first()).toContainText(await money(salary + taxes));
   await expect(period.getByRole('row', { name: /Salary/ })).toContainText(await money(salary));
   await expect(period.getByRole('row', { name: /Taxes/ })).toContainText(await money(taxes));
 
-  // The fake bank's movements are all of 2021: that year's row adds up too.
-  const years = page.locator('section', { hasText: 'By year' }).first();
-  await expect(years.getByRole('row', { name: /^2021/ })).toContainText(await money(salary + taxes));
+  // That year's row adds up too: the evolution shows money out as a positive amount, as the chart does.
+  const years = page.getByRole('region', { name: 'Evolution' });
+  await expect(years.getByRole('row', { name: /^2021/ })).toContainText(await money(-(salary + taxes)));
 });
 
 test('the explorer shows the category of a movement the rule classified', async () => {
@@ -180,8 +196,8 @@ test('undoing the taxes application leaves the salary where it is', async () => 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('Undone', { exact: true }).first()).toBeVisible();
 
-  await page.goto(`/categories/${housekeepingId}`);
-  const period = page.locator('section', { hasText: 'Total for the period' }).first();
+  await page.goto(`/categories/${housekeepingId}?p=2021`);
+  const period = page.getByRole('region', { name: 'Total for the period' });
   await expect(period.locator('p').first()).toContainText(await money(salary));
   await expect(period.getByRole('row', { name: /Taxes/ })).toContainText('—');
 });

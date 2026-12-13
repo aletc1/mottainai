@@ -5,7 +5,12 @@ import { RouterProvider } from 'react-router/dom';
 import { ApiError, resetCsrfToken } from '@/lib/api';
 import { router } from '@/router';
 import { sessionKey } from '@/hooks/data/session';
+import { captureInstallPrompt } from '@/lib/pwa';
+import { followSystemTheme } from '@/lib/theme';
 import './index.css';
+
+followSystemTheme();
+captureInstallPrompt();
 
 /**
  * Any 401 from the API means the session ended (expired, signed out elsewhere, the member was removed). The session query is set to "signed out" and the route

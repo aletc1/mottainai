@@ -19,7 +19,7 @@ public abstract class ClassificationTestBase(PostgresFixture postgres) : IAsyncL
 
     protected static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public async ValueTask InitializeAsync()
+    public virtual async ValueTask InitializeAsync()
     {
         Database = await TestDatabase.CreateAsync(postgres);
         H = await ClassificationHarness.CreateAsync(Database);

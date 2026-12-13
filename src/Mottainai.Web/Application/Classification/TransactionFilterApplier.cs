@@ -12,7 +12,8 @@ public static class TransactionFilterApplier
     public static async Task<(ResolvedFilter? Resolved, string? Error)> ResolveAsync(IAppDbContext db, TransactionFilter filter, CancellationToken cancellationToken)
     {
         if ((filter.Text?.Trim().Length ?? 0) > MaxTextLength || (filter.From is { } from && filter.To is { } to && from > to) || (filter.MinAmount > filter.MaxAmount)
-            || (filter.Sign is not (null or "debit" or "credit")) || (filter.CategoryId is not null && filter.Uncategorised))
+            || (filter.Sign is not (null or "debit" or "credit")) || (filter.CategoryId is not null && filter.Uncategorised)
+            || (filter.JointOnly && filter.HolderUserId is not null))
         {
             return (null, "invalid-filter");
         }
@@ -65,6 +66,12 @@ public static class TransactionFilterApplier
         {
             var held = db.BankAccountHolders.Where(h => h.UserId == holderId).Select(h => h.BankAccountId);
             query = query.Where(t => held.Contains(t.BankAccountId));
+        }
+
+        if (f.JointOnly)
+        {
+            var joint = db.BankAccountHolders.GroupBy(h => h.BankAccountId).Where(g => g.Count() > 1).Select(g => g.Key);
+            query = query.Where(t => joint.Contains(t.BankAccountId));
         }
 
         if (f.From is { } from)

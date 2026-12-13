@@ -53,7 +53,7 @@ public sealed class ListTransactionsHandler(IAppDbContext db) : IRequestHandler<
         }
 
         var filter = new TransactionFilter(request.Search, request.From, request.To, request.AccountId, request.HolderUserId, request.CategoryId, request.Uncategorised, request.TagId,
-            request.MinAmount, request.MaxAmount, request.Sign?.ToLowerInvariant(), movement, status, missing);
+            request.MinAmount, request.MaxAmount, request.Sign?.ToLowerInvariant(), movement, status, missing) { JointOnly = request.Joint };
         var (resolved, error) = await TransactionFilterApplier.ResolveAsync(db, filter, cancellationToken);
         if (resolved is null)
         {

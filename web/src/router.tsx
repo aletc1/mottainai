@@ -13,7 +13,6 @@ import { FinishPage } from '@/pages/banks/finish-page';
 import { ChangeSetPage, ChangeSetsPage } from '@/pages/change-sets/change-sets-page';
 import { ConnectorWizard } from '@/pages/connectors/connector-wizard';
 import { ConnectorsPage } from '@/pages/connectors/connectors-page';
-import { HomePage } from '@/pages/home/home-page';
 import { InvitePage } from '@/pages/invite/invite-page';
 import { PrivacyPage } from '@/pages/legal/privacy-page';
 import { TermsPage } from '@/pages/legal/terms-page';
@@ -23,7 +22,6 @@ import { MembersPage } from '@/pages/members/members-page';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
 import { RuleEditorPage } from '@/pages/rules/rule-editor-page';
 import { RulesPage } from '@/pages/rules/rules-page';
-import { NodePage } from '@/pages/trees/node-page';
 import { TreesPage } from '@/pages/trees/trees-page';
 import { TransactionsPage } from '@/pages/transactions/transactions-page';
 
@@ -58,7 +56,17 @@ export const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <HomePage /> },
+          {
+            // The pages with charts load on demand: the charting library is most of the bundle.
+            index: true,
+            lazy: async () => ({ Component: (await import('@/pages/home/home-page')).HomePage }),
+            handle: { filters: true }
+          },
+          {
+            path: '/explore',
+            lazy: async () => ({ Component: (await import('@/pages/explore/explore-page')).ExplorePage }),
+            handle: { filters: true }
+          },
           { path: '/connectors', element: <ConnectorsPage /> },
           { path: '/connectors/new', element: <ConnectorWizard /> },
           { path: '/banks', element: <BanksPage /> },
@@ -67,9 +75,23 @@ export const router = createBrowserRouter([
           { path: '/accounts', element: <AccountsPage /> },
           { path: '/transactions', element: <TransactionsPage /> },
           { path: '/categories', element: <TreesPage kind="categories" /> },
-          { path: '/categories/:id', element: <NodePage kind="categories" /> },
+          {
+            path: '/categories/:id',
+            lazy: async () => {
+              const { NodePage } = await import('@/pages/trees/node-page');
+              return { Component: () => <NodePage kind="categories" /> };
+            },
+            handle: { filters: true }
+          },
           { path: '/tags', element: <TreesPage kind="tags" /> },
-          { path: '/tags/:id', element: <NodePage kind="tags" /> },
+          {
+            path: '/tags/:id',
+            lazy: async () => {
+              const { NodePage } = await import('@/pages/trees/node-page');
+              return { Component: () => <NodePage kind="tags" /> };
+            },
+            handle: { filters: true }
+          },
           { path: '/rules', element: <RulesPage /> },
           { path: '/rules/:id', element: <RuleEditorPage /> },
           { path: '/change-sets', element: <ChangeSetsPage /> },

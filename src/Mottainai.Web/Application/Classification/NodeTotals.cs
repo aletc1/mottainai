@@ -3,6 +3,7 @@ using Mottainai.Web.Application.Commands.Classification;
 using Mottainai.Web.Application.Common;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
+using Mottainai.Web.Application.Tenancy;
 
 namespace Mottainai.Web.Application.Classification;
 
@@ -10,7 +11,7 @@ namespace Mottainai.Web.Application.Classification;
 /// The totals the dashboard (S10) and the MCP tools (S9) read: a node's total with the breakdown by its direct children, and its evolution by month or year. Every part is its own grouped query over
 /// <see cref="TotalsQuery"/> (a handful per call), so each part's total is exact even when a movement carries several tags, and amounts are never added across currencies.
 /// </summary>
-public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
+public sealed class NodeTotals(IAppDbContext db, TenantToday tenantToday)
 {
     public const int MaxBuckets = 600;
 
@@ -22,7 +23,7 @@ public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
 
     public async Task<Result<NodeSummaryDto>> SummaryAsync(TotalsScope scope, CancellationToken cancellationToken)
     {
-        if (scope.From is { } from && scope.To is { } to && from > to)
+        if ((scope.From is { } from && scope.To is { } to && from > to) || (scope.JointOnly && scope.HolderUserId is not null))
         {
             return Result.Fail<NodeSummaryDto>(ErrorKind.Invalid, "invalid-filter");
         }
@@ -33,8 +34,8 @@ public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
             return Result.Fail<NodeSummaryDto>(ErrorKind.NotFound, "node-not-found");
         }
 
-        var booked = TotalsQuery.Rows(db, TransactionStatus.Booked, scope.From, scope.To, scope.AccountId, scope.HolderUserId, plan.KeepTransfers);
-        var pending = TotalsQuery.Rows(db, TransactionStatus.Pending, scope.From, scope.To, scope.AccountId, scope.HolderUserId, plan.KeepTransfers);
+        var booked = TotalsQuery.Rows(db, TransactionStatus.Booked, scope.From, scope.To, scope.AccountId, scope.HolderUserId, plan.KeepTransfers, scope.JointOnly);
+        var pending = TotalsQuery.Rows(db, TransactionStatus.Pending, scope.From, scope.To, scope.AccountId, scope.HolderUserId, plan.KeepTransfers, scope.JointOnly);
 
         var whole = await GroupAsync(plan.Whole.Select(booked), byMonth: false, cancellationToken);
         var breakdown = new List<BreakdownItemDto>();
@@ -56,7 +57,7 @@ public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
 
     public async Task<Result<NodeEvolutionDto>> EvolutionAsync(TotalsScope scope, bool yearly, bool withBreakdown, CancellationToken cancellationToken)
     {
-        if (scope.From is { } from && scope.To is { } to && from > to)
+        if ((scope.From is { } from && scope.To is { } to && from > to) || (scope.JointOnly && scope.HolderUserId is not null))
         {
             return Result.Fail<NodeEvolutionDto>(ErrorKind.Invalid, "invalid-filter");
         }
@@ -67,8 +68,8 @@ public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
             return Result.Fail<NodeEvolutionDto>(ErrorKind.NotFound, "node-not-found");
         }
 
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        var all = TotalsQuery.Rows(db, TransactionStatus.Booked, null, null, scope.AccountId, scope.HolderUserId, plan.KeepTransfers);
+        var today = await tenantToday.GetAsync(cancellationToken);
+        var all = TotalsQuery.Rows(db, TransactionStatus.Booked, null, null, scope.AccountId, scope.HolderUserId, plan.KeepTransfers, scope.JointOnly);
 
         // The history covers [first booking, today]; a period outside it, or a range that cuts it, is flagged partial.
         var earliest = await all.MinAsync(r => (DateOnly?)r.BookingDate, cancellationToken);
@@ -85,7 +86,7 @@ public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
             return Result.Fail<NodeEvolutionDto>(ErrorKind.Invalid, "range-too-long");
         }
 
-        var rows = TotalsQuery.Rows(db, TransactionStatus.Booked, first, last, scope.AccountId, scope.HolderUserId, plan.KeepTransfers);
+        var rows = TotalsQuery.Rows(db, TransactionStatus.Booked, first, last, scope.AccountId, scope.HolderUserId, plan.KeepTransfers, scope.JointOnly);
         var whole = await GroupAsync(plan.Whole.Select(rows), byMonth: true, cancellationToken);
         var partGroups = new List<(Part Part, List<Group> Groups)>();
         if (withBreakdown)

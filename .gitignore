@@ -481,3 +481,6 @@ coverage/
 
 # Market data (INV-1): raw source responses and the local reference values of the acceptance check never leave the machine
 .market-data/
+
+# Screenshots of the S10 e2e (they go to the pull request, not to the repository)
+e2e/screenshots/

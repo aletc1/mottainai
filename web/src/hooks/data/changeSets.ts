@@ -80,6 +80,8 @@ export interface TransactionFilterBody {
   to?: string;
   accountId?: string;
   holderId?: string;
+  /** Only the accounts that have more than one holder. */
+  joint?: boolean;
   categoryId?: string;
   uncategorised?: boolean;
   tagId?: string;
