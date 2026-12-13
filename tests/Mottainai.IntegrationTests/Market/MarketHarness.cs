@@ -49,6 +49,8 @@ internal sealed class MarketHarness : IAsyncDisposable
 
     public MarketRefreshProcessor Processor => _services.GetRequiredService<MarketRefreshProcessor>();
 
+    public ExchangeCalendar Calendar => _services.GetRequiredService<ExchangeCalendar>();
+
     public InstrumentDataLoader Loader => _services.GetRequiredService<InstrumentDataLoader>();
 
     public static async Task<MarketHarness> CreateAsync(PostgresFixture postgres, DateTimeOffset now, MarketSeed? seed = null, Action<MarketOptions>? configure = null)

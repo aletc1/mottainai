@@ -23,7 +23,7 @@ public sealed class InstrumentDataLoader(
     ExchangeCalendar calendar,
     MarketSeed seed,
     IOptions<MarketOptions> options,
-    TimeProvider clock)
+    TimeProvider clock) : IInstrumentDataLoader
 {
     private const string YahooProvider = "yahoo";
     private static readonly TimeSpan HistoryRetryAfter = TimeSpan.FromMinutes(30);

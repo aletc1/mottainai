@@ -9,7 +9,7 @@ namespace Mottainai.Web.Infrastructure.Market.Refresh;
 /// Plans refresh windows: asks the planner which windows are due and queues one run for each. Two replicas that fire the same window insert the same (kind, scope, window) row: the loser of the
 /// unique index stops, so a window is planned once. The scheduler only queues; the worker runs.
 /// </summary>
-public sealed class MarketRefreshService(IServiceScopeFactory scopes, MarketWindowPlanner planner, MarketRefreshSignal signal, TimeProvider clock)
+public sealed class MarketRefreshService(IServiceScopeFactory scopes, MarketWindowPlanner planner, MarketRefreshSignal signal, TimeProvider clock) : IMarketRefreshTrigger
 {
     /// <summary>Plans what is due now. Returns how many runs this replica queued.</summary>
     public async Task<int> TickAsync(CancellationToken cancellationToken) => await PlanAsync(clock.GetUtcNow(), cancellationToken);

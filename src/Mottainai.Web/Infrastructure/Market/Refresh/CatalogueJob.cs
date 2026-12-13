@@ -26,6 +26,7 @@ public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSour
         var instruments = await db.MarketInstruments.ToDictionaryAsync(i => i.Key, cancellationToken);
         var catalogue = await db.BrokerCatalog.Where(b => b.Source == source.Name).ToDictionaryAsync(b => b.InstrumentId, cancellationToken);
         var symbols = await db.InstrumentSymbols.Where(s => s.Provider == YahooProvider).ToDictionaryAsync(s => s.InstrumentId, cancellationToken);
+        var descriptions = await db.AssetDescriptions.Where(d => d.Licence == "Propio").ToDictionaryAsync(d => d.InstrumentId, cancellationToken);
         var seen = new HashSet<Guid>();
         var processed = 0;
 
@@ -53,6 +54,19 @@ public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSour
 
                 stored.Symbol = symbol;
                 instrument.Venue ??= entry.Venue ?? YahooSymbolMapper.VenueOf(symbol);
+            }
+
+            // The curated text of a seed instrument (the cash account has no Wikipedia page): kept as our own, never mixed with a Wikipedia summary.
+            if (entry.Description is { } text)
+            {
+                if (!descriptions.TryGetValue(instrument.Id, out var description))
+                {
+                    description = new MarketAssetDescription { InstrumentId = instrument.Id, Language = "es", Title = entry.Name, Text = text, SourceUrl = string.Empty, Licence = "Propio", FetchedAt = now };
+                    db.AssetDescriptions.Add(description);
+                    descriptions[instrument.Id] = description;
+                }
+
+                (description.Title, description.Text) = (entry.Name, text);
             }
 
             if (!catalogue.TryGetValue(instrument.Id, out var row))

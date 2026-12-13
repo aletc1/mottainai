@@ -18,6 +18,7 @@ public static class MarketServiceCollectionExtensions
         var services = builder.Services;
         services.AddOptions<MarketOptions>().Bind(builder.Configuration.GetSection(MarketOptions.SectionName));
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IMarketSettings, MarketSettings>();
         services.AddSingleton<MarketSourceHealthRecorder>();
         services.AddSingleton<IMarketSourceHealth>(sp => sp.GetRequiredService<MarketSourceHealthRecorder>());
         services.AddSingleton<MarketRateLimiters>();

@@ -1,4 +1,4 @@
-namespace Mottainai.Web.Infrastructure.Market.Catalogue;
+namespace Mottainai.Web.Application.Market;
 
 /// <summary>Spanish names of the countries an ISIN prefix points to (the card subtitle of a stock before its profile is known). An unknown code has no name rather than a wrong one.</summary>
 public static class CountryNames

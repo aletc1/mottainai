@@ -24,6 +24,8 @@ public static class MarketRefreshServiceCollectionExtensions
         services.AddSingleton<MarketHealthStore>();
         services.AddSingleton<MarketRefreshProcessor>();
         services.AddSingleton<InstrumentDataLoader>();
+        services.AddSingleton<IInstrumentDataLoader>(sp => sp.GetRequiredService<InstrumentDataLoader>());
+        services.AddSingleton<IMarketRefreshTrigger>(sp => sp.GetRequiredService<MarketRefreshService>());
 
         services.AddSingleton<IMarketRefreshJob, CatalogueJob>();
         services.AddSingleton<IMarketRefreshJob>(sp => ActivatorUtilities.CreateInstance<EndOfDayJob>(sp, MarketRunKind.EndOfDay));
