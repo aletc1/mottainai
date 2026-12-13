@@ -167,8 +167,10 @@ live in your shell and in the azd and GitHub environments, never in the reposito
    The checks are **not run twice**: the job `tested` skips them when the push is the squash merge of a pull request whose branch
    already contained everything that was on `main` and whose last CI run succeeded, because then the merged code is byte for byte
    the code that was tested. The release pull request is opened with the workflow token, which never starts other workflows, so
-   it has no CI run and the checks always run for a release (and also if `main` moved, if CI was unfinished or failed, for a manual
-   run, or if anything in that check errors). The ruleset on `main` does not require status checks, so a pull request can be
+   it has no CI run of its own; but it changes only `CHANGELOG.md`, `version.txt` and `.release-please-manifest.json`, so for a
+   commit that changes nothing else the job applies the same check to the commit before it (the last pull request merged). The
+   checks run for a release only if that one was not tested (`main` moved, CI unfinished or failed); they also run for a manual
+   run, and whenever anything in that check errors. The ruleset on `main` does not require status checks, so a pull request can be
    merged with red or unfinished CI; this gate is what stops that code from being deployed untested.
 
 ### Releasing
