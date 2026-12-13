@@ -10,7 +10,10 @@ namespace Mottainai.IntegrationTests.Fixtures;
 public sealed class PostgresFixture : IAsyncLifetime
 {
     // Same major version as the local development container and Azure.
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17").Build();
+    // The database is thrown away at the end of the run, so durability is pure cost: no fsync, no synchronous commits (each test commits many times).
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17")
+        .WithCommand("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off")
+        .Build();
 
     public string ConnectionString => _container.GetConnectionString();
 
