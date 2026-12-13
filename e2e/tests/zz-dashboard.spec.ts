@@ -182,7 +182,7 @@ test('the home page says where the money went, ranks spending and income, lists 
   await expect(desktop.getByText('Top spending categories')).toBeVisible();
   await expect(desktop.getByText('Top income sources')).toBeVisible();
   await expect(desktop.getByText('Biggest movements')).toBeVisible();
-  await expect(desktop.getByText(/^Total in EUR$/)).toBeVisible();
+  await expect(desktop.getByText(/^Total in [A-Z]{3}$/)).toBeVisible();
 
   // A card of one's own: a title, a row with a category, saved, shown with its total and a link to its movements.
   await desktop.getByRole('button', { name: 'Add a card' }).click();

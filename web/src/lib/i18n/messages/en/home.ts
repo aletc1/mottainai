@@ -90,7 +90,6 @@ export const home = {
       Refund: 'Refund',
       Uncategorised: 'Uncategorised'
     } as Record<string, string>,
-    open: (text: string) => `Open the movement: ${text}`,
     noText: 'No description',
     share: 'Amounts are your share of each movement.'
   },

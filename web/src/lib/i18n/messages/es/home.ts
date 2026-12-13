@@ -92,7 +92,6 @@ export const home: Messages['home'] = {
       Refund: 'Reembolso',
       Uncategorised: 'Sin categoría'
     } as Record<string, string>,
-    open: (text: string) => `Abrir el movimiento: ${text}`,
     noText: 'Sin descripción',
     share: 'Los importes son tu parte de cada movimiento.'
   },

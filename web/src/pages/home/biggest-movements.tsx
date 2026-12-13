@@ -32,7 +32,6 @@ export function BiggestMovements({
               <button
                 type="button"
                 onClick={() => setOpened(item.id)}
-                aria-label={t.open(text)}
                 className="flex w-full items-baseline justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50 focus-visible:bg-muted/50"
               >
                 <span className="min-w-0 space-y-1">
