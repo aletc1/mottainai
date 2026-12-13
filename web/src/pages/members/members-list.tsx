@@ -6,8 +6,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChangeMemberRole, useMembers, useRemoveMember } from '@/hooks/data/members';
 import type { Role } from '@/hooks/data/session';
+import { formatDay } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 
 export function MembersList() {
+  const t = useT();
+  const m = t.members;
   const members = useMembers();
   const changeRole = useChangeMemberRole();
   const remove = useRemoveMember();
@@ -17,10 +21,8 @@ export function MembersList() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Members</CardTitle>
-        <CardDescription>
-          Everyone here sees all of the family&apos;s data. Only Owners manage members and invitations.
-        </CardDescription>
+        <CardTitle>{m.list.title}</CardTitle>
+        <CardDescription>{m.list.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {members.isPending && <Skeleton className="h-24 w-full" />}
@@ -30,25 +32,24 @@ export function MembersList() {
             <li key={member.userId} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">
-                  {member.displayName ?? member.email ?? 'Member'}{' '}
-                  {member.isCurrent && <span className="text-muted-foreground">(you)</span>}
+                  {member.displayName ?? member.email ?? m.list.fallbackName}{' '}
+                  {member.isCurrent && <span className="text-muted-foreground">{m.list.you}</span>}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {member.email ?? 'no e-mail'} · {member.providers.join(', ') || 'no sign-in method'} · since{' '}
-                  {new Date(member.since).toLocaleDateString()}
+                  {m.list.meta(member.email, member.providers.join(', '), formatDay(member.since))}
                 </p>
               </div>
               <select
-                aria-label={`Role of ${member.displayName ?? member.email ?? 'member'}`}
+                aria-label={m.list.roleOf(member.displayName ?? member.email)}
                 value={member.role}
                 disabled={changeRole.isPending}
                 onChange={(event) => changeRole.mutate({ userId: member.userId, role: event.target.value as Role })}
                 className="h-8 rounded-lg border bg-background px-2 text-sm"
               >
-                <option value="Member">Member</option>
-                <option value="Owner">Owner</option>
+                <option value="Member">{m.roles.Member}</option>
+                <option value="Owner">{m.roles.Owner}</option>
               </select>
-              {member.role === 'Owner' && <Badge variant="secondary">Owner</Badge>}
+              {member.role === 'Owner' && <Badge variant="secondary">{m.roles.Owner}</Badge>}
               {!member.isCurrent &&
                 (armed === member.userId ? (
                   <Button
@@ -60,11 +61,11 @@ export function MembersList() {
                       setArmed(null);
                     }}
                   >
-                    Confirm removal
+                    {m.list.confirmRemoval}
                   </Button>
                 ) : (
                   <Button variant="outline" size="sm" onClick={() => setArmed(member.userId)}>
-                    Remove
+                    {m.list.remove}
                   </Button>
                 ))}
             </li>

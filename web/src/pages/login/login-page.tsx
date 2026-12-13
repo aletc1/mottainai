@@ -5,6 +5,7 @@ import { MfaRecommendation } from '@/components/auth/mfa-recommendation';
 import { ErrorNotice } from '@/components/error-notice';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useSession } from '@/hooks/data/session';
+import { useT } from '@/lib/i18n/use-t';
 
 /** Only a path of this site is accepted as the place to return to (the server checks again). */
 function safeReturnUrl(value: string | null): string {
@@ -17,6 +18,7 @@ function isServerRoute(url: string): boolean {
 }
 
 export function LoginPage() {
+  const t = useT();
   const [params] = useSearchParams();
   const { data: session } = useSession();
   const returnUrl = safeReturnUrl(params.get('returnUrl'));
@@ -32,15 +34,13 @@ export function LoginPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sign in</CardTitle>
-        <CardDescription>Use the account you were invited with. There is no password to remember.</CardDescription>
+        <CardTitle>{t.auth.login.title}</CardTitle>
+        <CardDescription>{t.auth.login.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <ErrorNotice code={error} />
         <ProviderList returnUrl={returnUrl} />
-        <p className="text-sm text-muted-foreground">
-          Access is by invitation only. If you have none, ask the person who runs your family.
-        </p>
+        <p className="text-sm text-muted-foreground">{t.auth.login.invitationOnly}</p>
         <MfaRecommendation />
       </CardContent>
     </Card>

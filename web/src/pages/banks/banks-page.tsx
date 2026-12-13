@@ -9,8 +9,10 @@ import { ConnectionActions } from '@/pages/banks/connection-actions';
 import { ConnectionStatusBadge } from '@/pages/banks/connection-status';
 import { importLine } from '@/pages/banks/import-line';
 import { formatDate } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 
 export function BanksPage() {
+  const t = useT();
   const [params] = useSearchParams();
   // The callback answers `?error=state_invalid`: only our own technical codes travel in the address.
   const error = params.get('error')?.replaceAll('_', '-');
@@ -19,18 +21,18 @@ export function BanksPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Bank connections</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t.banks.list.title}</h1>
         <Button asChild>
           <Link to="/banks/connect">
             <Plus />
-            Connect a bank
+            {t.banks.list.connect}
           </Link>
         </Button>
       </div>
       <ErrorNotice code={error} />
       <ErrorNotice error={loadError} />
       {isPending && <Skeleton className="h-32 w-full" />}
-      {data?.length === 0 && <p className="text-sm text-muted-foreground">No bank is connected yet.</p>}
+      {data?.length === 0 && <p className="text-sm text-muted-foreground">{t.banks.list.empty}</p>}
       {data?.map((connection) => (
         <Card key={connection.id}>
           <CardHeader>
@@ -41,15 +43,18 @@ export function BanksPage() {
               <ConnectionStatusBadge connection={connection} />
             </CardTitle>
             <CardDescription>
-              {connection.ownerName ?? 'A member'}
-              {connection.isMine ? ' (you)' : ''} · via {connection.connectorName} · {connection.accountCount} account
-              {connection.accountCount === 1 ? '' : 's'}
+              {t.banks.list.summary(
+                connection.ownerName,
+                connection.isMine,
+                connection.connectorName,
+                connection.accountCount
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm">
-              {importLine(connection)}
-              {connection.validUntil ? ` · consent until ${formatDate(connection.validUntil)}` : ''}
+              {importLine(connection, t)}
+              {connection.validUntil ? ` · ${t.banks.list.consentUntil(formatDate(connection.validUntil))}` : ''}
             </p>
             <ConnectionActions connection={connection} />
           </CardContent>

@@ -2,12 +2,14 @@ import { KpiCard, type KpiProps } from '@/pages/home/kpi-card';
 import type { CurrencyOverview } from '@/hooks/data/dashboard';
 import { changeRatio, progress } from '@/lib/cashflow';
 import { formatMoney, formatPercent } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 
 /** Income, spending, net savings and savings rate for one currency, each against last year and against the usual. */
 export function KpiGrid({ overview, inProgress }: { overview: CurrencyOverview; inProgress: boolean }) {
+  const t = useT().home.kpi;
   const { currency, period, lastYear, average } = overview;
   const money = (value: number) => formatMoney(value, currency);
-  const yearLabel = inProgress ? 'vs the same days last year' : 'vs the same period last year';
+  const yearLabel = inProgress ? t.vsSameDays : t.vsSamePeriod;
 
   function moneyKpi(label: string, pick: (flow: typeof period) => number, showProgress: boolean): KpiProps {
     const current = pick(period);
@@ -28,19 +30,19 @@ export function KpiGrid({ overview, inProgress }: { overview: CurrencyOverview; 
             : {
                 kind: 'change',
                 ratio: changeRatio(current, typical),
-                label: average ? `vs the ${average.monthsUsed}-month average` : 'vs the average'
+                label: average ? t.vsAverageMonths(average.monthsUsed) : t.vsAverage
               }
     };
   }
 
   const savingsRate: KpiProps = {
-    label: 'Savings rate',
+    label: t.savingsRate,
     value: period.savingsRate === null ? '—' : formatPercent(period.savingsRate),
     lastYear:
       lastYear && !lastYear.partial && period.savingsRate !== null && lastYear.value.savingsRate !== null
         ? period.savingsRate - lastYear.value.savingsRate
         : null,
-    lastYearLabel: `${yearLabel} (points)`,
+    lastYearLabel: t.points(yearLabel),
     lastYearPartial: lastYear?.partial === true,
     average: {
       kind: 'change',
@@ -48,15 +50,15 @@ export function KpiGrid({ overview, inProgress }: { overview: CurrencyOverview; 
         period.savingsRate !== null && average?.value.savingsRate != null
           ? period.savingsRate - average.value.savingsRate
           : null,
-      label: 'vs the average (points)'
+      label: t.vsAveragePoints
     }
   };
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <KpiCard {...moneyKpi('Income', (f) => f.income, true)} />
-      <KpiCard {...moneyKpi('Spending', (f) => f.spending, true)} />
-      <KpiCard {...moneyKpi('Net savings', (f) => f.net, false)} />
+      <KpiCard {...moneyKpi(t.income, (f) => f.income, true)} />
+      <KpiCard {...moneyKpi(t.spending, (f) => f.spending, true)} />
+      <KpiCard {...moneyKpi(t.netSavings, (f) => f.net, false)} />
       <KpiCard {...savingsRate} />
     </div>
   );

@@ -1,4 +1,6 @@
-export type LegalLanguage = 'en' | 'es';
+import type { Language } from '@/lib/i18n/language';
+
+export type LegalLanguage = Language;
 
 export interface LegalSection {
   heading: string;

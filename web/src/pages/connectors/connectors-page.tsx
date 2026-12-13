@@ -8,24 +8,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { useConnectors, useDeleteConnector, type Connector } from '@/hooks/data/connectors';
 import { formatDate } from '@/lib/format';
-
-const statusLabel: Record<Connector['status'], string> = {
-  PendingKey: 'Key pending',
-  PendingValidation: 'Pending validation',
-  Active: 'Active',
-  Deleted: 'Deleted'
-};
+import { useT } from '@/lib/i18n/use-t';
 
 function DeleteConnector({ connector, onDone }: { connector: Connector; onDone: () => void }) {
+  const t = useT().connectors.list;
   const remove = useDeleteConnector();
   const [deleteData, setDeleteData] = useState(false);
 
   return (
     <div className="space-y-3 rounded-lg border bg-muted/40 p-3">
-      <p className="text-sm">
-        This revokes {connector.connectionCount} bank connection{connector.connectionCount === 1 ? '' : 's'} and deletes
-        the connector key. It cannot be undone.
-      </p>
+      <p className="text-sm">{t.deleteNotice(connector.connectionCount)}</p>
       <div className="space-y-1 text-sm">
         <label className="flex items-center gap-2">
           <input
@@ -34,11 +26,11 @@ function DeleteConnector({ connector, onDone }: { connector: Connector; onDone: 
             checked={!deleteData}
             onChange={() => setDeleteData(false)}
           />
-          Keep the imported data
+          {t.keepData}
         </label>
         <label className="flex items-center gap-2">
           <input type="radio" name={`data-${connector.id}`} checked={deleteData} onChange={() => setDeleteData(true)} />
-          Delete the imported data too (accounts and movements)
+          {t.deleteData}
         </label>
       </div>
       <ErrorNotice error={remove.error} />
@@ -48,10 +40,10 @@ function DeleteConnector({ connector, onDone }: { connector: Connector; onDone: 
           disabled={remove.isPending}
           onClick={() => remove.mutate({ id: connector.id, deleteData }, { onSuccess: onDone })}
         >
-          Delete connector
+          {t.deleteConnector}
         </Button>
         <Button variant="outline" onClick={onDone}>
-          Cancel
+          {t.cancel}
         </Button>
       </div>
     </div>
@@ -59,6 +51,7 @@ function DeleteConnector({ connector, onDone }: { connector: Connector; onDone: 
 }
 
 function ConnectorCard({ connector }: { connector: Connector }) {
+  const t = useT().connectors.list;
   const [deleting, setDeleting] = useState(false);
   const unfinished = connector.status === 'PendingKey' || connector.status === 'PendingValidation';
 
@@ -67,29 +60,25 @@ function ConnectorCard({ connector }: { connector: Connector }) {
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           {connector.name}
-          <Badge variant={connector.status === 'Active' ? 'default' : 'secondary'}>
-            {statusLabel[connector.status]}
-          </Badge>
+          <Badge variant={connector.status === 'Active' ? 'default' : 'secondary'}>{t.status[connector.status]}</Badge>
         </CardTitle>
         <CardDescription>
-          Owner {connector.ownerName ?? 'unknown'}
-          {connector.isMine ? ' (you)' : ''} · created {formatDate(connector.createdAt)}
+          {t.ownerLine(connector.ownerName, connector.isMine, formatDate(connector.createdAt))}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm">
-          {connector.accountsUsed} / {connector.accountCapacity} accounts · {connector.connectionCount} bank connection
-          {connector.connectionCount === 1 ? '' : 's'}
+          {t.usage(connector.accountsUsed, connector.accountCapacity, connector.connectionCount)}
         </p>
         <div className="flex flex-wrap gap-2">
           {unfinished && connector.isMine && (
             <Button asChild>
-              <Link to={`/connectors/new?id=${connector.id}`}>Continue setup</Link>
+              <Link to={`/connectors/new?id=${connector.id}`}>{t.continueSetup}</Link>
             </Button>
           )}
           {connector.canDelete && !deleting && (
             <Button variant="outline" onClick={() => setDeleting(true)}>
-              Delete
+              {t.delete}
             </Button>
           )}
         </div>
@@ -100,26 +89,24 @@ function ConnectorCard({ connector }: { connector: Connector }) {
 }
 
 export function ConnectorsPage() {
+  const t = useT().connectors.list;
   const { data, isPending, error } = useConnectors();
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Connectors</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
         <Button asChild>
           <Link to="/connectors/new">
             <Plus />
-            New connector
+            {t.newConnector}
           </Link>
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">
-        A connector is your own Enable Banking application: the key that proves to the banks it is you stays in our key
-        vault and never leaves it. Everyone in the family sees all connectors; you connect banks only through your own.
-      </p>
+      <p className="text-sm text-muted-foreground">{t.intro}</p>
       <ErrorNotice error={error} />
       {isPending && <Skeleton className="h-32 w-full" />}
-      {data?.length === 0 && <p className="text-sm text-muted-foreground">There are no connectors yet.</p>}
+      {data?.length === 0 && <p className="text-sm text-muted-foreground">{t.empty}</p>}
       {data?.map((connector) => (
         <ConnectorCard key={connector.id} connector={connector} />
       ))}

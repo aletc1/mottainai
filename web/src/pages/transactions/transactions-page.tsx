@@ -14,17 +14,19 @@ import { useTree } from '@/hooks/data/trees';
 import { pageSize, useTransactions, type TransactionFilters } from '@/hooks/data/transactions';
 import { activeChips } from '@/lib/filter-chips';
 import { formatDate, formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 import { movementTypes } from '@/pages/rules/rule-model';
 import { BulkChangeDialog } from '@/pages/transactions/bulk-change-dialog';
 import { FilterChips } from '@/pages/transactions/filter-chips';
 import { TransactionDrawer } from '@/pages/transactions/transaction-drawer';
 
-const statusLabel: Record<string, string> = { Pending: 'Pending', Superseded: 'Replaced', Cancelled: 'Cancelled' };
-
 const selectClass = 'h-8 w-full rounded-lg border bg-background px-2 text-sm';
 
 /** The movements of the whole family, newest first. Filters live in the address, so a filtered view can be reloaded or shared. */
 export function TransactionsPage() {
+  const t = useT();
+  const f = t.transactions.filters;
+  const c = t.transactions.columns;
   const [params, setParams] = useSearchParams();
   const { data: accounts } = useAccounts();
   const { data: members } = useMembers();
@@ -86,7 +88,7 @@ export function TransactionsPage() {
     missingFromSource: filters.flag === 'missing' || undefined
   };
   const rows = data?.items ?? [];
-  const allOnPage = rows.length > 0 && rows.every((t) => selected.has(t.id));
+  const allOnPage = rows.length > 0 && rows.every((tx) => selected.has(tx.id));
   function toggle(id: string) {
     setSelected((current) => {
       const next = new Set(current);
@@ -98,7 +100,7 @@ export function TransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t.transactions.title}</h1>
 
       <form
         className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6"
@@ -108,14 +110,14 @@ export function TransactionsPage() {
         }}
       >
         <div className="space-y-1.5">
-          <Label htmlFor="f-account">Account</Label>
+          <Label htmlFor="f-account">{f.account}</Label>
           <select
             id="f-account"
             className={selectClass}
             value={filters.accountId}
             onChange={(e) => change('accountId', e.target.value)}
           >
-            <option value="">All</option>
+            <option value="">{f.all}</option>
             {accounts?.map((a) => (
               <option key={a.id} value={a.id}>
                 {accountLabel(a)}
@@ -124,7 +126,7 @@ export function TransactionsPage() {
           </select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-holder">Holder</Label>
+          <Label htmlFor="f-holder">{f.holder}</Label>
           <select
             id="f-holder"
             className={selectClass}
@@ -139,28 +141,28 @@ export function TransactionsPage() {
               setParams(next, { replace: true });
             }}
           >
-            <option value="">Everyone</option>
+            <option value="">{f.everyone}</option>
             {members?.map((m) => (
               <option key={m.userId} value={m.userId}>
-                {m.isCurrent ? 'Me' : (m.displayName ?? m.email ?? 'Member')}
+                {m.isCurrent ? f.me : (m.displayName ?? m.email ?? f.member)}
               </option>
             ))}
-            <option value="joint">Joint accounts</option>
+            <option value="joint">{f.joint}</option>
           </select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-status">Status</Label>
+          <Label htmlFor="f-status">{f.status}</Label>
           <select
             id="f-status"
             className={selectClass}
             value={filters.status}
             onChange={(e) => change('status', e.target.value)}
           >
-            <option value="">Any</option>
-            <option value="Booked">Booked</option>
-            <option value="Pending">Pending</option>
-            <option value="Superseded">Replaced by a booked movement</option>
-            <option value="Cancelled">Cancelled</option>
+            <option value="">{f.any}</option>
+            <option value="Booked">{t.transactions.status.Booked}</option>
+            <option value="Pending">{t.transactions.status.Pending}</option>
+            <option value="Superseded">{f.superseded}</option>
+            <option value="Cancelled">{t.transactions.status.Cancelled}</option>
           </select>
           <label className="flex items-center gap-2 pt-1 text-sm">
             <input
@@ -168,38 +170,38 @@ export function TransactionsPage() {
               checked={filters.flag === 'missing'}
               onChange={(e) => change('flag', e.target.checked ? 'missing' : '')}
             />
-            Needs review
+            {f.needsReview}
           </label>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-from">From</Label>
+          <Label htmlFor="f-from">{f.from}</Label>
           <Input id="f-from" type="date" value={filters.from} onChange={(e) => change('from', e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-to">To</Label>
+          <Label htmlFor="f-to">{f.to}</Label>
           <Input id="f-to" type="date" value={filters.to} onChange={(e) => change('to', e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-q">Search</Label>
+          <Label htmlFor="f-q">{f.search}</Label>
           <Input
             id="f-q"
             value={search}
             maxLength={100}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Counterparty or text"
+            placeholder={f.searchPlaceholder}
           />
         </div>
       </form>
 
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <div className="space-y-1.5">
-          <Label htmlFor="f-category">Category</Label>
+          <Label htmlFor="f-category">{f.category}</Label>
           <TreeSelect
             id="f-category"
             nodes={categories}
             value={filters.categoryId}
             onChange={(v) => change('categoryId', v)}
-            emptyLabel="Any"
+            emptyLabel={f.any}
           />
           <label className="flex items-center gap-2 pt-1 text-sm">
             <input
@@ -207,51 +209,51 @@ export function TransactionsPage() {
               checked={filters.uncategorised === 'true'}
               onChange={(e) => change('uncategorised', e.target.checked ? 'true' : '')}
             />
-            Uncategorised
+            {t.transactions.uncategorised}
           </label>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-tag">Tag</Label>
+          <Label htmlFor="f-tag">{f.tag}</Label>
           <TreeSelect
             id="f-tag"
             nodes={tags}
             value={filters.tagId}
             onChange={(v) => change('tagId', v)}
-            emptyLabel="Any"
+            emptyLabel={f.any}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-sign">Direction</Label>
+          <Label htmlFor="f-sign">{f.direction}</Label>
           <select
             id="f-sign"
             className={selectClass}
             value={filters.sign}
             onChange={(e) => change('sign', e.target.value)}
           >
-            <option value="">Any</option>
-            <option value="debit">Money out</option>
-            <option value="credit">Money in</option>
+            <option value="">{f.any}</option>
+            <option value="debit">{f.moneyOut}</option>
+            <option value="credit">{f.moneyIn}</option>
           </select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-type">Type</Label>
+          <Label htmlFor="f-type">{f.type}</Label>
           <select
             id="f-type"
             className={selectClass}
             value={filters.movementType}
             onChange={(e) => change('movementType', e.target.value)}
           >
-            <option value="">Any</option>
-            <option value="Unknown">Unknown</option>
-            {movementTypes.map((t) => (
-              <option key={t} value={t}>
-                {t}
+            <option value="">{f.any}</option>
+            <option value="Unknown">{t.transactions.movementTypes.Unknown}</option>
+            {movementTypes.map((mt) => (
+              <option key={mt} value={mt}>
+                {t.transactions.movementTypes[mt] ?? mt}
               </option>
             ))}
           </select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-min">Amount from</Label>
+          <Label htmlFor="f-min">{f.amountFrom}</Label>
           <Input
             id="f-min"
             type="number"
@@ -260,7 +262,7 @@ export function TransactionsPage() {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-max">Amount to</Label>
+          <Label htmlFor="f-max">{f.amountTo}</Label>
           <Input
             id="f-max"
             type="number"
@@ -269,7 +271,7 @@ export function TransactionsPage() {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="f-sort">Sort by</Label>
+          <Label htmlFor="f-sort">{f.sortBy}</Label>
           <select
             id="f-sort"
             className={selectClass}
@@ -285,16 +287,16 @@ export function TransactionsPage() {
               setParams(next, { replace: true });
             }}
           >
-            <option value="date-desc">Newest first</option>
-            <option value="date-asc">Oldest first</option>
-            <option value="amount-asc">Amount, most spent first</option>
-            <option value="amount-desc">Amount, most received first</option>
+            <option value="date-desc">{f.newestFirst}</option>
+            <option value="date-asc">{f.oldestFirst}</option>
+            <option value="amount-asc">{f.amountMostSpent}</option>
+            <option value="amount-desc">{f.amountMostReceived}</option>
           </select>
         </div>
       </div>
 
       <FilterChips
-        chips={activeChips(filters, { categories, tags, members })}
+        chips={activeChips(filters, { categories, tags, members }, t)}
         onClear={(key) => {
           const next = new URLSearchParams(params);
           next.delete('page');
@@ -304,12 +306,7 @@ export function TransactionsPage() {
           setParams(next, { replace: true });
         }}
       />
-      {filters.holderId && (
-        <p className="text-sm text-muted-foreground">
-          A person&apos;s movements include everything in the accounts they hold, joint accounts in full; the dashboard
-          counts their share of each.
-        </p>
-      )}
+      {filters.holderId && <p className="text-sm text-muted-foreground">{t.transactions.holderNote}</p>}
 
       <ErrorNotice error={error} />
       {isPending && <Skeleton className="h-48 w-full" />}
@@ -317,54 +314,54 @@ export function TransactionsPage() {
         <>
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm text-muted-foreground">
-              {data.total} movement{data.total === 1 ? '' : 's'}
-              {selected.size > 0 && ` · ${selected.size} selected`}
+              {t.transactions.count(data.total)}
+              {selected.size > 0 && t.transactions.selectedSuffix(selected.size)}
             </p>
             {selected.size > 0 && (
               <>
                 <Button size="sm" onClick={() => setBulk('selected')}>
-                  Change {selected.size} selected…
+                  {t.transactions.changeSelected(selected.size)}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
-                  Clear selection
+                  {t.transactions.clearSelection}
                 </Button>
               </>
             )}
             {data.total > 0 && (
               <Button size="sm" variant="outline" onClick={() => setBulk('filter')}>
-                Change all {data.total} that match…
+                {t.transactions.changeAllMatching(data.total)}
               </Button>
             )}
           </div>
-          <ul className="space-y-2 sm:hidden" aria-label="Movements">
-            {data.items.map((t) => (
-              <li key={t.id} className="flex items-start gap-3 rounded-lg border p-3">
+          <ul className="space-y-2 sm:hidden" aria-label={t.transactions.movementsList}>
+            {data.items.map((tx) => (
+              <li key={tx.id} className="flex items-start gap-3 rounded-lg border p-3">
                 <input
                   type="checkbox"
                   className="mt-1"
-                  aria-label="Select movement"
-                  checked={selected.has(t.id)}
-                  onChange={() => toggle(t.id)}
+                  aria-label={t.transactions.selectMovement}
+                  checked={selected.has(tx.id)}
+                  onChange={() => toggle(tx.id)}
                 />
-                <button type="button" onClick={() => setOpened(t.id)} className="min-w-0 flex-1 space-y-0.5 text-left">
+                <button type="button" onClick={() => setOpened(tx.id)} className="min-w-0 flex-1 space-y-0.5 text-left">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="truncate text-sm font-medium">{t.counterpartyName ?? t.description ?? '—'}</span>
+                    <span className="truncate text-sm font-medium">{tx.counterpartyName ?? tx.description ?? '—'}</span>
                     <span
-                      className={`shrink-0 text-sm font-medium tabular-nums ${t.amount < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}`}
+                      className={`shrink-0 text-sm font-medium tabular-nums ${tx.amount < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}`}
                     >
-                      {formatMoney(t.amount, t.currency)}
+                      {formatMoney(tx.amount, tx.currency)}
                     </span>
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {formatDate(t.bookingDate)} · {t.accountName}
+                    {formatDate(tx.bookingDate)} · {tx.accountName}
                   </span>
-                  <span className={`block truncate text-xs ${t.categoryPath ? '' : 'text-muted-foreground'}`}>
-                    {t.categoryPath ?? 'Uncategorised'}
+                  <span className={`block truncate text-xs ${tx.categoryPath ? '' : 'text-muted-foreground'}`}>
+                    {tx.categoryPath ?? t.transactions.uncategorised}
                   </span>
-                  {(t.status !== 'Booked' || t.missingFromSource) && (
+                  {(tx.status !== 'Booked' || tx.missingFromSource) && (
                     <span className="flex gap-1 pt-0.5">
-                      {t.status !== 'Booked' && <Badge variant="outline">{statusLabel[t.status]}</Badge>}
-                      {t.missingFromSource && <Badge variant="destructive">Review</Badge>}
+                      {tx.status !== 'Booked' && <Badge variant="outline">{t.transactions.status[tx.status]}</Badge>}
+                      {tx.missingFromSource && <Badge variant="destructive">{t.transactions.review}</Badge>}
                     </span>
                   )}
                 </button>
@@ -378,75 +375,75 @@ export function TransactionsPage() {
                   <th className="py-2 pr-2">
                     <input
                       type="checkbox"
-                      aria-label="Select this page"
+                      aria-label={t.transactions.selectPage}
                       checked={allOnPage}
                       onChange={(e) =>
                         setSelected((current) => {
                           const next = new Set(current);
-                          for (const t of rows) {
-                            if (e.target.checked) next.add(t.id);
-                            else next.delete(t.id);
+                          for (const tx of rows) {
+                            if (e.target.checked) next.add(tx.id);
+                            else next.delete(tx.id);
                           }
                           return next;
                         })
                       }
                     />
                   </th>
-                  <th className="py-2 pr-3 font-medium">Date</th>
-                  <th className="py-2 pr-3 text-right font-medium">Amount</th>
-                  <th className="py-2 pr-3 font-medium">Counterparty</th>
-                  <th className="py-2 pr-3 font-medium">Description</th>
-                  <th className="py-2 pr-3 font-medium">Category</th>
-                  <th className="py-2 pr-3 font-medium">Account</th>
-                  <th className="py-2 font-medium">Status</th>
+                  <th className="py-2 pr-3 font-medium">{c.date}</th>
+                  <th className="py-2 pr-3 text-right font-medium">{c.amount}</th>
+                  <th className="py-2 pr-3 font-medium">{c.counterparty}</th>
+                  <th className="py-2 pr-3 font-medium">{c.description}</th>
+                  <th className="py-2 pr-3 font-medium">{c.category}</th>
+                  <th className="py-2 pr-3 font-medium">{c.account}</th>
+                  <th className="py-2 font-medium">{c.status}</th>
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((t) => (
+                {data.items.map((tx) => (
                   <tr
-                    key={t.id}
+                    key={tx.id}
                     tabIndex={0}
-                    onClick={() => setOpened(t.id)}
-                    onKeyDown={(event) => event.key === 'Enter' && setOpened(t.id)}
+                    onClick={() => setOpened(tx.id)}
+                    onKeyDown={(event) => event.key === 'Enter' && setOpened(tx.id)}
                     className="cursor-pointer border-b hover:bg-muted/50 focus-visible:bg-muted/50"
                   >
                     <td className="py-2 pr-2" onClick={(event) => event.stopPropagation()}>
                       <input
                         type="checkbox"
-                        aria-label="Select movement"
-                        checked={selected.has(t.id)}
-                        onChange={() => toggle(t.id)}
+                        aria-label={t.transactions.selectMovement}
+                        checked={selected.has(tx.id)}
+                        onChange={() => toggle(tx.id)}
                       />
                     </td>
-                    <td className="py-2 pr-3 whitespace-nowrap">{formatDate(t.bookingDate)}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">{formatDate(tx.bookingDate)}</td>
                     <td
-                      className={`py-2 pr-3 text-right whitespace-nowrap tabular-nums ${t.amount < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}`}
+                      className={`py-2 pr-3 text-right whitespace-nowrap tabular-nums ${tx.amount < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}`}
                     >
-                      {formatMoney(t.amount, t.currency)}
+                      {formatMoney(tx.amount, tx.currency)}
                     </td>
-                    <td className="max-w-40 truncate py-2 pr-3">{t.counterpartyName}</td>
-                    <td className="max-w-56 truncate py-2 pr-3">{t.description}</td>
+                    <td className="max-w-40 truncate py-2 pr-3">{tx.counterpartyName}</td>
+                    <td className="max-w-56 truncate py-2 pr-3">{tx.description}</td>
                     <td className="max-w-48 py-2 pr-3">
-                      <span className={`block truncate ${t.categoryPath ? '' : 'text-muted-foreground'}`}>
-                        {t.categoryPath ?? 'Uncategorised'}
+                      <span className={`block truncate ${tx.categoryPath ? '' : 'text-muted-foreground'}`}>
+                        {tx.categoryPath ?? t.transactions.uncategorised}
                       </span>
-                      {t.tags.length > 0 && (
+                      {tx.tags.length > 0 && (
                         <span className="block truncate text-xs text-muted-foreground">
-                          {t.tags.map((x) => x.path).join(', ')}
+                          {tx.tags.map((x) => x.path).join(', ')}
                         </span>
                       )}
                     </td>
-                    <td className="max-w-32 truncate py-2 pr-3">{t.accountName}</td>
+                    <td className="max-w-32 truncate py-2 pr-3">{tx.accountName}</td>
                     <td className="space-x-1 py-2 whitespace-nowrap">
-                      {t.status !== 'Booked' && <Badge variant="outline">{statusLabel[t.status]}</Badge>}
-                      {t.missingFromSource && <Badge variant="destructive">Review</Badge>}
+                      {tx.status !== 'Booked' && <Badge variant="outline">{t.transactions.status[tx.status]}</Badge>}
+                      {tx.missingFromSource && <Badge variant="destructive">{t.transactions.review}</Badge>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {data.items.length === 0 && <p className="text-sm text-muted-foreground">Nothing matches these filters.</p>}
+          {data.items.length === 0 && <p className="text-sm text-muted-foreground">{t.transactions.noMatches}</p>}
           <div className="flex items-center justify-between gap-2">
             <Button
               variant="outline"
@@ -454,18 +451,16 @@ export function TransactionsPage() {
               disabled={filters.page <= 1}
               onClick={() => change('page', String(filters.page - 1))}
             >
-              Previous
+              {t.transactions.previous}
             </Button>
-            <span className="text-sm text-muted-foreground">
-              Page {filters.page} of {pages}
-            </span>
+            <span className="text-sm text-muted-foreground">{t.transactions.page(filters.page, pages)}</span>
             <Button
               variant="outline"
               size="sm"
               disabled={filters.page >= pages}
               onClick={() => change('page', String(filters.page + 1))}
             >
-              Next
+              {t.transactions.next}
             </Button>
           </div>
         </>

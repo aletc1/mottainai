@@ -8,9 +8,11 @@ import {
   useSyncBankConnection,
   type BankConnection
 } from '@/hooks/data/banks';
+import { useT } from '@/lib/i18n/use-t';
 
 /** Sync now, Reconnect and Revoke. Reconnect and Revoke are for the person who connected the bank (Revoke also for a family Owner), as the server decides. */
 export function ConnectionActions({ connection, onRevoked }: { connection: BankConnection; onRevoked?: () => void }) {
+  const t = useT().banks.actions;
   const sync = useSyncBankConnection();
   const reconnect = useReconnectBankConnection();
   const revoke = useRevokeBankConnection();
@@ -25,7 +27,7 @@ export function ConnectionActions({ connection, onRevoked }: { connection: BankC
       <div className="flex flex-wrap gap-2">
         {usable && (connection.isMine || connection.canRevoke) && (
           <Button size="sm" onClick={() => sync.mutate(connection.id)} disabled={sync.isPending || running}>
-            {running ? 'Importing…' : 'Sync now'}
+            {running ? t.importing : t.syncNow}
           </Button>
         )}
         {connection.isMine && connection.status !== 'Revoked' && (
@@ -40,20 +42,18 @@ export function ConnectionActions({ connection, onRevoked }: { connection: BankC
               })
             }
           >
-            Reconnect
+            {t.reconnect}
           </Button>
         )}
         {connection.canRevoke && connection.status !== 'Revoked' && !confirming && (
           <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
-            Revoke
+            {t.revoke}
           </Button>
         )}
       </div>
       {confirming && (
         <div className="space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
-          <p>
-            This ends the consent at the bank. What was imported stays, but nothing new arrives until you connect again.
-          </p>
+          <p>{t.revokeNotice}</p>
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -68,10 +68,10 @@ export function ConnectionActions({ connection, onRevoked }: { connection: BankC
                 })
               }
             >
-              Revoke connection
+              {t.revokeConnection}
             </Button>
             <Button size="sm" variant="outline" onClick={() => setConfirming(false)}>
-              Cancel
+              {t.cancel}
             </Button>
           </div>
         </div>

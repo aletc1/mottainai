@@ -18,12 +18,13 @@ import {
   useValidateConnector,
   type Connector
 } from '@/hooks/data/connectors';
-
-const steps = ['Name and capacity', 'Key', 'Enable Banking', 'Application ID'];
+import { useT } from '@/lib/i18n/use-t';
 
 function Stepper({ current }: { current: number }) {
+  const t = useT().connectors.wizard;
+  const steps = t.steps;
   return (
-    <ol className="flex flex-wrap gap-2 text-sm" aria-label="Steps">
+    <ol className="flex flex-wrap gap-2 text-sm" aria-label={t.stepsLabel}>
       {steps.map((label, index) => (
         <li
           key={label}
@@ -39,6 +40,7 @@ function Stepper({ current }: { current: number }) {
 }
 
 function NameStep({ onCreated }: { onCreated: (connector: Connector) => void }) {
+  const t = useT().connectors.wizard.name;
   const setup = useConnectorSetup();
   const create = useCreateConnector();
   const [name, setName] = useState('');
@@ -47,10 +49,8 @@ function NameStep({ onCreated }: { onCreated: (connector: Connector) => void }) 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Name and capacity</CardTitle>
-        <CardDescription>
-          The capacity is how many bank accounts the connector may read (Enable Banking limits it per application).
-        </CardDescription>
+        <CardTitle>{t.title}</CardTitle>
+        <CardDescription>{t.description}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -64,7 +64,7 @@ function NameStep({ onCreated }: { onCreated: (connector: Connector) => void }) 
           }}
         >
           <div className="space-y-1.5">
-            <Label htmlFor="connector-name">Name</Label>
+            <Label htmlFor="connector-name">{t.nameLabel}</Label>
             <Input
               id="connector-name"
               value={name}
@@ -74,7 +74,7 @@ function NameStep({ onCreated }: { onCreated: (connector: Connector) => void }) 
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="connector-capacity">Capacity</Label>
+            <Label htmlFor="connector-capacity">{t.capacityLabel}</Label>
             <Input
               id="connector-capacity"
               type="number"
@@ -86,7 +86,7 @@ function NameStep({ onCreated }: { onCreated: (connector: Connector) => void }) 
             />
           </div>
           <Button type="submit" disabled={create.isPending || name.trim().length === 0}>
-            Continue
+            {t.continue}
           </Button>
         </form>
         <div className="mt-3">
@@ -98,6 +98,7 @@ function NameStep({ onCreated }: { onCreated: (connector: Connector) => void }) 
 }
 
 function KeyStep({ connector }: { connector: Connector }) {
+  const t = useT().connectors.wizard.key;
   const generate = useCreateConnectorKey();
   const importKey = useImportConnectorKey();
   const [file, setFile] = useState<File | null>(null);
@@ -105,29 +106,23 @@ function KeyStep({ connector }: { connector: Connector }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Key</CardTitle>
-        <CardDescription>
-          The key proves to the banks that requests come from you. We recommend generating it in our vault: it can never
-          be read back, not even by us.
-        </CardDescription>
+        <CardTitle>{t.title}</CardTitle>
+        <CardDescription>{t.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <Button onClick={() => generate.mutate(connector.id)} disabled={generate.isPending || importKey.isPending}>
-          Generate the key in our vault (recommended)
+          {t.generate}
         </Button>
         <ErrorNotice error={generate.error} />
 
         <details className="rounded-lg border p-3">
-          <summary className="cursor-pointer text-sm font-medium">I already have a private key</summary>
+          <summary className="cursor-pointer text-sm font-medium">{t.alreadyHave}</summary>
           <div className="mt-3 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Upload the private key (PEM) you already registered in Enable Banking. It is kept in the vault and the
-              file is not stored anywhere else.
-            </p>
+            <p className="text-sm text-muted-foreground">{t.uploadNotice}</p>
             <Input
               type="file"
               accept=".pem,.key,text/plain"
-              aria-label="Private key file"
+              aria-label={t.fileLabel}
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             />
             <Button
@@ -135,7 +130,7 @@ function KeyStep({ connector }: { connector: Connector }) {
               disabled={!file || importKey.isPending || generate.isPending}
               onClick={() => file && importKey.mutate({ id: connector.id, file })}
             >
-              Import the key
+              {t.import}
             </Button>
             <ErrorNotice error={importKey.error} />
           </div>
@@ -146,41 +141,41 @@ function KeyStep({ connector }: { connector: Connector }) {
 }
 
 function InstructionsStep({ connector }: { connector: Connector }) {
+  const t = useT().connectors.wizard.instructions;
   const setup = useConnectorSetup();
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Register the connector in Enable Banking</CardTitle>
-        <CardDescription>Do this once in the Enable Banking Control Panel.</CardDescription>
+        <CardTitle>{t.title}</CardTitle>
+        <CardDescription>{t.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <ol className="list-decimal space-y-4 pl-5 text-sm">
           <li className="space-y-2">
-            Download the public certificate of this connector.
+            {t.download}
             <div>
               <Button variant="outline" asChild>
                 <a href={`/api/connectors/${connector.id}/certificate`} download>
                   <Download />
-                  Download certificate (.pem)
+                  {t.downloadButton}
                 </a>
               </Button>
             </div>
           </li>
           <li>
-            Sign in at the Enable Banking Control Panel, create a new <strong>production</strong> application and choose
-            “upload your own public key”. Upload the file you just downloaded.
+            {t.createBefore}
+            <strong>{t.createEmphasis}</strong>
+            {t.createAfter}
           </li>
           <li className="space-y-2">
-            Add these redirect URLs exactly as they are:
+            {t.redirects}
             {setup.isPending && <Skeleton className="h-9 w-full" />}
             {setup.data?.redirectUrls.map((url) => (
-              <CopyField key={url} label="Redirect URL" value={url} />
+              <CopyField key={url} label={t.redirectLabel} value={url} />
             ))}
           </li>
-          <li>
-            Activate the application. Enable Banking then shows its Application ID: you paste it in the next step.
-          </li>
+          <li>{t.activate}</li>
         </ol>
       </CardContent>
     </Card>
@@ -188,14 +183,15 @@ function InstructionsStep({ connector }: { connector: Connector }) {
 }
 
 function ApplicationStep({ connector, onDone }: { connector: Connector; onDone: () => void }) {
+  const t = useT().connectors.wizard.application;
   const validate = useValidateConnector();
   const [applicationId, setApplicationId] = useState('');
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Application ID</CardTitle>
-        <CardDescription>We check it with Enable Banking, signing the request with the connector key.</CardDescription>
+        <CardTitle>{t.title}</CardTitle>
+        <CardDescription>{t.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <form
@@ -206,7 +202,7 @@ function ApplicationStep({ connector, onDone }: { connector: Connector; onDone: 
           }}
         >
           <div className="min-w-64 flex-1 space-y-1.5">
-            <Label htmlFor="application-id">Application ID</Label>
+            <Label htmlFor="application-id">{t.label}</Label>
             <Input
               id="application-id"
               value={applicationId}
@@ -217,7 +213,7 @@ function ApplicationStep({ connector, onDone }: { connector: Connector; onDone: 
             />
           </div>
           <Button type="submit" disabled={validate.isPending || applicationId.trim().length === 0}>
-            Validate
+            {t.validate}
           </Button>
         </form>
         <ErrorNotice error={validate.error} />
@@ -228,6 +224,7 @@ function ApplicationStep({ connector, onDone }: { connector: Connector; onDone: 
 
 /** The four steps of creating a connector. The connector's own status says where it stands, so a person can leave and come back with `?id=`. */
 export function ConnectorWizard() {
+  const t = useT().connectors.wizard;
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { data: connectors, isPending } = useConnectors();
@@ -243,7 +240,7 @@ export function ConnectorWizard() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">New connector</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
       <Stepper current={Math.min(step, 3)} />
 
       {step === 0 && <NameStep onCreated={(created) => setParams({ id: created.id }, { replace: true })} />}
@@ -258,15 +255,15 @@ export function ConnectorWizard() {
         <Alert>
           <AlertDescription className="space-y-3">
             <p>
-              <strong>{connector.name}</strong> is active: Enable Banking accepted the application and the redirect URL
-              is registered.
+              <strong>{connector.name}</strong>
+              {t.done.activeAfter}
             </p>
             <div className="flex gap-2">
               <Button asChild>
-                <Link to="/banks/connect">Connect a bank</Link>
+                <Link to="/banks/connect">{t.done.connectBank}</Link>
               </Button>
               <Button variant="outline" onClick={() => void navigate('/connectors')}>
-                Back to connectors
+                {t.done.back}
               </Button>
             </div>
           </AlertDescription>
@@ -274,7 +271,7 @@ export function ConnectorWizard() {
       )}
       {id && !connector && !isPending && (
         <Alert variant="destructive">
-          <AlertDescription>That connector is not yours or does not exist.</AlertDescription>
+          <AlertDescription>{t.notYours}</AlertDescription>
         </Alert>
       )}
     </div>

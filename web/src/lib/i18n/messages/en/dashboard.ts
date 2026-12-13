@@ -1,0 +1,42 @@
+export const dashboard = {
+  showChart: 'Show chart',
+  showTable: 'Show table',
+  change: {
+    noData: (label: string) => `No data ${label}`,
+    up: 'Up',
+    down: 'Down',
+    unchanged: 'Unchanged'
+  },
+  nature: {
+    fixed: 'Fixed',
+    essential: 'Essential',
+    discretionary: 'Discretionary',
+    unassigned: 'No nature set',
+    noSpending: 'No spending in this period.'
+  },
+  holder: {
+    whose: 'Whose money',
+    everyone: 'Everyone',
+    me: 'Me',
+    member: 'Member',
+    joint: 'Joint accounts'
+  },
+  period: {
+    group: 'Period',
+    type: 'Period type',
+    kinds: { month: 'Month', quarter: 'Quarter', year: 'Year', custom: 'Custom' },
+    from: 'From',
+    to: 'To',
+    previous: 'Previous period',
+    next: 'Next period',
+    quarterLabel: (quarter: number, year: number) => `Q${quarter} ${year}`
+  },
+  search: {
+    label: 'Find a category or tag',
+    placeholder: 'Find a category or tag…',
+    matches: 'Matches',
+    nothing: 'Nothing matches.',
+    category: 'Category',
+    tag: 'Tag'
+  }
+};

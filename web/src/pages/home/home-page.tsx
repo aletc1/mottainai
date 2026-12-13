@@ -12,6 +12,7 @@ import { useTree } from '@/hooks/data/trees';
 import { movementsLink, useDashboardFilters } from '@/hooks/use-dashboard-filters';
 import { buildColorMap } from '@/lib/colors';
 import { formatMoney, formatPercent } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 import { contains } from '@/lib/period';
 import { ConnectionsCard } from '@/pages/home/connections-card';
 import { KpiGrid } from '@/pages/home/kpi-grid';
@@ -19,8 +20,9 @@ import { MonthlyChart } from '@/pages/home/monthly-chart';
 import { TopCategories } from '@/pages/home/top-categories';
 
 function HomeSkeleton() {
+  const t = useT().home;
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading the summary">
+    <div className="space-y-4" aria-busy="true" aria-label={t.loadingSummary}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((n) => (
           <Skeleton key={n} className="h-28" />
@@ -37,6 +39,7 @@ function HomeSkeleton() {
 
 /** "How are we doing this month?": the figures, the last twelve months, the biggest categories and the state of the banks, for the period and holder in the address. */
 export function HomePage() {
+  const t = useT().home;
   const { data: session } = useSession();
   const { period, holder, search, api, today } = useDashboardFilters();
   const hasFamily = Boolean(session?.tenant);
@@ -48,7 +51,7 @@ export function HomePage() {
   );
 
   const running = contains(period, today);
-  const title = period.kind === 'month' && running ? 'How are we doing this month?' : `How did we do · ${period.label}`;
+  const title = period.kind === 'month' && running ? t.titleThisMonth : t.titleOther(period.label);
   const exploreLink = (nodeId: string | null) => {
     const params = new URLSearchParams(search);
     params.set('node', nodeId ?? 'uncategorised');
@@ -58,25 +61,23 @@ export function HomePage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{session?.tenant?.name ?? 'Welcome'}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{session?.tenant?.name ?? t.welcome}</h1>
         {hasFamily && (
           <h2 className="text-lg text-muted-foreground">
             {title}
-            {running && period.kind === 'month'
-              ? ` · day ${Number(today.slice(8))} of ${Number(period.to.slice(8))}`
-              : ''}
+            {running && period.kind === 'month' ? t.dayOf(Number(today.slice(8)), Number(period.to.slice(8))) : ''}
           </h2>
         )}
       </div>
 
       {session && !session.tenant && (
         <Alert>
-          <AlertTitle>No family yet</AlertTitle>
+          <AlertTitle>{t.noFamily.title}</AlertTitle>
           <AlertDescription>
             <Link to="/admin" className="underline underline-offset-4">
-              Create a family in Administration
+              {t.noFamily.link}
             </Link>
-            , as its Owner or by inviting someone.
+            {t.noFamily.after}
           </AlertDescription>
         </Alert>
       )}
@@ -86,13 +87,11 @@ export function HomePage() {
 
       {overview.data && overview.data.currencies.length === 0 && (
         <Alert>
-          <AlertTitle>No movements in this period</AlertTitle>
+          <AlertTitle>{t.noMovements.title}</AlertTitle>
           <AlertDescription>
-            {overview.data.historyStart
-              ? 'Try another period. The history starts on ' + overview.data.historyStart + '.'
-              : 'Connect a bank and the first import will fill this in.'}{' '}
+            {overview.data.historyStart ? t.noMovements.tryAnother(overview.data.historyStart) : t.noMovements.connect}{' '}
             <Link to="/banks" className="underline underline-offset-4">
-              Banks
+              {t.noMovements.banks}
             </Link>
           </AlertDescription>
         </Alert>
@@ -105,7 +104,7 @@ export function HomePage() {
           <section
             key={currency}
             className="space-y-4"
-            aria-label={overview.data.currencies.length > 1 ? `Figures in ${currency}` : undefined}
+            aria-label={overview.data.currencies.length > 1 ? t.figuresIn(currency) : undefined}
           >
             {overview.data.currencies.length > 1 && <h3 className="text-lg font-medium">{currency}</h3>}
             <KpiGrid overview={block} inProgress={overview.data.inProgress} />
@@ -113,24 +112,23 @@ export function HomePage() {
             <div className="space-y-1 text-sm text-muted-foreground">
               {pending.count > 0 && (
                 <p>
-                  {pending.count} pending {pending.count === 1 ? 'movement' : 'movements'} ·{' '}
-                  {formatMoney(pending.net, currency)} not counted yet{' '}
+                  {t.pendingSummary(pending.count, formatMoney(pending.net, currency))}{' '}
                   <Link
                     to={movementsLink(period, holder, { status: 'Pending' })}
                     className="underline underline-offset-4"
                   >
-                    See them
+                    {t.seeThem}
                   </Link>
                 </p>
               )}
               {uncategorisedShare >= 0.01 && (
                 <p>
-                  {formatPercent(uncategorisedShare)} of the spending has no category yet{' '}
+                  {t.uncategorisedShare(formatPercent(uncategorisedShare))}{' '}
                   <Link
                     to={movementsLink(period, holder, { uncategorised: 'true', sign: 'debit' })}
                     className="underline underline-offset-4"
                   >
-                    Classify it
+                    {t.classifyIt}
                   </Link>
                 </p>
               )}
@@ -145,7 +143,7 @@ export function HomePage() {
             <div className="grid gap-4 lg:grid-cols-2">
               <Card>
                 <CardHeader>
-                  <CardTitle>Top categories</CardTitle>
+                  <CardTitle>{t.topCategories.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <TopCategories
@@ -160,7 +158,7 @@ export function HomePage() {
               <div className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Fixed, essential, discretionary</CardTitle>
+                    <CardTitle>{t.natureTitle}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <NatureSplit nature={block.nature} currency={currency} />
@@ -175,7 +173,7 @@ export function HomePage() {
       {hasFamily && (
         <Card>
           <CardHeader>
-            <CardTitle>Banks</CardTitle>
+            <CardTitle>{t.banks}</CardTitle>
           </CardHeader>
           <CardContent>
             <ConnectionsCard />

@@ -6,16 +6,18 @@ import type { SeriesPoint } from '@/hooks/data/dashboard';
 import { INCOME_COLOR, NEGATIVE_COLOR, SPENDING_COLOR } from '@/lib/colors';
 import { cn } from '@/lib/utils';
 import { axisFormatter, formatMoney, formatMonth, formatMonthShort } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
+import type { Messages } from '@/lib/i18n/messages/types';
 
-function summarise(series: SeriesPoint[], currency: string): string {
+function summarise(t: Messages['home']['monthly'], series: SeriesPoint[], currency: string): string {
   const full = series.filter((point) => !point.partial);
   const base = full.length > 0 ? full : series;
   const surplus = base.filter((point) => point.income > point.spending).length;
   const peak = base.reduce((a, b) => (b.spending > a.spending ? b : a), base[0]);
   const net = base.reduce((sum, point) => sum + point.net, 0);
-  const text = `Income was above spending in ${surplus} of ${base.length} months; the net over them is ${formatMoney(net, currency)}.`;
+  const text = t.incomeAbove(surplus, base.length, formatMoney(net, currency));
   return peak && peak.spending > 0
-    ? `${text} Spending peaked in ${formatMonth(peak.month)} at ${formatMoney(peak.spending, currency)}.`
+    ? `${text} ${t.peak(formatMonth(peak.month), formatMoney(peak.spending, currency))}`
     : text;
 }
 
@@ -28,19 +30,24 @@ function MonthTooltip({
   payload?: { payload: SeriesPoint }[];
   currency: string;
 }) {
+  const t = useT().home.monthly;
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
   return (
     <div className="rounded-lg border bg-background px-3 py-2 text-xs shadow-md">
       <p className="mb-1 font-medium first-letter:uppercase">
         {formatMonth(point.month)}
-        {point.partial ? ' (partial)' : ''}
+        {point.partial ? t.partial : ''}
       </p>
-      <p>Income {formatMoney(point.income, currency)}</p>
-      <p>Spending {formatMoney(point.spending, currency)}</p>
+      <p>
+        {t.income} {formatMoney(point.income, currency)}
+      </p>
+      <p>
+        {t.spending} {formatMoney(point.spending, currency)}
+      </p>
       <p className={cn('font-medium', point.net < 0 && 'text-destructive')}>
-        Net {point.net > 0 ? '+' : ''}
-        {formatMoney(point.net, currency)} ({point.net >= 0 ? 'income above spending' : 'spending above income'})
+        {t.net} {point.net > 0 ? '+' : ''}
+        {formatMoney(point.net, currency)} ({point.net >= 0 ? t.netAbove : t.netBelow})
       </p>
     </div>
   );
@@ -64,34 +71,35 @@ function seriesDot(color: string) {
  * the table say it in numbers). Spending is plotted as a positive amount.
  */
 export function MonthlyChart({ series, currency }: { series: SeriesPoint[]; currency: string }) {
+  const t = useT().home.monthly;
   const data = series.map((point) => ({ ...point, label: formatMonthShort(point.month) }));
   const anyPartial = series.some((point) => point.partial);
   const format = axisFormatter(data.flatMap((d) => [d.income, d.spending, d.net]));
 
   return (
     <ChartFigure
-      title="Last 12 months"
-      summary={summarise(series, currency)}
+      title={t.title}
+      summary={summarise(t, series, currency)}
       legend={
         <>
-          <LegendItem color={INCOME_COLOR} label="Income" />
-          <LegendItem color={SPENDING_COLOR} label="Spending" />
-          <LegendItem color={INCOME_COLOR} label="Net above zero: income exceeded spending" />
-          <LegendItem color={NEGATIVE_COLOR} label="Net below zero: spending exceeded income" />
-          {anyPartial && <span className="text-muted-foreground">Faded marks are partial months</span>}
+          <LegendItem color={INCOME_COLOR} label={t.income} />
+          <LegendItem color={SPENDING_COLOR} label={t.spending} />
+          <LegendItem color={INCOME_COLOR} label={t.netAboveZero} />
+          <LegendItem color={NEGATIVE_COLOR} label={t.netBelowZero} />
+          {anyPartial && <span className="text-muted-foreground">{t.fadedBars}</span>}
         </>
       }
       table={
         <DataTable
-          caption={`Income, spending and net by month, in ${currency}`}
+          caption={t.caption(currency)}
           columns={[
-            { key: 'month', header: 'Month' },
-            { key: 'income', header: 'Income', numeric: true },
-            { key: 'spending', header: 'Spending', numeric: true },
-            { key: 'net', header: 'Net', numeric: true }
+            { key: 'month', header: t.month },
+            { key: 'income', header: t.income, numeric: true },
+            { key: 'spending', header: t.spending, numeric: true },
+            { key: 'net', header: t.net, numeric: true }
           ]}
           rows={series.map((point) => ({
-            month: `${formatMonth(point.month)}${point.partial ? ' (partial)' : ''}`,
+            month: `${formatMonth(point.month)}${point.partial ? t.partial : ''}`,
             income: formatMoney(point.income, currency),
             spending: formatMoney(point.spending, currency),
             net: <span className={cn(point.net < 0 && 'text-destructive')}>{formatMoney(point.net, currency)}</span>
@@ -100,7 +108,7 @@ export function MonthlyChart({ series, currency }: { series: SeriesPoint[]; curr
       }
     >
       <div className="space-y-1">
-        <p className="pl-14 text-xs font-medium text-muted-foreground">Income and spending</p>
+        <p className="pl-14 text-xs font-medium text-muted-foreground">{t.incomeAndSpending}</p>
         <ChartContainer config={{}} className="aspect-auto h-48 w-full">
           <LineChart data={data} syncId="monthly" margin={{ ...MARGIN, bottom: 8 }}>
             <CartesianGrid vertical={false} strokeOpacity={0.4} />
@@ -125,7 +133,7 @@ export function MonthlyChart({ series, currency }: { series: SeriesPoint[]; curr
             />
           </LineChart>
         </ChartContainer>
-        <p className="pl-14 pt-2 text-xs font-medium text-muted-foreground">Net (income minus spending)</p>
+        <p className="pl-14 pt-2 text-xs font-medium text-muted-foreground">{t.netPanel}</p>
         <ChartContainer config={{}} className="aspect-auto h-40 w-full">
           <BarChart data={data} syncId="monthly" margin={MARGIN} barCategoryGap="25%">
             <CartesianGrid vertical={false} strokeOpacity={0.4} />

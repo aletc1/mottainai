@@ -1,6 +1,7 @@
 import { ChangeBadge } from '@/components/dashboard/change-badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatPercent } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 
 export interface KpiProps {
   label: string;
@@ -20,6 +21,7 @@ export interface KpiProps {
 
 /** One of the four figures of the home page, with how it stands against last year and against what is usual for the family. */
 export function KpiCard({ label, value, lastYear, lastYearLabel, lastYearPartial, average }: KpiProps) {
+  const t = useT().home.kpi;
   const nothingToCompare =
     lastYear === null &&
     !lastYearPartial &&
@@ -31,9 +33,9 @@ export function KpiCard({ label, value, lastYear, lastYearLabel, lastYearPartial
         <p className="text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{value}</p>
         <div className="space-y-0.5">
           {nothingToCompare ? (
-            <p className="text-xs text-muted-foreground">No earlier history to compare with yet</p>
+            <p className="text-xs text-muted-foreground">{t.noHistory}</p>
           ) : lastYearPartial ? (
-            <p className="text-xs text-muted-foreground">Last year is only partly covered by the history</p>
+            <p className="text-xs text-muted-foreground">{t.partlyCovered}</p>
           ) : (
             <ChangeBadge ratio={lastYear} label={lastYearLabel} />
           )}
@@ -42,12 +44,12 @@ export function KpiCard({ label, value, lastYear, lastYearLabel, lastYearPartial
           ) : (
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{formatPercent(average.ratio)}</span> of a typical period
-                ({average.typical})
+                <span className="font-medium text-foreground">{formatPercent(average.ratio)}</span>{' '}
+                {t.ofTypical(average.typical)}
               </p>
               <div
                 role="progressbar"
-                aria-label={`${label}: share of a typical period`}
+                aria-label={t.progressLabel(label)}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.min(100, Math.round(average.ratio * 100))}

@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCompleteBankConnection } from '@/hooks/data/banks';
 import { useSession } from '@/hooks/data/session';
+import { useT } from '@/lib/i18n/use-t';
 
 const storageKey = 'mottainai.bank-return';
 
@@ -37,6 +38,7 @@ function captureReturn(): boolean {
 }
 
 export function FinishPage() {
+  const t = useT().banks.finish;
   const navigate = useNavigate();
   const { data: session, isPending } = useSession();
   const complete = useCompleteBankConnection();
@@ -68,8 +70,8 @@ export function FinishPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Finishing the bank connection</CardTitle>
-        <CardDescription>Do not close this page.</CardDescription>
+        <CardTitle>{t.title}</CardTitle>
+        <CardDescription>{t.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {!complete.isError && !missing && <Skeleton className="h-10 w-full" />}
@@ -77,7 +79,7 @@ export function FinishPage() {
         {missing && <ErrorNotice code="state-invalid" error={new Error('no state')} />}
         {(complete.isError || missing) && (
           <Link to="/banks" className="text-sm underline">
-            Back to bank connections
+            {t.back}
           </Link>
         )}
       </CardContent>

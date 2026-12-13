@@ -1,6 +1,7 @@
 import { Download, Share } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n/use-t';
 import { getInstallPrompt, isIos, isStandalone, promptInstall, subscribeInstall } from '@/lib/pwa';
 
 /**
@@ -9,6 +10,7 @@ import { getInstallPrompt, isIos, isStandalone, promptInstall, subscribeInstall 
  */
 export function InstallPrompt() {
   const offer = useSyncExternalStore(subscribeInstall, getInstallPrompt, () => null);
+  const t = useT().pwa;
   const [done, setDone] = useState(false);
   const ios = isIos(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
 
@@ -17,13 +19,13 @@ export function InstallPrompt() {
   if (offer) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-        <p className="text-sm">Install Mottainai on this device to open it like any other app.</p>
+        <p className="text-sm">{t.install.text}</p>
         <Button
           size="sm"
           onClick={() => void promptInstall().then((outcome) => outcome === 'accepted' && setDone(true))}
         >
           <Download />
-          Install
+          {t.install.button}
         </Button>
       </div>
     );
@@ -32,10 +34,10 @@ export function InstallPrompt() {
   if (ios) {
     return (
       <div className="space-y-1 rounded-lg border p-3 text-sm">
-        <p className="font-medium">Add Mottainai to your Home Screen</p>
+        <p className="font-medium">{t.ios.title}</p>
         <p className="text-muted-foreground">
-          In Safari, tap <Share className="inline size-4 align-text-bottom" aria-label="Share" /> Share, then{' '}
-          <strong>Add to Home Screen</strong>.
+          {t.ios.tap} <Share className="inline size-4 align-text-bottom" aria-label={t.ios.share} /> {t.ios.share}
+          {t.ios.then} <strong>{t.ios.addToHome}</strong>.
         </p>
       </div>
     );

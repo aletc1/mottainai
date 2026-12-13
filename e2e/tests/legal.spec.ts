@@ -5,19 +5,27 @@ test.describe('legal pages', () => {
   test('are readable without signing in, in English and in Spanish', async ({ page }) => {
     await page.goto('/privacy');
     await expect(page).toHaveURL(/\/privacy$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Privacy notice|Aviso de privacidad/);
-
-    await page.getByRole('button', { name: 'English' }).click();
+    // The browser is English (see playwright.config.ts), so the notice starts in English.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy notice');
     await expect(page.getByText('personal and household purposes')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-    await page.getByRole('button', { name: 'Español' }).click();
+    await page.getByRole('button', { name: 'Language / Idioma' }).click();
+    await page.getByRole('menuitemradio', { name: 'Español' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aviso de privacidad');
     await expect(page.locator('article')).toHaveAttribute('lang', 'es');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
 
-    await page.getByRole('navigation', { name: 'Legal' }).getByRole('link', { name: 'Terms' }).click();
+    // The choice follows the person to the other legal page, and survives a reload.
+    await page.getByRole('navigation', { name: 'Legal' }).getByRole('link', { name: 'Condiciones' }).click();
     await expect(page).toHaveURL(/\/terms$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Terms of use|Condiciones de uso/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Condiciones de uso');
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Condiciones de uso');
+
+    await page.getByRole('button', { name: 'Language / Idioma' }).click();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Terms of use');
   });
 
   test('are linked from the sign-in page, which stays where it was', async ({ page }) => {

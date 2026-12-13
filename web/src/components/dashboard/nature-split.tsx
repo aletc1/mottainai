@@ -1,18 +1,20 @@
 import type { NatureSplit as NatureSplitData } from '@/hooks/data/dashboard';
 import { NATURE_COLORS } from '@/lib/colors';
 import { formatMoney, formatPercent } from '@/lib/format';
+import { useT } from '@/lib/i18n/use-t';
 
 const parts = [
-  { key: 'fixed', label: 'Fixed', color: NATURE_COLORS.Fixed },
-  { key: 'essential', label: 'Essential', color: NATURE_COLORS.Essential },
-  { key: 'discretionary', label: 'Discretionary', color: NATURE_COLORS.Discretionary },
-  { key: 'unassigned', label: 'No nature set', color: NATURE_COLORS.Unassigned }
+  { key: 'fixed', color: NATURE_COLORS.Fixed },
+  { key: 'essential', color: NATURE_COLORS.Essential },
+  { key: 'discretionary', color: NATURE_COLORS.Discretionary },
+  { key: 'unassigned', color: NATURE_COLORS.Unassigned }
 ] as const;
 
 /** Spending split by how avoidable it is: a single 100 % bar with each part named, with its amount and share, underneath. */
 export function NatureSplit({ nature, currency }: { nature: NatureSplitData; currency: string }) {
+  const t = useT().dashboard.nature;
   const total = parts.reduce((sum, part) => sum + Math.max(0, nature[part.key]), 0);
-  if (total <= 0) return <p className="text-sm text-muted-foreground">No spending in this period.</p>;
+  if (total <= 0) return <p className="text-sm text-muted-foreground">{t.noSpending}</p>;
 
   return (
     <div className="space-y-3">
@@ -35,7 +37,7 @@ export function NatureSplit({ nature, currency }: { nature: NatureSplitData; cur
                 className="inline-block size-2.5 rounded-xs"
                 style={{ backgroundColor: part.color }}
               />
-              {part.label}
+              {t[part.key]}
             </dt>
             <dd className="tabular-nums">
               {formatMoney(nature[part.key], currency)}{' '}
