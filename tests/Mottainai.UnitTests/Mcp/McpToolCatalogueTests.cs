@@ -17,31 +17,62 @@ public class McpToolCatalogueTests
             .Select(x => (x.Tool!.Name!, x.Tool, x.Method.GetCustomAttribute<McpAccessAttribute>())),
     ];
 
+    private static readonly string[] InvestmentTools = ["search_instruments", "get_instrument", "get_price_history", "simulate_investment", "get_saved_analysis", "save_instrument_analysis"];
+
     [Fact]
     public void EveryToolHasANameAndAnAccessLevel()
     {
-        Tools.Count.ShouldBe(21);
+        Tools.Count.ShouldBe(27);
         Tools.ShouldAllBe(t => !string.IsNullOrEmpty(t.Name) && t.Access != null);
         Tools.Select(t => t.Name).Distinct().Count().ShouldBe(Tools.Count);
     }
 
     [Fact]
-    public void ReadTools_AreReadOnly_AndWriteTools_AreDestructive_NeverBoth()
+    public void ReadOnlyTools_AreNotWrites_AndWriteTools_AreDestructive_NeverBoth()
     {
         foreach (var (name, tool, access) in Tools)
         {
-            if (access!.Access == McpAccess.Read)
-            {
-                tool.ReadOnly.ShouldBeTrue(name);
-                tool.Destructive.ShouldBeFalse(name);
-            }
-            else
+            if (McpAccessRules.IsWrite(access!.Access))
             {
                 tool.ReadOnly.ShouldBeFalse(name);
                 tool.Destructive.ShouldBeTrue(name);
             }
+            else
+            {
+                tool.ReadOnly.ShouldBeTrue(name);
+                tool.Destructive.ShouldBeFalse(name);
+            }
 
             tool.OpenWorld.ShouldBeFalse(name);
+        }
+    }
+
+    [Fact]
+    public void TheInvestmentTools_AreTheOnesWithTheMarketScopes_AndTheFinanceToolsNeverShareThem()
+    {
+        foreach (var (name, _, access) in Tools)
+        {
+            var investment = access!.Access is McpAccess.MarketRead or McpAccess.InvestmentWrite;
+            investment.ShouldBe(InvestmentTools.Contains(name), name);
+        }
+
+        Tools.Single(t => t.Name == "save_instrument_analysis").Access!.Access.ShouldBe(McpAccess.InvestmentWrite);
+        InvestmentTools.Except(["save_instrument_analysis"]).ShouldAllBe(n => Tools.Single(t => t.Name == n).Access!.Access == McpAccess.MarketRead);
+    }
+
+    [Fact]
+    public void ThePromptsAreClassifiedToo()
+    {
+        McpCatalogue.Prompts.ShouldContainKeyAndValue("analyze_asset", McpAccess.MarketRead);
+    }
+
+    [Fact]
+    public void TheCatalogueMapMatchesTheAttributes_SoTheListFilterNeverTrustsTheSdkHints()
+    {
+        McpCatalogue.Tools.Count.ShouldBe(Tools.Count);
+        foreach (var (name, _, access) in Tools)
+        {
+            McpCatalogue.Tools[name].ShouldBe(access!.Access, name);
         }
     }
 
@@ -69,9 +100,25 @@ public class McpToolCatalogueTests
     [Fact]
     public void EveryRefusalCodeTheToolsRaise_HasAMessage()
     {
-        foreach (var code in new[] { "not-for-mcp", "write-access-needed", "both-or-neither", "path-not-found", "invalid-selection", "invalid-change", "nothing-to-change", "change-set-expired", "change-set-too-large", "invalid-rule", "duplicate-name", "node-protected", "cycle" })
+        foreach (var code in new[]
+                 {
+                     "not-for-mcp", "write-access-needed", "both-or-neither", "path-not-found", "invalid-selection", "invalid-change", "nothing-to-change", "change-set-expired", "change-set-too-large",
+                     "invalid-rule", "duplicate-name", "node-protected", "cycle",
+                     "market-access-needed", "investment-write-needed", "unknown-prompt", "instrument-not-found", "invalid-range", "intraday-not-available", "invalid-basis", "invalid-currency",
+                     "invalid-type", "invalid-page", "invalid-simulation", "no-history", "analysis-not-found", "analysis-invalid-sections", "analysis-invalid-language", "analysis-unknown-field",
+                     "analysis-verdict-field", "analysis-section-missing", "analysis-section-invalid", "analysis-section-too-long", "analysis-too-large", "analysis-save-conflict",
+                 })
         {
             McpRefusals.Messages.ShouldContainKey(code);
+        }
+    }
+
+    [Fact]
+    public void EveryAccessLevel_HasARefusalMessage()
+    {
+        foreach (var access in Enum.GetValues<McpAccess>().Where(a => a != McpAccess.Read))
+        {
+            McpRefusals.Messages.ShouldContainKey(McpAccessRules.RefusalCode(access));
         }
     }
 }
