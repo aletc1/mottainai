@@ -7,7 +7,7 @@ import type { LegalDocumentContent } from './legal-types';
 export const privacyContent: LegalDocumentContent = {
   en: {
     title: 'Privacy notice',
-    updated: 'Last updated: 12 December 2026',
+    updated: 'Last updated: 13 December 2026',
     intro:
       'Mottainai is a private family-finance application. It is run by an individual for their own personal use and for the family members they invite. It is not offered to the public, it is not a business, and nobody can sign up on their own.',
     sections: [
@@ -39,8 +39,9 @@ export const privacyContent: LegalDocumentContent = {
           'Enable Banking (Finland, European Union), the licensed account-information provider that connects the application to your bank, only after you authorise it at your bank.',
           'Microsoft Azure, which hosts the application and its database in the Spain Central region (European Union).',
           'Google or Microsoft, only when you sign in with them: they learn that you signed in to this application, under their own privacy terms.',
+          'An AI assistant such as Claude (Anthropic), only if you connect it yourself from the assistant and consent in this application. It then receives what you ask it to read (transactions, categories, totals), with the bank text marked as untrusted, and can propose changes to how movements are classified that you review before they apply. It never receives bank credentials, tokens for the banks or full IBANs, and you can disconnect it at any time in Account → Connected apps. What it does with the data is governed by its own terms.',
           'The members of your family. By design, every member sees all the data of the family, including accounts connected by other members.',
-          'Nobody else. Data is not sold or shared for advertising, and the application is not designed to transfer it outside the European Union.'
+          'Nobody else. Data is not sold or shared for advertising, and the application is not designed to transfer it outside the European Union, except to an assistant you connect yourself, which may process it elsewhere under its own terms.'
         ]
       },
       {
@@ -81,7 +82,7 @@ export const privacyContent: LegalDocumentContent = {
   },
   es: {
     title: 'Aviso de privacidad',
-    updated: 'Última actualización: 12 de diciembre de 2026',
+    updated: 'Última actualización: 13 de diciembre de 2026',
     intro:
       'Mottainai es una aplicación privada de finanzas familiares. La gestiona una persona física para su uso personal y el de los familiares a los que invita. No se ofrece al público, no es un negocio y nadie puede registrarse por su cuenta.',
     sections: [
@@ -113,8 +114,9 @@ export const privacyContent: LegalDocumentContent = {
           'Enable Banking (Finlandia, Unión Europea), el proveedor autorizado de servicios de información sobre cuentas que conecta la aplicación con tu banco, solo después de que lo autorices en tu banco.',
           'Microsoft Azure, que aloja la aplicación y su base de datos en la región España Central (Unión Europea).',
           'Google o Microsoft, solo cuando inicias sesión con ellos: saben que has iniciado sesión en esta aplicación, según sus propias condiciones de privacidad.',
+          'Un asistente de IA como Claude (Anthropic), solo si lo conectas tú mismo desde el asistente y das tu consentimiento en esta aplicación. Recibe lo que le pidas que lea (movimientos, categorías, totales), con el texto del banco marcado como no fiable, y puede proponer cambios en la clasificación de los movimientos que revisas antes de que se apliquen. Nunca recibe credenciales bancarias, tokens de los bancos ni IBAN completos, y puedes desconectarlo en cualquier momento en Cuenta → Connected apps (aplicaciones conectadas). Lo que haga con los datos se rige por sus propias condiciones.',
           'Los miembros de tu familia. Por diseño, cada miembro ve todos los datos de la familia, incluidas las cuentas conectadas por otros miembros.',
-          'Nadie más. Los datos no se venden ni se ceden para publicidad, y la aplicación no está pensada para transferirlos fuera de la Unión Europea.'
+          'Nadie más. Los datos no se venden ni se ceden para publicidad, y la aplicación no está pensada para transferirlos fuera de la Unión Europea, salvo a un asistente que conectes tú mismo, que puede tratarlos en otro lugar según sus propias condiciones.'
         ]
       },
       {

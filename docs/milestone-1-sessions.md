@@ -28,7 +28,7 @@ Ideation plan ticks S1b to S6 once the code exists). Where the code exists but t
 | S6 | Connectors, connecting banks, first import and minimal views (**done in the repository; not ✅ until a person has connected a real bank in production and checked the import**) |
 | S7 | 🔄 Scheduled and robust sync: twice a day, bank limits, pending-to-booked reconciliation, connection statuses, an attention area |
 | S8 | Classification: hierarchical categories and tags, rules engine with preview, undoable change sets (**done in the repository; not ✅ until the Housekeeping scenario has run on the real history in production**, [classification.md](classification.md)) |
-| S9 | 🔄 MCP server for Claude (own OAuth 2.1 server): next; the S8 handlers it calls exist (mapping in [mcp.md](mcp.md)) |
+| S9 | MCP server for Claude, with its own OAuth 2.1 server (**done in the repository; not ✅ until Claude has been connected in production and the Housekeeping conversation of the Done-when has run**, [mcp.md](mcp.md)) |
 | S10 | ⏳ Dashboard with hierarchical totals and basic evolution, installable PWA |
 | S11 | ⏳ Hardening (including the MCP security review), observability and go-live |
 

@@ -13,8 +13,8 @@ public static class SpaHostingExtensions
     };
 
     // Path prefixes owned by the server. An unknown path under one of them is a real 404, never the SPA: otherwise a
-    // probe or a client would get 200 and HTML. /dev, /health, /alive and /openapi only exist in Development.
-    private static readonly string[] ServerPrefixes = ["api", "auth", "banking", "dev", "health", "alive", "openapi"];
+    // probe or a client would get 200 and HTML. /dev, /health, /alive and /openapi only exist in Development. /mcp, /oauth and /.well-known are S9's.
+    private static readonly string[] ServerPrefixes = ["api", "auth", "banking", "mcp", "oauth", ".well-known", "dev", "health", "alive", "openapi"];
 
     private static readonly StaticFileOptions SpaFileOptions = new()
     {

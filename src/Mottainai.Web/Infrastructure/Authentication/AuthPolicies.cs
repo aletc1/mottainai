@@ -11,4 +11,7 @@ public static class AuthPolicies
     public const string Owner = "Owner";
 
     public const string PlatformAdmin = "PlatformAdmin";
+
+    /// <summary>An MCP connection: a principal the <c>/mcp</c> guard built from a valid bearer token, bound to a tenant and still a member of it.</summary>
+    public const string Mcp = "Mcp";
 }
