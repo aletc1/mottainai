@@ -1,0 +1,113 @@
+using ModelContextProtocol;
+using Mottainai.Web.Application.Common;
+
+namespace Mottainai.Web.Mcp;
+
+/// <summary>
+/// A refusal in words a model can act on. The application answers with a stable technical code; this turns it into what to do next, never echoing input or
+/// internals. Anything not listed gets a generic line with the code, which a test prevents for every code the tools can reach.
+/// </summary>
+public static class McpRefusals
+{
+    public static readonly IReadOnlyDictionary<string, string> Messages = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        // Lookups
+        ["transaction-not-found"] = "That movement does not exist. Use search_transactions to find its id.",
+        ["node-not-found"] = "That category or tag does not exist. Use get_category_tree or get_tag_tree to see the paths and ids.",
+        ["category-not-found"] = "That category does not exist or was archived. Use get_category_tree to see the paths.",
+        ["tag-not-found"] = "That tag does not exist or was archived. Use get_tag_tree to see the paths.",
+        ["path-not-found"] = "That path does not exist. Create it first with create_category or create_tag, or check get_category_tree / get_tag_tree.",
+        ["parent-not-found"] = "The parent does not exist. Check its path with get_category_tree or get_tag_tree.",
+        ["rule-not-found"] = "That rule does not exist. Use list_rules to see the ids.",
+        ["change-set-not-found"] = "That change set does not exist. Use list_change_sets to see the ids.",
+        ["account-not-found"] = "That account does not exist. Use list_accounts to see the ids.",
+        ["transaction-has-no-iban"] = "That movement has no counterparty IBAN to build a rule condition on.",
+
+        // Filters and arguments
+        ["invalid-filter"] = "The filter is not valid: check the dates (from must not be after to), the amounts (min must not exceed max), sign (debit or credit), the text (at most 100 characters), and do not combine a category with uncategorised.",
+        ["invalid-status"] = "Unknown status. Use Booked, Pending, Superseded or Cancelled.",
+        ["invalid-movement-type"] = "Unknown movement type. Use Income, Expense, InternalTransfer, Refund, Saving or DebtPayment.",
+        ["invalid-flag"] = "Unknown flag. Only missingFromSource is supported.",
+        ["invalid-sort"] = "Unknown sort. Use date or amount.",
+        ["invalid-granularity"] = "Granularity must be month or year.",
+        ["range-too-long"] = "That period would have too many buckets. Use year granularity or a shorter range.",
+        ["invalid-month"] = "The month must look like 2026-03.",
+        ["invalid-outcome"] = "Unknown outcome. Use Pending, Applied, Skipped, Undone or UndoSkipped.",
+        ["invalid-selection"] = "Give either transactionIds or a filter, not both and not neither.",
+        ["invalid-change"] = "State what to change: a category, a movement type, tags to add or remove, or resetToAutomatic (which cannot be combined with a category or type).",
+        ["nothing-to-change"] = "Nothing would change: every selected movement already has that classification, or is locked by a person.",
+
+        // Rules
+        ["invalid-rule"] = "The rule is not valid. Use preview_rule to see which part is wrong.",
+        ["invalid-json"] = "The rule document is not valid JSON.",
+        ["invalid-value"] = "A value in the rule has the wrong type.",
+        ["unknown-property"] = "The rule has a property it does not know.",
+        ["no-actions"] = "A rule needs at least one action (setCategoryPath, addTagPaths or setMovementType).",
+        ["group-required"] = "The rule conditions must be a group: {\"all\": [...]} or {\"any\": [...]}.",
+        ["invalid-group"] = "A condition group must have exactly one of all or any.",
+        ["empty-group"] = "A condition group cannot be empty.",
+        ["too-deep"] = "The conditions nest too deeply (at most 3 levels).",
+        ["too-many-conditions"] = "The rule has too many conditions (at most 50).",
+        ["field-required"] = "A condition needs a field.",
+        ["operator-required"] = "A condition needs an operator.",
+        ["value-required"] = "A condition needs a value.",
+        ["unknown-field"] = "A condition uses a field the rules do not know.",
+        ["unknown-operator"] = "A condition uses an operator that is not valid for its field.",
+        ["regex-invalid"] = "A regular expression is not valid.",
+        ["regex-too-long"] = "A regular expression is too long (at most 200 characters).",
+        ["regex-unsupported"] = "A regular expression uses something that is not supported (backreferences and lookaround are not).",
+        ["iban-not-hashed"] = "A stored IBAN must be given as {\"iban\": \"...\"} or {\"fromTransaction\": \"<id>\"}.",
+        ["invalid-iban"] = "That IBAN is not valid.",
+        ["invalid-iban-hash"] = "That stored IBAN condition is malformed. Give the IBAN again.",
+        ["rule-changed"] = "Someone changed the rule at the same time. Read it again with get_rule and retry.",
+
+        // Trees
+        ["invalid-name"] = "Check the name: up to 200 characters and no \"/\".",
+        ["invalid-node"] = "Give a path (like Housekeeping/Taxes) and, for a new top-level category, optionally its kind.",
+        ["invalid-style"] = "Check the colour (like #1a2b3c); a tag has no nature.",
+        ["duplicate-name"] = "A sibling already has that name.",
+        ["node-protected"] = "That category is built in (internal transfers, savings, refunds, uncategorised): it can be renamed but not moved or archived.",
+        ["node-archived"] = "That node is archived. Restore it first with update_category or update_tag (archive: false).",
+        ["parent-archived"] = "The parent is archived. Restore it first.",
+        ["category-archived"] = "That category is archived. Restore it first with update_category (archive: false).",
+        ["tag-archived"] = "That tag is archived. Restore it first with update_tag (archive: false).",
+        ["cycle"] = "A node cannot be moved under itself or its own descendants.",
+        ["max-depth"] = "That would nest too deeply (at most 8 levels).",
+        ["tree-too-large"] = "There are too many nodes in this tree.",
+        ["kind-change-has-movements"] = "Moving it there would change the kind of a category that already holds movements (a transfer, saving or refund category). Reclassify the movements first.",
+        ["same-node"] = "Choose a different destination.",
+
+        // Change sets
+        ["change-set-expired"] = "The draft expired after 15 minutes. Propose it again.",
+        ["change-set-too-large"] = "That would change too many movements for one change set (the limit is 2,000). Narrow the filter, for example by date range or account, and do it in steps.",
+        ["change-set-not-applicable"] = "This change set cannot be applied (it was undone, or was applied by someone else a moment ago). Check list_change_sets.",
+        ["change-set-not-applied"] = "That change set was not applied, so there is nothing to undo.",
+        ["change-set-not-undoable"] = "That change set cannot be undone as a whole.",
+        ["changed-since-draft"] = "A movement changed while this was being applied. Nothing was changed: propose it again.",
+        ["changed-since-apply"] = "Some movements changed after the change set was applied, so they were left as they are.",
+
+        // MCP's own
+        ["not-for-mcp"] = "That change set was proposed in the app and is too large for a connection to apply. Apply it in the app, or propose a smaller one.",
+        ["write-access-needed"] = "This connection was not granted write access. Disconnect and connect again, leaving \"Change how it is classified\" ticked.",
+        ["unknown-tool"] = "There is no such tool.",
+        ["both-or-neither"] = "Give exactly one of the alternatives named in the tool description.",
+    };
+
+    public static string Describe(string? code) =>
+        code is not null && Messages.TryGetValue(code, out var message) ? message : $"The request was refused ({code ?? "unknown"}).";
+
+    public static McpException Refuse(string code) => new(Describe(code));
+
+    /// <summary>A refusal that is the model's own mistake with a path or argument: fixed text plus the name it used, so it can correct itself.</summary>
+    public static McpException Refuse(string code, string detail) => new($"{Describe(code)} ({detail})");
+
+    public static T Unwrap<T>(this Result<T> result) => result.IsSuccess ? result.Value! : throw Refuse(result.Code!);
+
+    public static void Unwrap(this Result result)
+    {
+        if (!result.IsSuccess)
+        {
+            throw Refuse(result.Code!);
+        }
+    }
+}

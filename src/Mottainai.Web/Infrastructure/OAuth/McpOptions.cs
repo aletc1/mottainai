@@ -14,6 +14,22 @@ public sealed class McpOptions
     /// </summary>
     public TimeSpan RefreshReuseLeeway { get; set; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>Calls per minute per connection (one OpenIddict authorisation).</summary>
+    public int CallsPerMinutePerConnection { get; set; } = 120;
+
+    /// <summary>Calls per minute per person, across all their connections.</summary>
+    public int CallsPerMinutePerUser { get; set; } = 360;
+
+    /// <summary>Calls running at once per connection; the next <see cref="QueuedCallsPerConnection"/> wait, the rest are refused.</summary>
+    public int ConcurrentCallsPerConnection { get; set; } = 4;
+
+    public int QueuedCallsPerConnection { get; set; } = 4;
+
+    /// <summary>Tools that change something: lower on purpose.</summary>
+    public int WritesPerMinutePerConnection { get; set; } = 30;
+
+    public int WritesPerMinutePerUser { get; set; } = 60;
+
     /// <summary>Dynamic clients with no connection are deleted after this many days.</summary>
     public int DynamicClientRetentionDays { get; set; } = 30;
 

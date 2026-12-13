@@ -20,6 +20,7 @@ builder.AddInfrastructure();
 builder.AddAuthenticationAndSessions();
 builder.AddOAuthServer();
 builder.Services.AddApplication();
+builder.Services.AddFamilyMcpServer();
 
 builder.Services.AddTransportSecurity();
 builder.Services.AddSignInRateLimiting();
@@ -60,6 +61,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapOAuthEndpoints();
+app.MapFamilyMcpServer();
 app.MapDefaultEndpoints();
 app.MapSpaFallback();
 

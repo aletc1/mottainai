@@ -12,11 +12,11 @@ namespace Mottainai.Web.Mcp;
 /// The only gate to <c>/mcp</c> (ADR 0014). It accepts a bearer token and nothing else (the session cookie is ignored here, as bearer tokens are ignored on
 /// <c>/api</c>), checks that the token was issued for this resource, that it carries a finance scope and a tenant, and that its connection has not been revoked,
 /// and then replaces <c>HttpContext.User</c> with a principal made only of what the token proved. The tenant is the one bound at consent: it is never derived.
-/// Kill switch off: a plain 404, no challenge, so nothing hints that an endpoint exists.
+/// Limits come before the database check. Kill switch off: a plain 404, no challenge, so nothing hints that an endpoint exists.
 /// </summary>
 public sealed class McpRequestGuardMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, IOptions<McpOptions> options, McpUrls urls, IMcpGrantStatus grants)
+    public async Task InvokeAsync(HttpContext context, IOptions<McpOptions> options, McpUrls urls, IMcpGrantStatus grants, McpRateLimits limits)
     {
         if (!context.Request.Path.StartsWithSegments("/mcp"))
         {
@@ -57,6 +57,17 @@ public sealed class McpRequestGuardMiddleware(RequestDelegate next)
             || string.IsNullOrEmpty(authorizationId))
         {
             await McpChallenge.WriteAsync(context, urls, StatusCodes.Status401Unauthorized, "invalid_token", "The access token is not bound to a family. Connect again.");
+            return;
+        }
+
+        // Concurrency first, held until the response is written; then the windows. Before the database check, so a flood is stopped before it costs a query.
+        using var admission = await limits.AdmitAsync(authorizationId, userId, context.RequestAborted);
+        if (!admission.Admitted)
+        {
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            context.Response.Headers.RetryAfter = admission.RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            context.Response.Headers.CacheControl = "no-store";
+            await context.Response.WriteAsJsonAsync(new { error = "rate_limited", error_description = "Too many calls. Wait and retry." });
             return;
         }
 

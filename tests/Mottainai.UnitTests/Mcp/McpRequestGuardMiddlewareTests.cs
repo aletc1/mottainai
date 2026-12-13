@@ -60,7 +60,8 @@ public class McpRequestGuardMiddlewareTests
             passed = true;
             return Task.CompletedTask;
         });
-        await middleware.InvokeAsync(context, Options.Create(new McpOptions { Enabled = enabled }), Urls, grants);
+        using var limits = new McpRateLimits(Options.Create(new McpOptions()));
+        await middleware.InvokeAsync(context, Options.Create(new McpOptions { Enabled = enabled }), Urls, grants, limits);
         return (context, passed);
     }
 
