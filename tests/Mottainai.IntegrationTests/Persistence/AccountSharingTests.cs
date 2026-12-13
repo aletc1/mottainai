@@ -7,7 +7,6 @@ using Mottainai.Web.Domain.ValueObjects;
 namespace Mottainai.IntegrationTests.Persistence;
 
 /// <summary>The same income or expense must not count twice across family members.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class AccountSharingTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
 {
     private static readonly DateOnly Day = new(2026, 10, 15);

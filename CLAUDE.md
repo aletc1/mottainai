@@ -335,6 +335,10 @@ Details in [docs/dashboard.md](docs/dashboard.md) (metric definitions, views, en
 - `tests/Mottainai.UnitTests`: no I/O.
 - `tests/Mottainai.IntegrationTests`: `WebApplicationFactory<Program>` against the real host. Tests that need a
   database use the Testcontainers PostgreSQL fixture and carry `[Trait("Category", "Integration")]`.
+  The container is an assembly fixture and **every test class runs in parallel with the others** (one class is one xUnit collection; there is no `[Collection]` to add):
+  a class gets its own database, so it must not use static state, fixed ports or fixed file names. A class that listens to process-wide telemetry
+  (`MeterListener`, `ActivityListener`) or times something goes in `[Collection(SerialCollectionDefinition.Name)]`. CI splits the integration tests into
+  shards by namespace (`ci.yml`, `backend-integration`); the last shard takes whatever the others do not name.
 - Connection strings reach the host through `UseSetting("ConnectionStrings:mottainaidb", ...)`. The host needs `Iban:HmacKey` (the factory sets a throwaway one).
 - Database tests: `TestDatabase.CreateAsync` gives each test class its own migrated database in the shared container; `TwoFamiliesTestBase` seeds two
   tenants with a row in every table. Write against the real context under `AsTenant`/`AsSystem`.

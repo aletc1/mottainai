@@ -7,7 +7,6 @@ using Mottainai.Web.Domain.Market;
 
 namespace Mottainai.IntegrationTests.Market;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class MarketApiTests(PostgresFixture postgres)
 {
     // Wednesday 2026-01-14, 18:00 UTC: Xetra has closed.

@@ -4,7 +4,6 @@ using Mottainai.IntegrationTests.Fixtures;
 
 namespace Mottainai.IntegrationTests.Authentication;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class ApiProtectionTests(PostgresFixture postgres)
 {
     private async Task<(AuthTestHost Host, Family Family, TestBrowser Owner)> OwnerAsync(IReadOnlyDictionary<string, string?>? settings = null)

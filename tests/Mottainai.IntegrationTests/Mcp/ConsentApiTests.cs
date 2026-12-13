@@ -9,7 +9,6 @@ using Mottainai.Web.Infrastructure.OAuth;
 namespace Mottainai.IntegrationTests.Mcp;
 
 /// <summary>The consent screen's API, and the whole consent round trip through it (no hand-minted ticket): context, approve, authorize, token; deny; and every way it is refused.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class ConsentApiTests(PostgresFixture postgres)
 {
     private sealed record Setup(AuthTestHost Host, Family Family, TestBrowser Browser, OAuthTestClient Client) : IAsyncDisposable

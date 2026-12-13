@@ -7,7 +7,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>"Fixed, essential, discretionary" as a filter: the explorer and the movement list must read it exactly as the split on the home page does.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class NatureFilterTests(PostgresFixture postgres) : DashboardTestBase(postgres)
 {
     private async Task SeedAsync()

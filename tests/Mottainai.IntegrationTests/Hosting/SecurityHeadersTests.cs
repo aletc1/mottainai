@@ -3,7 +3,6 @@ using Mottainai.IntegrationTests.Fixtures;
 namespace Mottainai.IntegrationTests.Hosting;
 
 /// <summary>The response headers of S11: a strict policy without inline code, CORP everywhere and COOP everywhere except the windows an OAuth client opens.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class SecurityHeadersTests(PostgresFixture postgres)
 {
     [Theory]

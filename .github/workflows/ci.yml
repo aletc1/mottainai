@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (build and tests)
+    name: Backend (build and unit tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,11 +24,43 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      # Warnings are errors, and this builds the whole solution (the integration tests too).
       - name: Build (warnings are errors)
         run: dotnet build --nologo
-      # The integration tests start PostgreSQL with Testcontainers; the runner has Docker.
-      - name: Test
-        run: dotnet test --nologo --no-build
+      - name: Unit tests
+        run: dotnet test tests/Mottainai.UnitTests --nologo --no-build
+
+  # The integration tests start PostgreSQL with Testcontainers (the runner has Docker) and run their classes in parallel. They are the longest
+  # check, so they are split by area into jobs that run side by side: the run lasts as long as the longest shard. The last shard takes everything
+  # the others do not name, so a new area is never left out.
+  backend-integration:
+    name: Backend integration tests (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: mcp
+            filter: 'FullyQualifiedName~IntegrationTests.Mcp.'
+          - shard: banking
+            filter: 'FullyQualifiedName~IntegrationTests.Banking.'
+          - shard: classification and sign-in
+            filter: '(FullyQualifiedName~IntegrationTests.Classification.)|(FullyQualifiedName~IntegrationTests.Authentication.)'
+          - shard: the rest
+            filter: 'FullyQualifiedName!~IntegrationTests.Mcp.&FullyQualifiedName!~IntegrationTests.Banking.&FullyQualifiedName!~IntegrationTests.Classification.&FullyQualifiedName!~IntegrationTests.Authentication.'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build tests/Mottainai.IntegrationTests --nologo
+      - name: Integration tests
+        env:
+          FILTER: ${{ matrix.filter }}
+        run: dotnet test tests/Mottainai.IntegrationTests --nologo --no-build --filter "$FILTER"
 
   frontend:
     name: Frontend (lint, component tests and build)

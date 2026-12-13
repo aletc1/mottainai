@@ -8,7 +8,6 @@ using Mottainai.Web.Application.Tenancy;
 namespace Mottainai.IntegrationTests.Banking;
 
 /// <summary>The unattended-access budget and the per-connection backoff (docs/sync.md).</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class SyncBudgetAndBackoffTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

@@ -6,7 +6,6 @@ using Mottainai.IntegrationTests.Fixtures;
 namespace Mottainai.IntegrationTests.Banking;
 
 /// <summary>Pending to booked reconciliation end to end, through the real importer and database (docs/decisions/0008-pending-booked-reconciliation.md).</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class SyncReconciliationTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

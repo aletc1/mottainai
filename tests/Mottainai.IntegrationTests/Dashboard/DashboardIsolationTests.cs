@@ -5,7 +5,6 @@ using Mottainai.Web.Application.Commands.Dashboard;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>Family B reads the dashboard while family A has data: it never sees a cent of it.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class DashboardIsolationTests(PostgresFixture postgres) : DashboardTestBase(postgres)
 {
     [Fact]

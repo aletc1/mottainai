@@ -5,7 +5,6 @@ using Mottainai.IntegrationTests.Fixtures;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>The HTTP surface of the dashboard: who may read it, what a bad filter gets, the shape of the answer, and that one family never reads another's.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class DashboardApiTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

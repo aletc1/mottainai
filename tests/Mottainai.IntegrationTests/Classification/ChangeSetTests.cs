@@ -8,7 +8,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Classification;
 
 /// <summary>Propose, apply, undo, expiry, limits and conflicts: the contract every write of S9 will use.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class ChangeSetTests(PostgresFixture postgres) : ClassificationTestBase(postgres)
 {
     private async Task<(Guid Salary, Guid RuleId, Guid[] Tx)> SalaryScenarioAsync(int count = 3)

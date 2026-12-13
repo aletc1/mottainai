@@ -6,7 +6,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>The spending explorer's single answer: the tree rolled up, with the same rules as the home page.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class CategoryBreakdownTests(PostgresFixture postgres) : DashboardTestBase(postgres)
 {
     private static BreakdownNodeDto Node(CurrencyBreakdownDto eur, string name) => eur.Nodes.Single(n => n.Name == name);

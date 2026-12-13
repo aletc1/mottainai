@@ -7,7 +7,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>"Me", "my wife" and "joint": a person sees their share of each account (so the people add up to the family), joint sees the shared accounts in full.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class DashboardHolderTests(PostgresFixture postgres) : DashboardTestBase(postgres)
 {
     private async Task<Guid> GroceriesAsync() => await CategoryIdAsync("groceries.supermarket");

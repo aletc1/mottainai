@@ -7,7 +7,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Mcp;
 
 /// <summary>The write tools: trees apply at once, everything that moves movements is propose, apply, undo; scope, quota, size and expiry are enforced.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class McpWriteToolsTests(PostgresFixture postgres)
 {
     private static readonly string[] WriteTools =

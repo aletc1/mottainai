@@ -7,7 +7,6 @@ using Mottainai.Web.Infrastructure.Persistence;
 
 namespace Mottainai.IntegrationTests.Persistence;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class TenantIsolationTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
 {
     // Global reference data (the MCC map and the INV-1 market tables, ADR 0017), the sync windows (counts only) and the ASP.NET Identity tables are the only entities without a tenant. Anything else must be tenant-scoped.

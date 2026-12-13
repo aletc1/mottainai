@@ -4,7 +4,6 @@ using Mottainai.IntegrationTests.Fixtures;
 namespace Mottainai.IntegrationTests.Persistence;
 
 /// <summary>The S8 migration against data written by the S7 schema: no classification a person or the import made is lost.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class S8MigrationTests(PostgresFixture postgres)
 {
     private const string Empty = "{}";

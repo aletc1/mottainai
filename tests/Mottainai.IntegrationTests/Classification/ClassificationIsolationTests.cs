@@ -8,7 +8,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Classification;
 
 /// <summary>Family B acts with family A's ids through every new handler: nothing is visible, nothing changes.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class ClassificationIsolationTests(PostgresFixture postgres) : ClassificationTestBase(postgres)
 {
     private ClassificationHarness _b = null!;

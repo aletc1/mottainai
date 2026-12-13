@@ -7,7 +7,6 @@ using Npgsql;
 
 namespace Mottainai.IntegrationTests.Persistence;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class MoneyAndIbanTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
 {
     // The documentation example, not a real account.

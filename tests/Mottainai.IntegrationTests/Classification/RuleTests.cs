@@ -6,7 +6,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Classification;
 
 /// <summary>Rules as the family manages them: versions, the IBAN hash, enabling, "create from this movement", and the precedence on real rows.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class RuleTests(PostgresFixture postgres) : ClassificationTestBase(postgres)
 {
     private const string Iban = "ES7921000813610123456789";

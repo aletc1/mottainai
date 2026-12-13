@@ -9,7 +9,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Classification;
 
 /// <summary>The totals and the search that the dashboard and the MCP tools read: rollups, breakdowns, what is excluded, partial periods, and no leakage across families.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class QueryTests(PostgresFixture postgres) : ClassificationTestBase(postgres)
 {
     private static TotalsScope Scope(TreeKind kind, Guid? node, string? from = null, string? to = null, Guid? holder = null) =>

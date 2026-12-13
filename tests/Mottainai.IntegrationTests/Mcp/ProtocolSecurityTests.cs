@@ -4,7 +4,6 @@ using Mottainai.IntegrationTests.Fixtures;
 namespace Mottainai.IntegrationTests.Mcp;
 
 /// <summary>The S9 transport rules that hold before any OAuth endpoint exists: no bearer on the REST API, the baseline headers, and server prefixes that never fall back to the SPA.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class ProtocolSecurityTests(PostgresFixture postgres)
 {
     [Theory]

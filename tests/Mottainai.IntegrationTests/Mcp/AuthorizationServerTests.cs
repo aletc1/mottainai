@@ -6,7 +6,6 @@ using Mottainai.Web.Infrastructure.OAuth;
 namespace Mottainai.IntegrationTests.Mcp;
 
 /// <summary>The authorisation server of S9 against the real host: the order of the flow, what a consent ticket must match, and what a token is good for.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class AuthorizationServerTests(PostgresFixture postgres)
 {
     private sealed record Setup(AuthTestHost Host, Family Family, TestBrowser Browser, OAuthTestClient Client) : IAsyncDisposable

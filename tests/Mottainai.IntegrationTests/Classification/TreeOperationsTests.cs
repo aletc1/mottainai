@@ -8,7 +8,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Classification;
 
 /// <summary>Category and tag tree operations on the real database: paths in ltree, cycles, protected nodes, archive, isolation.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class TreeOperationsTests(PostgresFixture postgres) : TwoFamiliesTestBase(postgres)
 {
     private const ChangeOrigin Ui = ChangeOrigin.Ui;

@@ -8,7 +8,7 @@ using Mottainai.Web.Infrastructure.Banking.Sync;
 namespace Mottainai.IntegrationTests.Banking;
 
 /// <summary>The metrics and the alert events of synchronisation, and that they carry ids and codes only.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
+[Collection(SerialCollectionDefinition.Name)]
 public class SyncObservabilityTests(PostgresFixture postgres)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

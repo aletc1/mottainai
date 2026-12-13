@@ -7,7 +7,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>The category and tag pages show, next to a node's movement count, what those movements add up to: booked only, one signed total per currency, directly on the node.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class TreeTotalsTests(PostgresFixture postgres) : DashboardTestBase(postgres)
 {
     private async Task<IReadOnlyList<TreeNodeDto>> TreeAsync(TreeKind kind, ClassificationHarness? harness = null)

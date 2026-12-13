@@ -3,7 +3,6 @@ using Mottainai.IntegrationTests.Fixtures;
 
 namespace Mottainai.IntegrationTests.Authentication;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class AdminAndAccountTests(PostgresFixture postgres)
 {
     private static async Task<TestBrowser> SignInAdminAsync(AuthTestHost host)

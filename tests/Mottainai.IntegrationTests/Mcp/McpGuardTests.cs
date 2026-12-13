@@ -8,7 +8,6 @@ using OpenIddict.Abstractions;
 namespace Mottainai.IntegrationTests.Mcp;
 
 /// <summary>Audience isolation in both directions, with real tokens from the real authorisation server (ADR 0014), and the ways a connection stops working.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class McpGuardTests(PostgresFixture postgres)
 {
     private sealed record Setup(AuthTestHost Host, Family Family, TestBrowser Browser, OAuthTestClient Client, OAuthTestClient.Tokens Tokens) : IAsyncDisposable

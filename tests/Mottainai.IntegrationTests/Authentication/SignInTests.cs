@@ -5,7 +5,6 @@ using Mottainai.IntegrationTests.Fixtures;
 
 namespace Mottainai.IntegrationTests.Authentication;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class SignInTests(PostgresFixture postgres)
 {
     [Fact]

@@ -2,7 +2,6 @@ using Mottainai.IntegrationTests.Fixtures;
 
 namespace Mottainai.IntegrationTests.Mcp;
 
-[Collection(PostgresCollectionDefinition.Name)]
 public class McpServerSmokeTests(PostgresFixture postgres)
 {
     [Fact]

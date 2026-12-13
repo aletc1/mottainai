@@ -8,7 +8,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Dashboard;
 
 /// <summary>"Where did the money go?": the steps from income to the change in cash, which is the signed sum of every booked movement.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class MoneyFlowTests(PostgresFixture postgres) : DashboardTestBase(postgres)
 {
     private async Task<MoneyFlowDto> FlowAsync(DashboardScope? scope = null)

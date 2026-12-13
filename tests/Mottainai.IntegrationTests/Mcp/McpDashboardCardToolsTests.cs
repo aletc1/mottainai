@@ -6,7 +6,6 @@ using Mottainai.Web.Domain.Enums;
 namespace Mottainai.IntegrationTests.Mcp;
 
 /// <summary>Claude can set up, change and delete the family's own home-page cards, and nothing else: it names categories and tags by path, the application checks everything, and a card moves no movement.</summary>
-[Collection(PostgresCollectionDefinition.Name)]
 public class McpDashboardCardToolsTests(PostgresFixture postgres)
 {
     private static Dictionary<string, object?> NewCard(string title, params object[] rows) => new() { ["title"] = title, ["rows"] = rows };
