@@ -34,9 +34,10 @@ public sealed class McpRig : IAsyncDisposable
 
     public OAuthTestClient.Tokens? Tokens { get; private set; }
 
-    public static async Task<McpRig> CreateAsync(PostgresFixture postgres, IReadOnlyDictionary<string, string?>? settings = null, string scopes = "finance.read finance.write offline_access", Microsoft.Extensions.Logging.ILoggerProvider? loggerProvider = null)
+    public static async Task<McpRig> CreateAsync(PostgresFixture postgres, IReadOnlyDictionary<string, string?>? settings = null, string scopes = "finance.read finance.write offline_access", Microsoft.Extensions.Logging.ILoggerProvider? loggerProvider = null,
+        Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? configureServices = null)
     {
-        var host = await AuthTestHost.CreateAsync(postgres, settings, loggerProvider);
+        var host = await AuthTestHost.CreateAsync(postgres, settings, loggerProvider, configureServices);
         var family = await ClassificationHarness.CreateAsync(host.Database, "Mcp");
         var browser = host.NewBrowser();
         await host.OpenSessionAsync(browser, family.UserId, family.TenantId);

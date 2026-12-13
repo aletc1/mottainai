@@ -21,7 +21,7 @@ namespace Mottainai.Web.Hosting;
 /// </summary>
 public static class OAuthEndpoints
 {
-    private static readonly string[] ServerScopes = [McpScopes.Read, McpScopes.Write];
+    private static readonly string[] ServerScopes = [.. McpScopes.Advertised];
 
     private static readonly string[] BearerMethods = ["header"];
 

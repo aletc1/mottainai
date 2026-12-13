@@ -41,6 +41,16 @@ public sealed class ApproveConsentHandler(IMcpSettings settings, IMcpClientDirec
             granted.Add(ConsentRequests.Write);
         }
 
+        // Market access is optional; saving an analysis is meaningless without reading the market, so it is only granted together with it.
+        if (offered.Contains(ConsentRequests.MarketRead) && request.Scopes.Contains(ConsentRequests.MarketRead))
+        {
+            granted.Add(ConsentRequests.MarketRead);
+            if (offered.Contains(ConsentRequests.InvestmentWrite) && request.Scopes.Contains(ConsentRequests.InvestmentWrite))
+            {
+                granted.Add(ConsentRequests.InvestmentWrite);
+            }
+        }
+
         if (offered.Contains(ConsentRequests.OfflineAccess))
         {
             granted.Add(ConsentRequests.OfflineAccess);

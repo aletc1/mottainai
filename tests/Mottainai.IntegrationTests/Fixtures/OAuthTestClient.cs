@@ -24,7 +24,12 @@ public sealed class OAuthTestClient(AuthTestHost host)
 
     public string Challenge => Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(Verifier)));
 
-    public static async Task RegisterClientAsync(AuthTestHost host, string clientId = ClientId, params string[] redirectUris)
+    /// <summary>Registers a client that may ask for every scope this server has; a connection still gets only the scopes it is granted at consent.</summary>
+    public static Task RegisterClientAsync(AuthTestHost host, string clientId = ClientId, params string[] redirectUris) =>
+        RegisterClientWithScopesAsync(host, McpScopes.All, clientId, redirectUris);
+
+    /// <summary>A client registered with exactly these scopes: with the finance ones only, it is a client registered before the market scopes existed.</summary>
+    public static async Task RegisterClientWithScopesAsync(AuthTestHost host, IEnumerable<string> scopes, string clientId = ClientId, params string[] redirectUris)
     {
         using var scope = host.Factory.Services.CreateScope();
         var manager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
@@ -39,10 +44,14 @@ public sealed class OAuthTestClient(AuthTestHost host)
                 Permissions.Endpoints.Authorization, Permissions.Endpoints.Token, Permissions.Endpoints.Revocation,
                 Permissions.GrantTypes.AuthorizationCode, Permissions.GrantTypes.RefreshToken, Permissions.ResponseTypes.Code,
                 Permissions.Prefixes.Resource + Resource,
-                Permissions.Prefixes.Scope + McpScopes.Read, Permissions.Prefixes.Scope + McpScopes.Write, Permissions.Prefixes.Scope + McpScopes.OfflineAccess,
             },
             Requirements = { Requirements.Features.ProofKeyForCodeExchange },
         };
+        foreach (var permitted in scopes)
+        {
+            descriptor.Permissions.Add(Permissions.Prefixes.Scope + permitted);
+        }
+
         foreach (var uri in redirectUris.Length == 0 ? [RedirectUri] : redirectUris)
         {
             descriptor.RedirectUris.Add(new Uri(uri));

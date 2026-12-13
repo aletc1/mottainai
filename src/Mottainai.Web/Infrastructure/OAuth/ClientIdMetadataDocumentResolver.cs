@@ -93,7 +93,8 @@ public sealed class ClientIdMetadataDocumentResolver(
                 return MetadataResolution.Fail("client-id-already-in-use");
             }
 
-            if (McpDynamicClients.ReadTime(properties, McpDynamicClients.MetadataExpiresAtProperty) is { } until && until > clock.GetUtcNow())
+            // A row stored before a release that added a scope is refreshed at once, not when its cache runs out: its permissions lack the new scope.
+            if (McpDynamicClients.ReadTime(properties, McpDynamicClients.MetadataExpiresAtProperty) is { } until && until > clock.GetUtcNow() && McpDynamicClients.HasCurrentServerScopes(properties))
             {
                 return MetadataResolution.Success;
             }

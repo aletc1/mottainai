@@ -1,7 +1,9 @@
 export const mcp = {
   scopeLabels: {
     'finance.read': 'Reads your family’s finance data',
-    'finance.write': 'Changes categories, tags and rules'
+    'finance.write': 'Changes categories, tags and rules',
+    'market.read': 'Reads market information (prices, history, risk, descriptions)',
+    'investment.write': 'Saves investment analyses for your family'
   },
   connectedApps: {
     title: 'Connected apps',
@@ -22,6 +24,16 @@ export const mcp = {
         title: 'Change how it is classified',
         detail:
           'Create categories, tags and rules and reclassify movements. Every change is a draft you can review first, and can be undone.'
+      },
+      'market.read': {
+        title: 'Read market information',
+        detail:
+          'Prices, history, risk figures and descriptions of stocks, funds and other assets, plus the analyses your family saved.'
+      },
+      'investment.write': {
+        title: 'Save investment analyses for your family',
+        detail:
+          'Claude can save its written analysis of an asset, which both of you then see on the asset page. You can delete it there. Needs market information.'
       }
     },
     connect: (asker: string) => `Connect ${asker}?`,

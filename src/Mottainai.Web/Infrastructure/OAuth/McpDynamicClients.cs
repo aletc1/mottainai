@@ -19,6 +19,11 @@ public static class McpDynamicClients
 
     public const string MetadataExpiresAtProperty = "mcp_metadata_expires_at";
 
+    /// <summary>The scopes this server served when the client was stored: a metadata document without a <c>scope</c> field is given all of them, so a release that adds a scope makes its cached row stale.</summary>
+    public const string ServerScopesProperty = "mcp_server_scopes";
+
+    public static readonly string CurrentServerScopes = string.Join(' ', McpScopes.All);
+
     public static OpenIddictApplicationDescriptor Describe(string clientId, McpClientDocument document, string source, McpUrls urls, DateTimeOffset now, DateTimeOffset? metadataExpiresAt)
     {
         var descriptor = new OpenIddictApplicationDescriptor
@@ -54,6 +59,7 @@ public static class McpDynamicClients
         descriptor.Properties[DynamicProperty] = JsonSerializer.SerializeToElement(true);
         descriptor.Properties[SourceProperty] = JsonSerializer.SerializeToElement(source);
         descriptor.Properties[CreatedAtProperty] = JsonSerializer.SerializeToElement(now);
+        descriptor.Properties[ServerScopesProperty] = JsonSerializer.SerializeToElement(CurrentServerScopes);
         if (metadataExpiresAt is { } expires)
         {
             descriptor.Properties[MetadataExpiresAtProperty] = JsonSerializer.SerializeToElement(expires);
@@ -64,6 +70,10 @@ public static class McpDynamicClients
 
     public static bool IsDynamic(IReadOnlyDictionary<string, JsonElement> properties) =>
         properties.TryGetValue(DynamicProperty, out var value) && value.ValueKind == JsonValueKind.True;
+
+    /// <summary>Whether the stored client was written by a server that knew the scopes this one knows.</summary>
+    public static bool HasCurrentServerScopes(IReadOnlyDictionary<string, JsonElement> properties) =>
+        properties.TryGetValue(ServerScopesProperty, out var value) && value.ValueKind == JsonValueKind.String && string.Equals(value.GetString(), CurrentServerScopes, StringComparison.Ordinal);
 
     public static DateTimeOffset? ReadTime(IReadOnlyDictionary<string, JsonElement> properties, string name) =>
         properties.TryGetValue(name, out var value) && value.ValueKind == JsonValueKind.String && value.TryGetDateTimeOffset(out var time) ? time : null;

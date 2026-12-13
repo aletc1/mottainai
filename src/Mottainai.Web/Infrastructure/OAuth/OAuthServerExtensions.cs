@@ -83,6 +83,8 @@ public static class OAuthServerExtensions
                     handler.UseScopedHandler<LoopbackRedirectUriHandler>().SetOrder(OpenIddictServerHandlers.Authentication.ValidateClientRedirectUri.Descriptor.Order));
                 server.AddEventHandler<OpenIddictServerEvents.ValidateAuthorizationRequestContext>(handler =>
                     handler.UseScopedHandler<ClientIdMetadataDocumentHandler>().SetOrder(OpenIddictServerHandlers.Authentication.ValidateClientIdParameter.Descriptor.Order + 1));
+                server.AddEventHandler<OpenIddictServerEvents.ValidateAuthorizationRequestContext>(handler =>
+                    handler.UseScopedHandler<UnregisteredScopeHandler>().SetOrder(OpenIddictServerHandlers.Authentication.ValidateScopePermissions.Descriptor.Order - 1));
                 server.AddEventHandler<OpenIddictServerEvents.HandleRevocationRequestContext>(handler =>
                     handler.UseScopedHandler<RevokeWholeAuthorizationHandler>().SetOrder(OpenIddictServerHandlers.Revocation.RevokeToken.Descriptor.Order + 1));
                 server.AddEventHandler<OpenIddictServerEvents.HandleConfigurationRequestContext>(handler =>

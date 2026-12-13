@@ -3,7 +3,9 @@ import type { Messages } from '../types';
 export const mcp: Messages['mcp'] = {
   scopeLabels: {
     'finance.read': 'Lee los datos financieros de tu familia',
-    'finance.write': 'Cambia categorías, etiquetas y reglas'
+    'finance.write': 'Cambia categorías, etiquetas y reglas',
+    'market.read': 'Lee información de mercado (precios, histórico, riesgo, descripciones)',
+    'investment.write': 'Guarda análisis de inversión para tu familia'
   },
   connectedApps: {
     title: 'Aplicaciones conectadas',
@@ -24,6 +26,16 @@ export const mcp: Messages['mcp'] = {
         title: 'Cambiar cómo se clasifica',
         detail:
           'Crear categorías, etiquetas y reglas y reclasificar movimientos. Cada cambio es un borrador que puedes revisar antes y que se puede deshacer.'
+      },
+      'market.read': {
+        title: 'Leer información de mercado',
+        detail:
+          'Precios, histórico, cifras de riesgo y descripciones de acciones, fondos y otros activos, y los análisis que guardó tu familia.'
+      },
+      'investment.write': {
+        title: 'Guardar análisis de inversión para tu familia',
+        detail:
+          'Claude puede guardar su análisis escrito de un activo, que los dos veréis en la ficha del activo. Puedes borrarlo allí. Necesita la información de mercado.'
       }
     },
     connect: (asker) => `¿Conectar ${asker}?`,

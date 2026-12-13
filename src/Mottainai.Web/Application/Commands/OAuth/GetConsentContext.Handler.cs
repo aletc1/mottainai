@@ -41,6 +41,15 @@ public sealed class GetConsentContextHandler(IMcpSettings settings, IMcpClientDi
             scopes.Add(new ConsentScopeDto(ConsentRequests.Write, false));
         }
 
+        if (offered.Contains(ConsentRequests.MarketRead))
+        {
+            scopes.Add(new ConsentScopeDto(ConsentRequests.MarketRead, false));
+            if (offered.Contains(ConsentRequests.InvestmentWrite))
+            {
+                scopes.Add(new ConsentScopeDto(ConsentRequests.InvestmentWrite, false));
+            }
+        }
+
         return Result.Ok(new ConsentContextDto(
             new ConsentClientDto(client.Name, client.Source, client.IdentifiedBy, new Uri(authorize.RedirectUri).Host),
             new ConsentFamilyDto(family),

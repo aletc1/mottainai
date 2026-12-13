@@ -17,6 +17,9 @@ public sealed class McpCaller(IHttpContextAccessor accessor)
 
     public string ClientId => User.FindFirstValue(McpClaims.ClientId) ?? "unknown";
 
+    /// <summary>The client named the way the audit names it: the host of a metadata-document id, or the registered id.</summary>
+    public string ClientLabel => Uri.TryCreate(ClientId, UriKind.Absolute, out var uri) ? uri.Host : ClientId;
+
     public string AuthorizationId => User.FindFirstValue(McpClaims.AuthorizationId) ?? string.Empty;
 
     public IReadOnlyList<string> Scopes => McpClaims.ScopesOf(User);
@@ -25,6 +28,9 @@ public sealed class McpCaller(IHttpContextAccessor accessor)
     {
         McpAccess.Read => Scopes.Contains(McpScopes.Read) || Scopes.Contains(McpScopes.Write),
         McpAccess.Write => Scopes.Contains(McpScopes.Write),
+        McpAccess.MarketRead => Scopes.Contains(McpScopes.MarketRead),
+        // Saving an analysis presupposes reading the market; the server grants it only together, and this keeps it so for any token.
+        McpAccess.InvestmentWrite => Scopes.Contains(McpScopes.InvestmentWrite) && Scopes.Contains(McpScopes.MarketRead),
         _ => false,
     };
 }
