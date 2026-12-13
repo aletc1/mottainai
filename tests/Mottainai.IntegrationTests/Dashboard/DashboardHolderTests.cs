@@ -60,4 +60,21 @@ public class DashboardHolderTests(PostgresFixture postgres) : DashboardTestBase(
         summary.Value!.Totals.Single().Total.ShouldBe(-200m);
         list.Value!.Items.Select(t => t.Id).ShouldBe([jointMovement]);
     }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task APersonAndJoint_AreNeverCombined_AnywhereTheyCanBeAsked()
+    {
+        var groceries = await GroceriesAsync();
+        var both = new TotalsScope(TreeKind.Category, groceries, null, null, H.UserId, null) { JointOnly = true };
+
+        var summary = await H.AskAsync(m => m.Send(new GetNodeSummary(both), Ct));
+        var evolution = await H.AskAsync(m => m.Send(new GetNodeEvolution(both, "year", false), Ct));
+        var list = await H.AskAsync(m => m.Send(new ListTransactions(null, H.UserId, null, null, null, null, 1, 50) { Joint = true }, Ct));
+
+        foreach (var code in new[] { summary.Code, evolution.Code, list.Code })
+        {
+            code.ShouldBe("invalid-filter");
+        }
+    }
 }

@@ -12,7 +12,8 @@ public static class TransactionFilterApplier
     public static async Task<(ResolvedFilter? Resolved, string? Error)> ResolveAsync(IAppDbContext db, TransactionFilter filter, CancellationToken cancellationToken)
     {
         if ((filter.Text?.Trim().Length ?? 0) > MaxTextLength || (filter.From is { } from && filter.To is { } to && from > to) || (filter.MinAmount > filter.MaxAmount)
-            || (filter.Sign is not (null or "debit" or "credit")) || (filter.CategoryId is not null && filter.Uncategorised))
+            || (filter.Sign is not (null or "debit" or "credit")) || (filter.CategoryId is not null && filter.Uncategorised)
+            || (filter.JointOnly && filter.HolderUserId is not null))
         {
             return (null, "invalid-filter");
         }

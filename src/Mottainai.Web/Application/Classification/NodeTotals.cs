@@ -22,7 +22,7 @@ public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
 
     public async Task<Result<NodeSummaryDto>> SummaryAsync(TotalsScope scope, CancellationToken cancellationToken)
     {
-        if (scope.From is { } from && scope.To is { } to && from > to)
+        if ((scope.From is { } from && scope.To is { } to && from > to) || (scope.JointOnly && scope.HolderUserId is not null))
         {
             return Result.Fail<NodeSummaryDto>(ErrorKind.Invalid, "invalid-filter");
         }
@@ -56,7 +56,7 @@ public sealed class NodeTotals(IAppDbContext db, TimeProvider clock)
 
     public async Task<Result<NodeEvolutionDto>> EvolutionAsync(TotalsScope scope, bool yearly, bool withBreakdown, CancellationToken cancellationToken)
     {
-        if (scope.From is { } from && scope.To is { } to && from > to)
+        if ((scope.From is { } from && scope.To is { } to && from > to) || (scope.JointOnly && scope.HolderUserId is not null))
         {
             return Result.Fail<NodeEvolutionDto>(ErrorKind.Invalid, "invalid-filter");
         }
