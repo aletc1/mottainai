@@ -13,6 +13,7 @@ public class McpWriteToolsTests(PostgresFixture postgres)
     private static readonly string[] WriteTools =
     [
         "create_category", "update_category", "create_tag", "update_tag", "propose_reclassification", "create_rule", "update_rule", "disable_rule", "apply_change_set", "undo_change_set",
+        "create_dashboard_card", "update_dashboard_card", "delete_dashboard_card",
     ];
 
     private static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
@@ -29,7 +30,7 @@ public class McpWriteToolsTests(PostgresFixture postgres)
         var tools = await rig.Client!.ListToolsAsync(cancellationToken: McpRig.Ct);
 
         tools.Select(t => t.Name).ShouldBe(
-            [.. WriteTools, "search_transactions", "get_transaction", "get_category_tree", "get_tag_tree", "spending_summary", "category_evolution", "list_rules", "get_rule", "preview_rule", "list_accounts", "list_change_sets"],
+            [.. WriteTools, "search_transactions", "get_transaction", "get_category_tree", "get_tag_tree", "spending_summary", "category_evolution", "list_rules", "get_rule", "preview_rule", "list_accounts", "list_change_sets", "list_dashboard_cards"],
             ignoreOrder: true);
         tools.Where(t => WriteTools.Contains(t.Name)).ShouldAllBe(t => t.ProtocolTool.Annotations!.DestructiveHint == true && t.ProtocolTool.Annotations.ReadOnlyHint != true);
         tools.Where(t => !WriteTools.Contains(t.Name)).ShouldAllBe(t => t.ProtocolTool.Annotations!.ReadOnlyHint == true);
