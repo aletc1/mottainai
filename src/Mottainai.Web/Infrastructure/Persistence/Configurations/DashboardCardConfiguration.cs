@@ -15,6 +15,7 @@ public sealed class DashboardCardConfiguration : IEntityTypeConfiguration<Dashbo
         builder.Property(c => c.Id).ValueGeneratedNever();
         builder.HasAlternateKey(c => new { c.TenantId, c.Id });
         builder.Property(c => c.Title).HasMaxLength(TitleMaxLength);
+        builder.Property(c => c.ShowAllTime).HasDefaultValue(true);
         builder.HasIndex(c => new { c.TenantId, c.Position });
     }
 }
