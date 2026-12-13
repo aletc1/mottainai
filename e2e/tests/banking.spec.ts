@@ -94,12 +94,13 @@ test('the account is named and shows its balance, and its movements can be searc
   await expect(page.getByRole('button', { name: 'Save' })).toBeHidden();
 
   await page.getByRole('link', { name: 'Accounts' }).first().click();
-  // The connection page also lists the account's name (in its import results): wait until the Accounts page is the one shown.
-  await expect(page).toHaveURL(/\/accounts$/);
-  // The card's text is the name and the masked IBAN: a plain 'Nómina' would also match the cell of the connection page while it unmounts.
-  await expect(page.getByText(/^Nómina DK77/)).toBeVisible();
+  // The connection page also lists the account's name (in its import results) and stays on screen for a moment after the address
+  // changes: the URL is not enough. Wait for a control that only the Accounts page has before looking for the name.
+  const monthlySummary = page.getByRole('button', { name: 'Monthly summary' });
+  await expect(monthlySummary).toBeVisible();
+  await expect(page.getByText('Nómina')).toBeVisible();
   await expect(page.getByText(/DKK/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Monthly summary' }).click();
+  await monthlySummary.click();
   await expect(page.getByText('Booked movements', { exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Movements' }).click();
