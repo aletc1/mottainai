@@ -9,6 +9,7 @@ const parts = [
   { key: 'fixed', color: NATURE_COLORS.Fixed },
   { key: 'essential', color: NATURE_COLORS.Essential },
   { key: 'discretionary', color: NATURE_COLORS.Discretionary },
+  { key: 'variable', color: NATURE_COLORS.Variable },
   { key: 'unassigned', color: NATURE_COLORS.Unassigned }
 ] as const satisfies readonly { key: NatureKey; color: string }[];
 

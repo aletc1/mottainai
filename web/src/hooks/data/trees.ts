@@ -15,8 +15,8 @@ export interface TreeNode {
   key: string | null;
   kind: string | null;
   /** The node's own nature, or null when it inherits its parent's. */
-  nature: 'Fixed' | 'Essential' | 'Discretionary' | null;
-  effectiveNature: 'Fixed' | 'Essential' | 'Discretionary' | null;
+  nature: 'Fixed' | 'Essential' | 'Discretionary' | 'Variable' | null;
+  effectiveNature: 'Fixed' | 'Essential' | 'Discretionary' | 'Variable' | null;
   color: string | null;
   isActive: boolean;
   isProtected: boolean;

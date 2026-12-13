@@ -16,11 +16,12 @@ export const NEUTRAL_COLOR = 'var(--muted-foreground)';
 /** A negative net, in the theme's red (its own value for light and dark). The sign and the side of the zero line say it too; red is never the only cue. */
 export const NEGATIVE_COLOR = 'var(--destructive)';
 
-/** How avoidable the spending is: three adjacent slots (validated together) and grey for what has no nature. */
+/** How avoidable the spending is, or whether it follows income (variable): four slots of the validated palette and grey for what has no nature. */
 export const NATURE_COLORS = {
   Fixed: seriesVar(0),
   Essential: seriesVar(2),
   Discretionary: seriesVar(1),
+  Variable: seriesVar(3),
   Unassigned: NEUTRAL_COLOR
 } as const;
 

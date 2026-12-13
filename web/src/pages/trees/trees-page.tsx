@@ -284,6 +284,7 @@ function NodeDialog({
                 <option value="Fixed">{t.nature.Fixed}</option>
                 <option value="Essential">{t.nature.Essential}</option>
                 <option value="Discretionary">{t.nature.Discretionary}</option>
+                <option value="Variable">{t.nature.Variable}</option>
               </select>
             </div>
             <div className="space-y-1.5">

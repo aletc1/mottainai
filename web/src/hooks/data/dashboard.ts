@@ -65,6 +65,7 @@ export interface NatureSplit {
   fixed: number;
   essential: number;
   discretionary: number;
+  variable: number;
   unassigned: number;
 }
 
@@ -112,7 +113,7 @@ export interface BreakdownNode {
   color: string | null;
   /** `Expense`, `Income`, `Saving`, `Refund` or `Uncategorised`. */
   kind: string;
-  nature: 'Fixed' | 'Essential' | 'Discretionary' | null;
+  nature: 'Fixed' | 'Essential' | 'Discretionary' | 'Variable' | null;
   /** The signed total of the node and everything below it (credits positive). */
   net: number;
   ownNet: number;

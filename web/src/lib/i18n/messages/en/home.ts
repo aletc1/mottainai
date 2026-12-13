@@ -124,7 +124,7 @@ export const home = {
     ownAccountsNote:
       'Money moved between your own accounts should come to about nothing. What is left went to, or came from, an account that is not connected.'
   },
-  natureTitle: 'Fixed, essential, discretionary',
+  natureTitle: 'Fixed, essential, discretionary and variable',
   banks: 'Banks',
   connections: {
     allAccounts: 'All accounts',

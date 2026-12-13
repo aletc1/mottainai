@@ -16,7 +16,7 @@ internal static class DashboardDtos
             (int)Math.Round(cashflow.Count * factor));
 
     public static NatureSplitDto ToDto(this NatureSpending nature) =>
-        new(Round(nature.Fixed), Round(nature.Essential), Round(nature.Discretionary), Round(nature.Unassigned));
+        new(Round(nature.Fixed), Round(nature.Essential), Round(nature.Discretionary), Round(nature.Variable), Round(nature.Unassigned));
 
     public static decimal Round(decimal value) => decimal.Round(value, 2);
 }

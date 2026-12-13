@@ -126,7 +126,7 @@ export const home: Messages['home'] = {
     ownAccountsNote:
       'El dinero movido entre tus propias cuentas debería quedar en casi nada. Lo que sobra fue a una cuenta que no está conectada, o vino de ella.'
   },
-  natureTitle: 'Fijos, esenciales, discrecionales',
+  natureTitle: 'Fijos, esenciales, discrecionales y variables',
   banks: 'Bancos',
   connections: {
     allAccounts: 'Todas las cuentas',

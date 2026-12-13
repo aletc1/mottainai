@@ -5,7 +5,7 @@ namespace Mottainai.Web.Application.Dashboard;
 /// <summary>Parsing and matching of a <see cref="NatureFilter"/>, so the explorer and the movement list answer "which categories are fixed spending?" the same way <see cref="NatureSpending"/> does.</summary>
 public static class NatureFilters
 {
-    /// <summary>The names the API takes (lower case). Null or empty is no filter; anything else that is not one of the four is refused.</summary>
+    /// <summary>The names the API takes (lower case). Null or empty is no filter; anything else that is not one of the five is refused.</summary>
     public static bool TryParse(string? value, out NatureFilter? filter)
     {
         filter = null;
@@ -24,6 +24,9 @@ public static class NatureFilters
                 return true;
             case "discretionary":
                 filter = NatureFilter.Discretionary;
+                return true;
+            case "variable":
+                filter = NatureFilter.Variable;
                 return true;
             case "unassigned":
                 filter = NatureFilter.Unassigned;
@@ -45,6 +48,7 @@ public static class NatureFilters
                 NatureFilter.Fixed => entry.Nature == CategoryNature.Fixed,
                 NatureFilter.Essential => entry.Nature == CategoryNature.Essential,
                 NatureFilter.Discretionary => entry.Nature == CategoryNature.Discretionary,
+                NatureFilter.Variable => entry.Nature == CategoryNature.Variable,
                 _ => entry.Nature is null,
             },
             CashflowBucket.Uncategorised => filter == NatureFilter.Unassigned,

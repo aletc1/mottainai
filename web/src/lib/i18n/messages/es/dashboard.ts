@@ -13,6 +13,7 @@ export const dashboard: Messages['dashboard'] = {
     fixed: 'Fijos',
     essential: 'Esenciales',
     discretionary: 'Discrecionales',
+    variable: 'Variables (según ingresos)',
     unassigned: 'Sin naturaleza definida',
     explore: (label: string) => `Explorar ${label}`,
     movements: 'Movimientos',

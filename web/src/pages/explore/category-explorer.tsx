@@ -43,7 +43,7 @@ export function CategoryExplorer({
   nodeParam: string | null;
   currency: string | null;
   goTo: (key: string | null) => string;
-  /** Only the spending of this part of the fixed / essential / discretionary split; `''` for all of it. */
+  /** Only the spending of this part of the fixed / essential / discretionary / variable split; `''` for all of it. */
   nature: NatureKey | '';
   /** The explorer address for a part of the split (null for all spending), keeping the place in the tree. */
   natureTo: (nature: NatureKey | null) => string;
