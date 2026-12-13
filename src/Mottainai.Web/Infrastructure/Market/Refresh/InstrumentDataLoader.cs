@@ -69,6 +69,19 @@ public sealed class InstrumentDataLoader(
         }
     }
 
+    private static readonly TimeSpan UnknownVenueQuoteMaxAge = TimeSpan.FromHours(24);
+
+    private static DateOnly PreviousWeekday(DateTimeOffset now)
+    {
+        var date = DateOnly.FromDateTime(now.UtcDateTime).AddDays(-1);
+        while (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+        {
+            date = date.AddDays(-1);
+        }
+
+        return date;
+    }
+
     private async Task HistoryAsync(Guid id)
     {
         await using var scope = scopes.CreateAsyncScope();
@@ -84,8 +97,9 @@ public sealed class InstrumentDataLoader(
         if (last is not null)
         {
             // Not again within half an hour (the source may simply not have the day's bar yet), and only when a session has closed since the last bar.
-            var expected = instrument.Venue is { } venue && calendar.Venues.Contains(venue) ? calendar.LastCompletedSessionDate(venue, now) : (DateOnly?)null;
-            if (now - last.FetchedAt < HistoryRetryAfter || expected is null || last.BarDate >= expected)
+            // A line whose exchange has no calendar (Brussels, Lisbon, Vienna...) has no end-of-day window either: the last weekday stands in for "a session has closed".
+            var expected = instrument.Venue is { } venue && calendar.Venues.Contains(venue) ? calendar.LastCompletedSessionDate(venue, now) : PreviousWeekday(now);
+            if (now - last.FetchedAt < HistoryRetryAfter || last.BarDate >= expected)
             {
                 return;
             }
@@ -158,9 +172,12 @@ public sealed class InstrumentDataLoader(
 
         var now = clock.GetUtcNow();
         var stored = await db.MarketQuotes.FirstOrDefaultAsync(q => q.InstrumentId == id);
-        var open = instrument.Venue is { } venue && calendar.Venues.Contains(venue) && calendar.IsOpen(venue, now);
-        // Open market: the stored quote must be younger than the TTL. Closed market: the end-of-day quote stands (fetched once if there is none).
-        if (stored is not null && !(open && now - stored.FetchedAt > options.Value.IntradayTtl))
+        var venue = instrument.Venue;
+        var known = venue is not null && calendar.Venues.Contains(venue);
+        var open = known && calendar.IsOpen(venue!, now);
+        // Open market: the stored quote must be younger than the TTL. Closed market: the end-of-day quote stands (fetched once if there is none). No calendar for the venue: at most a day old.
+        var stale = open ? now - stored?.FetchedAt > options.Value.IntradayTtl : !known && now - stored?.FetchedAt > UnknownVenueQuoteMaxAge;
+        if (stored is not null && !stale)
         {
             return;
         }

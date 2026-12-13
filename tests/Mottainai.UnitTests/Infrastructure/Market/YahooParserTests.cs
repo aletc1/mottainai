@@ -115,4 +115,16 @@ public class YahooParserTests
         snapshot.Change.ShouldBe(0.1m);
         snapshot.ChangePercent.ShouldBe(0.8m);
     }
+
+    [Fact]
+    public void DividendRate_QuotedInPence_IsStoredInPounds_AndTheYieldIsUntouched()
+    {
+        const string summary = """{"quoteSummary":{"result":[{"summaryDetail":{"currency":"GBp","dividendRate":{"raw":25.0},"dividendYield":{"raw":0.02}},"calendarEvents":{}}],"error":null}}""";
+
+        using var document = JsonDocument.Parse(summary);
+        var stats = YahooParser.ParseDividendStats(document).ShouldNotBeNull();
+
+        stats.AnnualRate.ShouldBe(0.25m);
+        stats.Yield.ShouldBe(0.02m);
+    }
 }

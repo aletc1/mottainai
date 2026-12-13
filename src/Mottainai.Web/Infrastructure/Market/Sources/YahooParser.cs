@@ -134,7 +134,9 @@ public static class YahooParser
         }
 
         var detail = result.Get("summaryDetail");
-        var rate = detail.Get("dividendRate").Raw() ?? detail.Get("trailingAnnualDividendRate").Raw();
+        // A rate in pence is stored in pounds like every other price (the yield is a ratio and needs no scaling).
+        var factor = MajorUnit(detail.Get("currency").Text()).Factor;
+        var rate = (detail.Get("dividendRate").Raw() ?? detail.Get("trailingAnnualDividendRate").Raw()) * factor;
         var yield = detail.Get("dividendYield").Raw() ?? detail.Get("trailingAnnualDividendYield").Raw();
         var payout = detail.Get("payoutRatio").Raw();
         var exDate = result.Get("calendarEvents").Get("exDividendDate").Get("raw").DateFromUnix() ?? detail.Get("exDividendDate").Get("raw").DateFromUnix();
