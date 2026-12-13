@@ -14,6 +14,7 @@ export const dashboard: Messages['dashboard'] = {
     essential: 'Esenciales',
     discretionary: 'Discrecionales',
     unassigned: 'Sin naturaleza definida',
+    total: 'Total',
     noSpending: 'Sin gastos en este periodo.'
   },
   holder: {

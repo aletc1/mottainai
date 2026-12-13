@@ -119,7 +119,7 @@ describe('ExplorePage', () => {
     expect(names[0]).toMatch(/^Vivienda/);
     expect(names[1]).toMatch(/^Ocio/);
     expect(within(bars).getAllByRole('link')[0]).toHaveTextContent(/900,00/);
-    expect(screen.getByText(/1\.020,00/)).toBeInTheDocument();
+    expect(screen.getAllByText(/1\.020,00/).length).toBeGreaterThan(0);
   });
 
   it('goes one level down and back up through the breadcrumb, and the parts add up to the parent', async () => {

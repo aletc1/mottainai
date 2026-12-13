@@ -12,6 +12,7 @@ export const dashboard = {
     essential: 'Essential',
     discretionary: 'Discretionary',
     unassigned: 'No nature set',
+    total: 'Total',
     noSpending: 'No spending in this period.'
   },
   holder: {
