@@ -217,6 +217,11 @@ public class McpWriteToolsTests(PostgresFixture postgres)
 
         (await rig.RefusalAsync("apply_change_set", new() { ["id"] = proposed.Value!.Id })).ShouldContain("too large for a connection");
         (await rig.Family.TransactionAsync(ids[0])).CategoryId.ShouldNotBe(salary);
+
+        // The same holds for undoing a large set that was applied in the app.
+        (await rig.Family.AskAsync(m => m.Send(new ApplyChangeSet(proposed.Value!.Id, ChangeOrigin.Ui), McpRig.Ct))).IsSuccess.ShouldBeTrue();
+        (await rig.RefusalAsync("undo_change_set", new() { ["id"] = proposed.Value!.Id })).ShouldContain("too large for a connection");
+        (await rig.Family.TransactionAsync(ids[0])).CategoryId.ShouldBe(salary, "the undo was refused, so the set stays applied");
     }
 
     [Fact]

@@ -87,7 +87,7 @@ public static class McpRefusals
         ["changed-since-apply"] = "Some movements changed after the change set was applied, so they were left as they are.",
 
         // MCP's own
-        ["not-for-mcp"] = "That change set was proposed in the app and is too large for a connection to apply. Apply it in the app, or propose a smaller one.",
+        ["not-for-mcp"] = "That change set is too large for a connection to apply or undo (the limit is 2,000 movements). Do it in the app, or propose a smaller one.",
         ["write-access-needed"] = "This connection was not granted write access. Disconnect and connect again, leaving \"Change how it is classified\" ticked.",
         ["unknown-tool"] = "There is no such tool.",
         ["both-or-neither"] = "Give exactly one of the alternatives named in the tool description.",

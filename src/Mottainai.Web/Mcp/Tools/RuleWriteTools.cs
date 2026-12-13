@@ -41,11 +41,6 @@ public sealed class RuleWriteTools(IMediator mediator, McpTreePaths paths)
         CancellationToken cancellationToken = default)
     {
         var current = (await mediator.Send(new GetRule(id), cancellationToken)).Unwrap().Rule;
-        if (current.IsSystem)
-        {
-            throw McpRefusals.Refuse("both-or-neither", "built-in rules cannot be edited here");
-        }
-
         // The stored actions hold ids; saving takes the same paths the model writes, so an edit of only the name keeps them as they were.
         var keptActions = actions ?? JsonSerializer.SerializeToElement(await paths.ActionsWithPathsAsync(current.Actions, cancellationToken));
         return await SaveAsync(id, name ?? current.Name, priority ?? current.Priority, enabled ?? current.Enabled, conditions ?? current.Conditions, keptActions, cancellationToken);
