@@ -131,9 +131,19 @@ Telemetry: meter `Mottainai.Market`; log events 7101 run failed, 7102 source dow
 4. Tests: a **synthetic** fixture under `tests/fixtures/market/<source>/` shaped like the real payload (never a copy of one), and a parser test for the happy path, each failure code and a payload with a missing field.
 5. Add it to the fake in `e2e/scripts/fake-market.mjs` if a page reads it.
 
+## 9b. An asset the catalogue does not list
+
+The catalogue is what Xetra trades plus the seed, so a stock listed only elsewhere (Japan Tobacco, `JP3726800000`) is not in it. When the explorer's search text is an ISIN and nothing matches, the page offers **"Look it up and add it"**: `POST /api/market/instruments/lookup {isin}` (`LookupInstrument`).
+
+- The ISIN's check digit is verified first (`Isin.IsValid`), so a typo never reaches a source. An ISIN already known is returned as it is (and reactivated if a catalogue retired it).
+- **OpenFIGI** (the existing `ISymbolResolver`) says what it is. Only a **common stock** or an **ETP** is added; a bond, a warrant or anything unknown is refused (`isin-not-supported`), never stored as "other". An ETP has no kind (ETF, ETC, ETN) because OpenFIGI does not say.
+- The row is a normal `market_instruments` entry (key = ISIN, class from `AssetClassifier`, country from the ISIN prefix) with a `broker_catalog` row whose source is `isin-lookup`, so the weekly Xetra refresh neither touches nor retires it, and if Xetra later lists it the refresh adopts it. Its Yahoo symbol, currency and venue are found on the first view of the page, as for any instrument.
+- **Global data** (ADR 0017): nothing records who asked. A guard, `Market:IsinLookupsPerDay` (default 20 additions in a rolling 24 hours, 0 turns it off), protects the shared catalogue; it is not a quota per person. Errors are `invalid-isin`, `isin-not-found`, `isin-not-supported`, `lookup-limit-reached` and the source's own technical code.
+- It is a POST (CSRF layers apply), an explicit click, never a side effect of a search. No log line carries the ISIN. Not on MCP: Claude's `search_instruments` still reads only what the catalogue holds.
+
 ## 9. What is not here, and why
 
-- The 22,950-instrument catalogue, the exact top-20, the derivative chips and Trade Republic's Spanish sector and subtitle texts (sector comes from the catalogue or Finnhub's English label; a Spanish label map is not built).
+- The 22,950-instrument catalogue (what Xetra does not list, such as a Tokyo stock, is added on demand by its ISIN: section 9b), the exact top-20, the derivative chips and Trade Republic's Spanish sector and subtitle texts (sector comes from the catalogue or Finnhub's English label; a Spanish label map is not built).
 - FMP is implemented from its documentation and has not been exercised against the real service.
 - The "Abrir en Trade Republic" address form is unverified (`MarketLinks.BrokerUrl`): check it before relying on the button.
 - Finnhub could not be reached from the development laptop (a network block), so profile coverage was never measured there.

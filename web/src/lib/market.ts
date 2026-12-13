@@ -5,6 +5,11 @@ import type { Messages } from '@/lib/i18n/messages';
 /** The key of an instrument in an address: an ISIN, or a seed key such as `cash-trade-republic`. The same shape the API accepts; anything else never reaches a request. */
 const KEY = /^([A-Z]{2}[A-Z0-9]{9}[0-9]|[a-z][a-z0-9-]{1,40})$/;
 
+/** Looks like an ISIN (the server also checks its check digit): the only text for which the explorer offers to add an asset the catalogue does not list. */
+export function isIsinLike(value: string): boolean {
+  return /^[A-Za-z]{2}[A-Za-z0-9]{9}[0-9]$/.test(value.trim());
+}
+
 export function isMarketKey(value: string | undefined): value is string {
   return value !== undefined && KEY.test(value);
 }

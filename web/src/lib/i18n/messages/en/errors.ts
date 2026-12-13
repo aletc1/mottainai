@@ -142,5 +142,9 @@ export const errors = {
   'run-already-active': 'That run is already queued or running.',
   'invalid-kind': 'That kind of run does not exist.',
   'invalid-scope': 'That venue is not valid for this kind of run.',
-  'invalid-symbol': 'That does not look like a Yahoo symbol.'
+  'invalid-symbol': 'That does not look like a Yahoo symbol.',
+  'invalid-isin': 'That is not a valid ISIN: check its letters and digits.',
+  'isin-not-found': 'No source knows that ISIN.',
+  'isin-not-supported': 'That ISIN is not a stock or an ETF, so it cannot be added.',
+  'lookup-limit-reached': 'Too many assets were added today. Try again tomorrow.'
 };

@@ -1,14 +1,19 @@
 import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Segmented } from '@/components/dashboard/segmented';
 import { ErrorNotice } from '@/components/error-notice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useInstrumentList, useInstrumentSections, type InstrumentSummary } from '@/hooks/data/market';
+import {
+  useInstrumentList,
+  useInstrumentSections,
+  useLookupInstrument,
+  type InstrumentSummary
+} from '@/hooks/data/market';
 import { useT } from '@/lib/i18n/use-t';
-import { CLASS_CHIPS, isAssetClass, type AssetClass } from '@/lib/market';
+import { CLASS_CHIPS, isAssetClass, isIsinLike, type AssetClass } from '@/lib/market';
 import { cn } from '@/lib/utils';
 import { InstrumentCard } from '@/pages/market/instrument-card';
 import { MarketDisclaimer } from '@/pages/market/market-disclaimer';
@@ -27,6 +32,28 @@ function CardGrid({ items }: { items: InstrumentSummary[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** An ISIN the catalogue does not list may still be a stock or an ETF: a person can ask for it to be looked up and added, and lands on its page. */
+function IsinLookup({ isin }: { isin: string }) {
+  const m = useT().market.explorer.lookup;
+  const navigate = useNavigate();
+  const lookup = useLookupInstrument();
+  const value = isin.trim().toUpperCase();
+  return (
+    <div className="space-y-2 rounded-lg border p-4 text-sm">
+      <p className="font-medium">{m.lead(value)}</p>
+      <p className="text-muted-foreground">{m.hint}</p>
+      <Button
+        variant="outline"
+        disabled={lookup.isPending}
+        onClick={() => lookup.mutate(value, { onSuccess: (instrument) => navigate(`/market/${instrument.key}`) })}
+      >
+        {lookup.isPending ? m.working : m.action}
+      </Button>
+      <ErrorNotice error={lookup.error} />
+    </div>
   );
 }
 
@@ -199,6 +226,7 @@ export function ExplorerPage() {
           {chipCounts && sectionTypes.length === 0 && (
             <p className="text-sm text-muted-foreground">{m.explorer.noResultsShort}</p>
           )}
+          {chipCounts && sectionTypes.length === 0 && isIsinLike(q) && <IsinLookup isin={q} />}
         </div>
       ) : (
         <>
@@ -206,6 +234,7 @@ export function ExplorerPage() {
           {list.data && items.length === 0 && (
             <p className="text-sm text-muted-foreground">{m.explorer.noResults(q)}</p>
           )}
+          {list.data && items.length === 0 && isIsinLike(q) && <IsinLookup isin={q} />}
           <CardGrid items={items} />
           <div ref={sentinel} />
           {hasNextPage && (

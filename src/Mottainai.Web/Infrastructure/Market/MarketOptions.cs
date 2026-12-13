@@ -13,6 +13,9 @@ public sealed class MarketOptions
     /// </summary>
     public bool AllowPersonalUseSources { get; set; } = true;
 
+    /// <summary>Instruments that may be added by ISIN in a rolling 24 hours (a search for a stock the catalogue does not list). 0 turns the lookup off.</summary>
+    public int IsinLookupsPerDay { get; set; } = 20;
+
     /// <summary>Sent to the sources that ask to be identified (Wikimedia, SEC-style). Generic on purpose: never a person's name or e-mail.</summary>
     public string UserAgent { get; set; } = "Mottainai-market/1.0 (private family finance app)";
 

@@ -27,6 +27,15 @@ public class AssetClassifierTests
     }
 
     [Theory]
+    [InlineData("Common Stock")]
+    [InlineData("ETP")]
+    public void OpenFigiTypes_AreUnderstood(string raw) =>
+        Classify(raw).AssetClass.ShouldBe(raw == "ETP" ? AssetClass.Etp : AssetClass.Stock);
+
+    [Fact]
+    public void AnEtpFromOpenFigi_HasNoKindNobodyStated() => Classify("ETP").EtpKind.ShouldBeNull();
+
+    [Theory]
     [InlineData("Cripto")]
     [InlineData("crypto")]
     public void Crypto(string raw) => Classify(raw).AssetClass.ShouldBe(AssetClass.Crypto);
