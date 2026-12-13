@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/aletc1/mottainai/compare/v0.1.0...v0.2.0) (2026-12-13)
+
+
+### Funcionalidades
+
+* **mercado:** añadir información de mercado para Claude (INV-2) ([#46](https://github.com/aletc1/mottainai/issues/46)) ([65e86cf](https://github.com/aletc1/mottainai/commit/65e86cf491182bd148cf0090c38372d35fe7ce9f))
+
 ## 0.1.0 (2026-12-13)
 
 
