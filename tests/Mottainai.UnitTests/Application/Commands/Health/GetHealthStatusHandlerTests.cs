@@ -60,6 +60,6 @@ public class GetHealthStatusHandlerTests
         configure(services);
         var provider = services.BuildServiceProvider();
 
-        return new GetHealthStatusHandler(provider.GetRequiredService<HealthCheckService>());
+        return new GetHealthStatusHandler(provider.GetRequiredService<HealthCheckService>(), new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()));
     }
 }
