@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Domain.Enums;
 
@@ -259,6 +260,26 @@ public class McpReadToolsTests(PostgresFixture postgres)
         preview.GetProperty("wouldChange").GetInt32().ShouldBe(0);
         (await rig.Family.QueryAsync(db => Task.FromResult((db.ClassificationRules.Count(), db.ChangeSets.Count())))).ShouldBe(ruleCount);
         seed.Taxes.ShouldNotBe(Guid.Empty);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task ARuleDraftedFromAMovementsIban_NeverHandsOutTheCounterpartyPseudonym()
+    {
+        await using var rig = await McpRig.CreateAsync(postgres);
+        await rig.NodeAsync(TreeKind.Category, "Housekeeping/Salary");
+        var iban = rig.Host.Factory.Services.GetRequiredService<Web.Application.Abstractions.IIbanHasher>().Hash("ES7921000813610123456789");
+        var pay = await rig.Family.AddTransactionAsync("Transferencia", -900m, "2026-03-28", iban: iban);
+        var saved = await rig.Family.AskAsync(m => m.Send(new Web.Application.Commands.Rules.SaveRule(
+            null, "From a movement", 100, true,
+            JsonDocument.Parse($$$"""{"all":[{"field":"counterpartyIban","op":"equals","value":{"fromTransaction":"{{{pay}}}"}}]}""").RootElement.Clone(),
+            JsonDocument.Parse("""{"setCategoryPath":"Housekeeping/Salary"}""").RootElement.Clone(), ChangeOrigin.Ui), McpRig.Ct));
+        saved.IsSuccess.ShouldBeTrue(saved.Code);
+
+        var rules = McpRig.TextOf(await rig.CallAsync("list_rules"));
+
+        rules.ShouldContain("From a movement");
+        rules.ShouldNotContain("\"hash\"");
     }
 
     [Fact]

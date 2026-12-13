@@ -40,6 +40,7 @@ public class ProtocolSecurityTests(PostgresFixture postgres)
         csp.ShouldContain("frame-ancestors 'none'");
         csp.ShouldContain("script-src 'self'");
         csp.ShouldNotContain("script-src 'self' 'unsafe-inline'");
+        csp.ShouldContain("img-src 'self' data: https:", Case.Sensitive, "the bank picker shows each bank's logo from the provider's host");
         response.Headers.GetValues("X-Content-Type-Options").Single().ShouldBe("nosniff");
         response.Headers.Contains("Referrer-Policy").ShouldBeTrue();
     }

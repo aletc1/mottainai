@@ -65,10 +65,10 @@ public sealed class ClientIdMetadataDocumentResolver(
             {
                 _failures.TryRemove(clientId, out _);
             }
-            else if (!result.Transient)
+            else if (!result.Transient && !cancellationToken.IsCancellationRequested && !options.Value.TrustedMetadataClientIds.Contains(clientId, StringComparer.Ordinal))
             {
-                // Only what is wrong with the CLIENT is remembered. A budget that ran out says nothing about it, and remembering it would keep Claude out for 5 minutes
-                // after anyone else's flood.
+                // Only what is wrong with the CLIENT is remembered. A budget that ran out says nothing about it, a caller who hung up says nothing about the document, and
+                // Claude's own id is shared by every family: one slow answer or one aborted request must never keep all of them out for 5 minutes.
                 Remember(clientId, result.Reason!);
             }
 

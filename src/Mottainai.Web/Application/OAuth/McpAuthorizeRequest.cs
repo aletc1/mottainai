@@ -11,7 +11,8 @@ public sealed record McpAuthorizeRequest(string LocalUrl, string ClientId, strin
 {
     public const string Path = "/oauth/authorize";
 
-    private const int MaxLength = 4096;
+    // The same ceiling as the sign-in's return URL: a longer request would be dropped on the way back from signing in.
+    private const int MaxLength = 2048;
 
     public static bool TryParse(string? value, out McpAuthorizeRequest request)
     {

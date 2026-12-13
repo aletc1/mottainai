@@ -37,10 +37,12 @@ public static class RateLimitingExtensions
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     HttpMethods.IsPost(context.Request.Method) && context.Request.Path.Equals("/oauth/register", StringComparison.OrdinalIgnoreCase)
                         ? RateLimitPartition.GetFixedWindowLimiter("oauth-register:" + ClientKey(context), _ => Window(20, TimeSpan.FromHours(1)))
-                        : context.Request.Path.StartsWithSegments("/oauth")
-                            ? RateLimitPartition.GetFixedWindowLimiter("oauth:" + ClientKey(context), _ => Window(60))
-                            : context.Request.Path.StartsWithSegments("/.well-known")
-                                ? RateLimitPartition.GetFixedWindowLimiter("discovery:" + ClientKey(context), _ => Window(120))
+                        : context.Request.Path.StartsWithSegments("/oauth/authorize")
+                            ? RateLimitPartition.GetFixedWindowLimiter("oauth-authorize:" + ClientKey(context), _ => Window(60))
+                            // Token, revoke and discovery are called by Claude's backend, whose few egress addresses are shared by every Claude user: a per-address window
+                            // would throttle unrelated families. Their abuse is limited elsewhere (single-use codes, rotating refresh tokens, per-connection limits).
+                            : context.Request.Path.StartsWithSegments("/oauth") || context.Request.Path.StartsWithSegments("/.well-known")
+                                ? RateLimitPartition.GetFixedWindowLimiter("oauth-backend:" + ClientKey(context), _ => Window(1200))
                                 : RateLimitPartition.GetNoLimiter("none")),
                 // Creating and previewing invitations is tighter: a token must not be guessable by trying.
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>

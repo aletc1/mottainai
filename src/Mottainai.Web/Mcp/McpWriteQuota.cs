@@ -6,7 +6,7 @@ namespace Mottainai.Web.Mcp;
 
 /// <summary>
 /// A lower budget for tools that change something, per connection and per person (a second connection does not double it). Taken only after the scope check, so a
-/// refused call costs nothing. Spent calls are refused as a tool error that says how long to wait, which a model can act on; a bare HTTP 429 mid-conversation it cannot.
+/// call refused for lack of scope costs nothing. One refused by the person's window may already have spent a permit of its connection's: a small, bounded leak. Spent calls are refused as a tool error that says how long to wait, which a model can act on; a bare HTTP 429 mid-conversation it cannot.
 /// </summary>
 public sealed class McpWriteQuota(IOptions<McpOptions> options) : IDisposable
 {

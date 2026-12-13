@@ -182,7 +182,7 @@ public class ClientRegistrationTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task AnUnreachableHost_IsRefused_AndTheFailureIsRememberedWithItsOriginalReason()
+    public async Task AnUnreachableHost_IsRefusedWithAFixedReason_AndNothingIsRememberedAgainstClaudesSharedId()
     {
         await using var s = await NewSetupAsync();
         s.Metadata.Respond = _ => throw new HttpRequestException("connection refused: secret-internal-detail");
@@ -195,7 +195,7 @@ public class ClientRegistrationTests(PostgresFixture postgres)
         firstBody.ShouldContain("metadata-document-unreachable");
         firstBody.ShouldNotContain("secret-internal-detail");
         secondBody.ShouldContain("metadata-document-unreachable");
-        s.Metadata.Fetches.ShouldBe(1, "the second attempt is answered from memory");
+        s.Metadata.Fetches.ShouldBe(2, "Claude's own id is shared by every family, so a failure is never remembered against it (other ids are: see the resolver's unit tests)");
     }
 
     [Fact]

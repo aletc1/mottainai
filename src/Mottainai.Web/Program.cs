@@ -44,6 +44,7 @@ app.UseExceptionHandler();
 
 // Before authentication: the provider callbacks are answered inside the authentication middleware, so only a global limiter reaches them.
 app.UseRateLimiter();
+app.UseMiddleware<DiscoveryKillSwitchMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {

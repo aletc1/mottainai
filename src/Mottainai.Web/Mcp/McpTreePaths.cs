@@ -112,7 +112,8 @@ public sealed class McpTreePaths(IMediator mediator)
         switch (node)
         {
             case JsonObject obj:
-                if (obj.ContainsKey("hash") && obj.ContainsKey("masked"))
+                // An IBAN is stored as {hash, masked}, or as {hash} alone when the rule was drafted from a movement; either way the hash is a stable pseudonym of one counterparty.
+                if (obj.ContainsKey("hash") && obj.All(p => p.Key is "hash" or "masked"))
                 {
                     obj.Remove("hash");
                 }

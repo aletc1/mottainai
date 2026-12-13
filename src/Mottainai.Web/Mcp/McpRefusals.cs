@@ -90,6 +90,7 @@ public static class McpRefusals
         ["not-for-mcp"] = "That change set is too large for a connection to apply or undo (the limit is 2,000 movements). Do it in the app, or propose a smaller one.",
         ["write-access-needed"] = "This connection was not granted write access. Disconnect and connect again, leaving \"Change how it is classified\" ticked.",
         ["unknown-tool"] = "There is no such tool.",
+        ["tool-unavailable"] = "That tool is not available to this connection.",
         ["both-or-neither"] = "Give exactly one of the alternatives named in the tool description.",
     };
 

@@ -6,13 +6,14 @@ namespace Mottainai.Web.Hosting;
 /// on purpose (the bank callback sets its own <c>Referrer-Policy</c>).
 /// <para>
 /// <c>style-src 'unsafe-inline'</c> is for the inline style attributes of Radix components; <c>script-src 'self'</c> holds because the built
-/// <c>index.html</c> has no inline script and the service worker registration is an external file. S10's PWA work must keep it that way.
+/// <c>index.html</c> has no inline script and the service worker registration is an external file. S10's PWA work must keep it that way. <c>img-src</c> allows any https image because the bank picker shows each bank's logo from the provider's own host (an image
+/// cannot run code; nothing else loads from a remote origin).
 /// </para>
 /// </summary>
 public sealed class SecurityHeadersMiddleware(RequestDelegate next)
 {
     private const string ContentSecurityPolicy =
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; "
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; worker-src 'self'; "
         + "manifest-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'";
 
     public Task InvokeAsync(HttpContext context)

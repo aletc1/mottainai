@@ -78,6 +78,35 @@ public class ClientIdMetadataDocumentResolverTests
     }
 
     [Fact]
+    public async Task AFailureOfClaudesOwnSharedId_IsNeverRemembered_SoOneBlipCannotLockOutEveryFamily()
+    {
+        var failing = true;
+        var rig = NewRig(() => failing ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : Valid(), ClientId);
+
+        var blip = await rig.Resolver.ResolveAsync(ClientId, CancellationToken.None);
+        failing = false;
+        var next = await rig.Resolver.ResolveAsync(ClientId, CancellationToken.None);
+
+        blip.Ok.ShouldBeFalse();
+        next.Ok.ShouldBeTrue("the very next request is served: nothing was remembered against the shared id");
+        rig.Http.Fetches.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task AFailureWhileTheCallerHungUp_IsNotRememberedAgainstTheClient()
+    {
+        var rig = NewRig(() => new HttpResponseMessage(HttpStatusCode.NotFound));
+        using var aborted = new CancellationTokenSource();
+        await aborted.CancelAsync();
+
+        await rig.Resolver.ResolveAsync(ClientId, aborted.Token).ContinueWith(_ => { }, TaskScheduler.Default);
+        var later = await rig.Resolver.ResolveAsync(ClientId, CancellationToken.None);
+
+        later.Reason.ShouldBe("metadata-document-not-ok");
+        rig.Http.Fetches.ShouldBe(1, "the aborted attempt left nothing behind, so the next one fetched");
+    }
+
+    [Fact]
     public async Task ARealFailure_IsRemembered_SoARetryCostsNoFetch()
     {
         var rig = NewRig(() => new HttpResponseMessage(HttpStatusCode.NotFound));

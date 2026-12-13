@@ -47,7 +47,7 @@ public static partial class McpFilters
 
             if (access is null || !caller.IsConnected)
             {
-                return await Finish(Refusal(McpRefusals.Describe(context.MatchedPrimitive is null ? "unknown-tool" : "unknown-tool")), "denied");
+                return await Finish(Refusal(McpRefusals.Describe(caller.IsConnected ? "tool-unavailable" : "unknown-tool")), "denied");
             }
 
             if (!caller.Allows(access.Value))

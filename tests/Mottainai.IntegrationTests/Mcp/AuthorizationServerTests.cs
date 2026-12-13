@@ -265,10 +265,14 @@ public class AuthorizationServerTests(PostgresFixture postgres)
         var authorize = await s.Browser.GetAsync(s.Client.AuthorizeUrl());
         var refresh = await s.Client.RefreshAsync(tokens.RefreshToken!);
         var metadata = await s.Browser.GetAsync("/.well-known/oauth-protected-resource/mcp");
+        var serverMetadata = await s.Browser.GetAsync("/.well-known/oauth-authorization-server");
+        var openIdMetadata = await s.Browser.GetAsync("/.well-known/openid-configuration");
 
         Location(authorize).ShouldContain("error=invalid_client");
         refresh.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         metadata.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        serverMetadata.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        openIdMetadata.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]
