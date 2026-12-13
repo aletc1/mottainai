@@ -30,6 +30,14 @@ public class YahooParserTests
     }
 
     [Fact]
+    public void History_ThatIsNotDaily_IsRefused_BecauseCoarserBarsWouldCorruptEveryMetric()
+    {
+        using var document = MarketFixtures.Json("yahoo", "chart-degraded.json");
+
+        Should.Throw<MarketSourceException>(() => YahooParser.ParseHistory("ACME.MC", document)).Code.ShouldBe("schema-changed");
+    }
+
+    [Fact]
     public void History_AnotherShape_IsSchemaChanged()
     {
         using var document = System.Text.Json.JsonDocument.Parse("""{"something":"else"}""");

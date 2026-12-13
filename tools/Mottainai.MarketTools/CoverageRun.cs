@@ -21,7 +21,7 @@ internal static class CoverageRun
     {
         await using var services = ToolHost.BuildServices(args);
         var options = services.GetRequiredService<IOptions<MarketOptions>>().Value;
-        var size = int.TryParse(Commands.Option(args, "--size"), out var s) ? s : 200;
+        var size = int.TryParse(Commands.Option(args, "--size"), out var s) ? s : 30;
         var types = (Commands.Option(args, "--types") ?? "stock,etp").Split(',');
         var useReference = args.Contains("--reference");
 
@@ -47,10 +47,11 @@ internal static class CoverageRun
         Console.WriteLine($"sample: {sample.Count} instruments ({string.Join(", ", sample.GroupBy(a => a.Class).Select(g => $"{g.Key}={g.Count()}"))})");
         var rows = sample.Select(a => new CoverageRow(a)).ToList();
 
-        await ResolveSymbolsAsync(services, rows, xetra, cancellationToken);
-        await CheckQuotesAsync(services, rows, cancellationToken);
-        await CheckHistoryAsync(services, rows, cancellationToken);
-        await CheckProfilesAndDescriptionsAsync(services, rows, options, cancellationToken);
+        // Each source has its own pace and its own failures: they run side by side, so one source answering 429 never holds up another.
+        await Task.WhenAll(
+            YahooAsync(services, rows, xetra, cancellationToken),
+            ProfilesAsync(services, rows, options, cancellationToken),
+            WikipediaAsync(services, rows, cancellationToken));
 
         Report(rows, useReference);
         await File.WriteAllTextAsync(
@@ -80,6 +81,14 @@ internal static class CoverageRun
         var step = Math.Max(1, pool.Count / Math.Max(1, size));
 
         return pool.Where((_, index) => index % step == 0).Take(size).Select(i => new SampleAsset(i.Isin, i.Name, @class));
+    }
+
+    // OpenFIGI gives the symbols that Yahoo then prices, so those two go one after the other (inside their own lane).
+    private static async Task YahooAsync(IServiceProvider services, List<CoverageRow> rows, IReadOnlyList<XetraInstrument> xetra, CancellationToken cancellationToken)
+    {
+        await ResolveSymbolsAsync(services, rows, xetra, cancellationToken);
+        await CheckQuotesAsync(services, rows, cancellationToken);
+        await CheckHistoryAsync(services, rows, cancellationToken);
     }
 
     private static async Task ResolveSymbolsAsync(IServiceProvider services, List<CoverageRow> rows, IReadOnlyList<XetraInstrument> xetra, CancellationToken cancellationToken)
@@ -131,7 +140,7 @@ internal static class CoverageRun
             Console.WriteLine($"  quotes failed: {ex.Code}");
             foreach (var row in rows)
             {
-                row.Errors.Add($"quote:{ex.Code}");
+                row.AddError($"quote:{ex.Code}");
             }
         }
     }
@@ -147,12 +156,14 @@ internal static class CoverageRun
             try
             {
                 var history = await provider.GetDailyHistoryAsync(row.Symbol!, cancellationToken);
+                row.Bars = history.Bars.Count;
                 row.HasHistory1Y = history.Bars.Count >= 240 && history.Bars[^1].Date.DayNumber - history.Bars[0].Date.DayNumber >= 360;
                 consecutiveFailures = 0;
             }
             catch (MarketSourceException ex)
             {
-                row.Errors.Add($"history:{ex.Code}");
+                row.AddError($"history:{ex.Code}");
+                row.HasHistory1Y = ex.Code == "not-found" ? false : null; // refused is not "no"
                 consecutiveFailures = ex.Code == "not-found" ? 0 : consecutiveFailures + 1;
                 if (consecutiveFailures >= 10)
                 {
@@ -163,44 +174,57 @@ internal static class CoverageRun
         }
     }
 
-    private static async Task CheckProfilesAndDescriptionsAsync(IServiceProvider services, List<CoverageRow> rows, MarketOptions options, CancellationToken cancellationToken)
+    private static async Task ProfilesAsync(IServiceProvider services, List<CoverageRow> rows, MarketOptions options, CancellationToken cancellationToken)
     {
         var profiles = services.GetServices<ICompanyProfileSource>().ToList();
-        var wikipedia = services.GetRequiredService<IAssetDescriptionSource>();
         var finnhub = !string.IsNullOrWhiteSpace(options.Finnhub.ApiKey);
         var fmp = !string.IsNullOrWhiteSpace(options.Fmp.ApiKey);
-        Console.WriteLine($"profiles (finnhub={finnhub}, fmp={fmp}) and Wikipedia for {rows.Count} instruments (paced)…");
-
-        foreach (var row in rows)
+        if (!finnhub && !fmp)
         {
-            if (row.Asset.Class == "stock" && (finnhub || fmp))
-            {
-                foreach (var source in profiles.Where(p => p.Source == MarketSources.Finnhub ? finnhub : fmp))
-                {
-                    try
-                    {
-                        if (await source.GetProfileAsync(row.Asset.Isin, row.Symbol?.Split('.')[0], cancellationToken) is { Sector: not null } or { Industry: not null })
-                        {
-                            row.HasProfile = true;
-                            break;
-                        }
+            return;
+        }
 
-                        row.HasProfile ??= false;
-                    }
-                    catch (MarketSourceException ex)
+        foreach (var row in rows.Where(r => r.Asset.Class == "stock"))
+        {
+            foreach (var source in profiles.Where(p => p.Source == MarketSources.Finnhub ? finnhub : fmp))
+            {
+                try
+                {
+                    if (await source.GetProfileAsync(row.Asset.Isin, row.Symbol?.Split('.')[0], cancellationToken) is { Sector: not null } or { Industry: not null })
                     {
-                        row.Errors.Add($"{source.Source}:{ex.Code}");
+                        row.HasProfile = true;
+                        break;
                     }
+
+                    row.HasProfile ??= false;
+                }
+                catch (MarketSourceException ex)
+                {
+                    row.AddError($"{source.Source}:{ex.Code}");
                 }
             }
+        }
+    }
 
+    private static async Task WikipediaAsync(IServiceProvider services, List<CoverageRow> rows, CancellationToken cancellationToken)
+    {
+        var wikipedia = services.GetRequiredService<IAssetDescriptionSource>();
+        var consecutiveFailures = 0;
+        foreach (var row in rows)
+        {
             try
             {
                 row.HasDescription = await wikipedia.GetAsync(row.Asset.Isin, row.Asset.WikidataId, cancellationToken) is not null;
+                consecutiveFailures = 0;
             }
             catch (MarketSourceException ex)
             {
-                row.Errors.Add($"wikipedia:{ex.Code}");
+                row.AddError($"wikipedia:{ex.Code}");
+                if (++consecutiveFailures >= 8)
+                {
+                    Console.WriteLine($"  stopping the Wikipedia check: 8 failures in a row ({ex.Code}). The rest is not measured.");
+                    break;
+                }
             }
         }
     }
@@ -208,14 +232,16 @@ internal static class CoverageRun
     private static void Report(List<CoverageRow> rows, bool reference)
     {
         Console.WriteLine();
-        Console.WriteLine("type       n    symbol  quote  history>=1y  profile(measured)  wikipedia   quote+history   rule(>=90%)");
+        Console.WriteLine("type       n    symbol  quote  history>=1y(measured)  profile(measured)  wikipedia(measured)  quote+history(of n)  rule(>=90%)");
         foreach (var group in rows.GroupBy(r => r.Asset.Class))
         {
             var n = group.Count();
             string Pct(int count, int of) => of == 0 ? "n/a" : $"{100.0 * count / of:0}%";
             var measured = group.Where(r => r.HasProfile is not null).ToList();
-            var both = group.Count(r => r.HasQuote && r.HasHistory1Y);
-            Console.WriteLine($"{group.Key,-9} {n,4}  {Pct(group.Count(r => r.Symbol is not null), n),6}  {Pct(group.Count(r => r.HasQuote), n),5}  {Pct(group.Count(r => r.HasHistory1Y), n),11}  {Pct(measured.Count(r => r.HasProfile == true), measured.Count),8}({measured.Count,3})     {Pct(group.Count(r => r.HasDescription), n),6}      {Pct(both, n),8}      {(n > 0 && 100.0 * both / n >= 90 ? "yes" : "NO")}");
+            var both = group.Count(r => r.HasQuote && r.HasHistory1Y == true);
+            var historyMeasured = group.Count(r => r.HasHistory1Y is not null);
+            var wikiMeasured = group.Count(r => r.HasDescription is not null);
+            Console.WriteLine($"{group.Key,-9} {n,4}  {Pct(group.Count(r => r.Symbol is not null), n),6}  {Pct(group.Count(r => r.HasQuote), n),5}  {Pct(group.Count(r => r.HasHistory1Y == true), historyMeasured),7}({historyMeasured,3})  {Pct(measured.Count(r => r.HasProfile == true), measured.Count),8}({measured.Count,3})     {Pct(group.Count(r => r.HasDescription == true), wikiMeasured),6}({wikiMeasured,3})      {Pct(both, n),8}      {(n > 0 && 100.0 * both / n >= 90 ? "yes" : "NO")}");
         }
 
         Console.WriteLine();
@@ -227,10 +253,10 @@ internal static class CoverageRun
             Console.WriteLine("reference assets (flags only):");
             foreach (var row in rows.Where(r => r.Asset.Ticker is not null || r.Asset.Symbol is not null))
             {
-                Console.WriteLine($"  {row.Asset.Isin,-13} {row.Asset.Class,-9} symbol={(row.Symbol is null ? "NO" : "yes")} quote={Flag(row.HasQuote)} history1y={Flag(row.HasHistory1Y)} wikipedia={Flag(row.HasDescription)} ticker-rule={(row.DisplayTicker is null ? "n/a" : row.DisplayTicker == row.Asset.Ticker ? "match" : "MISMATCH")}");
+                Console.WriteLine($"  {row.Asset.Isin,-13} {row.Asset.Class,-9} symbol={(row.Symbol is null ? "NO" : "yes")} quote={Flag(row.HasQuote)} history1y={Flag(row.HasHistory1Y)}({row.Bars} bars) wikipedia={Flag(row.HasDescription)} ticker-rule={(row.DisplayTicker is null ? "n/a" : row.DisplayTicker == row.Asset.Ticker ? "match" : "MISMATCH")}");
             }
         }
     }
 
-    private static string Flag(bool value) => value ? "yes" : "NO";
+    private static string Flag(bool? value) => value is null ? "not measured" : value.Value ? "yes" : "NO";
 }

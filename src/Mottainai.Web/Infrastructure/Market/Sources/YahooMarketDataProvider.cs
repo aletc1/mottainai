@@ -7,7 +7,7 @@ namespace Mottainai.Web.Infrastructure.Market.Sources;
 /// Yahoo Finance through the unofficial endpoints yfinance uses. Personal use only (<c>Market:AllowPersonalUseSources</c>). Calls are paced and retried
 /// (GET only) by the pipeline; a rejected crumb is renewed once.
 /// </summary>
-public sealed class YahooMarketDataProvider(HttpClient http, YahooSession session, IOptions<MarketOptions> options) : IMarketDataProvider
+public sealed class YahooMarketDataProvider(HttpClient http, YahooSession session, IOptions<MarketOptions> options, TimeProvider clock) : IMarketDataProvider
 {
     private const string Source = MarketSources.Yahoo;
     private const int QuoteBatchSize = 50;
@@ -26,7 +26,9 @@ public sealed class YahooMarketDataProvider(HttpClient http, YahooSession sessio
 
     public async Task<DailyHistory> GetDailyHistoryAsync(string symbol, CancellationToken cancellationToken)
     {
-        using var document = await GetJsonAsync($"v8/finance/chart/{Uri.EscapeDataString(symbol)}?range=max&interval=1d&events=div", withCrumb: false, cancellationToken);
+        // Not range=max: with it Yahoo silently answers monthly or quarterly bars whatever the interval says. An explicit period (what yfinance sends) keeps them daily.
+        var to = clock.GetUtcNow().ToUnixTimeSeconds();
+        using var document = await GetJsonAsync($"v8/finance/chart/{Uri.EscapeDataString(symbol)}?period1=0&period2={to}&interval=1d&events=div", withCrumb: false, cancellationToken);
 
         return YahooParser.ParseHistory(symbol, document);
     }

@@ -12,26 +12,25 @@ public static class YahooParser
     {
         var result = ChartResult(document);
         var meta = result.Get("meta");
+        // Yahoo answers coarser bars than asked when it feels like it (range=max): bars of another granularity would corrupt every metric, so they are refused.
+        if (meta.Get("dataGranularity").Text() is { } granularity && granularity != "1d")
+        {
+            throw new MarketSourceException(Source, "schema-changed");
+        }
+
         var offset = meta.Get("gmtoffset").Long() ?? 0;
         var timestamps = result.Get("timestamp");
         var quote = result.Get("indicators").Get("quote").At(0);
         var adjusted = result.Get("indicators").Get("adjclose").At(0).Get("adjclose");
 
+        var (opens, highs, lows, closes, volumes, adjCloses) = (Column(quote.Get("open")), Column(quote.Get("high")), Column(quote.Get("low")), Column(quote.Get("close")), Column(quote.Get("volume")), Column(adjusted));
         var bars = new List<DailyBar>();
         var index = 0;
         foreach (var stamp in timestamps.Items())
         {
-            var close = quote.Get("close").At(index).Decimal();
-            if (close is { } c && JsonElementDate(stamp, offset) is { } date)
+            if (At(closes, index) is { } c && JsonElementDate(stamp, offset) is { } date)
             {
-                bars.Add(new DailyBar(
-                    date,
-                    quote.Get("open").At(index).Decimal(),
-                    quote.Get("high").At(index).Decimal(),
-                    quote.Get("low").At(index).Decimal(),
-                    c,
-                    adjusted.At(index).Decimal() ?? c,
-                    quote.Get("volume").At(index).Long()));
+                bars.Add(new DailyBar(date, At(opens, index), At(highs, index), At(lows, index), c, At(adjCloses, index) ?? c, (long?)At(volumes, index)));
             }
 
             index++;
@@ -140,6 +139,11 @@ public static class YahooParser
         // 0 means "does not pay", which is the same as nothing to show.
         return rate is null or 0 && yield is null or 0 && payout is null or 0 && exDate is null ? null : new DividendStats(rate is 0 ? null : rate, yield is 0 ? null : yield, payout is 0 ? null : payout, exDate);
     }
+
+    // JsonElement's array indexer walks from the start: a column of 11,000 daily bars is read once into a list instead.
+    private static List<decimal?> Column(JsonElement? array) => [.. array.Items().Select(e => ((JsonElement?)(e.ValueKind == JsonValueKind.Null ? null : e)).Decimal())];
+
+    private static decimal? At(List<decimal?> column, int index) => index < column.Count ? column[index] : null;
 
     private static DateOnly? JsonElementDate(JsonElement stamp, long offset) =>
         stamp.TryGetInt64(out var seconds) ? DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeSeconds(seconds + offset).UtcDateTime) : null;

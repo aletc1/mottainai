@@ -9,7 +9,8 @@
           "fullExchangeName": "Madrid",
           "instrumentType": "EQUITY",
           "gmtoffset": 3600,
-          "regularMarketPrice": 10.5
+          "regularMarketPrice": 10.5,
+          "dataGranularity": "1d"
         },
         "timestamp": [
           1767600000,
