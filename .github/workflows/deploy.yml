@@ -4,7 +4,7 @@
 # the workflow token does not start other workflows. A manual run (workflow_dispatch) redeploys main as it is.
 # The deployment runs the same checks as a pull request, unless the pull request that was just merged already passed exactly those
 # checks on exactly this code (job "tested"): then they are not run twice. The release pull request is opened by the workflow
-# token, so it gets no CI run of its own and the checks always run for it.
+# token, so it gets no CI run of its own; but it changes only version files, so for it the job checks the commit before it instead.
 #
 # Authentication is OIDC federation: the job gets a short-lived token from GitHub and exchanges it for an Azure token of
 # the identity created by infra/bootstrap/bootstrap.sh. No client secret exists. The federated credential only accepts
@@ -66,22 +66,36 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           echo "skip_ci=false" >> "$GITHUB_OUTPUT"
+          # Is this commit the squash merge of a pull request whose last CI run succeeded on exactly this code?
+          tested_in_pr() {
+            sha="$1"
+            commit="$(gh api "repos/$REPO/commits/$sha")"
+            [ "$(jq '.parents | length' <<<"$commit")" = 1 ] || { echo "$sha is not a squash commit: CI runs."; return 1; }
+            parent="$(jq -r '.parents[0].sha' <<<"$commit")"
+            pr="$(gh api "repos/$REPO/commits/$sha/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | first // empty')"
+            [ -n "$pr" ] || { echo "No merged pull request for $sha: CI runs."; return 1; }
+            head="$(jq -r '.head.sha' <<<"$pr")"
+            status="$(gh api "repos/$REPO/compare/$parent...$head" --jq '.status')"
+            { [ "$status" = ahead ] || [ "$status" = identical ]; } || { echo "The pull request of $sha was not up to date with main ($status): CI runs."; return 1; }
+            [ "$(jq -r '.commit.tree.sha' <<<"$commit")" = "$(gh api "repos/$REPO/commits/$head" --jq '.commit.tree.sha')" ] \
+              || { echo "The merged code of $sha differs from the pull request's: CI runs."; return 1; }
+            conclusion="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&per_page=30" \
+              --jq '[.workflow_runs[]] | sort_by(.created_at) | last | .conclusion // empty')"
+            [ "$conclusion" = success ] || { echo "The last CI run of the pull request of $sha is '$conclusion': CI runs."; return 1; }
+            echo "Pull request $(jq -r '.number' <<<"$pr") passed CI on the exact code of $sha."
+          }
           decide() {
             [ "$GITHUB_EVENT_NAME" = push ] || { echo "Not a push (manual run): CI runs."; return 1; }
             commit="$(gh api "repos/$REPO/commits/$GITHUB_SHA")"
             [ "$(jq '.parents | length' <<<"$commit")" = 1 ] || { echo "Not a squash commit: CI runs."; return 1; }
-            parent="$(jq -r '.parents[0].sha' <<<"$commit")"
-            pr="$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | first // empty')"
-            [ -n "$pr" ] || { echo "No merged pull request for this commit: CI runs."; return 1; }
-            head="$(jq -r '.head.sha' <<<"$pr")"
-            status="$(gh api "repos/$REPO/compare/$parent...$head" --jq '.status')"
-            { [ "$status" = ahead ] || [ "$status" = identical ]; } || { echo "The pull request was not up to date with main ($status): CI runs."; return 1; }
-            [ "$(jq -r '.commit.tree.sha' <<<"$commit")" = "$(gh api "repos/$REPO/commits/$head" --jq '.commit.tree.sha')" ] \
-              || { echo "The merged code differs from the pull request's: CI runs."; return 1; }
-            conclusion="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&per_page=30" \
-              --jq '[.workflow_runs[]] | sort_by(.created_at) | last | .conclusion // empty')"
-            [ "$conclusion" = success ] || { echo "The last CI run of the pull request is '$conclusion': CI runs."; return 1; }
-            echo "Pull request $(jq -r '.number' <<<"$pr") passed CI on this exact code: not running it again."
+            # The release pull request has no CI run of its own (it is opened with the workflow token) but it carries no code either: when
+            # it changes nothing but the files Release Please writes, the code is that of the commit before it, so that one must be tested.
+            target="$GITHUB_SHA"
+            if jq -e '(.files | length) > 0 and (.files | length) < 300 and all(.files[].filename; . == "CHANGELOG.md" or . == "version.txt" or . == ".release-please-manifest.json")' <<<"$commit" >/dev/null; then
+              target="$(jq -r '.parents[0].sha' <<<"$commit")"
+              echo "Release commit (only version files changed): checking the commit before it, $target."
+            fi
+            tested_in_pr "$target"
           }
           if decide; then echo "skip_ci=true" >> "$GITHUB_OUTPUT"; fi
 
@@ -175,7 +189,14 @@ jobs:
       - name: Publish the image
         run: |
           image="$(azd env get-value AZURE_CONTAINER_REGISTRY_ENDPOINT)/mottainai-web:${GITHUB_SHA}"
-          azd publish web --to "$image" --no-prompt
+          # The build pulls its base images from mcr.microsoft.com, which now and then answers 503: try again a few times before failing the
+          # release. Publishing the same tag twice is harmless.
+          for attempt in 1 2 3; do
+            azd publish web --to "$image" --no-prompt && break
+            [ "$attempt" = 3 ] && exit 1
+            echo "azd publish failed (attempt $attempt of 3); trying again in $((attempt * 30)) s."
+            sleep $((attempt * 30))
+          done
           echo "WEB_IMAGE=$image" >> "$GITHUB_ENV"
 
       - name: Migrate the database
