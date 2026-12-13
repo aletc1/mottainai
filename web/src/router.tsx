@@ -67,6 +67,15 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import('@/pages/explore/explore-page')).ExplorePage }),
             handle: { filters: true }
           },
+          {
+            // Market data (INV-1): global reference data, not the family's. The pages load on demand with their charts.
+            path: '/market',
+            lazy: async () => ({ Component: (await import('@/pages/market/explorer-page')).ExplorerPage })
+          },
+          {
+            path: '/market/:key',
+            lazy: async () => ({ Component: (await import('@/pages/market/asset-page')).AssetPage })
+          },
           { path: '/connectors', element: <ConnectorsPage /> },
           { path: '/connectors/new', element: <ConnectorWizard /> },
           { path: '/banks', element: <BanksPage /> },

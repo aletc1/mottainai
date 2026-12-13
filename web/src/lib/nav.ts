@@ -7,6 +7,7 @@ import {
   KeyRound,
   Landmark,
   ReceiptText,
+  TrendingUp,
   Tags,
   UserCog,
   Users,
@@ -45,6 +46,10 @@ export function navGroups(session: Session | null | undefined): NavGroup[] {
         { to: '/accounts', label: 'Accounts', icon: Wallet },
         { to: '/transactions', label: 'Transactions', icon: ReceiptText }
       ]
+    },
+    {
+      label: 'Investing',
+      items: [{ to: '/market', label: 'Mercado', icon: TrendingUp }]
     },
     {
       label: 'Classification',

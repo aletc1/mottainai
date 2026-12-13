@@ -123,7 +123,20 @@ const messages: Record<string, string> = {
   'change-set-not-applied': 'This change was not applied, so there is nothing to undo.',
   'change-set-not-undoable': 'A merge cannot be undone as a whole.',
   'changed-since-draft': 'A movement changed while this was being applied. Nothing was changed: try again.',
-  'change-set-too-large': 'That would change too many movements at once. Narrow the filter.'
+  'change-set-too-large': 'That would change too many movements at once. Narrow the filter.',
+  // Market (INV-1): the market pages are in Spanish, the administration in English
+  'instrument-not-found': 'No encontramos ese activo.',
+  'invalid-type': 'Ese tipo de activo no existe.',
+  'invalid-page': 'Esa página no es válida.',
+  'invalid-range': 'Ese periodo no es válido.',
+  'invalid-basis': 'Esa base de rentabilidad no es válida.',
+  'invalid-currency': 'Esa divisa no está disponible.',
+  'invalid-simulation': 'Revisa los importes y los años de la simulación.',
+  'no-history': 'Este activo no tiene histórico suficiente.',
+  'run-already-active': 'That run is already queued or running.',
+  'invalid-kind': 'That kind of run does not exist.',
+  'invalid-scope': 'That venue is not valid for this kind of run.',
+  'invalid-symbol': 'That does not look like a Yahoo symbol.'
 };
 
 export function describeError(code: string | undefined | null): string {

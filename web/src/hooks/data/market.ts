@@ -1,0 +1,249 @@
+import { keepPreviousData, useInfiniteQuery, useQueries } from '@tanstack/react-query';
+import { useGet } from '@/hooks/core';
+import { apiRequest } from '@/lib/api';
+import type { AssetClass } from '@/lib/market';
+
+export interface InstrumentSummary {
+  key: string;
+  isin: string | null;
+  name: string;
+  subtitle: string | null;
+  assetClass: AssetClass;
+  etpKind: string | null;
+  ticker: string | null;
+  country: string | null;
+  logoUrl: string | null;
+  derivatives: string[];
+}
+
+export interface InstrumentPage {
+  items: InstrumentSummary[];
+  total: number;
+  /** `all` and one entry per class; they follow the search text and the derivatives filter, not the type. */
+  counts: Record<string, number>;
+}
+
+export interface Quote {
+  price: number;
+  change: number | null;
+  /** In percent: 0.4 is 0,4 %. */
+  changePercent: number | null;
+  dayLow: number | null;
+  dayHigh: number | null;
+  low52Week: number | null;
+  high52Week: number | null;
+  previousClose: number | null;
+  volume: number | null;
+  exchange: string | null;
+  currency: string;
+  originalCurrency: string;
+  marketTime: string | null;
+  source: string;
+  fetchedAt: string;
+  marketOpen: boolean;
+}
+
+/** Fractions (0.147 is 14,7 %), in the currency the instrument is quoted in. */
+export interface RiskMetrics {
+  asOfDate: string;
+  yearsOfHistory: number;
+  annualisedReturn10Y: number | null;
+  annualisedReturn5Y: number | null;
+  volatility: number | null;
+  maxDrawdown: number | null;
+  bestYear: number | null;
+  bestYearReturn: number | null;
+  worstYear: number | null;
+  worstYearReturn: number | null;
+  totalReturn: number | null;
+  worst12Months: number | null;
+  returnRiskRatio: number | null;
+  positiveMonthsPct: number | null;
+  currency: string | null;
+  computedAt: string;
+}
+
+export interface KeyData {
+  sector: string | null;
+  industry: string | null;
+  country: string | null;
+  website: string | null;
+  exchange: string | null;
+  currency: string | null;
+  ticker: string | null;
+  isin: string | null;
+  sources: string[];
+  fetchedAt: string | null;
+}
+
+export interface Dividends {
+  distribution: 'distributing' | 'accumulating' | 'unknown';
+  annualRate: number | null;
+  yield: number | null;
+  payoutRatio: number | null;
+  nextExDate: string | null;
+  trailingTwelveMonths: number | null;
+  currency: string | null;
+  events: { exDate: string; amount: number; currency: string | null }[];
+  source: string | null;
+  fetchedAt: string | null;
+}
+
+export interface About {
+  title: string;
+  text: string;
+  language: string;
+  sourceUrl: string;
+  licence: string;
+  fetchedAt: string;
+}
+
+export interface CatalogueData {
+  source: string;
+  rawType: string;
+  sectorText: string | null;
+  country: string | null;
+  issuer: string | null;
+  indices: string[];
+  derivatives: string[];
+  fetchedAt: string;
+}
+
+export type PageBlock = 'chart' | 'quote' | 'risk' | 'simulator' | 'dividends' | 'keyData' | 'about' | 'catalogue';
+export type Basis = 'TotalReturn' | 'PriceOnly';
+
+export interface InstrumentDetail {
+  header: InstrumentSummary;
+  isActive: boolean;
+  currency: string | null;
+  brokerUrl: string | null;
+  cannotBeBought: boolean;
+  blocks: PageBlock[];
+  quote: Quote | null;
+  risk: Partial<Record<Basis, RiskMetrics>>;
+  keyData: KeyData | null;
+  dividends: Dividends | null;
+  about: About | null;
+  catalogue: CatalogueData | null;
+  notices: string[];
+}
+
+export type Range = '1D' | '1M' | '6M' | '1Y' | '5Y' | 'MAX';
+
+export interface History {
+  range: Range;
+  basis: Basis;
+  currency: string | null;
+  originalCurrency: string | null;
+  points: { at: string; value: number }[];
+  source: string | null;
+  fetchedAt: string | null;
+  marketOpen: boolean;
+  notice: string | null;
+}
+
+export interface Simulation {
+  basis: Basis;
+  years: number;
+  currency: string | null;
+  originalCurrency: string | null;
+  result: {
+    startMonth: string;
+    months: number;
+    contributed: number;
+    todayMonthly: number;
+    todayLumpSum: number;
+    truncated: boolean;
+    points: { date: string; contributed: number; monthly: number; lumpSum: number }[];
+  };
+}
+
+export const PAGE_SIZE = 24;
+
+export interface SearchFilters {
+  q: string;
+  type: AssetClass | 'all';
+  derivatives: boolean;
+}
+
+function searchPath(filters: SearchFilters, page: number, size: number) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) });
+  if (filters.q) params.set('q', filters.q);
+  if (filters.type !== 'all') params.set('type', filters.type);
+  if (filters.derivatives) params.set('derivatives', 'true');
+  return `/api/market/instruments?${params}`;
+}
+
+/** The explorer's list, a page at a time. The counts of the first page are the chips. */
+export function useInstrumentList(filters: SearchFilters, enabled = true) {
+  return useInfiniteQuery<InstrumentPage, Error>({
+    queryKey: ['market', 'list', filters],
+    queryFn: ({ pageParam, signal }) =>
+      apiRequest<InstrumentPage>('GET', searchPath(filters, pageParam as number, PAGE_SIZE), { signal }),
+    initialPageParam: 1,
+    getNextPageParam: (last, pages) => (pages.length * PAGE_SIZE < last.total ? pages.length + 1 : undefined),
+    placeholderData: keepPreviousData,
+    enabled
+  });
+}
+
+/** The first few of each type, for the "by type" view. */
+export function useInstrumentSections(
+  types: AssetClass[],
+  filters: Omit<SearchFilters, 'type'>,
+  size: number,
+  enabled: boolean
+) {
+  return useQueries({
+    queries: types.map((type) => ({
+      queryKey: ['market', 'section', type, filters.q, filters.derivatives, size],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        apiRequest<InstrumentPage>('GET', searchPath({ ...filters, type }, 1, size), { signal }),
+      enabled
+    }))
+  });
+}
+
+export function useInstrument(key: string | undefined, currency: string, enabled: boolean) {
+  return useGet<InstrumentDetail>(
+    ['market', 'instrument', key, currency],
+    `/api/market/instruments/${encodeURIComponent(key ?? '')}?currency=${currency}`,
+    { enabled }
+  );
+}
+
+export function useHistory(key: string, range: Range, basis: Basis, currency: string, open: boolean) {
+  const path = `/api/market/instruments/${encodeURIComponent(key)}/history?range=${range}&basis=${basis}&currency=${currency}`;
+  return useQueries({
+    queries: [
+      {
+        queryKey: ['market', 'history', key, range, basis, currency],
+        queryFn: ({ signal }: { signal: AbortSignal }) => apiRequest<History>('GET', path, { signal }),
+        placeholderData: keepPreviousData,
+        // The intraday chart follows the market only while it is open; a hidden tab is never polled (the default).
+        refetchInterval: range === '1D' && open ? 60_000 : false
+      }
+    ]
+  })[0];
+}
+
+export function useSimulation(
+  key: string,
+  initial: number,
+  monthly: number,
+  years: number,
+  basis: Basis,
+  currency: string
+) {
+  const path = `/api/market/instruments/${encodeURIComponent(key)}/simulation?initial=${initial}&monthly=${monthly}&years=${years}&basis=${basis}&currency=${currency}`;
+  return useQueries({
+    queries: [
+      {
+        queryKey: ['market', 'simulation', key, initial, monthly, years, basis, currency],
+        queryFn: ({ signal }: { signal: AbortSignal }) => apiRequest<Simulation>('GET', path, { signal }),
+        placeholderData: keepPreviousData,
+        retry: false
+      }
+    ]
+  })[0];
+}
