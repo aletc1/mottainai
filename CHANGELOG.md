@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/aletc1/mottainai/compare/v0.5.0...v0.6.0) (2026-12-14)
+
+
+### Funcionalidades
+
+* **mercado:** calcular el embudo semanal y el rango de valoración ([#66](https://github.com/aletc1/mottainai/issues/66)) ([4a137c6](https://github.com/aletc1/mottainai/commit/4a137c6fde7785358d1d6cb935fd4e42b0a4dbd5))
+* **mercado:** guardar mercado de origen, sector y cuentas anuales ([#63](https://github.com/aletc1/mottainai/issues/63)) ([ce73843](https://github.com/aletc1/mottainai/commit/ce7384381264a2caf16e02fc3d3e5ba22ab7e09e))
+
 ## [0.5.0](https://github.com/aletc1/mottainai/compare/v0.4.0...v0.5.0) (2026-12-14)
 
 
