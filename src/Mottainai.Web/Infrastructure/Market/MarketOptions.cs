@@ -54,7 +54,7 @@ public sealed class MarketOptions
     public int WarmupCount { get; set; } = 200;
 
     /// <summary>The currencies whose ECB rates are kept (for the € / $ toggle and for converting a history quoted in another currency).</summary>
-    public string[] FxCurrencies { get; set; } = ["USD", "GBP", "CHF", "JPY", "SEK", "DKK", "NOK", "CAD", "AUD"];
+    public string[] FxCurrencies { get; set; } = ["USD", "GBP", "CHF", "JPY", "SEK", "DKK", "NOK", "CAD", "AUD", "HKD", "SGD", "NZD", "KRW"];
 
     public Dictionary<string, ExchangeOptions> Exchanges { get; set; } = new(StringComparer.Ordinal);
 
