@@ -36,6 +36,7 @@ const SOURCE_NAMES: Record<string, string> = {
   wikipedia: 'Wikipedia',
   ecb: 'ECB',
   xetra: 'Deutsche Börse (Xetra)',
+  frankfurt: 'Deutsche Börse (Frankfurt)',
   openfigi: 'OpenFIGI'
 };
 

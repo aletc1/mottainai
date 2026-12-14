@@ -441,7 +441,7 @@ done
 repository is public. The first sign-in whose e-mail matches (and that the provider vouches for: Google `email_verified`, Microsoft only personal accounts)
 becomes the administrator while none exists; from then on the identity key counts, not the e-mail. The administrator creates the family at `/admin`.
 
-**Market-data keys (INV-1, optional):** the market explorer reads prices from public sources. Yahoo, the ECB, Wikipedia and Xetra need no key; Finnhub (company
+**Market-data keys (INV-1, optional):** the market explorer reads prices from public sources. Yahoo, the ECB, Wikipedia, Xetra and Börse Frankfurt need no key; Finnhub (company
 profiles) and Financial Modeling Prep (fallback) and OpenFIGI (a higher rate) do. A source without a key is reported "not configured" and nothing fails at start-up.
 
 ```bash

@@ -22,7 +22,7 @@ internal sealed class MarketHarness : IAsyncDisposable
     private readonly TestDatabase _database;
     private readonly ServiceProvider _services;
 
-    private MarketHarness(TestDatabase database, ServiceProvider services, MutableClock clock, FakeMarketData data, FakeFigi figi, FakeXetra xetra, CapturingLoggerProvider logs)
+    private MarketHarness(TestDatabase database, ServiceProvider services, MutableClock clock, FakeMarketData data, FakeFigi figi, FakeXetra xetra, FakeFrankfurt frankfurt, CapturingLoggerProvider logs)
     {
         _database = database;
         _services = services;
@@ -30,6 +30,7 @@ internal sealed class MarketHarness : IAsyncDisposable
         Data = data;
         Figi = figi;
         Xetra = xetra;
+        Frankfurt = frankfurt;
         Logs = logs;
     }
 
@@ -40,6 +41,8 @@ internal sealed class MarketHarness : IAsyncDisposable
     public FakeFigi Figi { get; }
 
     public FakeXetra Xetra { get; }
+
+    public FakeFrankfurt Frankfurt { get; }
 
     public CapturingLoggerProvider Logs { get; }
 
@@ -60,6 +63,7 @@ internal sealed class MarketHarness : IAsyncDisposable
         var data = new FakeMarketData();
         var figi = new FakeFigi();
         var xetra = new FakeXetra();
+        var frankfurt = new FakeFrankfurt();
         var logs = new CapturingLoggerProvider();
         var options = new MarketOptions();
         configure?.Invoke(options);
@@ -74,6 +78,7 @@ internal sealed class MarketHarness : IAsyncDisposable
         services.AddSingleton<IMarketDataProvider>(data);
         services.AddSingleton<ISymbolResolver>(figi);
         services.AddSingleton<IXetraInstrumentSource>(xetra);
+        services.AddSingleton<IFrankfurtInstrumentSource>(frankfurt);
         services.AddSingleton<IFxRateSource>(new FakeFx());
         services.AddSingleton<IAssetDescriptionSource>(new NoDescriptions());
         services.AddSingleton<IEnumerable<ICompanyProfileSource>>([]);
@@ -82,7 +87,7 @@ internal sealed class MarketHarness : IAsyncDisposable
         services.AddSingleton<IBrokerCatalogSource, XetraSeedCatalogueSource>();
         services.AddMarketRefresh(schedulerEnabled: false, workerEnabled: false);
 
-        return new MarketHarness(database, services.BuildServiceProvider(), clock, data, figi, xetra, logs);
+        return new MarketHarness(database, services.BuildServiceProvider(), clock, data, figi, xetra, frankfurt, logs);
     }
 
     public MottainaiDbContext NewContext() => _database.NewContext();

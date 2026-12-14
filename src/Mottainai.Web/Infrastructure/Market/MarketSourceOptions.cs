@@ -12,10 +12,10 @@ public sealed class MarketSourceOptions
     /// <summary>Yahoo only: the page that hands out the session cookie the crumb needs.</summary>
     public string? CookieUrl { get; set; }
 
-    /// <summary>Xetra only: the page that links the CSV.</summary>
+    /// <summary>Xetra and Frankfurt: the page that links the CSV.</summary>
     public string? PageUrl { get; set; }
 
-    /// <summary>Xetra only: the address of the "All tradable instruments" CSV, which Deutsche Börse changes with each publication.</summary>
+    /// <summary>Xetra and Frankfurt: the address of the "All tradable instruments" CSV, which Deutsche Börse changes with each publication.</summary>
     public string? CsvUrl { get; set; }
 
     /// <summary>Wikipedia only: the Wikidata site that finds an entity by ISIN.</summary>

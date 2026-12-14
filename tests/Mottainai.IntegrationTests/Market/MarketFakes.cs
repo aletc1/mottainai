@@ -85,6 +85,13 @@ internal sealed class FakeXetra : IXetraInstrumentSource
     public Task<IReadOnlyList<XetraInstrument>> GetAllAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<XetraInstrument>>([.. Instruments]);
 }
 
+internal sealed class FakeFrankfurt : IFrankfurtInstrumentSource
+{
+    public List<XetraInstrument> Instruments { get; } = [];
+
+    public Task<IReadOnlyList<XetraInstrument>> GetAllAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<XetraInstrument>>([.. Instruments]);
+}
+
 internal sealed class FakeFx : IFxRateSource
 {
     public Task<IReadOnlyList<FxRatesDay>> GetLatestAsync(CancellationToken cancellationToken) =>

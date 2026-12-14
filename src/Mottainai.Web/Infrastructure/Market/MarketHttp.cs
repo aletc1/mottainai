@@ -45,6 +45,52 @@ public static class MarketHttp
         }
     }
 
+    /// <summary>
+    /// Like <see cref="SendForTextAsync"/> but hands the body to <paramref name="consume"/> as it arrives (headers first), so a 44 MB file is never one string. The pipeline's per-attempt
+    /// timeout ends with the headers: reading the body is bounded by the caller's token.
+    /// </summary>
+    public static async Task<T> SendForReaderAsync<T>(HttpClient http, string source, HttpRequestMessage request, Func<TextReader, CancellationToken, Task<T>> consume, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (CodeFor(response.StatusCode) is { } code)
+            {
+                throw new MarketSourceException(source, code);
+            }
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var reader = new StreamReader(stream, EncodingOf(response.Content.Headers.ContentType?.CharSet));
+
+            return await consume(reader, cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            throw new MarketSourceException(source, "network");
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new MarketSourceException(source, "network");
+        }
+        catch (TimeoutRejectedException)
+        {
+            throw new MarketSourceException(source, "timeout");
+        }
+    }
+
+    /// <summary>The charset the response declares, as <c>ReadAsStringAsync</c> would honour it; UTF-8 when it is absent or unknown to the runtime.</summary>
+    private static System.Text.Encoding EncodingOf(string? charset)
+    {
+        try
+        {
+            return charset is { Length: > 0 } ? System.Text.Encoding.GetEncoding(charset.Trim('"')) : System.Text.Encoding.UTF8;
+        }
+        catch (ArgumentException)
+        {
+            return System.Text.Encoding.UTF8;
+        }
+    }
+
     public static async Task<JsonDocument> SendForJsonAsync(HttpClient http, string source, HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var text = await SendForTextAsync(http, source, request, cancellationToken);

@@ -1,4 +1,5 @@
 using Mottainai.Web.Application.Market;
+using Mottainai.Web.Infrastructure.Market;
 using Mottainai.Web.Infrastructure.Market.Sources;
 
 namespace Mottainai.UnitTests.Infrastructure.Market;
@@ -84,6 +85,33 @@ public class OtherSourceParserTests
         instruments[0].ShouldBe(new XetraInstrument("XX0000000001", "ACM", "ACME ENERGIA SA", "EUR", "CS"));
         instruments[1].Mnemonic.ShouldBe("SWLD");
     }
+
+    [Fact]
+    public void Frankfurt_KeepsActiveStocksAndEtps_ReadsTheHomeMarket_AndSkipsBondsFundsAndLeavingRows()
+    {
+        var instruments = FrankfurtInstrumentSource.Parse(MarketFixtures.Text("frankfurt", "instruments.csv"));
+
+        instruments.ShouldBe(
+        [
+            new XetraInstrument("XX0000000001", "ACM", "ACME ENERGIA SA", "EUR", "CS", "XMAD"),
+            new XetraInstrument("XX0000000011", "TTK", "TOKYO TABACO KK", "EUR", "CS", "XTKS"),
+            new XetraInstrument("XX0000000002", "SWLD", "SAMPLE WORLD UCITS ETF", "EUR", "ETF", "XFRA"),
+        ]);
+    }
+
+    [Fact]
+    public async Task Frankfurt_StreamedLineByLine_GivesTheSameRowsAsTheString()
+    {
+        using var reader = new StringReader(MarketFixtures.Text("frankfurt", "instruments.csv"));
+
+        var streamed = await TradableInstrumentsCsv.ParseAsync(reader, MarketSources.Frankfurt, TestContext.Current.CancellationToken);
+
+        streamed.ShouldBe(FrankfurtInstrumentSource.Parse(MarketFixtures.Text("frankfurt", "instruments.csv")));
+    }
+
+    [Fact]
+    public void Frankfurt_NoHeader_IsSchemaChangedOfItsOwnSource() =>
+        Should.Throw<MarketSourceException>(() => FrankfurtInstrumentSource.Parse("Market:;XFRA\nnothing;useful")).ShouldSatisfyAllConditions(e => e.Code.ShouldBe("schema-changed"), e => e.SourceName.ShouldBe("frankfurt"));
 
     [Fact]
     public void Xetra_NoHeader_IsSchemaChanged() =>

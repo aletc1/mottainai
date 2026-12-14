@@ -11,6 +11,7 @@ public static class YahooSymbolMapper
     {
         ["SM"] = ".MC", ["GY"] = ".DE", ["GR"] = ".DE", ["FP"] = ".PA", ["NA"] = ".AS", ["LN"] = ".L", ["IM"] = ".MI", ["SW"] = ".SW",
         ["BB"] = ".BR", ["PL"] = ".LS", ["AV"] = ".VI", ["FH"] = ".HE", ["SS"] = ".ST", ["DC"] = ".CO", ["NO"] = ".OL", ["ID"] = ".IR",
+        ["JT"] = ".T", ["HK"] = ".HK", ["AT"] = ".AX", ["CT"] = ".TO", ["SP"] = ".SI", ["NZ"] = ".NZ", ["KS"] = ".KS",
         ["US"] = string.Empty, ["UN"] = string.Empty, ["UW"] = string.Empty, ["UQ"] = string.Empty, ["UA"] = string.Empty, ["UP"] = string.Empty, ["UR"] = string.Empty,
     };
 
@@ -22,7 +23,10 @@ public static class YahooSymbolMapper
         }
 
         // FIGI writes share classes as BRK/B; Yahoo as BRK-B.
-        return ticker.Trim().Replace('/', '-').Replace(' ', '-').ToUpperInvariant() + suffix;
+        var symbol = ticker.Trim().Replace('/', '-').Replace(' ', '-').ToUpperInvariant();
+
+        // Hong Kong numbers are four digits on Yahoo: FIGI's 700 is 0700.HK.
+        return (string.Equals(exchCode, "HK", StringComparison.OrdinalIgnoreCase) && symbol.Length < 4 && symbol.All(char.IsAsciiDigit) ? symbol.PadLeft(4, '0') : symbol) + suffix;
     }
 
     /// <summary>
@@ -45,7 +49,7 @@ public static class YahooSymbolMapper
         _ => "XNYS",
     };
 
-    /// <summary>The exchange where an ISIN's own market is: the one its country prefix points to; Xetra for the Irish and Luxembourg funds and anything else.</summary>
+    /// <summary>The exchange where an ISIN's own market is: the one its country prefix points to; Xetra for the Irish and Luxembourg funds and anything else. A company incorporated elsewhere than where it is listed (a Cayman company on the Hong Kong exchange) is still looked for on its German line first.</summary>
     public static string HomeExchange(string isin) => isin.Length < 2 ? "GY" : isin[..2].ToUpperInvariant() switch
     {
         "ES" => "SM",
@@ -62,6 +66,13 @@ public static class YahooSymbolMapper
         "DK" => "DC",
         "NO" => "NO",
         "US" => "US",
+        "JP" => "JT",
+        "HK" => "HK",
+        "AU" => "AT",
+        "CA" => "CT",
+        "SG" => "SP",
+        "NZ" => "NZ",
+        "KR" => "KS",
         _ => "GY",
     };
 

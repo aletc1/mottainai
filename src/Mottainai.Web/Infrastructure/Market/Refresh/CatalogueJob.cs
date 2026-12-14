@@ -93,9 +93,10 @@ public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSour
 
         // Listed before, not listed now: deactivated (and the explorer stops showing it), never deleted.
         var vanished = 0;
+        var byId = instruments.Values.ToDictionary(i => i.Id);
         foreach (var instrumentId in catalogue.Keys.Where(id => !seen.Contains(id)))
         {
-            var gone = instruments.Values.First(i => i.Id == instrumentId);
+            var gone = byId[instrumentId];
             if (gone.IsActive)
             {
                 gone.IsActive = false;
@@ -127,7 +128,7 @@ public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSour
         instrument.Venue ??= entry.Venue;
         instrument.Derivatives = entry.Derivatives;
         instrument.PopularityRank = entry.PopularityRank;
-        instrument.SearchText = SearchText.Normalise(entry.Name, instrument.DisplayTicker, entry.Isin, entry.Key);
+        instrument.SearchText = SearchText.Normalise([entry.Name, instrument.DisplayTicker, entry.Isin, entry.Key, .. entry.Aliases]);
         instrument.IsActive = true;
     }
 }

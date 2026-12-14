@@ -1,5 +1,5 @@
 // A fake of every market data source for the end-to-end tests: Yahoo (cookie, crumb, quotes, charts, quote summary), Finnhub, the ECB, OpenFIGI, the Xetra
-// instruments CSV, Wikidata and Wikipedia, all on one local port under one path prefix each. Everything is INVENTED: the instruments are made up, the prices
+// and Frankfurt instruments CSVs, Wikidata and Wikipedia, all on one local port under one path prefix each. Everything is INVENTED: the instruments are made up, the prices
 // are a deterministic random walk seeded by the symbol, and nothing here was copied from a real source (the repository is public).
 //
 // GET /__calls returns how many requests each source received, so a spec can prove that a page did not ask a source it must not ask.
@@ -24,6 +24,16 @@ const csv = [
   'Date Last Update;09.01.2026',
   'Product Status;Instrument Status;Instrument;ISIN;Product ID;Instrument ID;WKN;Mnemonic;MIC Code;Currency;Instrument Type',
   ...instruments.map((row) => row.join(';'))
+].join('\n');
+// Börse Frankfurt's file: the same layout with two more columns. It repeats an Xetra stock under another name (Xetra's row must win), adds a stock only Frankfurt lists
+// (a Tokyo share, as the real one does) and a bond, which the catalogue never takes.
+const frankfurtCsv = [
+  'Market:;XFRA',
+  'Date Last Update:;09.01.2026',
+  'Product Status;Instrument Status;Instrument;ISIN;Product ID;Instrument ID;WKN;Mnemonic;MIC Code;Currency;Instrument Type;Primary Market MIC Code',
+  'Active;Active;ALFA ENERGIA SA (FRANKFURT ROW);XX0000000001;1;11;A00001;ALF;XFRA;EUR;CS;XMAD',
+  'Active;Active;ZETA TOBACO TOKYO KK;XX0000000011;21;21;A00011;ZET;XFRA;EUR;CS;XTKS',
+  'Active;Active;ZETA 4 PCT 2030 BOND;XX0000000012;22;22;A00012;ZB4;XFRA;EUR;BOND;XFRA'
 ].join('\n');
 const byIsin = new Map(instruments.map((row) => [row[3], { name: row[2], ticker: row[7] }]));
 // The stocks that pay dividends in the fake; the ETFs "ACC" and the rest do not.
@@ -301,6 +311,11 @@ createServer(async (request, response) => {
           : { warning: 'No identifier found.' };
       })
     );
+  }
+
+  if (path === '/frankfurt/instruments.csv') {
+    count('frankfurt');
+    return send(response, 200, frankfurtCsv, 'text/csv');
   }
 
   if (path === '/xetra/instruments.csv') {
