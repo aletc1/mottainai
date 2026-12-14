@@ -12,7 +12,8 @@ public sealed record ComparisonResult(IReadOnlyList<FigureAgreement> Figures, IR
 
 /// <summary>
 /// The check of INV-5 that decides whether Yahoo and the official accounts tell the same story (admin only): per figure, the share of pairs within a tolerance, and the largest differences. Net debt and
-/// debt are left out on purpose: Yahoo counts lease liabilities, the official figure does not (a stated difference of definition, not an error).
+/// debt are left out on purpose: Yahoo counts lease liabilities, the official figure does not (a stated difference of definition, not an error). Capex and dividends paid are compared by size, because Yahoo
+/// stores them negative and the SEC's payment concepts are positive.
 /// </summary>
 public static class YahooComparison
 {
@@ -21,6 +22,8 @@ public static class YahooComparison
     public const int WorstCount = 5;
 
     private static readonly HashSet<string> Skipped = new(StringComparer.Ordinal) { FundamentalFigures.NetDebt, FundamentalFigures.TotalDebt, FundamentalFigures.LeaseObligations };
+
+    private static readonly HashSet<string> PaidOut = new(StringComparer.Ordinal) { FundamentalFigures.Capex, FundamentalFigures.DividendsPaid };
 
     public static ComparisonResult Compare(IEnumerable<(string Key, MarketFundamentalYear Yahoo, MarketFundamentalYear Official)> pairs)
     {
@@ -39,6 +42,8 @@ public static class YahooComparison
                     continue;
                 }
 
+                // Yahoo stores money paid out as a negative and the SEC's payment concepts are positive: the same payment, so only its size is compared.
+                (y, o) = PaidOut.Contains(figure) ? (Math.Abs(y), Math.Abs(o)) : (y, o);
                 differences.Add(new FigureDifference(key, official.FiscalYear, figure, Relative(y, o)));
             }
         }

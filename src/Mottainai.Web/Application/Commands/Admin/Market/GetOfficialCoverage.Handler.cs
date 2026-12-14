@@ -18,7 +18,7 @@ public sealed class GetOfficialCoverageHandler(IAppDbContext db) : IRequestHandl
         var linked = await db.MarketInstruments.AsNoTracking().Where(i => i.OfficialCompanyId != null)
             .Select(i => new { i.Id, i.Key, CompanyId = i.OfficialCompanyId!.Value }).ToListAsync(cancellationToken);
         var linkedCompanies = linked.Select(l => l.CompanyId).ToHashSet();
-        var official = (await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && y.CompanyId != null).ToListAsync(cancellationToken))
+        var official = (await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && y.CompanyId != null).WithoutNotes().ToListAsync(cancellationToken))
             .GroupBy(y => y.CompanyId!.Value).ToDictionary(g => g.Key, g => AnnualAccountsView.PreferredPerYear(g));
 
         string Region(HomeRegion? region) => region?.ToString() ?? string.Empty;
@@ -61,7 +61,7 @@ public sealed class GetOfficialCoverageHandler(IAppDbContext db) : IRequestHandl
         foreach (var chunk in ids.Chunk(2000))
         {
             var part = chunk.ToList();
-            yahoo.AddRange(await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && y.Source == AccountSources.Yahoo && part.Contains(y.InstrumentId)).ToListAsync(cancellationToken));
+            yahoo.AddRange(await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && y.Source == AccountSources.Yahoo && part.Contains(y.InstrumentId)).WithoutNotes().ToListAsync(cancellationToken));
         }
 
         var byInstrument = yahoo.GroupBy(y => y.InstrumentId!.Value).ToDictionary(g => g.Key, g => g.ToList());

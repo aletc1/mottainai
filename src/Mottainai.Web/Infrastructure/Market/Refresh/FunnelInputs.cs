@@ -37,7 +37,7 @@ public static class FunnelInputs
         foreach (var chunk in instruments.Select(i => i.Id).Chunk(YearsChunk))
         {
             var ids = chunk.Select(id => (Guid?)id).ToList();
-            var rows = await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && ids.Contains(y.InstrumentId)).ToListAsync(cancellationToken);
+            var rows = await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && ids.Contains(y.InstrumentId)).WithoutNotes().ToListAsync(cancellationToken);
             foreach (var group in rows.GroupBy(y => y.InstrumentId!.Value))
             {
                 byInstrument[group.Key] = [.. group];
@@ -48,7 +48,7 @@ public static class FunnelInputs
         foreach (var chunk in instruments.Where(i => i.OfficialCompanyId is not null).Select(i => i.OfficialCompanyId).Distinct().Chunk(YearsChunk))
         {
             var ids = chunk.ToList();
-            var rows = await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && ids.Contains(y.CompanyId)).ToListAsync(cancellationToken);
+            var rows = await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && ids.Contains(y.CompanyId)).WithoutNotes().ToListAsync(cancellationToken);
             foreach (var group in rows.GroupBy(y => y.CompanyId!.Value))
             {
                 byCompany[group.Key] = [.. group];

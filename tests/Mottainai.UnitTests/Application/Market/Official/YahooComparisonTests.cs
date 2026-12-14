@@ -54,6 +54,21 @@ public class YahooComparisonTests
         YahooComparison.Relative((decimal)yahoo, (decimal)official).ShouldBe((decimal)expected);
 
     [Fact]
+    public void MoneyPaidOut_IsComparedBySize_BecauseYahooStoresItNegativeAndTheSecPositive()
+    {
+        var result = YahooComparison.Compare(
+        [
+            ("a", Year("yahoo-fundamentals", 2024, "USD", (FundamentalFigures.Capex, -500m), (FundamentalFigures.DividendsPaid, -20m), (FundamentalFigures.NetIncome, -10m)),
+                  Year("sec", 2024, "USD", (FundamentalFigures.Capex, 500m), (FundamentalFigures.DividendsPaid, 20m), (FundamentalFigures.NetIncome, 10m))),
+        ]);
+
+        result.Figures.Single(f => f.Figure == FundamentalFigures.Capex).Within.ShouldBe(1);
+        result.Figures.Single(f => f.Figure == FundamentalFigures.DividendsPaid).Within.ShouldBe(1);
+        // A sign that really differs, on a figure that has one, is still a difference.
+        result.Figures.Single(f => f.Figure == FundamentalFigures.NetIncome).Within.ShouldBe(0);
+    }
+
+    [Fact]
     public void ThereAreAtMostFiveWorstDifferences()
     {
         var pairs = Enumerable.Range(0, 10).Select(i => ($"k{i}", Year("yahoo-fundamentals", 2024, "USD", (FundamentalFigures.NetIncome, 100m + i)), Year("sec", 2024, "USD", (FundamentalFigures.NetIncome, 100m)))).ToList();
