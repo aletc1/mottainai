@@ -2,6 +2,7 @@ using DispatchR;
 using Microsoft.AspNetCore.Mvc;
 using Mottainai.Web.Application.Commands.Investment;
 using Mottainai.Web.Application.Commands.Market;
+using Mottainai.Web.Controllers.Requests;
 using Mottainai.Web.Hosting;
 
 namespace Mottainai.Web.Controllers;
@@ -17,6 +18,15 @@ public sealed class MarketController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> Search([FromQuery] string? q, [FromQuery] string? type, [FromQuery] bool derivatives, [FromQuery] int page = 1, [FromQuery] int size = 24, CancellationToken cancellationToken = default)
     {
         var result = await mediator.Send(new SearchInstruments(q, type, derivatives, page, size), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Adds a stock or ETP the catalogue does not list, by its ISIN. An explicit action (a POST, behind the CSRF layers), never a side effect of a search.</summary>
+    [HttpPost("instruments/lookup")]
+    public async Task<IActionResult> Lookup([FromBody] LookupInstrumentRequest request, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new LookupInstrument(request.Isin), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }

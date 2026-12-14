@@ -4,4 +4,7 @@ namespace Mottainai.Web.Application.Market;
 public interface IMarketSettings
 {
     bool AllowPersonalUseSources { get; }
+
+    /// <summary>How many instruments people may add by ISIN in a rolling day, whoever asks: a guard on the shared catalogue, not a quota per person.</summary>
+    int IsinLookupsPerDay { get; }
 }

@@ -23,9 +23,10 @@ export const explore: Messages['explore'] = {
   seeEvolution: (name) => `Ver cómo evoluciona ${name} con el tiempo`,
   seeMovements: 'Ver los movimientos',
   internalNote: 'La lista incluye también transferencias internas y ahorro, que las cifras no cuentan.',
-  natureTitle: 'Fijos, esenciales, discrecionales',
+  natureTitle: 'Fijos, esenciales, discrecionales y variables',
   onlyNature: (label: string) => `Solo el gasto marcado como: ${label}`,
   clearNature: 'Ver todo el gasto',
+  natureHint: 'Marca una parte para ver solo las categorías que la forman y cómo se reparte entre ellas.',
   ofParent: (name: string) => `de ${name}`,
   ofWhole: (share: string) => `${share} del total`,
   shareOfAll: (share: string, total: string, direction: 'spend' | 'income') =>

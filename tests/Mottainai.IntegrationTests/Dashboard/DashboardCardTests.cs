@@ -80,6 +80,8 @@ public class DashboardCardTests(PostgresFixture postgres) : DashboardTestBase(po
         var cards = (await CardsAsync()).Cards;
 
         cards.Single(c => c.Title == "Overlap").OverlapCount.ShouldBe(2);
+        cards.Single(c => c.Title == "Overlap").AllTimeOverlapCount.ShouldBe(2);
+        cards.Single(c => c.Title == "No overlap").AllTimeOverlapCount.ShouldBe(0);
         cards.Single(c => c.Title == "No overlap").OverlapCount.ShouldBe(0);
     }
 
@@ -116,6 +118,58 @@ public class DashboardCardTests(PostgresFixture postgres) : DashboardTestBase(po
         Total((await CardsAsync(Scope("2026-03-01", "2026-03-31", joint: true))).Cards.Single().Rows[0]).ShouldBe(-200m);
         Total((await CardsAsync(Scope("2026-02-01", "2026-02-28"))).Cards.Single().Rows[0]).ShouldBe(-70m);
         (await CardsAsync(Scope("2026-03-01", "2026-03-31"))).Cards.Single().Rows.Select(r => r.Label).ShouldBe(["Groceries"]);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheAllTimeColumn_IsTheWholeHistory_WhateverThePeriod_AndStillFollowsTheHolder()
+    {
+        var (member, joint) = await AddMemberWithJointAccountAsync();
+        var groceries = await CategoryIdAsync("groceries.supermarket");
+        await AddAsync(-100m, "2026-03-05", groceries);
+        await AddAsync(-200m, "2026-03-06", groceries, account: joint);
+        await AddAsync(-70m, "2025-02-06", groceries);
+        await CreateAsync("Food", Row("Groceries", groceries));
+
+        var march = (await CardsAsync()).Cards.Single();
+        var holder = (await CardsAsync(Scope("2026-03-01", "2026-03-31", member))).Cards.Single();
+        var empty = (await CardsAsync(Scope("2024-01-01", "2024-01-31"))).Cards.Single();
+
+        march.ShowAllTime.ShouldBeTrue();
+        Total(march.Rows[0]).ShouldBe(-300m); // the period's figure is not touched
+        march.Rows[0].AllTimeTotals.Single().Total.ShouldBe(-370m);
+        march.Rows[0].AllTimeTotals.Single().Count.ShouldBe(3);
+        march.AllTimeTotals.Single().Total.ShouldBe(-370m);
+        march.AllTimeOverlapCount.ShouldBe(0);
+        holder.Rows[0].AllTimeTotals.Single().Total.ShouldBe(-100m); // half of the joint account: the other movements are on accounts the member does not hold
+        empty.Rows[0].Totals.ShouldBeEmpty();
+        empty.Rows[0].AllTimeTotals.Single().Total.ShouldBe(-370m);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task ACardCanOptOutOfTheAllTimeColumn_AndBackIn_WithoutTouchingItsRows()
+    {
+        var groceries = await CategoryIdAsync("groceries.supermarket");
+        await AddAsync(-100m, "2026-03-05", groceries);
+        var created = await H.AskAsync(m => m.Send(new CreateDashboardCard("Quiet", [Row("Groceries", groceries)], Ui, ShowAllTime: false), Ct));
+        created.IsSuccess.ShouldBeTrue(created.Code);
+        var id = created.Value!.Id;
+
+        var off = (await CardsAsync()).Cards.Single();
+        off.ShowAllTime.ShouldBeFalse();
+        off.Rows.Single().AllTimeTotals.ShouldBeEmpty();
+        Total(off.Rows.Single()).ShouldBe(-100m);
+
+        (await H.AskAsync(m => m.Send(new UpdateDashboardCard(id, null, null, Ui, ShowAllTime: true), Ct))).IsSuccess.ShouldBeTrue(); // the setting alone is a change
+        var on = (await CardsAsync()).Cards.Single();
+        on.ShowAllTime.ShouldBeTrue();
+        on.Rows.Single().AllTimeTotals.Single().Total.ShouldBe(-100m);
+        on.Rows.Select(r => r.Label).ShouldBe(["Groceries"]);
+
+        var again = await H.AskAsync(m => m.Send(new CreateDashboardCard("Default", [Row("Groceries", groceries)], Ui), Ct));
+        again.IsSuccess.ShouldBeTrue(again.Code);
+        (await CardsAsync()).Cards.Single(c => c.Title == "Default").ShowAllTime.ShouldBeTrue(); // on unless the person turns it off
     }
 
     [Fact]

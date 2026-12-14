@@ -21,9 +21,10 @@ export const explore = {
   seeEvolution: (name: string) => `See how ${name} evolves over time`,
   seeMovements: 'See the movements',
   internalNote: 'The list also holds internal transfers and savings, which the figures leave out.',
-  natureTitle: 'Fixed, essential, discretionary',
+  natureTitle: 'Fixed, essential, discretionary and variable',
   onlyNature: (label: string) => `Only the spending marked: ${label}`,
   clearNature: 'Show all spending',
+  natureHint: 'Tick a part to see only the categories that feed it, and how it is spread over them.',
   ofParent: (name: string) => `of ${name}`,
   ofWhole: (share: string) => `${share} of all`,
   shareOfAll: (share: string, total: string, direction: 'spend' | 'income') =>

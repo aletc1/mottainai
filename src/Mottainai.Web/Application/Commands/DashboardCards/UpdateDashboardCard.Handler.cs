@@ -15,7 +15,7 @@ public sealed class UpdateDashboardCardHandler(IAppDbContext db, ICurrentUser cu
             return Result.Fail(ErrorKind.NotFound, "card-not-found");
         }
 
-        if (request.Title is null && request.Rows is null)
+        if (request.Title is null && request.Rows is null && request.ShowAllTime is null)
         {
             // Nothing to change is a mistake of the caller, not an update (and not an audit row).
             return Result.Fail(ErrorKind.Invalid, "invalid-card");
@@ -41,7 +41,8 @@ public sealed class UpdateDashboardCardHandler(IAppDbContext db, ICurrentUser cu
         }
 
         card.Title = title;
-        db.AuditLog.Add(AuditEntries.Create(current.UserId, "dashboard.card.updated", clock.GetUtcNow(), nameof(Domain.Entities.DashboardCard), card.Id.ToString(), new { origin = request.Origin.ToString(), rows = rows.Count, replacedRows = request.Rows is not null }));
+        card.ShowAllTime = request.ShowAllTime ?? card.ShowAllTime;
+        db.AuditLog.Add(AuditEntries.Create(current.UserId, "dashboard.card.updated", clock.GetUtcNow(), nameof(Domain.Entities.DashboardCard), card.Id.ToString(), new { origin = request.Origin.ToString(), rows = rows.Count, replacedRows = request.Rows is not null, showAllTime = card.ShowAllTime }));
         await db.SaveChangesAsync(cancellationToken);
 
         return Result.Ok();

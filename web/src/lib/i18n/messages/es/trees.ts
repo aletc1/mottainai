@@ -36,7 +36,12 @@ export const trees: Messages['trees'] = {
     archive: 'Archivar',
     restore: 'Restaurar'
   },
-  nature: { Fixed: 'Fija', Essential: 'Esencial', Discretionary: 'Discrecional' },
+  nature: {
+    Fixed: 'Fija',
+    Essential: 'Esencial',
+    Discretionary: 'Discrecional',
+    Variable: 'Variable (según ingresos)'
+  },
   dialog: {
     rename: (name) => `Renombrar ${name}`,
     move: (name) => `Mover ${name} a…`,

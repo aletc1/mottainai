@@ -47,6 +47,10 @@ export const home: Messages['home'] = {
       'Sigue lo que te importa: una casa, tus préstamos, una suscripción. Una tarjeta suma los movimientos de una categoría y/o una etiqueta, y Claude puede crearla por ti.',
     noMovements: 'Sin movimientos en este periodo',
     total: 'Total',
+    caption: (title: string) => `${title}: lo que suma cada fila`,
+    concept: 'Fila',
+    period: 'Este periodo',
+    allTime: 'Desde siempre',
     overlap: (n: number) =>
       `${n} ${n === 1 ? 'movimiento se cuenta' : 'movimientos se cuentan'} en más de una fila, así que las filas suman más que los movimientos.`,
     sign: { net: 'neto', debit: 'dinero que sale', credit: 'dinero que entra' } as Record<string, string>,
@@ -55,6 +59,8 @@ export const home: Messages['home'] = {
       editTitle: 'Editar tarjeta',
       title: 'Título',
       hint: 'Cada fila suma los movimientos contabilizados de una categoría y/o una etiqueta, con sus subcategorías. Con las dos, un movimiento debe cumplir ambas.',
+      showAllTime: 'Mostrar la columna «desde siempre»',
+      showAllTimeHint: 'Junto al periodo, muestra lo que suma cada fila en todo el historial.',
       rows: 'Filas',
       label: 'Nombre',
       category: 'Categoría',
@@ -109,6 +115,10 @@ export const home: Messages['home'] = {
     moneyOut: 'Dinero que sale',
     subtotal: 'Subtotal o total',
     totalBelowZero: 'Total por debajo de cero',
+    readNote:
+      'Cada barra parte de cero y muestra ese paso por sí solo: verde es dinero que entra y rojo dinero que sale. La columna «Queda» guarda el saldo acumulado, paso a paso.',
+    balanceAfter: (balance) => `Queda: ${balance}`,
+    balance: 'Queda',
     caption: (currency: string) => `Adónde fue el dinero, en ${currency}`,
     step: 'Paso',
     amount: 'Importe',
@@ -116,7 +126,7 @@ export const home: Messages['home'] = {
     ownAccountsNote:
       'El dinero movido entre tus propias cuentas debería quedar en casi nada. Lo que sobra fue a una cuenta que no está conectada, o vino de ella.'
   },
-  natureTitle: 'Fijos, esenciales, discrecionales',
+  natureTitle: 'Fijos, esenciales, discrecionales y variables',
   banks: 'Bancos',
   connections: {
     allAccounts: 'Todas las cuentas',
@@ -125,6 +135,9 @@ export const home: Messages['home'] = {
     none: 'Todavía no hay ningún banco conectado.',
     connectOne: 'Conecta uno',
     lastSync: (ago) => `Última sincronización: ${ago}`,
+    caption: 'Bancos y cuentas, con el saldo que informa cada una',
+    account: 'Cuenta',
+    balance: 'Saldo',
     active: 'Activa'
   },
   kpi: {

@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ErrorNotice } from '@/components/error-notice';
 import { NatureSplit } from '@/components/dashboard/nature-split';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -43,12 +43,13 @@ export function CategoryExplorer({
   nodeParam: string | null;
   currency: string | null;
   goTo: (key: string | null) => string;
-  /** Only the spending of this part of the fixed / essential / discretionary split; `''` for all of it. */
+  /** Only the spending of this part of the fixed / essential / discretionary / variable split; `''` for all of it. */
   nature: NatureKey | '';
   /** The explorer address for a part of the split (null for all spending), keeping the place in the tree. */
   natureTo: (nature: NatureKey | null) => string;
 }) {
   const messages = useT();
+  const navigate = useNavigate();
   const t = messages.explore;
   const dashboardT = messages.dashboard;
   const { period, holder, api, search } = useDashboardFilters();
@@ -95,7 +96,8 @@ export function CategoryExplorer({
   }));
 
   const leaf = key !== null && isLeaf(index, key);
-  const natureSplit = natureOfSubtree(index, key);
+  // With a part ticked the tree only holds that part, so at the top the card keeps showing the whole period's split: the other parts to tick, and what the ticked one is of the total.
+  const natureSplit = nature && !key ? block.nature : natureOfSubtree(index, key);
   const nodeId = node && node.kind !== 'Uncategorised' ? node.id : null;
   const sign = direction === 'income' ? 'credit' : 'debit';
   // The list inside the page and the link to the full list are the same filter, so the two counts agree.
@@ -198,17 +200,19 @@ export function CategoryExplorer({
       </div>
 
       <div className="space-y-4">
-        {direction === 'spend' && !nature && (
+        {direction === 'spend' && (
           <Card>
             <CardHeader>
               <CardTitle>{t.natureTitle}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-3">
+              <p className="text-xs text-muted-foreground">{t.natureHint}</p>
               <NatureSplit
                 nature={natureSplit}
                 currency={block.currency}
                 showTotal={false}
-                exploreTo={natureTo}
+                selected={nature}
+                onSelect={(part) => navigate(natureTo(part))}
                 movementsTo={(part) => movementsLink(period, holder, { ...narrowing, nature: part, status: 'Booked' })}
               />
             </CardContent>

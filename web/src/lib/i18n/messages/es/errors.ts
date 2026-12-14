@@ -143,5 +143,9 @@ export const errors: Messages['errors'] = {
   'run-already-active': 'Esa ejecución ya está en cola o en curso.',
   'invalid-kind': 'Ese tipo de ejecución no existe.',
   'invalid-scope': 'Ese mercado no es válido para este tipo de ejecución.',
-  'invalid-symbol': 'Eso no parece un símbolo de Yahoo.'
+  'invalid-symbol': 'Eso no parece un símbolo de Yahoo.',
+  'invalid-isin': 'Ese ISIN no es válido: revisa sus letras y dígitos.',
+  'isin-not-found': 'Ninguna fuente conoce ese ISIN.',
+  'isin-not-supported': 'Ese ISIN no es una acción ni un ETF, así que no se puede añadir.',
+  'lookup-limit-reached': 'Hoy se han añadido demasiados activos. Inténtalo mañana.'
 };

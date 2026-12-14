@@ -36,12 +36,20 @@ public class McpDashboardCardToolsTests(PostgresFixture postgres)
         rows[1].GetProperty("tagPath").GetString().ShouldBe("Casa");
         rows.Select(r => r.GetProperty("totals")[0].GetProperty("total").GetDecimal()).ShouldBe([-250m, -250m]);
         card.GetProperty("overlapCount").GetInt32().ShouldBe(1); // the same movement is in both rows
+        card.GetProperty("showAllTime").GetBoolean().ShouldBeTrue();
+        rows[0].GetProperty("allTimeTotals")[0].GetProperty("total").GetDecimal().ShouldBe(-250m); // the whole history, beside the period
 
         (await rig.JsonAsync("update_dashboard_card", new() { ["id"] = id, ["title"] = "Mi casa" })).GetProperty("updated").GetBoolean().ShouldBeTrue();
         await rig.JsonAsync("update_dashboard_card", new() { ["id"] = id, ["rows"] = new[] { Row("Only taxes", category: "Housekeeping/Taxes") } });
         var changed = (await rig.JsonAsync("list_dashboard_cards", new() { ["from"] = "2026-03-01", ["to"] = "2026-03-31" })).GetProperty("cards")[0];
         changed.GetProperty("title").GetString().ShouldBe("Mi casa");
         changed.GetProperty("rows").GetArrayLength().ShouldBe(1);
+
+        await rig.JsonAsync("update_dashboard_card", new() { ["id"] = id, ["showAllTime"] = false });
+        var quiet = (await rig.JsonAsync("list_dashboard_cards", new() { ["from"] = "2026-03-01", ["to"] = "2026-03-31" })).GetProperty("cards")[0];
+        quiet.GetProperty("showAllTime").GetBoolean().ShouldBeFalse();
+        quiet.GetProperty("rows")[0].GetProperty("allTimeTotals").GetArrayLength().ShouldBe(0);
+        quiet.GetProperty("rows").GetArrayLength().ShouldBe(1); // the setting alone left the rows as they were
 
         (await rig.JsonAsync("delete_dashboard_card", new() { ["id"] = id })).GetProperty("deleted").GetBoolean().ShouldBeTrue();
         (await rig.JsonAsync("list_dashboard_cards")).GetProperty("cards").GetArrayLength().ShouldBe(0);
@@ -60,7 +68,7 @@ public class McpDashboardCardToolsTests(PostgresFixture postgres)
         (await rig.RefusalAsync("create_dashboard_card", NewCard("Bad sign", Row("a", category: "Housekeeping/Taxes", sign: "sideways")))).ShouldContain("net, debit or credit");
         (await rig.RefusalAsync("create_dashboard_card", NewCard("Nowhere", Row("a", category: "Nope/Nothing")))).ShouldContain("Nope/Nothing");
         (await rig.RefusalAsync("update_dashboard_card", new() { ["id"] = Guid.NewGuid(), ["title"] = "x" })).ShouldContain("list_dashboard_cards");
-        (await rig.RefusalAsync("update_dashboard_card", new() { ["id"] = Guid.NewGuid() })).ShouldContain("title, rows, or both");
+        (await rig.RefusalAsync("update_dashboard_card", new() { ["id"] = Guid.NewGuid() })).ShouldContain("the all-time setting");
         (await rig.RefusalAsync("delete_dashboard_card", new() { ["id"] = Guid.NewGuid() })).ShouldContain("does not exist");
     }
 

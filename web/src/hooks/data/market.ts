@@ -308,6 +308,17 @@ export function useInstrumentAnalysis(key: string, version: number | null, enabl
   );
 }
 
+/** Adds a stock or ETF the catalogue does not list, by its ISIN, and answers with the instrument (its `key` is the address of its page). */
+export function useLookupInstrument() {
+  const queryClient = useQueryClient();
+  return useApiMutation(
+    (isin: string) => apiRequest<InstrumentSummary>('POST', '/api/market/instruments/lookup', { body: { isin } }),
+    async () => {
+      await queryClient.invalidateQueries({ queryKey: ['market'] });
+    }
+  );
+}
+
 export function useDeleteInstrumentAnalysis(key: string) {
   const queryClient = useQueryClient();
   return useApiMutation(

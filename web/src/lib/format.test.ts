@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  amountTone,
   formatAgo,
   formatChange,
   formatDate,
@@ -12,6 +13,20 @@ import {
 
 // Intl puts a no-break space before the currency symbol; compare with ordinary spaces.
 const plain = (value: string) => value.replace(/[\u00a0\u202f]/g, ' ');
+
+describe('amountTone', () => {
+  it('is red for money out, green for money in, and nothing for zero', () => {
+    expect(amountTone(-12.5)).toBe('text-destructive');
+    expect(amountTone(40)).toContain('text-emerald');
+    expect(amountTone(0)).toBe('');
+  });
+
+  it('judges what is shown: an amount that rounds to 0,00 has no colour', () => {
+    expect(amountTone(-0.004)).toBe('');
+    expect(amountTone(0.004)).toBe('');
+    expect(amountTone(-0.006)).toBe('text-destructive');
+  });
+});
 
 describe('formatMoney', () => {
   it('never shows a sign on nothing', () => {

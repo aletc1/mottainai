@@ -33,7 +33,12 @@ export const trees = {
     archive: 'Archive',
     restore: 'Restore'
   },
-  nature: { Fixed: 'Fixed', Essential: 'Essential', Discretionary: 'Discretionary' } as Record<string, string>,
+  nature: {
+    Fixed: 'Fixed',
+    Essential: 'Essential',
+    Discretionary: 'Discretionary',
+    Variable: 'Variable (follows income)'
+  } as Record<string, string>,
   dialog: {
     rename: (name: string) => `Rename ${name}`,
     move: (name: string) => `Move ${name} to…`,

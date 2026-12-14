@@ -15,7 +15,7 @@ public sealed class TreeWriteTools(IMediator mediator, McpTreePaths paths)
     public Task<object> CreateCategory(
         [Description("The full path of the category.")] string path,
         [Description("Expense, Income, Transfer, Saving or Refund. Top-level only.")] string? kind = null,
-        [Description("Fixed, Essential or Discretionary. Omitted: inherited from the parent.")] string? nature = null,
+        [Description("Fixed, Essential, Discretionary or Variable (spending that follows income: income tax, VAT). Omitted: inherited from the parent.")] string? nature = null,
         [Description("A colour like #1a2b3c.")] string? color = null,
         CancellationToken cancellationToken = default) =>
         McpTreeEdits.CreateAsync(mediator, paths, TreeKind.Category, path, McpTreeEdits.ParseKind(kind), McpTreeEdits.ParseNature(nature), color, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class TreeWriteTools(IMediator mediator, McpTreePaths paths)
         [Description("Move it to the top level.")] bool moveToTopLevel = false,
         [Description("true archives it with its subtree (history kept), false restores it.")] bool? archive = null,
         [Description("A colour like #1a2b3c; an empty string clears it.")] string? color = null,
-        [Description("Fixed, Essential or Discretionary.")] string? nature = null,
+        [Description("Fixed, Essential, Discretionary or Variable (spending that follows income: income tax, VAT).")] string? nature = null,
         [Description("Take the parent's nature again.")] bool inheritNature = false,
         CancellationToken cancellationToken = default) =>
         McpTreeEdits.UpdateAsync(mediator, paths, TreeKind.Category, id, path, rename, moveToParentPath, moveToTopLevel, archive, color, nature, inheritNature, cancellationToken);

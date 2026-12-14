@@ -6,4 +6,6 @@ namespace Mottainai.Web.Infrastructure.Market;
 public sealed class MarketSettings(IOptions<MarketOptions> options) : IMarketSettings
 {
     public bool AllowPersonalUseSources => options.Value.AllowPersonalUseSources;
+
+    public int IsinLookupsPerDay => options.Value.IsinLookupsPerDay;
 }

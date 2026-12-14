@@ -15,6 +15,9 @@ public sealed class DashboardCard : ITenantScoped, ITimestamped
     /// <summary>Where the card sits among the family's cards, lowest first.</summary>
     public int Position { get; set; }
 
+    /// <summary>Whether the card also shows, beside the period's figure, what each row adds up to over the whole history. On by default; a card that does not want the extra column turns it off.</summary>
+    public bool ShowAllTime { get; set; } = true;
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

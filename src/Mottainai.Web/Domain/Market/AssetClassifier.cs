@@ -24,6 +24,8 @@ public static class AssetClassifier
         {
             "accion" or "stock" or "cs" or "common stock" or "aktie" => Rule(AssetClass.Stock),
             "etf" => Rule(AssetClass.Etp, EtpKind.Etf),
+            // OpenFIGI's "ETP" covers funds, commodities and notes alike: an ETP whose kind nobody stated has none.
+            "etp" => Rule(AssetClass.Etp),
             "etc" => Rule(AssetClass.Etp, EtpKind.Etc),
             "etn" => Rule(AssetClass.Etp, EtpKind.Etn),
             "cripto" or "crypto" or "kryptowaehrung" => Rule(AssetClass.Crypto),

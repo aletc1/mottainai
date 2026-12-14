@@ -85,7 +85,13 @@ describe('a family with no "uncategorised" node of its own', () => {
   ]);
 
   it('has no children under the merged part, and so no endless walk', () => {
-    expect(natureOfSubtree(bare, null)).toEqual({ fixed: 900, essential: 0, discretionary: 0, unassigned: 40 });
+    expect(natureOfSubtree(bare, null)).toEqual({
+      fixed: 900,
+      essential: 0,
+      discretionary: 0,
+      variable: 0,
+      unassigned: 40
+    });
     expect(levelItems(bare, 'uncategorised', 'spend')).toEqual([]);
     expect(isLeaf(bare, 'uncategorised')).toBe(true);
     expect(levelItems(bare, null, 'spend').map((i) => [i.key, i.hasChildren])).toEqual([
@@ -115,8 +121,15 @@ describe('natureOfSubtree', () => {
       fixed: 650,
       essential: 250,
       discretionary: 120,
+      variable: 0,
       unassigned: 40 - 30
     });
-    expect(natureOfSubtree(index, 'viv')).toEqual({ fixed: 650, essential: 250, discretionary: 0, unassigned: 0 });
+    expect(natureOfSubtree(index, 'viv')).toEqual({
+      fixed: 650,
+      essential: 250,
+      discretionary: 0,
+      variable: 0,
+      unassigned: 0
+    });
   });
 });

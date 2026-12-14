@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.0](https://github.com/aletc1/mottainai/compare/v0.3.0...v0.4.0) (2026-12-13)
+
+
+### Funcionalidades
+
+* **categorias:** añadir la naturaleza variable para el gasto que sigue a los ingresos ([#56](https://github.com/aletc1/mottainai/issues/56)) ([96b3e64](https://github.com/aletc1/mottainai/commit/96b3e64f050b6155740d93645ff05457983f7ca7)), closes [#55](https://github.com/aletc1/mottainai/issues/55)
+
+## [0.3.0](https://github.com/aletc1/mottainai/compare/v0.2.0...v0.3.0) (2026-12-13)
+
+
+### Funcionalidades
+
+* **mercado:** añadir al mercado un valor buscado por su ISIN ([#53](https://github.com/aletc1/mottainai/issues/53)) ([3d13b59](https://github.com/aletc1/mottainai/commit/3d13b59f8ae7b3c92eaaaf95f941f6dbe09c8a55))
+* **tarjetas:** mostrar las tarjetas como tabla con acumulado y filtrar por naturaleza ([#51](https://github.com/aletc1/mottainai/issues/51)) ([3da7a20](https://github.com/aletc1/mottainai/commit/3da7a20825d25be96a14f4f006016c900a7f5e29))
+
 ## [0.2.0](https://github.com/aletc1/mottainai/compare/v0.1.0...v0.2.0) (2026-12-13)
 
 
