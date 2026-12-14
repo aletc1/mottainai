@@ -265,3 +265,68 @@ select kind, status, total, ok, failed, error_code from market_refresh_runs wher
 select region, count(*) filter (where is_active) as stocks, count(*) filter (where home_mic is null) as no_home_market from market_instruments where asset_class = 'stock' group by 1;
 select source, count(distinct instrument_id) as instruments from market_fundamental_years where superseded_at is null group by 1;
 ```
+
+## 14. Official accounts: the SEC (INV-5, part A)
+
+INV-5 adds the official bulk sources INV-3 measured: the SEC's `companyfacts` for the US (this section, part A) and the ESEF reports on filings.xbrl.org for Europe (part B, not built yet). They fill the same figures INV-4 introduced, with the
+**publication date of every figure**, up to **ten fiscal years**, and the **text of the annual report** for Claude. Yahoo stays for caps, prices and snapshots, and for Germany, Switzerland and the smaller regions.
+
+**Official accounts belong to a company, not to an instrument.** New global tables (ADR 0017): `official_companies` (source `sec`/`esef`, identifier = ten-digit CIK or LEI, name, region, SIC, tickers, size, state), `official_source_state` (what the bulk
+file and the daily index have done), `official_filings` and `filing_sections` (the text). `market_fundamental_years` gains a nullable `company_id` next to a now-nullable `instrument_id` (a check says exactly one is set), and
+`market_instruments` gains `official_company_id` + `official_link_origin` (`Ticker|Figi|Lei|Manual`). Two share classes of one company therefore read the same years, and **a company with no instrument in the catalogue is stored, counted and not ranked**
+(no instrument is ever created from the SEC's list). Readers take the rows of the instrument **or** of its company; `AnnualAccountsView.PreferredPerYear` picks, per fiscal year, `sec`, then `esef`, then `yahoo-fundamentals`.
+
+**Publication date and "as known on X".** Each official row version carries `filed_on`, `accession`, `form` and `date_basis` (`filed`; ESEF later `published` or the conservative `date-added`) and `figure_notes` (per figure: the concept, the original unit and conversion, flags). The
+builder (`OfficialYearsBuilder`) replays a company's facts filing by filing in ascending `(filed, accession)` and emits a new version of a fiscal year only when its values change: a restatement adds a row and supersedes the old one, which stays. "As known on X" is the version with the latest
+`filed_on ≤ X`. INV-6 still reads the current rows.
+
+**Reading the facts.**
+
+| Rule | |
+|---|---|
+| Fiscal year | `FiscalYears.Of(period end)`, never the SEC's `fy`/`fp`. An annual flow lasts 330–400 days and ends within 7 days of the year end; an instant lies within 45 days of it; the three-month facts inside a 10-K are ignored |
+| Forms | Only annual forms: 10-K, 20-F, 40-F, their `/A` amendments and 10-KT |
+| Concepts | `us-gaap-concepts.json` (embedded): an ordered candidate list per figure, with INV-3's changes (debt = non-current + current + short-term borrowings; leases apart, `debt_includes_leases = false`; plain `Depreciation` last and flagged `depreciation-only`) |
+| Zeros | A missing dividends-paid figure is 0 only when the year has a cash-flow statement, a missing debt figure is 0 only when it has a balance sheet; both flagged `inferred`. EBITDA, free cash flow and net debt are `derived` |
+| Units | A fact in another currency is converted with the ECB rate of the period end; no rate means the figure is missing, never guessed |
+| Years | At most 10 per company; a figure that is not there is "Sin datos", never zero |
+
+**The run.** `SecJob` (`MarketRunKind.Sec`, nightly 03:05 Madrid in the existing scheduler, `Market:Sec:RunTimeBudget` 60 min, resumable) works in phases: **universe** (the tickers file and each new company's `submissions` record; listed on a US exchange, an operating company with
+an annual report in the last 18 months, a common listing: `SecUniverseRules`), **facts**, **link and classify**, **text**. Facts are one of two passes: when no full pass has run in `ReconcileEvery` (90 days; the first night is one) the bulk `companyfacts.zip` is read **in
+ranges, one company at a time, never to disk** (`HttpRangeStream` + `ZipArchive`; if a server stops honouring `Range`, the file is downloaded only after a free-space check and deleted afterwards), skipping companies already read since the pass began, so a night the budget cuts short continues the next. Otherwise the **weekly
+pass**: the EDGAR daily index of the days up to a week ago (`IndexLagDays`) names the companies that filed an annual report and only those are read again, plus any company never read. Only this job calls the SEC (no on-demand fetch anywhere), and one run of a kind
+executes at a time, so the 10-a-second ceiling holds (the lane is 480 a minute, 8 a second). A 403 on the daily index of a day with no file is an expected gap; a 403 anywhere else is the SEC refusing us and ends the run (`rate-limited`). **Without `Market:Sec:UserAgent` the
+scheduled run does nothing and an administrator's run ends `not-configured`; the contact is never logged or printed.**
+
+**Linking and size.** A company is linked to a US stock by its normalised ticker (`BRK.B`, `BRK-B` and `BRK/B` are one) against the stock's Yahoo symbol, else by OpenFIGI for stocks with no symbol (the composite US listing; `FigiLinksPerRun` a night); a link set by a
+person is never replaced. **Share classes with no LEI are grouped by the official company** in the funnel (`IssuerLei ?? company`): GOOG and GOOGL are one company, as are BRK-A and BRK-B. An unlinked company's size is `dei:EntityPublicFloat` (basis `public-float`), else its latest revenue in euros
+(basis `revenue`): never called a market cap, because without an instrument no market cap exists. Stocks with official accounts go to the **end** of Yahoo's accounts queue, so Yahoo's lane is spent where no official source reaches.
+
+**Classification.** SIC maps to the taxonomy through `sic-map.json`; the order of authority is manual, Yahoo, **SIC**, Wikidata (INV-5 part B). A person's correction is never overwritten.
+
+**Report text.** The latest **two** annual filings of each *linked* company, cut into 10-K Items 1 (business), 1A (risk factors) and 7 (management's discussion) by the longest stretch after each item line (`TenKSections`), as plain text (`HtmlToText`, streamed, never rendered). A 20-F or 40-F has no such items and says so. Older filings are deleted. The text is third-party text, untrusted wherever it
+travels (below).
+
+**The page and Claude.** The `annualAccounts` block shows the **last five years with "see all" up to ten**, each year with its source ("SEC 10-K · filed on …", "Yahoo · personal use"), gross profit, EBITDA and diluted EPS beside the INV-4 figures, and a dagger on figures built from others (inferred, derived,
+depreciation-only…). `PersonalUse` is now true when **any** year shown comes from a personal-use source. MCP `get_fundamentals` is columnar with the same years, `source`, `filedOn` and a `flagged` map. New tool **`get_filing_sections(key, section?, query?, part?)`** (`market.read`, read-only): with
+no section it lists the latest filing's sections (labels fixed by the application, never the report's own heading lines); with one it serves it in parts under a token budget; with `query` it ranks passages by words. Every answer carries form, accession, filing date and link, and the text is inside `FilingText` (`trust: "untrusted"`).
+The `analyze_asset` prompt reads Items 1A and 7 and quotes them with their date. [mcp.md](mcp.md).
+
+**`/admin`, tab Company accounts.** The **Refresh SEC accounts** button, and a section with, per source and region, companies, linked, waiting for the IFRS map, those with 4/5/10 years and the figures present in their latest year; the biggest 25 unlinked companies per region; the progress of the bulk pass and of
+the index; and **Yahoo against the official accounts** for the stocks that have both (same year and currency): per figure the pairs and the share within ±2 %, and the five worst differences. Debt figures are left out of the comparison (Yahoo counts leases).
+
+**Config** `Market:Sec:{UserAgent,DataBaseUrl,ArchivesBaseUrl,RunTimeBudget,BulkBlockBytes,ReconcileEvery,ProfileMaxAge,TickersMaxAge,IndexLagDays,IndexDaysPerRun,CompaniesPerRun,TextsPerRun,FigiLinksPerRun,MaxDocumentBytes}`; the lane `Market:Sources:sec`. The secret is `Market--Sec--UserAgent`
+([infra.md](infra.md)). Events 7110–7113 (phase counts, stopped code, text counts, link counts; ids, counts and codes only).
+
+**What this changes in the funnel** (a change of results, not of rules): companies whose Yahoo history was too short now have up to ten official years; share classes of one US company are one company. The rules and the parameters are untouched; the changes worth considering once the first runs are measured are listed in the pull request, not applied.
+
+**Fixtures** under `tests/fixtures/fundamentals/sec/` are invented; the e2e fake SEC (`e2e/scripts/fake-market.mjs`) serves one invented company. Never commit an SEC payload, a company list, a figure or report text.
+
+**Status**: part A implemented and tested locally. ✅ only once, in production, the first bulk pass has completed, `/admin` shows the SEC coverage and a linked US stock's page shows SEC years with their filing dates:
+
+```sql
+select source, count(*) as companies, count(*) filter (where in_universe) as in_universe from official_companies group by 1;
+select source, count(distinct company_id) as companies, count(*) filter (where superseded_at is null) as current_rows from market_fundamental_years where company_id is not null group by 1;
+select kind, status, total, ok, failed, error_code from market_refresh_runs where kind = 'Sec' order by created_at desc limit 10;
+select pg_size_pretty(pg_total_relation_size('filing_sections')) as text_size, pg_size_pretty(pg_total_relation_size('market_fundamental_years')) as years_size;
+```
