@@ -12,7 +12,7 @@ say nothing true about them. Invariant 6 ("`tenant_id` on every business table")
 
 The market tables are **global**: no `tenant_id`, no `ITenantScoped`, no query filter. They are `market_instruments`, `broker_catalog`, `instrument_symbols`, `market_quotes`,
 `market_daily_bars`, `market_dividends`, `market_dividend_stats`, `market_intraday_cache`, `company_profiles`, `asset_descriptions`, `fx_rates`, `index_memberships`, `instrument_risk_metrics`,
-`market_refresh_runs` and `market_source_health`. They live in `Domain/Market`, and the test allowlist admits that namespace and nothing else.
+`market_refresh_runs`, `market_source_health` and (INV-4) `market_fundamental_years`, `market_fundamental_snapshots` and `instrument_classifications`. They live in `Domain/Market`, and the test allowlist admits that namespace and nothing else.
 
 What makes this safe, and what it does not change:
 
@@ -29,6 +29,7 @@ What makes this safe, and what it does not change:
 - **Refresh runs are their own lock**, the ADR 0009 pattern: `ux_market_runs_window (kind, scope, window_at)` lets two replicas plan a window once, and `ux_market_runs_running (kind, scope)`
   lets one run of a kind and scope execute at a time. Claims are guarded by the row version.
 - **Every stored value keeps its source and the time it was fetched**, and the application shows them. Prices are `numeric(20,8)`, never floating point.
+- **Company accounts are never overwritten** (INV-4): `market_fundamental_years` has one row per instrument, fiscal year and **source**; a changed value marks the old row `superseded_at` and inserts a new one, an unchanged one moves `last_confirmed_at`, so the table says what was known when. Where two sources have the same year the official one wins on read. A sector correction by a person (`instrument_classifications`, origin `Manual`) is never replaced by an automatic source.
 - **Raw payloads of the sources are not stored** and are never committed: fixtures in the repository are synthetic (CLAUDE.md).
 
 ## Consequences
