@@ -16,6 +16,38 @@ const issues = [
   { key: 'k2', isin: 'DE0000000002', name: 'Beta AG', assetClass: 'stock', reason: 'no-symbol', rawType: null }
 ];
 
+const official = {
+  rows: [
+    {
+      source: 'sec',
+      region: 'US',
+      companies: 40,
+      linked: 30,
+      pendingIfrs: 2,
+      fourYears: 35,
+      fiveYears: 33,
+      tenYears: 10,
+      latestYearFigures: { revenue: 39, netIncome: 40 }
+    }
+  ],
+  unlinked: [
+    {
+      source: 'sec',
+      region: 'US',
+      name: 'Big Unlinked Inc',
+      identifier: '0000000002',
+      sizeBasis: 'public-float',
+      sizeEur: 9_000_000_000
+    }
+  ],
+  progress: [{ source: 'sec', bulkReadAt: '2026-12-10T03:00:00Z', bulkInProgress: false, indexThrough: '2026-12-07' }],
+  comparison: {
+    tolerance: 0.02,
+    figures: [{ figure: 'netIncome', pairs: 20, within: 15 }],
+    worst: [{ instrumentKey: 'US0000000001', fiscalYear: 2025, figure: 'netIncome', relative: 0.5 }]
+  }
+};
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe('AdminPage', () => {
@@ -52,5 +84,29 @@ describe('AdminPage', () => {
     expect(screen.queryByText('Alfa AG')).not.toBeInTheDocument();
     expect(screen.getByText('Beta AG')).toBeInTheDocument();
     expect(screen.getByText('1 shown')).toBeInTheDocument();
+  });
+
+  it('shows the official accounts on the company accounts tab, with the SEC run button at the top', async () => {
+    setLanguage('en');
+    mockApi({
+      '/api/admin/market/status': status,
+      '/api/admin/market/runs': [],
+      '/api/admin/market/issues': issues,
+      '/api/admin/market/official': official
+    });
+    renderAt(<AdminPage />, '/admin?tab=accounts');
+
+    expect(await screen.findByRole('button', { name: 'Refresh SEC accounts' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('table', { name: 'Official accounts per source and home region' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Big Unlinked Inc')).toBeInTheDocument();
+    expect(screen.getByText('public float')).toBeInTheDocument();
+    // Yahoo against the official figures: 15 of 20 pairs is 75 %.
+    expect(
+      screen.getByRole('table', { name: 'Agreement between Yahoo and the official accounts per figure' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('75 %')).toBeInTheDocument();
+    expect(screen.getByText('US0000000001')).toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import { useMarketStatus, type FundamentalsCoverage } from '@/hooks/data/market-
 import { useT } from '@/lib/i18n/use-t';
 import { sourceName } from '@/lib/market';
 import { CompanyOverrides } from '@/pages/admin/company-overrides';
+import { OfficialCoverageSection } from '@/pages/admin/official-coverage';
 import { RunActions } from '@/pages/admin/run-actions';
 
 function CoverageTable({ coverage }: { coverage: FundamentalsCoverage[] }) {
@@ -70,6 +71,7 @@ export function AccountsTab() {
   const status = useMarketStatus();
   const actions = [
     { kind: 'Fundamentals', label: a.refreshFundamentals },
+    { kind: 'Sec', label: a.refreshSec },
     { kind: 'Gleif', label: a.refreshIssuers }
   ];
 
@@ -79,6 +81,7 @@ export function AccountsTab() {
       {status.isPending && <Skeleton className="h-20 w-full" />}
       <ErrorNotice error={status.error} />
       {status.data && status.data.coverage.length > 0 && <CoverageTable coverage={status.data.coverage} />}
+      <OfficialCoverageSection />
       <CompanyOverrides />
     </>
   );
