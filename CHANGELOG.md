@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/aletc1/mottainai/compare/v0.4.0...v0.5.0) (2026-12-14)
+
+
+### Funcionalidades
+
+* **mercado:** ampliar el catálogo con las acciones de Börse Frankfurt ([#60](https://github.com/aletc1/mottainai/issues/60)) ([42ea8f4](https://github.com/aletc1/mottainai/commit/42ea8f4eeaf4ed1fd4d2295f8554a247155b55d5))
+
 ## [0.4.0](https://github.com/aletc1/mottainai/compare/v0.3.0...v0.4.0) (2026-12-13)
 
 
