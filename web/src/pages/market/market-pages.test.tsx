@@ -47,6 +47,24 @@ describe('ExplorerPage', () => {
     expect(screen.getByText(/order is curated/i)).toBeInTheDocument();
   });
 
+  it('names a stock by its sector in the interface language, and keeps the catalogue subtitle for the rest', async () => {
+    mockApi({
+      '/api/market/instruments': {
+        ...all,
+        items: [
+          { ...all.items[0], sectorKey: 'industrials', industryKey: null },
+          { ...all.items[1], subtitle: 'Un fondo' },
+          all.items[2]
+        ]
+      }
+    });
+    renderAt(<ExplorerPage />, '/market');
+
+    expect(await screen.findByText('Industrials')).toBeInTheDocument();
+    expect(screen.queryByText('Alemania')).not.toBeInTheDocument(); // the sector replaces the country line
+    expect(screen.getByText('Un fondo')).toBeInTheDocument();
+  });
+
   it('marks the cards the family has an analysis of, and says when it is out of date', async () => {
     mockApi({
       '/api/market/instruments': {
@@ -168,6 +186,7 @@ const detail = (over: Partial<InstrumentDetail> = {}): InstrumentDetail => ({
     }
   },
   keyData: null,
+  annualAccounts: null,
   dividends: {
     distribution: 'accumulating',
     annualRate: null,
@@ -247,6 +266,75 @@ describe('AssetPage', () => {
     expect(screen.getByText(/General information, not financial advice/)).toBeInTheDocument();
     // Too little history is not "no data": the figure says why.
     expect(screen.getByText('No data: less than 5 years of history')).toBeInTheDocument();
+  });
+
+  it('shows the annual accounts as a table with its source, the conversion and the personal-use note', async () => {
+    mockApi({
+      '/api/market/instruments/DE0000000001/history': history,
+      '/api/market/instruments/DE0000000001/simulation': {},
+      '/api/market/instruments/DE0000000001': detail({
+        blocks: ['annualAccounts'],
+        annualAccounts: {
+          currency: 'USD',
+          accountsCurrency: 'EUR',
+          converted: true,
+          years: [
+            {
+              fiscalYear: 2024,
+              periodEnd: '2024-12-31',
+              revenue: 1_000_000_000,
+              operatingIncome: null,
+              netIncome: 100_000_000,
+              freeCashFlow: null,
+              netDebt: 50_000_000,
+              dilutedShares: 20_000_000,
+              debtIncludesLeases: true
+            },
+            {
+              fiscalYear: 2025,
+              periodEnd: '2025-12-31',
+              revenue: 1_500_000_000,
+              operatingIncome: null,
+              netIncome: 130_000_000,
+              freeCashFlow: null,
+              netDebt: null,
+              dilutedShares: null,
+              debtIncludesLeases: true
+            }
+          ],
+          source: 'yahoo-fundamentals',
+          fetchedAt: '2026-12-10T01:50:00Z',
+          personalUse: true
+        }
+      })
+    });
+    renderAt(<AssetPage />, '/market/DE0000000001', '/market/:key');
+
+    expect(await screen.findByRole('heading', { name: 'Annual accounts' })).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Annual accounts in USD' });
+    expect(within(table).getByRole('rowheader', { name: '2025' })).toBeInTheDocument();
+    // A figure the source did not give says "No data", never a zero.
+    expect(within(table).getAllByText('No data').length).toBeGreaterThanOrEqual(4);
+    expect(screen.getByText('Fiscal years 2024 to 2025, amounts in USD.')).toBeInTheDocument();
+    expect(screen.getByText(/Converted from EUR to USD at the ECB rate/)).toBeInTheDocument();
+    expect(screen.getByText(/Source for personal use/)).toBeInTheDocument();
+    expect(screen.getByText(/Net debt includes lease liabilities/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Yahoo Finance/).length).toBeGreaterThan(0);
+  });
+
+  it('says why the annual accounts are missing when the personal-use source is off', async () => {
+    mockApi({
+      '/api/market/instruments/DE0000000001/history': history,
+      '/api/market/instruments/DE0000000001/simulation': {},
+      '/api/market/instruments/DE0000000001': detail({
+        blocks: ['annualAccounts'],
+        notices: ['fundamentals:personal-use-disabled']
+      })
+    });
+    renderAt(<AssetPage />, '/market/DE0000000001', '/market/:key');
+
+    expect(await screen.findByText('No data: the source of company accounts is switched off.')).toBeInTheDocument();
+    expect(screen.getByText(/the source of company data is switched off/)).toBeInTheDocument();
   });
 
   it('hides the blocks a cash account does not have and has no buy link or toggles', async () => {

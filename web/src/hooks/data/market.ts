@@ -14,6 +14,9 @@ export interface InstrumentSummary {
   country: string | null;
   logoUrl: string | null;
   derivatives: string[];
+  /** The company's sector and industry (taxonomy keys, named by the dictionaries); null until it is classified. */
+  sectorKey?: string | null;
+  industryKey?: string | null;
   /** Only in the explorer's answers: the stored quote (never fetched for a list) and the mark of the family's analysis. */
   lastQuote?: {
     price: number;
@@ -83,6 +86,32 @@ export interface KeyData {
   isin: string | null;
   sources: string[];
   fetchedAt: string | null;
+  sectorKey: string | null;
+  industryKey: string | null;
+  classificationOrigin: string | null;
+}
+
+export interface AnnualYear {
+  fiscalYear: number;
+  periodEnd: string;
+  revenue: number | null;
+  operatingIncome: number | null;
+  netIncome: number | null;
+  freeCashFlow: number | null;
+  netDebt: number | null;
+  dilutedShares: number | null;
+  debtIncludesLeases: boolean;
+}
+
+/** Money in `currency` (the accounts' own, or the display currency when `converted`); shares are counts. A null is no data. */
+export interface AnnualAccounts {
+  currency: string;
+  accountsCurrency: string;
+  converted: boolean;
+  years: AnnualYear[];
+  source: string;
+  fetchedAt: string;
+  personalUse: boolean;
 }
 
 export interface Dividends {
@@ -119,7 +148,16 @@ export interface CatalogueData {
 }
 
 export type PageBlock =
-  'chart' | 'quote' | 'risk' | 'simulator' | 'dividends' | 'keyData' | 'about' | 'analysis' | 'catalogue';
+  | 'chart'
+  | 'quote'
+  | 'risk'
+  | 'simulator'
+  | 'dividends'
+  | 'keyData'
+  | 'annualAccounts'
+  | 'about'
+  | 'analysis'
+  | 'catalogue';
 export type Basis = 'TotalReturn' | 'PriceOnly';
 
 export interface InstrumentDetail {
@@ -132,6 +170,7 @@ export interface InstrumentDetail {
   quote: Quote | null;
   risk: Partial<Record<Basis, RiskMetrics>>;
   keyData: KeyData | null;
+  annualAccounts: AnnualAccounts | null;
   dividends: Dividends | null;
   about: About | null;
   catalogue: CatalogueData | null;

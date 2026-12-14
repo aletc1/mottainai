@@ -10,11 +10,23 @@ export interface MarketSourceStatus {
   consecutiveFailures: number;
 }
 
+/** How far the fundamentals reach in one home region (empty region: home market not known yet). `withFourYears` is per source. */
+export interface FundamentalsCoverage {
+  region: string;
+  stocks: number;
+  withSymbol: number;
+  withCap: number;
+  inUniverse: number;
+  withoutSector: number;
+  withFourYears: Record<string, number>;
+}
+
 export interface MarketStatus {
   sources: MarketSourceStatus[];
   classCounts: Record<string, number>;
   personalUseSources: boolean;
   issueCount: number;
+  coverage: FundamentalsCoverage[];
 }
 
 export interface MarketRun {
@@ -90,5 +102,42 @@ export function useSetInstrumentSymbol() {
       await queryClient.invalidateQueries({ queryKey: root });
       await queryClient.invalidateQueries({ queryKey: ['market'] });
     }
+  );
+}
+
+const refreshMarket = async (queryClient: ReturnType<typeof useQueryClient>) => {
+  await queryClient.invalidateQueries({ queryKey: root });
+  await queryClient.invalidateQueries({ queryKey: ['market'] });
+};
+
+export function useSetInstrumentClassification() {
+  const queryClient = useQueryClient();
+  return useApiMutation(
+    ({ key, sectorKey, industryKey }: { key: string; sectorKey: string; industryKey?: string | null }) =>
+      apiRequest<void>('PUT', `/api/admin/market/instruments/${encodeURIComponent(key)}/classification`, {
+        body: { sectorKey, industryKey }
+      }),
+    () => refreshMarket(queryClient)
+  );
+}
+
+export function useClearInstrumentClassification() {
+  const queryClient = useQueryClient();
+  return useApiMutation(
+    ({ key }: { key: string }) =>
+      apiRequest<void>('DELETE', `/api/admin/market/instruments/${encodeURIComponent(key)}/classification`),
+    () => refreshMarket(queryClient)
+  );
+}
+
+/** A LEI by hand, or `sameAsKey` (copies that instrument's LEI); neither hands the stock back to GLEIF. */
+export function useSetInstrumentIssuer() {
+  const queryClient = useQueryClient();
+  return useApiMutation(
+    ({ key, lei, sameAsKey }: { key: string; lei?: string | null; sameAsKey?: string | null }) =>
+      apiRequest<void>('PUT', `/api/admin/market/instruments/${encodeURIComponent(key)}/issuer`, {
+        body: { lei, sameAsKey }
+      }),
+    () => refreshMarket(queryClient)
   );
 }

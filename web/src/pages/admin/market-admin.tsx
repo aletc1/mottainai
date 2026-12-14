@@ -13,11 +13,13 @@ import {
   useQueueMarketRun,
   useSetInstrumentClass,
   useSetInstrumentSymbol,
+  type FundamentalsCoverage,
   type MarketIssue
 } from '@/hooks/data/market-admin';
 import { formatAgo, formatDateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n/use-t';
-import { isAssetClass } from '@/lib/market';
+import { isAssetClass, sourceName } from '@/lib/market';
+import { CompanyOverrides } from '@/pages/admin/company-overrides';
 
 const CLASSES = ['stock', 'etp', 'crypto', 'index', 'commodity', 'cash', 'other'];
 const VENUES = ['XETR', 'BME', 'XPAR', 'XAMS', 'XMIL', 'XSWX', 'XLON', 'XNYS', 'XNAS', 'COMEX'];
@@ -82,6 +84,64 @@ function IssueRow({ issue }: { issue: MarketIssue }) {
   );
 }
 
+function CoverageTable({ coverage }: { coverage: FundamentalsCoverage[] }) {
+  const a = useT().market.admin;
+  const sources = [...new Set(coverage.flatMap((row) => Object.keys(row.withFourYears)))].sort();
+  const regions = useT().market.admin.regions as Record<string, string>;
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-medium">{a.coverage.title}</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{a.coverage.caption}</caption>
+          <thead>
+            <tr className="border-b text-left text-muted-foreground">
+              <th scope="col" className="py-1.5 pr-3 font-medium">
+                {a.coverage.region}
+              </th>
+              {[
+                a.coverage.stocks,
+                a.coverage.withSymbol,
+                a.coverage.withCap,
+                a.coverage.inUniverse,
+                a.coverage.withoutSector
+              ].map((label) => (
+                <th key={label} scope="col" className="py-1.5 pl-3 text-right font-medium">
+                  {label}
+                </th>
+              ))}
+              {sources.map((source) => (
+                <th key={source} scope="col" className="py-1.5 pl-3 text-right font-medium">
+                  {a.coverage.withYears(sourceName(source))}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {coverage.map((row) => (
+              <tr key={row.region || 'none'} className="border-b last:border-0">
+                <th scope="row" className="py-1.5 pr-3 text-left font-normal">
+                  {row.region ? (regions[row.region] ?? row.region) : a.coverage.noRegion}
+                </th>
+                {[row.stocks, row.withSymbol, row.withCap, row.inUniverse, row.withoutSector].map((value, index) => (
+                  <td key={index} className="py-1.5 pl-3 text-right tabular-nums">
+                    {value}
+                  </td>
+                ))}
+                {sources.map((source) => (
+                  <td key={source} className="py-1.5 pl-3 text-right tabular-nums">
+                    {row.withFourYears[source] ?? 0}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /** Platform administration of the global market data: how each source is doing, the refresh runs, and what needs a decision. */
 export function MarketAdmin() {
   const m = useT().market;
@@ -90,7 +150,9 @@ export function MarketAdmin() {
     { kind: 'Catalogue', label: a.refreshCatalogue },
     { kind: 'Fx', label: a.refreshFx },
     { kind: 'Crypto', label: a.refreshCrypto },
-    { kind: 'Warmup', label: a.warmup }
+    { kind: 'Warmup', label: a.warmup },
+    { kind: 'Fundamentals', label: a.refreshFundamentals },
+    { kind: 'Gleif', label: a.refreshIssuers }
   ];
   const status = useMarketStatus();
   const runs = useMarketRuns();
@@ -122,6 +184,7 @@ export function MarketAdmin() {
                 </Badge>
               ))}
             </div>
+            {status.data.coverage.length > 0 && <CoverageTable coverage={status.data.coverage} />}
             <ul className="divide-y rounded-lg border empty:hidden" aria-label={a.sources}>
               {status.data.sources.map((source) => (
                 <li key={source.source} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
@@ -195,6 +258,8 @@ export function MarketAdmin() {
             ))}
           </ul>
         </div>
+
+        <CompanyOverrides />
 
         <div className="space-y-2">
           <h3 className="text-sm font-medium">{a.needsDecision(status.data?.issueCount ?? 0)}</h3>

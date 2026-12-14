@@ -72,4 +72,9 @@ export Market__Sources__wikipedia__WikidataUrl="http://127.0.0.1:5383/wikidata/"
 export Market__Sources__wikipedia__ArticleUrl="http://127.0.0.1:5383/wiki-{language}/"
 # The e2e specs start every sync themselves: a scheduled window must not fire in the middle of one. Set Sync__Enabled=true (with Sync__TimeZone and Sync__Windows__0) to smoke-test the real scheduler by hand (docs/sync.md section 7).
 export Sync__Enabled="${Sync__Enabled:-false}"
-exec dotnet run --project "$root/src/Mottainai.Web" --no-launch-profile --no-build
+# INV-4: the fundamentals lane is called "yahoo-fundamentals" (a hyphen is not valid in a shell variable name, so these go through env).
+exec env \
+  "Market__Sources__yahoo-fundamentals__RequestsPerMinute=6000" \
+  "Market__Sources__yahoo-fundamentals__BaseUrl=http://127.0.0.1:5383/yahoo/" \
+  "Market__Sources__yahoo-fundamentals__CookieUrl=http://127.0.0.1:5383/yahoo-cookie" \
+  dotnet run --project "$root/src/Mottainai.Web" --no-launch-profile --no-build

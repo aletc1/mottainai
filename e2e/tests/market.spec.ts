@@ -135,12 +135,21 @@ test('a stock page shows every block, with its sources, and answers the toggles'
     'How much would you have today?',
     'Dividends',
     'Key data',
+    'Annual accounts',
     'About the asset',
     'Catalogue data'
   ]) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
   }
   await expect(page.getByText(/Yahoo Finance · upd\./).first()).toBeVisible();
+
+  // INV-4: the annual accounts were fetched on demand, four years of them, with the figures the source did not give saying "No data" and the personal-use note.
+  const accounts = page.getByRole('table', { name: 'Annual accounts in EUR' });
+  await expect(accounts.getByRole('rowheader')).toHaveText(['2022', '2023', '2024', '2025']);
+  await expect(accounts.getByText('No data').first()).toBeVisible();
+  await expect(page.getByText(/Source for personal use/)).toBeVisible();
+  // The sector comes from the taxonomy, with who classified it.
+  await expect(page.getByText('Sector set by Yahoo Finance')).toBeVisible();
   await expect(page.getByRole('link', { name: /Open in Trade Republic/ })).toHaveAttribute('target', '_blank');
   await expect(page.getByText('Annual dividend')).toBeVisible();
   await expect(page.getByText('Annualised return')).toBeVisible();
@@ -161,6 +170,8 @@ test('a stock page shows every block, with its sources, and answers the toggles'
   // The dollar toggle converts day by day with the ECB rates and says what the source quoted.
   await page.getByRole('group', { name: 'Currency' }).getByRole('button', { name: '$' }).click();
   await expect(page.getByText(/converted from EUR with the daily ECB rates/)).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Annual accounts in USD' })).toBeVisible();
+  await expect(page.getByText(/Converted from EUR to USD at the ECB rate of each year-end/)).toBeVisible();
   await page.getByRole('group', { name: 'Currency' }).getByRole('button', { name: '€' }).click();
 
   // The simulator: five years back from now, sixty contributions.
@@ -168,6 +179,24 @@ test('a stock page shows every block, with its sources, and answers the toggles'
   await expect(page.getByText('You would have contributed')).toBeVisible();
   await expectAccessible(page);
   await page.screenshot({ path: 'screenshots/market-stock.png', fullPage: true });
+});
+
+test('the explorer names a classified stock by its sector, in the language of the page', async () => {
+  await page.goto('/market?q=XX0000000001');
+  const card = page.getByRole('link', { name: /ALFA ENERGIA/i });
+  await expect(card.getByText('Machinery')).toBeVisible();
+  await page.evaluate(() => localStorage.setItem('mottainai.lang', 'es'));
+  await page.reload();
+  await expect(page.getByRole('link', { name: /ALFA ENERGIA/i }).getByText('Maquinaria')).toBeVisible();
+  await page.evaluate(() => localStorage.removeItem('mottainai.lang'));
+});
+
+test('a stock Yahoo has no accounts for says so, with the reason, and does not break the page', async () => {
+  await page.goto('/market/XX0000000010');
+  await expect(page.getByRole('heading', { name: 'Annual accounts' })).toBeVisible();
+  await expect(page.getByText('No data: the annual accounts of this company are not stored yet.')).toBeVisible();
+  await expect(page.getByText(/We could not update the annual accounts/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Price history' })).toBeVisible();
 });
 
 test('an accumulating fund says so, and a crypto page has no dividends or catalogue sector', async () => {

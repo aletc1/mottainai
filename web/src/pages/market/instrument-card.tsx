@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import type { InstrumentSummary } from '@/hooks/data/market';
 import { useT } from '@/lib/i18n/use-t';
 import { formatDay } from '@/lib/format';
-import { classLabel } from '@/lib/market';
+import { cardSubtitle, classLabel } from '@/lib/market';
 
 /** The logo of a company, or its initials when it has none or the image does not load. The logo host is a third party: no referrer is sent to it. */
 export function InstrumentLogo({ name, url, size = 'md' }: { name: string; url: string | null; size?: 'md' | 'lg' }) {
@@ -35,6 +35,7 @@ export function InstrumentLogo({ name, url, size = 'md' }: { name: string; url: 
 /** One instrument of the explorer: logo, name, what it is, and the derivatives it has. */
 export function InstrumentCard({ instrument }: { instrument: InstrumentSummary }) {
   const t = useT();
+  const subtitle = cardSubtitle(instrument, t);
   const identity = [instrument.ticker, instrument.isin].filter(Boolean).join(' · ');
   return (
     <Link
@@ -44,7 +45,7 @@ export function InstrumentCard({ instrument }: { instrument: InstrumentSummary }
       <InstrumentLogo name={instrument.name} url={instrument.logoUrl} />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="truncate text-sm font-medium">{instrument.name}</p>
-        {instrument.subtitle && <p className="truncate text-xs text-muted-foreground">{instrument.subtitle}</p>}
+        {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
         <div className="flex flex-wrap items-center gap-1">
           <Badge variant="secondary">{classLabel(instrument.assetClass, instrument.etpKind, t)}</Badge>
           {instrument.derivatives.map((derivative) => (
