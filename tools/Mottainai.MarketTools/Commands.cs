@@ -39,6 +39,8 @@ internal static class Commands
                 return await RunWithServicesAsync(args, Fundamentals.SectionsProbe.RunAsync, cancellation.Token);
             case "probe-fundamentals":
                 return await RunWithServicesAsync(args, Fundamentals.Yahoo.YahooProbe.RunAsync, cancellation.Token);
+            case "measure-official":
+                return await RunWithServicesAsync(args, MeasureOfficial.RunAsync, cancellation.Token);
             case "probe-sec":
                 return await Fundamentals.SecProbe.RunAsync(args, cancellation.Token);
             default:
@@ -76,6 +78,8 @@ internal static class Commands
             probe-sec bulk|concepts|universe [--refresh] [--sample 200] [--no-figi] [--input <fixtures>]
                                               INV-3 (US): the bulk source (Q1), the US GAAP concept map and point in time (Q2, Q3), industry and which listings are stocks (Q4, Q5, Q13).
                                               Needs the user-secret MarketTools:Sec:UserAgent (a contact address; never committed).
+            measure-official sec [--companies 500]
+                                              INV-5: the application's own SEC reader on the real bulk file, by ranges: companies read, time, peak working set and temporary-folder growth (counts and sizes only). Needs the user-secret Market:Sec:UserAgent.
             probe-gleif [--no-api] [--refresh]
                                               INV-3 (Europe, Q8): ISIN -> LEI with GLEIF's ISIN-LEI file and with its API, on the explorer's European stocks and the index members.
             probe-esef members|coverage|concepts|regulators [--max 600] [--packages 30] [--missing 50] [--refresh] [--input <fixtures>]

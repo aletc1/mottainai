@@ -34,7 +34,7 @@ internal static class YahooTaxonomyProbe
         }
         catch (FileNotFoundException)
         {
-            Console.Error.WriteLine("No docs/fundamentals-drafts/yahoo-industry-map.json yet: run with --collect, write the map from that list, then run again.");
+            Console.Error.WriteLine("No yahoo-industry-map.json next to the classification code: run with --collect, write the map from that list, then run again.");
 
             return 2;
         }

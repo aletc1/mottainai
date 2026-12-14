@@ -1,7 +1,7 @@
 namespace Mottainai.MarketTools.Fundamentals.Yahoo;
 
 /// <summary>
-/// Yahoo's industry (and sector) labels to the taxonomy of the spike (<c>docs/fundamentals-drafts/yahoo-industry-map.json</c>). An industry label maps to an industry (its sector follows);
+/// Yahoo's industry (and sector) labels to the taxonomy of the spike (<c>src/Mottainai.Web/Application/Market/Classification/yahoo-industry-map.json</c>, the file the application embeds). An industry label maps to an industry (its sector follows);
 /// a label the map does not know falls back to the sector map, which gives the sector only.
 /// </summary>
 internal sealed class YahooIndustryMap
@@ -16,7 +16,11 @@ internal sealed class YahooIndustryMap
 
     public sealed record SectorEntry(string Label, string Sector);
 
-    public static YahooIndustryMap Load() => Drafts.Read<YahooIndustryMap>("yahoo-industry-map.json");
+    /// <summary>The map the application embeds (the draft folder no longer holds it): measuring it measures exactly what runs.</summary>
+    public static YahooIndustryMap Load() =>
+        System.Text.Json.JsonSerializer.Deserialize<YahooIndustryMap>(
+            File.ReadAllText(Path.Combine(ToolHost.RepositoryRoot(), "src", "Mottainai.Web", "Application", "Market", "Classification", "yahoo-industry-map.json")), Drafts.Json)
+        ?? throw new InvalidOperationException("yahoo-industry-map.json is empty.");
 
     public (string? Sector, string? Industry) Map(string? yahooSector, string? yahooIndustry, Taxonomy taxonomy)
     {
