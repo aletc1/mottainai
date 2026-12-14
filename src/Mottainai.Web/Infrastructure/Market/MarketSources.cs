@@ -12,4 +12,6 @@ public static class MarketSources
     public const string Xetra = "xetra";
     public const string Frankfurt = "frankfurt";
     public const string Gleif = "gleif";
+    public const string Sec = "sec";
+    public const string Esef = "esef";
 }

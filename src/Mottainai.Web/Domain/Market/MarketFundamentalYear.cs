@@ -10,7 +10,11 @@ public sealed class MarketFundamentalYear
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
-    public Guid InstrumentId { get; set; }
+    /// <summary>The instrument a non-official source (Yahoo) wrote this for; null on an official row, which belongs to <see cref="CompanyId"/>. Exactly one of the two is set.</summary>
+    public Guid? InstrumentId { get; set; }
+
+    /// <summary>The official company (SEC, ESEF) these accounts are for (INV-5). Instruments reach them through <c>MarketInstrument.OfficialCompanyId</c>.</summary>
+    public Guid? CompanyId { get; set; }
 
     public int FiscalYear { get; set; }
 
@@ -62,6 +66,19 @@ public sealed class MarketFundamentalYear
     public decimal? InterestExpense { get; set; }
 
     public required string Source { get; set; }
+
+    /// <summary>The day the filing that states these values was filed (official rows): "as known on X" is the version with the latest <c>FiledOn</c> at or before X.</summary>
+    public DateOnly? FiledOn { get; set; }
+
+    public string? Accession { get; set; }
+
+    public string? Form { get; set; }
+
+    /// <summary><c>filed</c>, or for ESEF <c>published</c> / <c>date-added</c> (a conservative, late date).</summary>
+    public string? DateBasis { get; set; }
+
+    /// <summary>JSON: per figure, the concept it came from, its original unit and the flags (<c>inferred</c>, <c>derived</c>, <c>depreciation-only</c>…).</summary>
+    public string? FigureNotes { get; set; }
 
     public DateTimeOffset FetchedAt { get; set; }
 
