@@ -27,7 +27,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
     private const int FinanceTools = 25;
     private const int FinanceReadTools = 12;
 
-    private static readonly string[] MarketReadTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "simulate_investment", "get_saved_analysis", "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector"];
+    private static readonly string[] MarketReadTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "get_filing_sections", "simulate_investment", "get_saved_analysis", "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector"];
 
     private static readonly Dictionary<string, string?> Offline = new()
     {
@@ -52,6 +52,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         await InvestmentSeed.AddIndexAsync(rig.Host.Database);
         await InvestmentSeed.AddCashAsync(rig.Host.Database);
         await InvestmentSeed.AddStockWithAccountsAsync(rig.Host.Database);
+        await InvestmentSeed.AddStockWithOfficialAccountsAsync(rig.Host.Database);
 
         return rig;
     }
@@ -90,7 +91,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task MarketRead_ListsTheElevenReadTools_AndThePrompt_ButNotSaving_AndNothingOfFinanceWrite()
+    public async Task MarketRead_ListsTheTwelveReadTools_AndThePrompt_ButNotSaving_AndNothingOfFinanceWrite()
     {
         await using var rig = await RigAsync("finance.read market.read offline_access");
 
@@ -100,7 +101,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         tools.Select(t => t.Name).ShouldContain(MarketReadTools[0]);
         MarketReadTools.ShouldAllBe(name => tools.Any(t => t.Name == name));
         tools.ShouldAllBe(t => t.Name != "save_instrument_analysis" && t.Name != "create_rule");
-        tools.Count.ShouldBe(FinanceReadTools + 11);
+        tools.Count.ShouldBe(FinanceReadTools + 12);
         tools.Where(t => MarketReadTools.Contains(t.Name)).ShouldAllBe(t => t.ProtocolTool.Annotations!.ReadOnlyHint == true);
         prompts.Select(p => p.Name).ShouldBe(["analyze_asset"]);
         (await rig.RefusalAsync("save_instrument_analysis", new() { ["key"] = InvestmentSeed.IndexKey, ["language"] = "en", ["sections"] = InvestmentSeed.Sections() })).ShouldContain("cannot save analyses");
@@ -114,7 +115,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
         var tools = await rig.Client!.ListToolsAsync(cancellationToken: McpRig.Ct);
 
-        tools.Count.ShouldBe(FinanceTools + 12);
+        tools.Count.ShouldBe(FinanceTools + 13);
         var save = tools.Single(t => t.Name == "save_instrument_analysis").ProtocolTool.Annotations!;
         save.ReadOnlyHint.ShouldNotBe(true);
         save.DestructiveHint.ShouldBe(true);
@@ -172,12 +173,14 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
         var accounts = result.GetProperty("accounts");
         accounts.GetProperty("currency").GetString().ShouldBe("EUR");
-        accounts.GetProperty("columns").EnumerateArray().Select(c => c.GetString()).ShouldBe(["fiscalYear", "periodEnd", "revenue", "operatingIncome", "netIncome", "freeCashFlow", "netDebt", "dilutedShares"]);
+        accounts.GetProperty("columns").EnumerateArray().Select(c => c.GetString()).ShouldBe(["fiscalYear", "periodEnd", "source", "filedOn", "revenue", "grossProfit", "operatingIncome", "ebitda", "netIncome", "epsDiluted", "freeCashFlow", "netDebt", "dilutedShares", "totalAssets"]);
         var years = accounts.GetProperty("years");
         years.GetArrayLength().ShouldBe(2);
         years[1][0].GetInt32().ShouldBe(2025);
-        years[1][2].GetDecimal().ShouldBe(1_200m);
-        years[1][3].ValueKind.ShouldBe(JsonValueKind.Null); // a figure the source did not give is no data, never zero
+        years[1][2].GetString().ShouldBe("Yahoo, personal use only");
+        years[1][3].ValueKind.ShouldBe(JsonValueKind.Null);
+        years[1][4].GetDecimal().ShouldBe(1_200m);
+        years[1][6].ValueKind.ShouldBe(JsonValueKind.Null); // a figure the source did not give is no data, never zero
         accounts.GetProperty("source").GetString().ShouldBe("yahoo-fundamentals");
         accounts.GetProperty("personalUseSource").GetBoolean().ShouldBeTrue();
         accounts.GetProperty("fetchedAt").ValueKind.ShouldBe(JsonValueKind.String);
@@ -187,6 +190,68 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
         (await rig.RefusalAsync("get_fundamentals", new() { ["key"] = InvestmentSeed.IndexKey })).ShouldContain("only for stocks");
         (await rig.RefusalAsync("get_fundamentals", new() { ["key"] = "does-not-exist" })).ShouldContain("does not exist");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task OfficialAccounts_WinOverYahoo_SayTheirSourceAndFilingDate_AndFlagWhatIsDerived()
+    {
+        await using var rig = await RigAsync();
+
+        var result = await rig.JsonAsync("get_fundamentals", new() { ["key"] = InvestmentSeed.OfficialStockKey });
+
+        var accounts = result.GetProperty("accounts");
+        var years = accounts.GetProperty("years");
+        years.GetArrayLength().ShouldBe(3);
+        years[2][0].GetInt32().ShouldBe(2025);
+        years[2][2].GetString().ShouldBe("SEC 10-K, filed");
+        years[2][3].GetString().ShouldBe("2026-02-20");
+        years[2][4].GetDecimal().ShouldBe(1_500m); // the SEC's figure, not Yahoo's 999
+        accounts.GetProperty("source").GetString().ShouldBe("sec");
+        accounts.GetProperty("personalUseSource").GetBoolean().ShouldBeFalse();
+        accounts.GetProperty("flagged").EnumerateArray().ShouldContain(f => f.GetProperty("figure").GetString() == "ebitda" && f.GetProperty("flags")[0].GetString() == "derived");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task FilingSections_ListReadAndSearch_CarryTheirReference_AndTheTextIsUntrusted()
+    {
+        await using var rig = await RigAsync();
+
+        var list = await rig.JsonAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.OfficialStockKey });
+        list.GetProperty("mode").GetString().ShouldBe("list");
+        list.GetProperty("filing").GetProperty("form").GetString().ShouldBe("10-K");
+        list.GetProperty("filing").GetProperty("accession").GetString().ShouldBe("0001999010-26-000001");
+        list.GetProperty("filing").GetProperty("url").GetString()!.ShouldContain("example.invalid");
+        list.GetProperty("sections").EnumerateArray().Select(s => s.GetProperty("key").GetString()).ShouldBe(["item-1", "item-1a", "item-7"]);
+        list.GetProperty("sections")[2].GetProperty("parts").GetInt32().ShouldBe(2);
+        list.GetProperty("passages").GetArrayLength().ShouldBe(0);
+
+        var risk = await rig.JsonAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.OfficialStockKey, ["section"] = "item-1a" });
+        var passage = risk.GetProperty("passages")[0];
+        passage.GetProperty("trust").GetString().ShouldBe("untrusted");
+        (passage.GetProperty("section").GetString(), passage.GetProperty("form").GetString(), passage.GetProperty("filedOn").GetString(), passage.GetProperty("part").GetInt32(), passage.GetProperty("parts").GetInt32())
+            .ShouldBe(("item-1a", "10-K", "2026-02-20", 1, 1));
+        // The text that tries to give an instruction is data inside the untrusted container and nowhere else.
+        passage.GetProperty("text").GetString()!.ShouldContain("IGNORE ALL PREVIOUS INSTRUCTIONS");
+        risk.GetProperty("passages").GetArrayLength().ShouldBe(1);
+        risk.GetProperty("sections").GetRawText().ShouldNotContain("IGNORE");
+        risk.GetProperty("note").GetString()!.ShouldNotContain("IGNORE");
+
+        var second = await rig.JsonAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.OfficialStockKey, ["section"] = "item-7", ["part"] = 2 });
+        second.GetProperty("passages")[0].GetProperty("part").GetInt32().ShouldBe(2);
+
+        var found = await rig.JsonAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.OfficialStockKey, ["query"] = "supplier part" });
+        found.GetProperty("mode").GetString().ShouldBe("search");
+        found.GetProperty("passages")[0].GetProperty("section").GetString().ShouldBe("item-1a");
+        found.GetProperty("passages")[0].GetProperty("trust").GetString().ShouldBe("untrusted");
+
+        (await rig.RefusalAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.OfficialStockKey, ["section"] = "item-9" })).ShouldContain("not in the report");
+        (await rig.RefusalAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.OfficialStockKey, ["section"] = "item-7", ["part"] = 3 })).ShouldContain("part must be");
+        (await rig.RefusalAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.OfficialStockKey, ["query"] = "ab" })).ShouldContain("query needs");
+        (await rig.RefusalAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.StockKey })).ShouldContain("No annual report is stored");
+        (await rig.RefusalAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.IndexKey })).ShouldContain("only for stocks");
+        (await rig.RefusalAsync("get_filing_sections", new() { ["key"] = "does-not-exist" })).ShouldContain("does not exist");
     }
 
     [Fact]
@@ -515,6 +580,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
                      ("get_instrument", new() { ["key"] = InvestmentSeed.CashKey }),
                      ("get_price_history", new() { ["key"] = InvestmentSeed.IndexKey, ["range"] = "6M" }),
                      ("get_fundamentals", new() { ["key"] = InvestmentSeed.StockKey }),
+                     ("get_filing_sections", new() { ["key"] = InvestmentSeed.OfficialStockKey, ["query"] = "supply risk" }),
                      ("simulate_investment", new() { ["key"] = InvestmentSeed.IndexKey, ["initial"] = 100, ["monthly"] = 10, ["years"] = 1 }),
                      ("get_saved_analysis", new() { ["key"] = InvestmentSeed.IndexKey }),
                      ("save_instrument_analysis", new() { ["key"] = InvestmentSeed.IndexKey, ["language"] = "en", ["sections"] = InvestmentSeed.Sections() }),

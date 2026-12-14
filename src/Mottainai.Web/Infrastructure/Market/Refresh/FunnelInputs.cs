@@ -72,7 +72,7 @@ public static class FunnelInputs
 
             return new FunnelCompany(
                 i.Id, i.Key, i.IsActive, i.SecurityType, withSymbol.Contains(i.Id), s?.SourceIndustry, i.Region, i.Country, c?.SectorKey, c?.IndustryKey, c?.Origin, i.IssuerLei,
-                s?.MarketCapEur, s?.MarketCap, s?.MarketCapCurrency, s?.MarketCapAt, s?.Price, s?.PriceAt, years.GetValueOrDefault(i.Id) ?? []);
+                s?.MarketCapEur, s?.MarketCap, s?.MarketCapCurrency, s?.MarketCapAt, s?.Price, s?.PriceAt, years.GetValueOrDefault(i.Id) ?? [], i.OfficialCompanyId);
         })];
     }
 
