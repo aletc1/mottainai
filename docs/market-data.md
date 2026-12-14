@@ -8,7 +8,7 @@ classification code. What was found about each source before building is in [mar
 
 | Decision | Why |
 |---|---|
-| The catalogue is the **Xetra "All tradable instruments" CSV plus a curated seed** (`Infrastructure/Market/Seeds/market-seed.json`), behind `IBrokerCatalogSource` | Trade Republic's catalogue is only reachable over its app's WebSocket, behind a bot-protection layer; the brief forbids circumventing it ([sources, section 1](market-data-sources.md)). A source that reads it can be plugged in later |
+| The catalogue is the **Xetra and Börse Frankfurt "All tradable instruments" CSVs plus a curated seed** (`Infrastructure/Market/Seeds/market-seed.json`), behind `IBrokerCatalogSource`. Frankfurt adds the foreign shares Xetra does not list (≈12,900: Tokyo, Hong Kong, Sydney, Toronto…) | Trade Republic's catalogue is only reachable over its app's WebSocket, behind a bot-protection layer; the brief forbids circumventing it ([sources, section 1](market-data-sources.md)). A source that reads it can be plugged in later |
 | The order is a **curated rank** shown as "orden curado", not popularity | No source here knows what is popular. The seed lists the editorial order; everything else follows by name |
 | No derivative chips; "Con derivados" is hidden | No source for it. The column and the filter exist in the API and the data model so a catalogue that has them can fill them |
 | **ETPs keep the full page whenever a quote exists** | A young ETF has a quote and a short history: blocks that need long history say "Sin datos: menos de N años de histórico". "Sin precio disponible" means no quote at all |
@@ -26,6 +26,7 @@ classification code. What was found about each source before building is in [mar
 | ECB reference rates | € / $ conversion, day by day | none | 20 / min |
 | OpenFIGI | ISIN → listing → Yahoo symbol | `Market--OpenFigi--ApiKey` (optional: a higher rate) | 20 / min |
 | Deutsche Börse Xetra CSV | the catalogue (type, ISIN, mnemonic, currency) | none | 10 / min |
+| Börse Frankfurt CSV | the catalogue's foreign shares and ETPs (same layout as Xetra's, 44 MB, read as a stream) | none | 10 / min |
 
 - Every client is a typed `HttpClient` with its own `TokenBucketRateLimiter`, retries **GET only** (honouring `Retry-After`), no circuit breaker, and **no logging of the URL** (symbols and keys are in it).
 - A parser that cannot read an answer fails with a technical code (`schema-changed`, `consent-wall`, `rate-limited`, `unauthorised`, `not-found`, `personal-use-disabled`…): that is how a source that changes its format is noticed. Health per source is kept in `market_source_health` and shown in `/admin`.
@@ -44,7 +45,7 @@ Keys live in Key Vault (`Market--*`, [infra.md section 12](infra.md)) or user-se
 | `EndOfDay` per venue | venue close + `EodDelay` (30 min), trading days | batched quotes for that venue's active instruments; today's bar appended **only where history exists**; risk metrics recomputed |
 | `Crypto` | 00:30 UTC | the same for the crypto seed |
 | `Fx` | weekdays 16:30 Europe/Berlin | the ECB rates (the whole history on the first run) |
-| `Catalogue` | Sunday 03:00 Europe/Madrid | Xetra CSV + seed → instruments, symbols (OpenFIGI), classes; vanished ones become inactive |
+| `Catalogue` | Sunday 03:00 Europe/Madrid | Xetra CSV + Frankfurt CSV + seed → instruments, classes; vanished ones become inactive. **Both files or nothing**: a run on Xetra alone would retire every Frankfurt-only instrument |
 | `Warmup` | 04:00 Europe/Madrid | profile and description of the `WarmupCount` first by order |
 
 Venues: XETR, BME, XPAR, XAMS, XMIL, XSWX, XLON, XNYS, XNAS, COMEX (overnight session), CRYPTO. Hours follow the venue's zone; daylight saving is handled by `MarketTimeZones` (a built-in EU and US rule when the image has no tzdata).
@@ -119,21 +120,28 @@ All under `/api/market` (any signed-in member; global data, no tenant scope) and
 
 Local: the AppHost starts the web app with the scheduler and worker on; with user-secrets `Market:Finnhub:ApiKey` set (and Yahoo reachable) sign in as the platform administrator, open `/admin` and press "Refresh catalogue" and "Refresh FX rates". The explorer has the catalogue; an asset page loads its own history the first time it is opened.
 
-Configuration (`Market:*`): `AllowPersonalUseSources`, `UserAgent`, `SchedulerEnabled`, `WorkerEnabled`, `EodDelay`, `CatchUp`, `IntradayTtl`, `PollInterval`, `Lease`, `LeaseRenewal`, `MaxAttempts`, `ProfileMaxAge`, `WarmupCount`, `FxCurrencies`, `Exchanges:{venue}:{TimeZone,Open,Close,Days}`, and per source `Sources:{name}:{BaseUrl,RequestsPerMinute,UserAgent}` (Yahoo also `CookieUrl`, Xetra `PageUrl`/`CsvUrl`, Wikipedia `WikidataUrl`/`ArticleUrl`). The end-to-end stack points every source at `e2e/scripts/fake-market.mjs`.
+Configuration (`Market:*`): `AllowPersonalUseSources`, `UserAgent`, `SchedulerEnabled`, `WorkerEnabled`, `EodDelay`, `CatchUp`, `IntradayTtl`, `PollInterval`, `Lease`, `LeaseRenewal`, `MaxAttempts`, `ProfileMaxAge`, `WarmupCount`, `FxCurrencies`, `Exchanges:{venue}:{TimeZone,Open,Close,Days}`, and per source `Sources:{name}:{BaseUrl,RequestsPerMinute,UserAgent}` (Yahoo also `CookieUrl`, Xetra and Frankfurt `PageUrl`/`CsvUrl`, Wikipedia `WikidataUrl`/`ArticleUrl`). The end-to-end stack points every source at `e2e/scripts/fake-market.mjs`.
 
 Telemetry: meter `Mottainai.Market`; log events 7101 run failed, 7102 source down, 7103 source recovered. They carry ids, kinds, venue codes, source names, counts and technical codes only (a sentinel test in `MarketRefreshTests` guards it): no symbol list, price or exception message.
 
 ## 8. Adding a source
 
-1. Declare what the source gives as an interface in `Application/Market` (the existing ones: `IMarketDataProvider`, `ICompanyProfileSource`, `IAssetDescriptionSource`, `IFxRateSource`, `ISymbolResolver`, `IXetraInstrumentSource`, `IBrokerCatalogSource`) or implement one of them.
+1. Declare what the source gives as an interface in `Application/Market` (the existing ones: `IMarketDataProvider`, `ICompanyProfileSource`, `IAssetDescriptionSource`, `IFxRateSource`, `ISymbolResolver`, `IXetraInstrumentSource`, `IFrankfurtInstrumentSource`, `IBrokerCatalogSource`) or implement one of them.
 2. Write the client in `Infrastructure/Market/Sources` with a **pure parser** that fails with a technical code, and register it with `AddSource<TService, TImpl>(MarketSources.X)` in `MarketServiceCollectionExtensions` (its own client, limiter and health record; GET retries only; no URL logging).
 3. Give it defaults in `MarketSourceDefaults` and, if it needs a key, a `Market--X--ApiKey` secret (add it to [infra.md section 12](infra.md)).
 4. Tests: a **synthetic** fixture under `tests/fixtures/market/<source>/` shaped like the real payload (never a copy of one), and a parser test for the happy path, each failure code and a payload with a missing field.
 5. Add it to the fake in `e2e/scripts/fake-market.mjs` if a page reads it.
 
-## 9b. An asset the catalogue does not list
+## 9a. The two Deutsche Börse files and the seed's names
 
-The catalogue is what Xetra trades plus the seed, so a stock listed only elsewhere (Japan Tobacco, `JP3726800000`) is not in it. When the explorer's search text is an ISIN and nothing matches, the page offers **"Look it up and add it"**: `POST /api/market/instruments/lookup {isin}` (`LookupInstrument`).
+- Xetra and Frankfurt publish one layout (two preamble lines, a header, semicolons; `TradableInstrumentsCsv`). Only **active** stocks, ETFs, ETCs and ETNs are kept (bonds are most of the Frankfurt file, and a row marked `Inactive` or `PendingDeletion` is on its way out); the file is read line by line, never as one string. An ISIN both files list keeps Xetra's row.
+- A **Frankfurt-only row has no currency**: Frankfurt's `Currency` is the venue's EUR, not the stock's, and the instrument would keep it. The first history load finds the real one. Its home market (`Primary Market MIC Code`, e.g. `XTKS`) is parsed but not stored (see below).
+- **Pricing outside Europe and the US**: `YahooSymbolMapper` knows Tokyo (`.T`), Hong Kong (`.HK`, four digits), ASX (`.AX`), Toronto (`.TO`), Singapore (`.SI`), New Zealand (`.NZ`) and Korea (`.KS`), and an ISIN's country prefix points at them (`JP` → Tokyo…). A symbol already stored is never re-resolved: fix a wrong one with `PUT /api/admin/market/instruments/{key}/symbol`. These venues have no calendar, so they follow the "no calendar" rules of section 5. A company listed somewhere other than where it is incorporated (a Cayman company in Hong Kong) is still tried on its German line first: storing the home market and preferring it is not built.
+- **Names and aliases** (`names` in the seed, `SeedName`): the exchange names are truncated ("SPACE EXPL.TECHS. CL.A"), so the seed may give an ISIN a readable name and search aliases without ranking it. Aliases are found by search and never shown; the exchange's own name is kept as an alias whenever a nicer name replaces it (the curated order's names too). They are folded into `search_text` at each catalogue run, so removing one from the seed drops it at the next run.
+
+## 9b. An asset neither file lists
+
+The catalogue is what Xetra and Frankfurt trade plus the seed, so a stock listed only elsewhere is not in it. When the explorer's search text is an ISIN and nothing matches, the page offers **"Look it up and add it"**: `POST /api/market/instruments/lookup {isin}` (`LookupInstrument`).
 
 - The ISIN's check digit is verified first (`Isin.IsValid`), so a typo never reaches a source. An ISIN already known is returned as it is (and reactivated if a catalogue retired it).
 - **OpenFIGI** (the existing `ISymbolResolver`) says what it is. Only a **common stock** or an **ETP** is added; a bond, a warrant or anything unknown is refused (`isin-not-supported`), never stored as "other". An ETP has no kind (ETF, ETC, ETN) because OpenFIGI does not say.
@@ -143,7 +151,7 @@ The catalogue is what Xetra trades plus the seed, so a stock listed only elsewhe
 
 ## 9. What is not here, and why
 
-- The 22,950-instrument catalogue (what Xetra does not list, such as a Tokyo stock, is added on demand by its ISIN: section 9b), the exact top-20, the derivative chips and Trade Republic's Spanish sector and subtitle texts (sector comes from the catalogue or Finnhub's English label; a Spanish label map is not built).
+- The 22,950-instrument catalogue (about 18,400 stocks and ETPs are here; what neither Deutsche Börse file lists is added on demand by its ISIN: section 9b), the exact top-20, the derivative chips and Trade Republic's Spanish sector and subtitle texts (sector comes from the catalogue or Finnhub's English label; a Spanish label map is not built).
 - FMP is implemented from its documentation and has not been exercised against the real service.
 - The "Abrir en Trade Republic" address form is unverified (`MarketLinks.BrokerUrl`): check it before relying on the button.
 - Finnhub could not be reached from the development laptop (a network block), so profile coverage was never measured there.
@@ -167,7 +175,7 @@ The catalogue is what Xetra trades plus the seed, so a stock listed only elsewhe
 | Simulator end values (stock) | Start month and total contributed match; the end values differ by two to three percent in opposite directions for the monthly and the lump-sum lines, which says the price at the first trading day of the start month differs slightly. **Open, unexplained** |
 | Basis | The reference's history is **price**, not total return (its own footnote). The page's default basis is therefore "Solo precio"; "Con dividendos" is the toggle |
 
-**Fixtures rule** (also in CLAUDE.md): everything under `tests/fixtures/market/` is synthetic. Never commit a Yahoo, Trade Republic, Finnhub, FMP, Wikipedia, OpenFIGI, ECB or Xetra response, the reference screenshots, or their numbers.
+**Fixtures rule** (also in CLAUDE.md): everything under `tests/fixtures/market/` is synthetic. Never commit a Yahoo, Trade Republic, Finnhub, FMP, Wikipedia, OpenFIGI, ECB, Xetra or Börse Frankfurt response, the reference screenshots, or their numbers.
 
 ## 11. Production: done when
 

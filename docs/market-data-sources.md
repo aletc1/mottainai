@@ -76,3 +76,17 @@ If Trade Republic is not used, these acceptance items are **unattainable** and n
 1. **Catalogue source.** (a) Fallback: Xetra CSV + curated seed + a stated popularity proxy, with the unattainable items above accepted; or (b) you read Trade Republic's terms and rule on whether reading `neonSearch` counts as public-page data (I would then build only that, with no token forging and no credentials).
 2. **ETPs below 90 %.** Keep them in the full asset page with listing fallback, or list them with "Sin precio disponible" where history is under a year?
 3. **Finnhub key:** done (user-secrets and Key Vault). Profile coverage stays unmeasured until Finnhub is reachable; "Datos clave" falls back to catalogue/seed text if it is not. Whatever the reason a source is down, the page shows the last stored data with its date.
+
+## 8. Wider universe: what else was looked at (2026-12-14)
+
+The Xetra file misses what Trade Republic offers on foreign exchanges (Japan Tobacco, `JP3726800000`). Counts below are from one day's files; nothing third-party is copied here.
+
+| Source | Finding | Decision |
+|---|---|---|
+| **Börse Frankfurt "All tradable instruments"** (`t7-xfra-BF-allTradableInstruments.csv`, linked from the cash-market page `…/Tradable-Instruments-Xetra/boersefrankfurt`) | Public, daily, 44 MB, the Xetra layout plus `Primary Market MIC Code`. 56k rows, of which 18,290 active stocks and ETPs (14,625 stocks, 3,091 ETFs, 370 ETNs, 204 ETCs); the rest are bonds, funds and warrants. **12,943 ISINs are not on Xetra**. Stocks by home market: NYSE 1,591, ASX 1,019, Hong Kong 926, TSX Venture 925, London 862, Nasdaq 836, Tokyo 751. Lists Japan Tobacco; it also lists SpaceX, which Xetra does too. A read through the application's own client takes seconds and about 100 MiB | **Adopted** (section 9a of market-data.md) |
+| financialdata.net (and its `fdnpy` client) | Key needed; the free plan is 300 requests a day. The free international symbol list has **no ISIN** (symbol and name only); ISIN lookup needs the paid plan; its terms could not be read | Not adopted |
+| L&S Exchange pre-trade CSV | ISIN, bid and ask only (no name, no type); snapshots depend on the time and the day; downloads are for personal, private, non-commercial use | Not adopted. At most a later "tradable at Trade Republic's main venue" flag |
+| EODHD free, gettex, GLEIF, Tradegate | 20 calls a day with partial ISINs / private use only / ISIN-to-LEI pairs only / no public list found | Not adopted |
+| Trade Republic's own catalogue | Unchanged from section 1: the app's WebSocket behind a bot-protection layer; no public file | Still not used |
+
+Two things the foreign shares need that the file does not give: the price (OpenFIGI lists the Tokyo line as exchange `JT`; Yahoo wants `2914.T`) and a readable name where the exchange abbreviates (the seed's `names`).
