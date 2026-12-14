@@ -1,0 +1,337 @@
+{
+ "version": "1",
+ "taxonomy": "us-gaap",
+ "figures": [
+  {
+   "figure": "revenue",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+     "concept": "us-gaap:Revenues"
+    },
+    {
+     "concept": "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax"
+    },
+    {
+     "concept": "us-gaap:SalesRevenueNet"
+    },
+    {
+     "concept": "us-gaap:SalesRevenueGoodsNet"
+    },
+    {
+     "concept": "us-gaap:SalesRevenueServicesNet"
+    }
+   ]
+  },
+  {
+   "figure": "grossProfit",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:GrossProfit"
+    }
+   ]
+  },
+  {
+   "figure": "operatingIncome",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:OperatingIncomeLoss"
+    }
+   ]
+  },
+  {
+   "figure": "depreciationAmortization",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:DepreciationDepletionAndAmortization"
+    },
+    {
+     "concept": "us-gaap:DepreciationAndAmortization"
+    },
+    {
+     "concept": "us-gaap:DepreciationAmortizationAndAccretionNet"
+    },
+    {
+     "concept": "us-gaap:Depreciation",
+     "flag": "depreciation-only"
+    }
+   ],
+   "note": "Added to operating income to get EBITDA; plain Depreciation leaves amortisation out and is flagged."
+  },
+  {
+   "figure": "netIncome",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:NetIncomeLoss"
+    },
+    {
+     "concept": "us-gaap:ProfitLoss"
+    },
+    {
+     "concept": "us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic"
+    }
+   ]
+  },
+  {
+   "figure": "epsDiluted",
+   "period": "duration",
+   "unit": "USD/shares",
+   "candidates": [
+    {
+     "concept": "us-gaap:EarningsPerShareDiluted"
+    },
+    {
+     "concept": "us-gaap:IncomeLossFromContinuingOperationsPerDilutedShare",
+     "flag": "continuing-operations"
+    }
+   ]
+  },
+  {
+   "figure": "operatingCashFlow",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:NetCashProvidedByUsedInOperatingActivities"
+    },
+    {
+     "concept": "us-gaap:NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"
+    }
+   ]
+  },
+  {
+   "figure": "capex",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
+    },
+    {
+     "concept": "us-gaap:PaymentsToAcquireProductiveAssets"
+    },
+    {
+     "concept": "us-gaap:PaymentsForCapitalImprovements"
+    },
+    {
+     "concept": "us-gaap:PaymentsToAcquireOtherPropertyPlantAndEquipment"
+    }
+   ],
+   "note": "Reported as a payment (positive); subtracted from operating cash flow."
+  },
+  {
+   "figure": "debtNoncurrent",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:LongTermDebtNoncurrent"
+    }
+   ]
+  },
+  {
+   "figure": "debtCurrentTotal",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:DebtCurrent"
+    }
+   ],
+   "note": "Total current debt: when present it already holds the current part of long-term debt and the short-term borrowings."
+  },
+  {
+   "figure": "debtCurrentPart",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:LongTermDebtCurrent"
+    }
+   ]
+  },
+  {
+   "figure": "shortTermBorrowings",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:ShortTermBorrowings"
+    }
+   ]
+  },
+  {
+   "figure": "debtTotalFallback",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:DebtLongtermAndShorttermCombinedAmount"
+    },
+    {
+     "concept": "us-gaap:LongTermDebt"
+    }
+   ],
+   "note": "Used only when no component exists."
+  },
+  {
+   "figure": "debtWithLeasesFallback",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:DebtAndCapitalLeaseObligations"
+    },
+    {
+     "concept": "us-gaap:LongTermDebtAndCapitalLeaseObligations"
+    }
+   ],
+   "note": "Used only when nothing else exists; it includes leases and the row says so."
+  },
+  {
+   "figure": "operatingLeaseLiability",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:OperatingLeaseLiability"
+    }
+   ]
+  },
+  {
+   "figure": "financeLeaseLiability",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:FinanceLeaseLiability"
+    }
+   ]
+  },
+  {
+   "figure": "cash",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:CashAndCashEquivalentsAtCarryingValue"
+    },
+    {
+     "concept": "us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+    },
+    {
+     "concept": "us-gaap:Cash"
+    }
+   ]
+  },
+  {
+   "figure": "dilutedShares",
+   "period": "duration",
+   "unit": "shares",
+   "candidates": [
+    {
+     "concept": "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding"
+    },
+    {
+     "concept": "us-gaap:WeightedAverageNumberOfSharesOutstandingBasic",
+     "flag": "basic-shares"
+    }
+   ]
+  },
+  {
+   "figure": "sharesOutstanding",
+   "period": "instant",
+   "unit": "shares",
+   "candidates": [
+    {
+     "concept": "us-gaap:CommonStockSharesOutstanding"
+    },
+    {
+     "concept": "dei:EntityCommonStockSharesOutstanding"
+    }
+   ],
+   "note": "dei facts are cover-page values at the filing date, not at the year end."
+  },
+  {
+   "figure": "dividendsPaid",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:PaymentsOfDividends"
+    },
+    {
+     "concept": "us-gaap:PaymentsOfDividendsCommonStock"
+    },
+    {
+     "concept": "us-gaap:PaymentsOfOrdinaryDividends"
+    }
+   ]
+  },
+  {
+   "figure": "totalAssets",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:Assets"
+    }
+   ]
+  },
+  {
+   "figure": "equity",
+   "period": "instant",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:StockholdersEquity"
+    },
+    {
+     "concept": "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+    }
+   ]
+  },
+  {
+   "figure": "interestExpense",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:InterestExpense"
+    },
+    {
+     "concept": "us-gaap:InterestExpenseNonoperating"
+    },
+    {
+     "concept": "us-gaap:InterestExpenseDebt"
+    },
+    {
+     "concept": "us-gaap:InterestAndDebtExpense"
+    }
+   ]
+  },
+  {
+   "figure": "publicFloat",
+   "period": "latest",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "dei:EntityPublicFloat"
+    }
+   ],
+   "note": "The size of a company nothing prices: the latest value stated, at any date."
+  }
+ ]
+}
