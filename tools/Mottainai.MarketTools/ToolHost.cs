@@ -17,6 +17,19 @@ internal static class ToolHost
         return builder.Services.BuildServiceProvider();
     }
 
+    public static string RepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Mottainai.slnx")))
+            {
+                return directory.FullName;
+            }
+        }
+
+        throw new InvalidOperationException("Repository root not found.");
+    }
+
     /// <summary>Git-ignored folder at the repository root where raw responses and the local reference values live. Nothing in it is ever committed.</summary>
     public static string DataFolder()
     {

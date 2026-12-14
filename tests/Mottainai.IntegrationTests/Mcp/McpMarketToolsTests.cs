@@ -414,7 +414,8 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         await rig.Family.QueryAsync(async db =>
         {
             var row = await db.InstrumentAnalyses.SingleAsync(McpRig.Ct);
-            row.CreatedAt = DateTimeOffset.UtcNow.AddDays(-91);
+            // 92, not 91: the rule counts calendar days in the family's zone, and 91 days before a late-evening UTC instant is a local date only 90 days back after the summer-time shift.
+            row.CreatedAt = DateTimeOffset.UtcNow.AddDays(-92);
             await db.SaveChangesAsync(McpRig.Ct);
             return 0;
         });

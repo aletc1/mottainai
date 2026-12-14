@@ -1,0 +1,27 @@
+{
+ "taxonomy": "us-gaap",
+ "tag": "Assets",
+ "ccp": "CY2023Q4I",
+ "uom": "USD",
+ "label": "Assets",
+ "description": "Synthetic fixture. Assets.",
+ "pts": 2,
+ "data": [
+  {
+   "accn": "0001999001-24-000005",
+   "cik": 1999001,
+   "entityName": "Synthetic Widgets Corporation (fixture)",
+   "loc": "US-ZZ",
+   "end": "2023-12-31",
+   "val": 3770000000
+  },
+  {
+   "accn": "0001999003-24-000003",
+   "cik": 1999003,
+   "entityName": "Synthetic Third Company (fixture)",
+   "loc": "US-ZZ",
+   "end": "2023-12-31",
+   "val": 510000000
+  }
+ ]
+}

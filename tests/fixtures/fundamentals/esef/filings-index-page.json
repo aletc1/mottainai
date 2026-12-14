@@ -1,0 +1,115 @@
+{
+ "data": [
+  {
+   "type": "filing",
+   "id": "1",
+   "attributes": {
+    "period_end": "2023-12-31",
+    "country": "ES",
+    "fxo_id": "9999000000000000TS01-2023-12-31-ESEF-ES-0",
+    "date_added": "2024-04-02 10:15:00.000000",
+    "processed": "2024-04-02 10:15:00.000000",
+    "published": "2024-03-28 00:00:00",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "viewer_url": "/9999000000000000TS01/2023-12-31/ESEF/ES/0/ixbrlviewer.html",
+    "package_url": "/9999000000000000TS01/2023-12-31/ESEF/ES/0/9999000000000000TS01-2023-12-31.zip",
+    "report_url": "/9999000000000000TS01/2023-12-31/ESEF/ES/0/9999000000000000TS01-2023-12-31.xhtml",
+    "json_url": "/9999000000000000TS01/2023-12-31/ESEF/ES/0/9999000000000000TS01-2023-12-31.json",
+    "error_count": 0,
+    "warning_count": 0,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "data": {
+      "type": "entity",
+      "id": "101"
+     }
+    }
+   }
+  },
+  {
+   "type": "filing",
+   "id": "2",
+   "attributes": {
+    "period_end": "2023-12-31",
+    "country": "DE",
+    "fxo_id": "9999000000000000TS02-2023-12-31-ESEF-DE-0",
+    "date_added": "2024-05-10 08:00:00.000000",
+    "processed": "2024-05-10 08:00:00.000000",
+    "published": null,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "viewer_url": "/9999000000000000TS02/2023-12-31/ESEF/DE/0/ixbrlviewer.html",
+    "package_url": "/9999000000000000TS02/2023-12-31/ESEF/DE/0/9999000000000000TS02-2023-12-31.zip",
+    "report_url": "/9999000000000000TS02/2023-12-31/ESEF/DE/0/9999000000000000TS02-2023-12-31.xhtml",
+    "json_url": "/9999000000000000TS02/2023-12-31/ESEF/DE/0/9999000000000000TS02-2023-12-31.json",
+    "error_count": 0,
+    "warning_count": 0,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "data": {
+      "type": "entity",
+      "id": "102"
+     }
+    }
+   }
+  },
+  {
+   "type": "filing",
+   "id": "3",
+   "attributes": {
+    "period_end": "2022-12-31",
+    "country": "ES",
+    "fxo_id": "9999000000000000TS01-2022-12-31-ESEF-ES-0",
+    "date_added": "2023-04-04 09:00:00.000000",
+    "processed": "2023-04-04 09:00:00.000000",
+    "published": null,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "viewer_url": "/9999000000000000TS01/2022-12-31/ESEF/ES/0/ixbrlviewer.html",
+    "package_url": "/9999000000000000TS01/2022-12-31/ESEF/ES/0/9999000000000000TS01-2022-12-31.zip",
+    "report_url": "/9999000000000000TS01/2022-12-31/ESEF/ES/0/9999000000000000TS01-2022-12-31.xhtml",
+    "json_url": "/9999000000000000TS01/2022-12-31/ESEF/ES/0/9999000000000000TS01-2022-12-31.json",
+    "error_count": 0,
+    "warning_count": 0,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "data": {
+      "type": "entity",
+      "id": "101"
+     }
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "type": "entity",
+   "id": "101",
+   "attributes": {
+    "identifier": "9999000000000000TS01",
+    "name": "Synthetic Iberian Industrial SA (fixture)"
+   }
+  },
+  {
+   "type": "entity",
+   "id": "102",
+   "attributes": {
+    "identifier": "9999000000000000TS02",
+    "name": "Synthetic Rhine Components AG (fixture)"
+   }
+  }
+ ],
+ "meta": {
+  "count": 3
+ },
+ "links": {
+  "self": "https://filings.example.invalid/api/filings?page%5Bsize%5D=1000"
+ },
+ "jsonapi": {
+  "version": "1.0"
+ }
+}

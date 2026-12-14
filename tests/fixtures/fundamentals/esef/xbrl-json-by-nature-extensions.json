@@ -1,0 +1,201 @@
+{
+ "documentInfo": {
+  "documentType": "https://xbrl.org/2021/xbrl-json",
+  "features": {
+   "xbrl:canonicalValues": true
+  },
+  "namespaces": {
+   "fx": "http://example.invalid/fixture/2023",
+   "ifrs-full": "https://xbrl.ifrs.org/taxonomy/2022-03-24/ifrs-full",
+   "iso4217": "http://www.xbrl.org/2003/iso4217",
+   "scheme": "http://standards.iso.org/iso/17442",
+   "xbrl": "https://xbrl.org/2021",
+   "xbrli": "http://www.xbrl.org/2003/instance"
+  },
+  "taxonomy": [
+   "http://example.invalid/fixture/2023/9999000000000000TS02-2023-12-31.xsd"
+  ]
+ },
+ "facts": {
+  "f1": {
+   "value": "580000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:Revenue",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f2": {
+   "value": "590000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:Revenue",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2022-01-01T00:00:00/2023-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f3": {
+   "value": "310000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:RawMaterialsAndConsumablesUsed",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f4": {
+   "value": "290000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:RawMaterialsAndConsumablesUsed",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2022-01-01T00:00:00/2023-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f5": {
+   "value": "260000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:EmployeeBenefitsExpense",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f6": {
+   "value": "245000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:EmployeeBenefitsExpense",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2022-01-01T00:00:00/2023-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f7": {
+   "value": "55000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:DepreciationAndAmortisationExpense",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f8": {
+   "value": "52000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:DepreciationAndAmortisationExpense",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2022-01-01T00:00:00/2023-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f9": {
+   "value": "120000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "fx:OperatingResult",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f10": {
+   "value": "101000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "fx:OperatingResult",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2022-01-01T00:00:00/2023-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f11": {
+   "value": "84000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f12": {
+   "value": "70000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2022-01-01T00:00:00/2023-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f13": {
+   "value": "130000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsFromUsedInOperatingActivities",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f14": {
+   "value": "118000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsFromUsedInOperatingActivities",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2022-01-01T00:00:00/2023-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f15": {
+   "value": "1400000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:Assets",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f16": {
+   "value": "1330000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:Assets",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2023-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f17": {
+   "value": "540000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  },
+  "f18": {
+   "value": "500000000",
+   "decimals": "-5",
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:9999000000000000TS02",
+    "period": "2023-01-01T00:00:00",
+    "unit": "iso4217:EUR"
+   }
+  }
+ }
+}
