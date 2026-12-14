@@ -8,6 +8,8 @@ public static partial class MarketAlerts
     public const int SourceRecoveredId = 7103;
     public const int FundamentalsPhaseId = 7106;
     public const int FundamentalsStoppedId = 7107;
+    public const int FunnelPublishedId = 7108;
+    public const int FunnelRefusedId = 7109;
 
     [LoggerMessage(EventId = RunFailedId, EventName = "MarketRunFailed", Level = LogLevel.Error, Message = "Market run {RunId} ({Kind} {Scope}) failed: {Code}")]
     public static partial void RunFailed(this ILogger logger, Guid runId, string kind, string scope, string code);
@@ -23,4 +25,10 @@ public static partial class MarketAlerts
 
     [LoggerMessage(EventId = FundamentalsStoppedId, EventName = "FundamentalsStopped", Level = LogLevel.Warning, Message = "Fundamentals run {RunId} stopped in phase {Phase}: {Code}")]
     public static partial void FundamentalsStopped(this ILogger logger, Guid runId, string phase, string code);
+
+    [LoggerMessage(EventId = FunnelPublishedId, EventName = "FunnelPublished", Level = LogLevel.Information, Message = "Funnel run {RunId} published: {Evaluated} evaluated, {Scored} scored, {Movements} movements, parameters version {ParamsVersion}, {DurationMs} ms")]
+    public static partial void FunnelPublished(this ILogger logger, Guid runId, int evaluated, int scored, int movements, int paramsVersion, int durationMs);
+
+    [LoggerMessage(EventId = FunnelRefusedId, EventName = "FunnelRefused", Level = LogLevel.Warning, Message = "Funnel run {RunId} not published: {Code}")]
+    public static partial void FunnelRefused(this ILogger logger, Guid runId, string code);
 }

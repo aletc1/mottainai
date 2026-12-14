@@ -100,6 +100,8 @@ internal sealed class MarketHarness : IAsyncDisposable
         return new MarketHarness(database, services.BuildServiceProvider(), clock, data, figi, xetra, frankfurt, logs);
     }
 
+    public TestDatabase Database => _database;
+
     public MottainaiDbContext NewContext() => _database.NewContext();
 
     /// <summary>The explorer reads the family's analyses too, so it needs a scope; these tests have no family, and the system scope reads none.</summary>

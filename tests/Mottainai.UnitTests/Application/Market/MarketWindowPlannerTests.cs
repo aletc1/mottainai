@@ -89,4 +89,14 @@ public class MarketWindowPlannerTests
         Planner.Due(Utc(1, 18, 3, 40)).ShouldContain(new PlannedWindow(MarketRunKind.Gleif, "*", Utc(1, 18, 3, 30)));
         Planner.Due(Utc(1, 14, 3, 40)).Where(w => w.Kind == MarketRunKind.Gleif).ShouldBeEmpty(); // a Wednesday
     }
+
+    [Fact]
+    public void TheFunnel_RunsOnMondayAtSixInMadrid_InWinterAndInSummer()
+    {
+        // 06:00 CET = 05:00 UTC on Monday 2026-01-12; 06:00 CEST = 04:00 UTC on Monday 2026-07-06.
+        Planner.Due(Utc(1, 12, 5, 30)).ShouldContain(new PlannedWindow(MarketRunKind.Funnel, "*", Utc(1, 12, 5, 0)));
+        Planner.Due(Utc(7, 6, 4, 30)).ShouldContain(new PlannedWindow(MarketRunKind.Funnel, "*", Utc(7, 6, 4, 0)));
+        Planner.Due(Utc(1, 12, 4, 30)).Where(w => w.Kind == MarketRunKind.Funnel).ShouldBeEmpty(); // not yet
+        Planner.Due(Utc(1, 14, 5, 30)).Where(w => w.Kind == MarketRunKind.Funnel).ShouldBeEmpty(); // a Wednesday
+    }
 }
