@@ -226,6 +226,9 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         list.GetProperty("sections").EnumerateArray().Select(s => s.GetProperty("key").GetString()).ShouldBe(["item-1", "item-1a", "item-7"]);
         list.GetProperty("sections")[2].GetProperty("parts").GetInt32().ShouldBe(2);
         list.GetProperty("passages").GetArrayLength().ShouldBe(0);
+        // The report's own heading line is the company's text: the list names sections with the application's labels and never echoes it.
+        list.GetProperty("sections").GetRawText().ShouldNotContain("HEADINGTAIL");
+        list.GetProperty("sections")[1].GetProperty("label").GetString().ShouldBe("Risk factors");
 
         var risk = await rig.JsonAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.OfficialStockKey, ["section"] = "item-1a" });
         var passage = risk.GetProperty("passages")[0];
