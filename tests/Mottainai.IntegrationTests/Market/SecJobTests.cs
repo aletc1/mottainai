@@ -123,6 +123,27 @@ public class SecJobTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task TheLogsOfTheRun_CarryCountsAndCodesOnly()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Night);
+        await SeedAsync(harness);
+
+        await RunAsync(harness);
+
+        harness.Logs.Entries.ShouldNotBeEmpty();
+        // No CIK, company name, ticker line, figure, document name or sentence of a report: those are the SEC's data, and the contact is a secret.
+        string[] never = [Aaa, Berk, Unlinked, "Aaa Inc", "Berk Holdings", "Unlisted Corp", "BRK-A", "aaa-10k.htm", "1300", "1180", "invented things", "invented company", "e2e@example"];
+        foreach (var entry in harness.Logs.Entries)
+        {
+            foreach (var word in never)
+            {
+                entry.ShouldNotContain(word, Case.Insensitive);
+            }
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task TheBootstrap_StoresCompaniesVersionsLinksSectorAndText_AndARepeatAddsNothing()
     {
         await using var harness = await MarketHarness.CreateAsync(postgres, Night);
