@@ -2,6 +2,7 @@ using DispatchR;
 using Microsoft.AspNetCore.Mvc;
 using Mottainai.Web.Application.Commands.Investment;
 using Mottainai.Web.Application.Commands.Market;
+using Mottainai.Web.Application.Commands.Market.Funnel;
 using Mottainai.Web.Controllers.Requests;
 using Mottainai.Web.Hosting;
 
@@ -70,5 +71,33 @@ public sealed class MarketController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(new DeleteInstrumentAnalysis(key, version), cancellationToken);
 
         return result.IsSuccess ? NoContent() : this.ToProblem(result);
+    }
+
+    /// <summary>The focus of the weekly screen: a list of a scope (global, a region, a sector, an industry, a combination or an index) in a run. A deterministic screen with fixed rules, not a recommendation.</summary>
+    [HttpGet("focus")]
+    public async Task<IActionResult> Focus([FromQuery] string? scope, [FromQuery] Guid? run, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetFocusList(scope, run), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    [HttpGet("focus/changes")]
+    public async Task<IActionResult> FocusChanges([FromQuery] string? scope, [FromQuery] Guid? run, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetFocusChanges(scope, run), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    [HttpGet("runs")]
+    public async Task<IActionResult> Runs(CancellationToken cancellationToken) => Ok(await mediator.Send(new ListFunnelRuns(), cancellationToken));
+
+    [HttpGet("instruments/" + Key + "/funnel")]
+    public async Task<IActionResult> Funnel(string key, [FromQuery] Guid? run, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetInstrumentFunnel(key, run), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 }

@@ -20,6 +20,7 @@ import { formatAgo, formatDateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n/use-t';
 import { isAssetClass, sourceName } from '@/lib/market';
 import { CompanyOverrides } from '@/pages/admin/company-overrides';
+import { FunnelAdmin } from '@/pages/admin/funnel-admin';
 
 const CLASSES = ['stock', 'etp', 'crypto', 'index', 'commodity', 'cash', 'other'];
 const VENUES = ['XETR', 'BME', 'XPAR', 'XAMS', 'XMIL', 'XSWX', 'XLON', 'XNYS', 'XNAS', 'COMEX'];
@@ -152,7 +153,8 @@ export function MarketAdmin() {
     { kind: 'Crypto', label: a.refreshCrypto },
     { kind: 'Warmup', label: a.warmup },
     { kind: 'Fundamentals', label: a.refreshFundamentals },
-    { kind: 'Gleif', label: a.refreshIssuers }
+    { kind: 'Gleif', label: a.refreshIssuers },
+    { kind: 'Funnel', label: a.refreshFunnel }
   ];
   const status = useMarketStatus();
   const runs = useMarketRuns();
@@ -258,6 +260,8 @@ export function MarketAdmin() {
             ))}
           </ul>
         </div>
+
+        <FunnelAdmin />
 
         <CompanyOverrides />
 
