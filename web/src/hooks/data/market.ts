@@ -101,6 +101,18 @@ export interface AnnualYear {
   netDebt: number | null;
   dilutedShares: number | null;
   debtIncludesLeases: boolean;
+  /** `sec`, `esef` or `yahoo-fundamentals`. */
+  source: string;
+  form: string | null;
+  filedOn: string | null;
+  /** `filed`, `published` or `date-added` (the last is the registry's date, a conservative one). */
+  dateBasis: string | null;
+  grossProfit: number | null;
+  ebitda: number | null;
+  epsDiluted: number | null;
+  totalAssets: number | null;
+  /** Per figure (`ebitda`, `netDebt`…), how it was built: `inferred`, `derived`, `depreciation-only`, `fallback`… */
+  flags: Record<string, string[]>;
 }
 
 /** Money in `currency` (the accounts' own, or the display currency when `converted`); shares are counts. A null is no data. */
@@ -111,6 +123,7 @@ export interface AnnualAccounts {
   years: AnnualYear[];
   source: string;
   fetchedAt: string;
+  /** Any year shown comes from a personal-use source. */
   personalUse: boolean;
 }
 

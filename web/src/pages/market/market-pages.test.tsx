@@ -205,6 +205,18 @@ const detail = (over: Partial<InstrumentDetail> = {}): InstrumentDetail => ({
   ...over
 });
 
+const YAHOO_EXTRA = {
+  source: 'yahoo-fundamentals',
+  form: null,
+  filedOn: null,
+  dateBasis: null,
+  grossProfit: null,
+  ebitda: null,
+  epsDiluted: null,
+  totalAssets: null,
+  flags: {}
+};
+
 const history = {
   range: '1Y',
   basis: 'TotalReturn',
@@ -288,7 +300,8 @@ describe('AssetPage', () => {
               freeCashFlow: null,
               netDebt: 50_000_000,
               dilutedShares: 20_000_000,
-              debtIncludesLeases: true
+              debtIncludesLeases: true,
+              ...YAHOO_EXTRA
             },
             {
               fiscalYear: 2025,
@@ -299,7 +312,8 @@ describe('AssetPage', () => {
               freeCashFlow: null,
               netDebt: null,
               dilutedShares: null,
-              debtIncludesLeases: true
+              debtIncludesLeases: true,
+              ...YAHOO_EXTRA
             }
           ],
           source: 'yahoo-fundamentals',
@@ -320,6 +334,63 @@ describe('AssetPage', () => {
     expect(screen.getByText(/Source for personal use/)).toBeInTheDocument();
     expect(screen.getByText(/Net debt includes lease liabilities/)).toBeInTheDocument();
     expect(screen.getAllByText(/Yahoo Finance/).length).toBeGreaterThan(0);
+  });
+
+  it('shows each year with its official source and filing date, marks derived figures and opens the last five years', async () => {
+    const year = (fiscalYear: number, over = {}) => ({
+      fiscalYear,
+      periodEnd: `${fiscalYear}-12-31`,
+      revenue: 1_000_000_000,
+      operatingIncome: 200_000_000,
+      netIncome: 100_000_000,
+      freeCashFlow: 90_000_000,
+      netDebt: 50_000_000,
+      dilutedShares: 20_000_000,
+      debtIncludesLeases: false,
+      source: 'sec',
+      form: '10-K',
+      filedOn: `${fiscalYear + 1}-02-20`,
+      dateBasis: 'filed',
+      grossProfit: 400_000_000,
+      ebitda: 250_000_000,
+      epsDiluted: 5.25,
+      totalAssets: 3_000_000_000,
+      flags: {},
+      ...over
+    });
+    mockApi({
+      '/api/market/instruments/DE0000000001/history': history,
+      '/api/market/instruments/DE0000000001/simulation': {},
+      '/api/market/instruments/DE0000000001': detail({
+        blocks: ['annualAccounts'],
+        annualAccounts: {
+          currency: 'USD',
+          accountsCurrency: 'USD',
+          converted: false,
+          years: [
+            ...[2018, 2019, 2020, 2021, 2022, 2023, 2024].map((fy) => year(fy)),
+            year(2025, { flags: { ebitda: ['derived'] } })
+          ],
+          source: 'sec',
+          fetchedAt: '2026-12-10T01:50:00Z',
+          personalUse: false
+        }
+      })
+    });
+    renderAt(<AssetPage />, '/market/DE0000000001', '/market/:key');
+
+    const table = await screen.findByRole('table', { name: 'Annual accounts in USD' });
+    // The last five years first, each with where it comes from and when it was filed.
+    expect(within(table).queryByRole('rowheader', { name: '2020' })).not.toBeInTheDocument();
+    expect(within(table).getByRole('rowheader', { name: '2021' })).toBeInTheDocument();
+    expect(within(table).getAllByText('SEC 10-K · filed 20/2/2026').length).toBe(1);
+    expect(within(table).getByLabelText('calculated from other filed figures')).toBeInTheDocument();
+    expect(screen.getByText(/Marked figures were not filed as such/)).toBeInTheDocument();
+    expect(screen.queryByText(/Source for personal use/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 8 years' }));
+    expect(within(table).getByRole('rowheader', { name: '2018' })).toBeInTheDocument();
+    expect(screen.getByText('Fiscal years 2018 to 2025, amounts in USD.')).toBeInTheDocument();
   });
 
   it('says why the annual accounts are missing when the personal-use source is off', async () => {

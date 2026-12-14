@@ -252,6 +252,26 @@ export const market = {
     colFreeCashFlow: 'Free cash flow',
     colNetDebt: 'Net debt',
     colShares: 'Diluted shares',
+    colSource: 'Source',
+    colGrossProfit: 'Gross profit',
+    colEbitda: 'EBITDA',
+    colEps: 'Diluted EPS',
+    showAll: (n: number) => `Show all ${n} years`,
+    showLess: 'Show the last 5 years',
+    sourceSec: (form: string | null, date: string | null) =>
+      `SEC${form ? ` ${form}` : ''}${date ? ` · filed ${date}` : ''}`,
+    sourceEsef: (date: string | null, conservative: boolean) =>
+      `ESEF${date ? ` · ${conservative ? 'added to the registry' : 'published'} ${date}` : ''}`,
+    sourceYahoo: 'Yahoo · personal use',
+    sourceOther: (source: string) => source,
+    flagged: 'Marked figures were not filed as such: they were built from other filed figures. Hover for how.',
+    flags: {
+      inferred: 'inferred as zero because the statement it belongs to is present',
+      derived: 'calculated from other filed figures',
+      'depreciation-only': 'depreciation only, without amortisation',
+      fallback: 'taken from a second-choice line of the filing',
+      'ifrs18-break': 'the reporting standard changed this year: not comparable with earlier years'
+    } as Record<string, string>,
     converted: (own: string, shown: string) => `Converted from ${own} to ${shown} at the ECB rate of each year-end.`,
     ownCurrency: (own: string) => `Shown in ${own}, the currency of the accounts.`,
     leases: 'Net debt includes lease liabilities.',

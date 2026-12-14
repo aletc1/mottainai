@@ -255,6 +255,26 @@ export const market: Messages['market'] = {
     colFreeCashFlow: 'Flujo de caja libre',
     colNetDebt: 'Deuda neta',
     colShares: 'Acciones diluidas',
+    colSource: 'Fuente',
+    colGrossProfit: 'Beneficio bruto',
+    colEbitda: 'EBITDA',
+    colEps: 'BPA diluido',
+    showAll: (n) => `Ver los ${n} años`,
+    showLess: 'Ver solo los últimos 5 años',
+    sourceSec: (form, date) => `SEC${form ? ` ${form}` : ''}${date ? ` · presentado el ${date}` : ''}`,
+    sourceEsef: (date, conservative) =>
+      `ESEF${date ? ` · ${conservative ? 'añadido al registro el' : 'publicado el'} ${date}` : ''}`,
+    sourceYahoo: 'Yahoo · uso personal',
+    sourceOther: (source) => source,
+    flagged:
+      'Las cifras marcadas no se presentaron tal cual: se construyeron a partir de otras cifras presentadas. Pasa el ratón para ver cómo.',
+    flags: {
+      inferred: 'se da por cero porque el estado al que pertenece está presente',
+      derived: 'calculada a partir de otras cifras presentadas',
+      'depreciation-only': 'solo depreciación, sin amortización',
+      fallback: 'tomada de una línea alternativa de la presentación',
+      'ifrs18-break': 'la norma contable cambió este año: no es comparable con los anteriores'
+    } as Record<string, string>,
     converted: (own, shown) => `Convertido de ${own} a ${shown} al cambio del BCE de cada cierre de ejercicio.`,
     ownCurrency: (own) => `Se muestra en ${own}, la divisa de las cuentas.`,
     leases: 'La deuda neta incluye los pasivos por arrendamiento.',
