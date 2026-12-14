@@ -32,6 +32,8 @@
     <EmbeddedResource Include="Domain/Classification/rules.es.json" LogicalName="rules.es.json" WithCulture="false" />
     <EmbeddedResource Include="Infrastructure/Persistence/Seeds/mcc.es.json" LogicalName="mcc.es.json" WithCulture="false" />
     <EmbeddedResource Include="Infrastructure/Market/Seeds/market-seed.json" LogicalName="market-seed.json" WithCulture="false" />
+    <EmbeddedResource Include="Application/Market/Classification/taxonomy.json" LogicalName="market-taxonomy.json" WithCulture="false" />
+    <EmbeddedResource Include="Application/Market/Classification/yahoo-industry-map.json" LogicalName="yahoo-industry-map.json" WithCulture="false" />
   </ItemGroup>
 
   <ItemGroup>

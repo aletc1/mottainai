@@ -103,7 +103,7 @@ public class DatabaseRoleTests(PostgresFixture postgres)
             privileges.ShouldBe(narrowed.GetValueOrDefault(table, "DELETE,INSERT,SELECT,UPDATE"), table);
         }
 
-        string[] marketTables = ["asset_descriptions", "broker_catalog", "company_profiles", "fx_rates", "index_memberships", "instrument_risk_metrics", "instrument_symbols", "market_daily_bars", "market_dividend_stats", "market_dividends", "market_instruments", "market_intraday_cache", "market_quotes", "market_refresh_runs", "market_source_health"];
+        string[] marketTables = ["asset_descriptions", "broker_catalog", "company_profiles", "fx_rates", "index_memberships", "instrument_classifications", "instrument_risk_metrics", "instrument_symbols", "market_daily_bars", "market_dividend_stats", "market_dividends", "market_fundamental_snapshots", "market_fundamental_years", "market_instruments", "market_intraday_cache", "market_quotes", "market_refresh_runs", "market_source_health"];
         marketTables.ShouldBeSubsetOf(grants.Keys);
 
         // No DDL, no ownership, no migration history, no change to reference data, an append-only audit trail.

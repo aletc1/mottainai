@@ -1,0 +1,83 @@
+{
+ "timeseries": {
+  "result": [
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualNetIncome"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualNetIncome": [
+     {
+      "dataId": 1,
+      "asOfDate": "2023-03-31",
+      "periodType": "12M",
+      "currencyCode": "JPY",
+      "reportedValue": {
+       "raw": 900000,
+       "fmt": "900000"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2024-03-31",
+      "periodType": "12M",
+      "currencyCode": "JPY",
+      "reportedValue": {
+       "raw": 950000,
+       "fmt": "950000"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualTotalAssets"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualTotalAssets": [
+     {
+      "dataId": 1,
+      "asOfDate": "2023-03-31",
+      "periodType": "12M",
+      "currencyCode": "JPY",
+      "reportedValue": {
+       "raw": 9000000,
+       "fmt": "9000000"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2024-03-31",
+      "periodType": "12M",
+      "currencyCode": "JPY",
+      "reportedValue": {
+       "raw": 9500000,
+       "fmt": "9500000"
+      }
+     }
+    ]
+   }
+  ],
+  "error": null
+ }
+}

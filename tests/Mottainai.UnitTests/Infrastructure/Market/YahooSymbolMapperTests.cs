@@ -31,6 +31,45 @@ public class YahooSymbolMapperTests
     [InlineData("CA0000000001", "CT")]
     public void HomeExchange_FollowsTheIsinPrefix(string isin, string expected) => YahooSymbolMapper.HomeExchange(isin).ShouldBe(expected);
 
+    [Theory]
+    [InlineData("ACM", "SF", "ACM.ST")]
+    [InlineData("ACM", "FF", "ACM.HE")]
+    [InlineData("ACM", "DF", "ACM.CO")]
+    [InlineData("ACM", "CV", "ACM.V")]
+    [InlineData("ACM", "KQ", "ACM.KQ")]
+    public void ToYahoo_KnowsTheGrowthSegmentsOfTheHomeMarketTable(string ticker, string exch, string expected) => YahooSymbolMapper.ToYahoo(ticker, exch).ShouldBe(expected);
+
+    [Fact]
+    public void EveryExchangeCodeOfTheHomeMarketTable_HasAYahooSuffix()
+    {
+        foreach (var market in HomeMarkets.Defaults().Values)
+        {
+            foreach (var code in market.ExchCodes)
+            {
+                YahooSymbolMapper.ToYahoo("TEST", code).ShouldNotBeNull($"{market.Mic}: exchange code {code} has no Yahoo suffix");
+            }
+        }
+    }
+
+    [Fact]
+    public void WithAHomeMarket_ItsOwnListingWinsOverTheIsinCountrys_AndAGrowthSegmentCounts()
+    {
+        FigiListing[] listings =
+        [
+            new("1", null, "ACME", "GY", null, null),
+            new("2", null, "ACMEB", "SF", null, null),
+            new("3", null, "ACME", "SS", null, null),
+        ];
+        var firstNorth = HomeMarkets.Defaults()["XSTO"];
+
+        // The ISIN says Sweden (SS); the market Frankfurt states is Stockholm with its First North code too: either is home, ahead of the German line.
+        YahooSymbolMapper.Candidates(listings, "SE0000000001", firstNorth).Take(2).ShouldBe(["ACMEB.ST", "ACME.ST"], ignoreOrder: true);
+        YahooSymbolMapper.Candidates(listings, "SE0000000001", firstNorth)[2].ShouldBe("ACME.DE");
+        // A Cayman company listed in Hong Kong is priced there, not on its German line.
+        FigiListing[] cayman = [new("1", null, "TCT", "GY", null, null), new("2", null, "700", "HK", null, null)];
+        YahooSymbolMapper.Pick(cayman, "KY0000000001", HomeMarkets.Defaults()["XHKG"])!.Figi.ShouldBe("2");
+    }
+
     [Fact]
     public void Pick_PrefersTheHomeMarket_ThenXetra_AndIgnoresUnmappedExchanges()
     {

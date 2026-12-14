@@ -98,6 +98,7 @@ public static class YahooParser
             if (e.Get("symbol").Text() is { } symbol && e.Get("regularMarketPrice").Decimal() is { } price)
             {
                 var (currency, factor) = MajorUnit(e.Get("currency").Text());
+                var (marketCap, _) = YahooFundamentalsParser.ToMajorUnit(e.Get("marketCap").Decimal(), e.Get("currency").Text(), price, e.Get("sharesOutstanding").Decimal());
                 quotes.Add(new QuoteSnapshot(
                     symbol,
                     price * factor,
@@ -111,7 +112,9 @@ public static class YahooParser
                     e.Get("regularMarketVolume").Long(),
                     e.Get("fullExchangeName").Text() ?? e.Get("exchange").Text(),
                     currency,
-                    e.Get("regularMarketTime").Long() is { } t ? DateTimeOffset.FromUnixTimeSeconds(t) : null));
+                    e.Get("regularMarketTime").Long() is { } t ? DateTimeOffset.FromUnixTimeSeconds(t) : null,
+                    marketCap,
+                    e.Get("financialCurrency").Text()));
             }
         }
 

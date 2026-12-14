@@ -1,0 +1,83 @@
+{
+ "timeseries": {
+  "result": [
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualNetIncome"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualNetIncome": [
+     {
+      "dataId": 1,
+      "asOfDate": "2023-12-30",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 10,
+       "fmt": "10"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-01-02",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 12,
+       "fmt": "12"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualTotalAssets"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualTotalAssets": [
+     {
+      "dataId": 1,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 100,
+       "fmt": "100"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-01-04",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 120,
+       "fmt": "120"
+      }
+     }
+    ]
+   }
+  ],
+  "error": null
+ }
+}

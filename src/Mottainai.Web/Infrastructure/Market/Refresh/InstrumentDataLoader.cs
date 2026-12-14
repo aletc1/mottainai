@@ -20,6 +20,7 @@ public sealed class InstrumentDataLoader(
     ISymbolResolver figi,
     IEnumerable<ICompanyProfileSource> profileSources,
     IAssetDescriptionSource wikipedia,
+    IFundamentalsSource fundamentals,
     ExchangeCalendar calendar,
     MarketSeed seed,
     IOptions<MarketOptions> options,
@@ -47,6 +48,9 @@ public sealed class InstrumentDataLoader(
 
     public Task<string?> EnsureDividendStatsAsync(Guid instrumentId, CancellationToken cancellationToken) =>
         _flight.RunAsync(("dividends", instrumentId), () => GuardAsync("dividends", () => DividendStatsAsync(instrumentId))).WaitAsync(cancellationToken);
+
+    public Task<string?> EnsureFundamentalsAsync(Guid instrumentId, CancellationToken cancellationToken) =>
+        _flight.RunAsync(("fundamentals", instrumentId), () => GuardAsync("fundamentals", () => FundamentalsAsync(instrumentId))).WaitAsync(cancellationToken);
 
     /// <summary>Today's bars while the market is open (cached for <c>Market:IntradayTtl</c>), otherwise the last cached session. Nothing is fetched for a closed market.</summary>
     public Task<IntradayData?> GetIntradayAsync(Guid instrumentId, CancellationToken cancellationToken) =>
@@ -134,7 +138,7 @@ public sealed class InstrumentDataLoader(
 
         var resolved = await figi.ResolveIsinsAsync([instrument.Isin], CancellationToken.None);
         IReadOnlyList<FigiListing> listings = resolved.Count > 0 ? resolved[0] : [];
-        foreach (var candidate in YahooSymbolMapper.Candidates(listings, instrument.Isin))
+        foreach (var candidate in YahooSymbolMapper.Candidates(listings, instrument.Isin, HomeMarketOf(instrument)))
         {
             DailyHistory history;
             try
@@ -146,7 +150,9 @@ public sealed class InstrumentDataLoader(
                 continue;
             }
 
-            db.InstrumentSymbols.Add(new InstrumentSymbol { InstrumentId = instrument.Id, Provider = YahooProvider, Symbol = candidate, Origin = SymbolOrigin.Figi, VerifiedAt = clock.GetUtcNow() });
+            var chosen = listings.FirstOrDefault(l => string.Equals(YahooSymbolMapper.ToYahoo(l.Ticker, l.ExchCode), candidate, StringComparison.OrdinalIgnoreCase));
+            db.InstrumentSymbols.Add(new InstrumentSymbol { InstrumentId = instrument.Id, Provider = YahooProvider, Symbol = candidate, ExchangeCode = chosen?.ExchCode, Origin = SymbolOrigin.Figi, VerifiedAt = clock.GetUtcNow() });
+            instrument.SecurityType ??= chosen?.SecurityType;
             // The US ticker is the symbol with no suffix: it is what the card shows for a US stock.
             if (instrument.Isin.StartsWith("US", StringComparison.OrdinalIgnoreCase) && !candidate.Contains('.', StringComparison.Ordinal))
             {
@@ -158,6 +164,10 @@ public sealed class InstrumentDataLoader(
 
         throw new MarketSourceException(YahooProvider, "symbol-not-found");
     }
+
+    /// <summary>The instrument's home market from the table (with <c>Market:HomeMarkets</c> on top), or null when it has none or the table does not know it.</summary>
+    private HomeMarket? HomeMarketOf(MarketInstrument instrument) =>
+        instrument.HomeMic is { } mic && options.Value.HomeMarketTable().TryGetValue(mic, out var market) ? market : null;
 
     private async Task QuoteAsync(Guid id)
     {
@@ -346,6 +356,68 @@ public sealed class InstrumentDataLoader(
 
         (row.Title, row.Text, row.SourceUrl, row.WikidataId, row.FetchedAt) = (description.Title, description.Text, description.SourceUrl, description.WikidataId, now);
         await db.SaveChangesAsync();
+    }
+
+    private async Task FundamentalsAsync(Guid id)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MottainaiDbContext>();
+        var instrument = await db.MarketInstruments.FindAsync(id);
+        if (instrument is not { AssetClass: AssetClass.Stock })
+        {
+            return;
+        }
+
+        var symbol = await db.InstrumentSymbols.Where(s => s.InstrumentId == id && s.Provider == YahooProvider).Select(s => s.Symbol).FirstOrDefaultAsync();
+        if (symbol is null)
+        {
+            return;
+        }
+
+        var f = options.Value.Fundamentals;
+        var now = clock.GetUtcNow();
+        var snapshot = await db.FundamentalSnapshots.AsNoTracking().FirstOrDefaultAsync(s => s.InstrumentId == id && s.Source == MarketSources.YahooFundamentals);
+        if (snapshot?.FetchedAt is { } fetched && now - fetched < f.StaleAfter)
+        {
+            return;
+        }
+
+        // A symbol Yahoo does not know is not asked again at every visit: the page shows the code until the back-off ends.
+        if (snapshot is { LastErrorCode: { } lastCode, LastAttemptAt: { } attempt } && now - attempt < f.FailureBackoff)
+        {
+            throw new MarketSourceException(MarketSources.YahooFundamentals, lastCode);
+        }
+
+        FundamentalsData data;
+        try
+        {
+            data = await fundamentals.GetAsync(symbol, CancellationToken.None);
+        }
+        catch (MarketSourceException ex) when (ex.Code is not ("rate-limited" or "personal-use-disabled" or "network" or "timeout"))
+        {
+            await FundamentalsStore.RecordFailureAsync(db, id, MarketSources.YahooFundamentals, ex.Code, now, CancellationToken.None);
+            await SaveIgnoringDuplicateAsync(db);
+
+            throw;
+        }
+
+        var rates = await LatestFxRates.LoadAsync(db, now, CancellationToken.None);
+        await FundamentalsStore.ApplyYearsAsync(db, id, data, now, CancellationToken.None);
+        await FundamentalsStore.ApplySnapshotAsync(db, id, data, MarketCaps.ToEur(data.Snapshot.MarketCap, data.Snapshot.MarketCapCurrency, rates), now, CancellationToken.None);
+        await ClassificationStore.ApplyYahooAsync(db, id, data.Snapshot.Sector, data.Snapshot.Industry, now, CancellationToken.None);
+        await SaveIgnoringDuplicateAsync(db);
+    }
+
+    /// <summary>The nightly run on another replica stored the same year first: what it stored stands, and this load counts as done.</summary>
+    private static async Task SaveIgnoringDuplicateAsync(MottainaiDbContext db)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+        }
     }
 
     private async Task DividendStatsAsync(Guid id)

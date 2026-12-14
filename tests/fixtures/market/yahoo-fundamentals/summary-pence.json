@@ -1,0 +1,29 @@
+{
+ "quoteSummary": {
+  "result": [
+   {
+    "price": {
+     "currency": "GBp",
+     "marketCap": {
+      "raw": 2000000000,
+      "fmt": "2000000000"
+     },
+     "regularMarketPrice": {
+      "raw": 400.0,
+      "fmt": "400.0"
+     }
+    },
+    "defaultKeyStatistics": {
+     "sharesOutstanding": {
+      "raw": 5000000,
+      "fmt": "5000000"
+     }
+    },
+    "financialData": {
+     "financialCurrency": "GBP"
+    }
+   }
+  ],
+  "error": null
+ }
+}

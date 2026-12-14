@@ -8,4 +8,6 @@ public sealed class MarketSettings(IOptions<MarketOptions> options) : IMarketSet
     public bool AllowPersonalUseSources => options.Value.AllowPersonalUseSources;
 
     public int IsinLookupsPerDay => options.Value.IsinLookupsPerDay;
+
+    public decimal FundamentalsMinMarketCapEur => options.Value.Fundamentals.MinMarketCapEur;
 }

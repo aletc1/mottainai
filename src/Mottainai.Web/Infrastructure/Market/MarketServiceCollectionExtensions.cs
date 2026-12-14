@@ -24,9 +24,10 @@ public static class MarketServiceCollectionExtensions
         services.AddSingleton<MarketRateLimiters>();
         services.AddSingleton<YahooSession>();
 
-        services.AddSource<IMarketDataProvider, YahooMarketDataProvider>(MarketSources.Yahoo)
-            // The cookie jar must be shared: the crumb is tied to the cookie.
-            .ConfigurePrimaryHttpMessageHandler(sp => new SocketsHttpHandler { UseCookies = true, CookieContainer = sp.GetRequiredService<YahooSession>().Cookies, AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
+        // The cookie jar must be shared by every Yahoo client: the crumb is tied to the cookie.
+        static SocketsHttpHandler YahooHandler(IServiceProvider sp) => new() { UseCookies = true, CookieContainer = sp.GetRequiredService<YahooSession>().Cookies, AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
+        services.AddSource<IMarketDataProvider, YahooMarketDataProvider>(MarketSources.Yahoo).ConfigurePrimaryHttpMessageHandler(YahooHandler);
+        services.AddSource<IFundamentalsSource, YahooFundamentalsSource>(MarketSources.YahooFundamentals).ConfigurePrimaryHttpMessageHandler(YahooHandler);
         services.AddSource<FinnhubProfileSource, FinnhubProfileSource>(MarketSources.Finnhub);
         services.AddSource<FmpProfileSource, FmpProfileSource>(MarketSources.Fmp);
         services.AddTransient<ICompanyProfileSource>(sp => sp.GetRequiredService<FinnhubProfileSource>());
@@ -36,6 +37,7 @@ public static class MarketServiceCollectionExtensions
         services.AddSource<ISymbolResolver, OpenFigiSymbolResolver>(MarketSources.OpenFigi);
         services.AddSource<IXetraInstrumentSource, XetraInstrumentSource>(MarketSources.Xetra, absoluteAddresses: true);
         services.AddSource<IFrankfurtInstrumentSource, FrankfurtInstrumentSource>(MarketSources.Frankfurt, absoluteAddresses: true);
+        services.AddSource<IIssuerLeiSource, GleifIssuerLeiSource>(MarketSources.Gleif, absoluteAddresses: true);
         services.AddSingleton(MarketSeed.Load());
         services.AddTransient<IBrokerCatalogSource, XetraSeedCatalogueSource>();
 

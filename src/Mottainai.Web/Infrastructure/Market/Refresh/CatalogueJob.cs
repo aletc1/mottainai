@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Mottainai.Web.Application.Market;
 using Mottainai.Web.Domain.Market;
 using Mottainai.Web.Infrastructure.Persistence;
@@ -10,7 +11,7 @@ namespace Mottainai.Web.Infrastructure.Market.Refresh;
 /// stopped listing are deactivated, never deleted. Idempotent: a second run changes nothing. Symbols are not resolved here (thousands of ISINs against a paced source): the warm-up does it for
 /// the most popular ones and the asset page does it on first view.
 /// </summary>
-public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSource source, TimeProvider clock) : IMarketRefreshJob
+public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSource source, TimeProvider clock, IOptions<MarketOptions> options) : IMarketRefreshJob
 {
     private const string YahooProvider = "yahoo";
 
@@ -20,6 +21,7 @@ public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSour
     {
         var entries = await source.FetchAsync(cancellationToken);
         var now = clock.GetUtcNow();
+        var homeMarkets = options.Value.HomeMarketTable();
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<MottainaiDbContext>();
 
@@ -47,7 +49,7 @@ public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSour
                 instruments[entry.Key] = instrument;
             }
 
-            Apply(instrument, entry, classification);
+            Apply(instrument, entry, classification, homeMarkets);
             seen.Add(instrument.Id);
 
             if (entry.YahooSymbol is { } symbol && (!symbols.TryGetValue(instrument.Id, out var stored) || stored.Origin == SymbolOrigin.Seed))
@@ -109,7 +111,7 @@ public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSour
         return new JobResult(entries.Count, entries.Count, 0, vanished);
     }
 
-    private static void Apply(MarketInstrument instrument, CatalogueEntry entry, AssetClassification classification)
+    private static void Apply(MarketInstrument instrument, CatalogueEntry entry, AssetClassification classification, IReadOnlyDictionary<string, HomeMarket> homeMarkets)
     {
         // A class a person set in /admin is never overwritten by an import.
         if (instrument.AssetClassOrigin != ClassOrigin.Manual)
@@ -119,6 +121,7 @@ public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSour
             instrument.EtpKind = classification.EtpKind;
         }
 
+        ApplyHomeMarket(instrument, entry, classification, homeMarkets);
         instrument.Isin = entry.Isin;
         instrument.Name = entry.Name;
         instrument.DisplayTicker ??= entry.DisplayTicker;
@@ -130,5 +133,26 @@ public sealed class CatalogueJob(IServiceScopeFactory scopes, IBrokerCatalogSour
         instrument.PopularityRank = entry.PopularityRank;
         instrument.SearchText = SearchText.Normalise([entry.Name, instrument.DisplayTicker, entry.Isin, entry.Key, .. entry.Aliases]);
         instrument.IsActive = true;
+    }
+
+    /// <summary>
+    /// The home market: Frankfurt's statement wins over a guess, a person's correction wins over both (and is kept), and the region is derived again every run so a change of the table
+    /// takes effect without touching the rows by hand.
+    /// </summary>
+    private static void ApplyHomeMarket(MarketInstrument instrument, CatalogueEntry entry, AssetClassification classification, IReadOnlyDictionary<string, HomeMarket> homeMarkets)
+    {
+        if (instrument.HomeMicOrigin != HomeMicOrigin.Manual)
+        {
+            if (entry.HomeMic is { } mic)
+            {
+                (instrument.HomeMic, instrument.HomeMicOrigin) = (mic, HomeMicOrigin.Frankfurt);
+            }
+            else if (classification.AssetClass == AssetClass.Stock && instrument.HomeMic is null && HomeMarkets.MicFromIsin(entry.Isin) is { } guess)
+            {
+                (instrument.HomeMic, instrument.HomeMicOrigin) = (guess, HomeMicOrigin.IsinPrefix);
+            }
+        }
+
+        instrument.Region = HomeMarkets.RegionOf(instrument.HomeMic, homeMarkets);
     }
 }

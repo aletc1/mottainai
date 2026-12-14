@@ -140,7 +140,7 @@ public class MarketApiTests(PostgresFixture postgres)
 
         var page = (await handler.Handle(new GetInstrument("DE0000000001", null), Ct)).Value!;
 
-        page.Blocks.ShouldBe(["chart", "quote", "risk", "simulator", "dividends", "keyData", "about", "analysis", "catalogue"]);
+        page.Blocks.ShouldBe(["chart", "quote", "risk", "simulator", "dividends", "keyData", "annualAccounts", "about", "analysis", "catalogue"]);
         page.Quote!.Price.ShouldBe(499m);
         page.Quote.Currency.ShouldBe("EUR");
         page.Quote.MarketOpen.ShouldBeFalse();
@@ -151,6 +151,62 @@ public class MarketApiTests(PostgresFixture postgres)
         page.BrokerUrl.ShouldContain("DE0000000001");
         harness.Data.HistoryCalls.ShouldBe(1);
         harness.Data.QuoteCalls.ShouldBe(1);
+    }
+
+    private static FundamentalsData Accounts() => new(
+        "yahoo-fundamentals",
+        [
+            new FundamentalsYear(new DateOnly(2024, 12, 31), "EUR", new Dictionary<string, decimal> { [FundamentalFigures.Revenue] = 1000m, [FundamentalFigures.NetIncome] = 100m }, true),
+            new FundamentalsYear(new DateOnly(2025, 12, 31), "EUR", new Dictionary<string, decimal> { [FundamentalFigures.Revenue] = 1200m, [FundamentalFigures.NetIncome] = 130m }, true),
+        ],
+        new FundamentalsSnapshot(null, null, null, null, "EUR", new DateOnly(2025, 12, 31), null, "Industrials", "Specialty Industrial Machinery"));
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheAssetPage_LoadsTheAnnualAccountsOnce_ShowsThemInTheAccountsCurrencyOrConverted_AndClassifiesTheStock()
+    {
+        var (harness, _) = await StockWithHistoryAsync(postgres);
+        await using var _ = harness;
+        harness.Fundamentals.BySymbol["AAA.DE"] = Accounts();
+        await using (var db = harness.NewContext())
+        {
+            db.FxRates.Add(new FxRate { RateDate = new DateOnly(2024, 12, 30), Currency = "USD", EurRate = 1.0m, Source = "ECB" });
+            db.FxRates.Add(new FxRate { RateDate = new DateOnly(2025, 12, 30), Currency = "USD", EurRate = 1.25m, Source = "ECB" });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        GetInstrumentHandler Handler() => new(harness.NewContext(), harness.Loader, harness.Calendar, harness.Clock);
+        var own = (await Handler().Handle(new GetInstrument("DE0000000001", null), Ct)).Value!;
+        var usd = (await Handler().Handle(new GetInstrument("DE0000000001", "USD"), Ct)).Value!;
+
+        own.AnnualAccounts!.Currency.ShouldBe("EUR");
+        own.AnnualAccounts.Converted.ShouldBeFalse();
+        own.AnnualAccounts.Years.Select(y => y.FiscalYear).ShouldBe([2024, 2025]);
+        own.AnnualAccounts.Years[1].Revenue.ShouldBe(1200m);
+        own.AnnualAccounts.Years[1].OperatingIncome.ShouldBeNull(); // not given: no data, never zero
+        own.AnnualAccounts.PersonalUse.ShouldBeTrue();
+        own.KeyData!.SectorKey.ShouldBe("industrials");
+        own.KeyData.ClassificationOrigin.ShouldBe("Yahoo");
+        // Each year at the rate of its own year end: 1000 EUR at 1.00 and 1200 EUR at 1.25.
+        usd.AnnualAccounts!.Converted.ShouldBeTrue();
+        usd.AnnualAccounts.Years.Select(y => y.Revenue).ShouldBe([1000m, 1500m]);
+        harness.Fundamentals.Calls.ShouldBe(1); // the second visit found it fresh
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheAssetPage_WithThePersonalUseSwitchOff_AsksNoOneForAccounts_AndSaysWhy()
+    {
+        var harness = await MarketHarness.CreateAsync(postgres, Closed, configure: o => o.AllowPersonalUseSources = false);
+        await using var _ = harness;
+        await harness.AddInstrumentAsync("DE0000000001", "AAA.DE", "XETR", AssetClass.Stock, "DE0000000001");
+        harness.Fundamentals.Failure = new MarketSourceException("yahoo-fundamentals", "personal-use-disabled");
+        harness.Data.Failure = new MarketSourceException("yahoo", "personal-use-disabled");
+
+        var page = (await new GetInstrumentHandler(harness.NewContext(), harness.Loader, harness.Calendar, harness.Clock).Handle(new GetInstrument("DE0000000001", null), Ct)).Value!;
+
+        page.AnnualAccounts.ShouldBeNull();
+        page.Notices.ShouldContain("fundamentals:personal-use-disabled");
     }
 
     [Fact]

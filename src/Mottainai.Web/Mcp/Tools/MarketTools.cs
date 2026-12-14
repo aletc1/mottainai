@@ -54,6 +54,15 @@ public sealed class MarketTools(IMediator mediator, McpUrls urls)
         return McpMarketMapper.Detail(detail, analysis, urls);
     }
 
+    [McpServerTool(Name = "get_fundamentals", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
+    [McpAccess(McpAccess.MarketRead)]
+    [Description("A stock's annual accounts: up to five fiscal years of revenue, operating income, net income, free cash flow, net debt and diluted shares, with the market cap, valuation and sector. Stocks only. Figures are in the accounts' currency (or EUR/USD at each year-end's rate); a missing one is no data. Every figure has its source and time; the source is personal-use only when it says so. Quote these numbers; never recompute them.")]
+    public async Task<object> GetFundamentals(
+        [Description("The stock's key from search_instruments.")] string key,
+        [Description("EUR or USD to show amounts in. Omit for the accounts' own currency.")] string? currency = null,
+        CancellationToken cancellationToken = default) =>
+        McpMarketMapper.Fundamentals((await mediator.Send(new GetFundamentals(key, currency), cancellationToken)).Unwrap(), urls);
+
     [McpServerTool(Name = "get_price_history", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
     [McpAccess(McpAccess.MarketRead)]
     [Description("The price history of an asset, thinned for reading: 1M and 6M daily, 1Y weekly, 5Y and MAX monthly (the answer says which granularity it used). Never intraday. Closes on the basis asked: TotalReturn (dividends reinvested) or PriceOnly.")]

@@ -22,6 +22,8 @@ public class IsinLookupTests(PostgresFixture postgres)
         public bool AllowPersonalUseSources => true;
 
         public int IsinLookupsPerDay => perDay;
+
+        public decimal FundamentalsMinMarketCapEur => 300_000_000m;
     }
 
     [Fact]

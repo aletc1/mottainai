@@ -79,4 +79,14 @@ public class MarketWindowPlannerTests
         // Sunday 2026-03-29 the clocks change; Monday 2026-03-30 Xetra closes 17:30 CEST = 15:30 UTC, window 18:00 CEST = 16:00 UTC
         EndOfDay(Utc(3, 30, 16, 10), "XETR")!.WindowAt.ShouldBe(Utc(3, 30, 16, 0));
     }
+
+    [Fact]
+    public void TheFundamentals_RunNightlyAt0145Madrid_AndTheLeisWeeklyOnSundayAt0430()
+    {
+        // 01:45 CET = 00:45 UTC in winter, 01:45 CEST = 23:45 UTC the evening before in summer
+        Planner.Due(Utc(1, 14, 0, 50)).ShouldContain(new PlannedWindow(MarketRunKind.Fundamentals, "*", Utc(1, 14, 0, 45)));
+        Planner.Due(Utc(7, 14, 0, 0)).ShouldContain(new PlannedWindow(MarketRunKind.Fundamentals, "*", Utc(7, 13, 23, 45)));
+        Planner.Due(Utc(1, 18, 3, 40)).ShouldContain(new PlannedWindow(MarketRunKind.Gleif, "*", Utc(1, 18, 3, 30)));
+        Planner.Due(Utc(1, 14, 3, 40)).Where(w => w.Kind == MarketRunKind.Gleif).ShouldBeEmpty(); // a Wednesday
+    }
 }

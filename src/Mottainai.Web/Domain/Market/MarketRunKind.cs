@@ -8,4 +8,6 @@ public enum MarketRunKind
     Crypto,
     Fx,
     Warmup,
+    Fundamentals,
+    Gleif,
 }

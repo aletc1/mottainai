@@ -27,7 +27,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
     private const int FinanceTools = 25;
     private const int FinanceReadTools = 12;
 
-    private static readonly string[] MarketReadTools = ["search_instruments", "get_instrument", "get_price_history", "simulate_investment", "get_saved_analysis"];
+    private static readonly string[] MarketReadTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "simulate_investment", "get_saved_analysis"];
 
     private static readonly Dictionary<string, string?> Offline = new()
     {
@@ -51,6 +51,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         var rig = await McpRig.CreateAsync(postgres, settings, scopes, logs, sql is null ? null : services => services.AddSingleton<IInterceptor>(sql));
         await InvestmentSeed.AddIndexAsync(rig.Host.Database);
         await InvestmentSeed.AddCashAsync(rig.Host.Database);
+        await InvestmentSeed.AddStockWithAccountsAsync(rig.Host.Database);
 
         return rig;
     }
@@ -89,7 +90,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task MarketRead_ListsTheFiveReadTools_AndThePrompt_ButNotSaving_AndNothingOfFinanceWrite()
+    public async Task MarketRead_ListsTheSixReadTools_AndThePrompt_ButNotSaving_AndNothingOfFinanceWrite()
     {
         await using var rig = await RigAsync("finance.read market.read offline_access");
 
@@ -99,7 +100,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         tools.Select(t => t.Name).ShouldContain(MarketReadTools[0]);
         MarketReadTools.ShouldAllBe(name => tools.Any(t => t.Name == name));
         tools.ShouldAllBe(t => t.Name != "save_instrument_analysis" && t.Name != "create_rule");
-        tools.Count.ShouldBe(FinanceReadTools + 5);
+        tools.Count.ShouldBe(FinanceReadTools + 6);
         tools.Where(t => MarketReadTools.Contains(t.Name)).ShouldAllBe(t => t.ProtocolTool.Annotations!.ReadOnlyHint == true);
         prompts.Select(p => p.Name).ShouldBe(["analyze_asset"]);
         (await rig.RefusalAsync("save_instrument_analysis", new() { ["key"] = InvestmentSeed.IndexKey, ["language"] = "en", ["sections"] = InvestmentSeed.Sections() })).ShouldContain("cannot save analyses");
@@ -113,7 +114,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
         var tools = await rig.Client!.ListToolsAsync(cancellationToken: McpRig.Ct);
 
-        tools.Count.ShouldBe(FinanceTools + 6);
+        tools.Count.ShouldBe(FinanceTools + 7);
         var save = tools.Single(t => t.Name == "save_instrument_analysis").ProtocolTool.Annotations!;
         save.ReadOnlyHint.ShouldNotBe(true);
         save.DestructiveHint.ShouldBe(true);
@@ -159,6 +160,33 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         var cash = await rig.JsonAsync("get_instrument", new() { ["key"] = InvestmentSeed.CashKey });
         cash.GetProperty("quote").ValueKind.ShouldBe(JsonValueKind.Null);
         cash.GetProperty("classNotes").EnumerateArray().Select(n => n.GetString()).ShouldContain(n => n!.Contains("no market price"));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Fundamentals_AreColumnar_CarryTheirSourceAndTime_AndOnlyExistForStocks()
+    {
+        await using var rig = await RigAsync();
+
+        var result = await rig.JsonAsync("get_fundamentals", new() { ["key"] = InvestmentSeed.StockKey });
+
+        var accounts = result.GetProperty("accounts");
+        accounts.GetProperty("currency").GetString().ShouldBe("EUR");
+        accounts.GetProperty("columns").EnumerateArray().Select(c => c.GetString()).ShouldBe(["fiscalYear", "periodEnd", "revenue", "operatingIncome", "netIncome", "freeCashFlow", "netDebt", "dilutedShares"]);
+        var years = accounts.GetProperty("years");
+        years.GetArrayLength().ShouldBe(2);
+        years[1][0].GetInt32().ShouldBe(2025);
+        years[1][2].GetDecimal().ShouldBe(1_200m);
+        years[1][3].ValueKind.ShouldBe(JsonValueKind.Null); // a figure the source did not give is no data, never zero
+        accounts.GetProperty("source").GetString().ShouldBe("yahoo-fundamentals");
+        accounts.GetProperty("personalUseSource").GetBoolean().ShouldBeTrue();
+        accounts.GetProperty("fetchedAt").ValueKind.ShouldBe(JsonValueKind.String);
+        result.GetProperty("sector").GetString().ShouldBe("Industrials");
+        result.GetProperty("classificationOrigin").GetString().ShouldBe("Yahoo");
+        result.GetProperty("appLink").GetString().ShouldEndWith("/market/" + InvestmentSeed.StockKey);
+
+        (await rig.RefusalAsync("get_fundamentals", new() { ["key"] = InvestmentSeed.IndexKey })).ShouldContain("only for stocks");
+        (await rig.RefusalAsync("get_fundamentals", new() { ["key"] = "does-not-exist" })).ShouldContain("does not exist");
     }
 
     [Fact]
@@ -486,6 +514,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
                      ("get_instrument", new() { ["key"] = InvestmentSeed.IndexKey }),
                      ("get_instrument", new() { ["key"] = InvestmentSeed.CashKey }),
                      ("get_price_history", new() { ["key"] = InvestmentSeed.IndexKey, ["range"] = "6M" }),
+                     ("get_fundamentals", new() { ["key"] = InvestmentSeed.StockKey }),
                      ("simulate_investment", new() { ["key"] = InvestmentSeed.IndexKey, ["initial"] = 100, ["monthly"] = 10, ["years"] = 1 }),
                      ("get_saved_analysis", new() { ["key"] = InvestmentSeed.IndexKey }),
                      ("save_instrument_analysis", new() { ["key"] = InvestmentSeed.IndexKey, ["language"] = "en", ["sections"] = InvestmentSeed.Sections() }),

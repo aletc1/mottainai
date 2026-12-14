@@ -78,9 +78,17 @@ public sealed class LookupInstrumentHandler(IAppDbContext db, ISymbolResolver fi
             EtpKind = classification.EtpKind,
             Subtitle = classification.AssetClass == AssetClass.Stock ? country : null,
             Country = country is null ? null : isin![..2],
+            SecurityType = listing.SecurityType,
+            HomeMic = classification.AssetClass == AssetClass.Stock ? HomeMarkets.MicFromIsin(isin) : null,
             SearchText = SearchText.Normalise(name, isin),
             IsActive = true,
         };
+        if (instrument.HomeMic is not null)
+        {
+            // Only the ISIN's country is known here; the nightly job refines it from what OpenFIGI lists.
+            (instrument.HomeMicOrigin, instrument.Region) = (HomeMicOrigin.IsinPrefix, HomeMarkets.RegionOf(instrument.HomeMic, HomeMarkets.Defaults()));
+        }
+
         db.MarketInstruments.Add(instrument);
         db.BrokerCatalog.Add(new BrokerCatalogEntry { Source = Isin.SourceName, InstrumentId = instrument.Id, RawType = listing.SecurityType!, Country = instrument.Country, FetchedAt = now, LastSeenAt = now });
         try

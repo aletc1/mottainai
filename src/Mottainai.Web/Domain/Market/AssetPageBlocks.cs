@@ -7,8 +7,9 @@ public static class AssetPageBlocks
 
     public static IReadOnlyList<PageBlock> For(AssetClass assetClass) => assetClass switch
     {
-        // Stocks and ETPs: dividends too (an accumulating ETF says so instead of showing figures).
-        AssetClass.Stock or AssetClass.Etp => [PageBlock.Chart, PageBlock.Quote, PageBlock.Risk, PageBlock.Simulator, PageBlock.Dividends, PageBlock.KeyData, PageBlock.About, PageBlock.Analysis, PageBlock.Catalogue],
+        // Stocks and ETPs: dividends too; a stock also has its annual accounts (an accumulating ETF says so instead of showing figures).
+        AssetClass.Stock => [PageBlock.Chart, PageBlock.Quote, PageBlock.Risk, PageBlock.Simulator, PageBlock.Dividends, PageBlock.KeyData, PageBlock.AnnualAccounts, PageBlock.About, PageBlock.Analysis, PageBlock.Catalogue],
+        AssetClass.Etp => [PageBlock.Chart, PageBlock.Quote, PageBlock.Risk, PageBlock.Simulator, PageBlock.Dividends, PageBlock.KeyData, PageBlock.About, PageBlock.Analysis, PageBlock.Catalogue],
         AssetClass.Crypto or AssetClass.Index or AssetClass.Commodity => Priced,
         // The remunerated account has a rate and conditions, no price.
         AssetClass.Cash => [PageBlock.About, PageBlock.Analysis, PageBlock.Catalogue],

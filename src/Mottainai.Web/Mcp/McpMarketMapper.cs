@@ -76,6 +76,49 @@ public static class McpMarketMapper
         note = McpNotes.Market,
     };
 
+    /// <summary>The annual accounts in columns, oldest year first. A null cell is "no data" (never zero); money is in the stated currency, shares are counts.</summary>
+    public static object Fundamentals(FundamentalsDetailDto f, McpUrls urls)
+    {
+        var taxonomy = Application.Market.Classification.Taxonomy.Current;
+        var a = f.Accounts;
+
+        return new
+        {
+            key = f.Key,
+            name = f.Name,
+            sector = taxonomy.Sector(f.SectorKey)?.En,
+            industry = taxonomy.Industry(f.IndustryKey)?.En,
+            classificationOrigin = f.ClassificationOrigin,
+            accounts = a is null ? null : new
+            {
+                currency = a.Currency,
+                accountsCurrency = a.AccountsCurrency,
+                converted = a.Converted,
+                columns = new[] { "fiscalYear", "periodEnd", "revenue", "operatingIncome", "netIncome", "freeCashFlow", "netDebt", "dilutedShares" },
+                years = a.Years.Select(y => new object?[] { y.FiscalYear, y.PeriodEnd.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), y.Revenue, y.OperatingIncome, y.NetIncome, y.FreeCashFlow, y.NetDebt, y.DilutedShares }),
+                netDebtIncludesLeases = a.Years.Count > 0 && a.Years[^1].DebtIncludesLeases,
+                source = a.Source,
+                fetchedAt = a.FetchedAt,
+                personalUseSource = a.PersonalUse,
+            },
+            snapshot = f.Snapshot is null ? null : new
+            {
+                marketCap = f.Snapshot.MarketCap,
+                marketCapCurrency = f.Snapshot.MarketCapCurrency,
+                marketCapEur = f.Snapshot.MarketCapEur,
+                enterpriseValue = f.Snapshot.EnterpriseValue,
+                trailingPe = f.Snapshot.TrailingPe,
+                lastFiscalYearEnd = f.Snapshot.LastFiscalYearEnd,
+                nextEarningsDate = f.Snapshot.NextEarningsDate,
+                source = f.Snapshot.Source,
+                fetchedAt = f.Snapshot.FetchedAt,
+            },
+            notices = f.Notices,
+            appLink = AppLink(urls, f.Key),
+            note = "A missing figure is no data, not zero; at most the last five fiscal years are kept, and a company with a different year-end is on its own calendar. " + McpNotes.Market,
+        };
+    }
+
     public static ExternalText External(AboutDto about)
     {
         var truncated = about.Text.Length > MaxExternalTextLength;

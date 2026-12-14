@@ -1,0 +1,616 @@
+{
+ "version": "draft-1",
+ "note": "Yahoo's industry and sector labels to the taxonomy. A DRAFT written from Yahoo's published list of labels, not measured on the 50 hand labels (Yahoo throttled the probe, INV-4 step 0): measure it with probe-fundamentals taxonomy before anything depends on it. A label missing here falls back to the sector map (sector only: Uranium, Education & Training Services, Personal Services, Solar).",
+ "industries": [
+  {
+   "label": "Agricultural Inputs",
+   "industry": "chemicals"
+  },
+  {
+   "label": "Aluminum",
+   "industry": "metals_mining"
+  },
+  {
+   "label": "Building Materials",
+   "industry": "construction_materials"
+  },
+  {
+   "label": "Chemicals",
+   "industry": "chemicals"
+  },
+  {
+   "label": "Specialty Chemicals",
+   "industry": "chemicals"
+  },
+  {
+   "label": "Coking Coal",
+   "industry": "metals_mining"
+  },
+  {
+   "label": "Copper",
+   "industry": "metals_mining"
+  },
+  {
+   "label": "Gold",
+   "industry": "metals_mining"
+  },
+  {
+   "label": "Silver",
+   "industry": "metals_mining"
+  },
+  {
+   "label": "Other Industrial Metals & Mining",
+   "industry": "metals_mining"
+  },
+  {
+   "label": "Other Precious Metals & Mining",
+   "industry": "metals_mining"
+  },
+  {
+   "label": "Lumber & Wood Production",
+   "industry": "paper_forest"
+  },
+  {
+   "label": "Paper & Paper Products",
+   "industry": "paper_forest"
+  },
+  {
+   "label": "Steel",
+   "industry": "steel"
+  },
+  {
+   "label": "Advertising Agencies",
+   "industry": "advertising"
+  },
+  {
+   "label": "Broadcasting",
+   "industry": "media_entertainment"
+  },
+  {
+   "label": "Electronic Gaming & Multimedia",
+   "industry": "media_entertainment"
+  },
+  {
+   "label": "Entertainment",
+   "industry": "media_entertainment"
+  },
+  {
+   "label": "Internet Content & Information",
+   "industry": "interactive_media"
+  },
+  {
+   "label": "Publishing",
+   "industry": "media_entertainment"
+  },
+  {
+   "label": "Telecom Services",
+   "industry": "telecom"
+  },
+  {
+   "label": "Apparel Manufacturing",
+   "industry": "apparel_luxury"
+  },
+  {
+   "label": "Footwear & Accessories",
+   "industry": "apparel_luxury"
+  },
+  {
+   "label": "Luxury Goods",
+   "industry": "apparel_luxury"
+  },
+  {
+   "label": "Textile Manufacturing",
+   "industry": "apparel_luxury"
+  },
+  {
+   "label": "Apparel Retail",
+   "industry": "retail_specialty"
+  },
+  {
+   "label": "Auto & Truck Dealerships",
+   "industry": "retail_specialty"
+  },
+  {
+   "label": "Department Stores",
+   "industry": "retail_specialty"
+  },
+  {
+   "label": "Home Improvement Retail",
+   "industry": "retail_specialty"
+  },
+  {
+   "label": "Specialty Retail",
+   "industry": "retail_specialty"
+  },
+  {
+   "label": "Internet Retail",
+   "industry": "retail_internet"
+  },
+  {
+   "label": "Auto Manufacturers",
+   "industry": "automobiles"
+  },
+  {
+   "label": "Auto Parts",
+   "industry": "auto_parts"
+  },
+  {
+   "label": "Recreational Vehicles",
+   "industry": "leisure_products"
+  },
+  {
+   "label": "Leisure",
+   "industry": "leisure_products"
+  },
+  {
+   "label": "Furnishings, Fixtures & Appliances",
+   "industry": "household_durables"
+  },
+  {
+   "label": "Residential Construction",
+   "industry": "household_durables"
+  },
+  {
+   "label": "Gambling",
+   "industry": "hotels_restaurants_leisure"
+  },
+  {
+   "label": "Resorts & Casinos",
+   "industry": "hotels_restaurants_leisure"
+  },
+  {
+   "label": "Lodging",
+   "industry": "hotels_restaurants_leisure"
+  },
+  {
+   "label": "Restaurants",
+   "industry": "hotels_restaurants_leisure"
+  },
+  {
+   "label": "Travel Services",
+   "industry": "hotels_restaurants_leisure"
+  },
+  {
+   "label": "Packaging & Containers",
+   "industry": "packaging"
+  },
+  {
+   "label": "Beverages - Brewers",
+   "industry": "beverages"
+  },
+  {
+   "label": "Beverages - Non-Alcoholic",
+   "industry": "beverages"
+  },
+  {
+   "label": "Beverages - Wineries & Distilleries",
+   "industry": "beverages"
+  },
+  {
+   "label": "Confectioners",
+   "industry": "food_products"
+  },
+  {
+   "label": "Farm Products",
+   "industry": "food_products"
+  },
+  {
+   "label": "Packaged Foods",
+   "industry": "food_products"
+  },
+  {
+   "label": "Discount Stores",
+   "industry": "food_staples_retail"
+  },
+  {
+   "label": "Grocery Stores",
+   "industry": "food_staples_retail"
+  },
+  {
+   "label": "Food Distribution",
+   "industry": "food_staples_retail"
+  },
+  {
+   "label": "Household & Personal Products",
+   "industry": "household_personal_products"
+  },
+  {
+   "label": "Tobacco",
+   "industry": "tobacco"
+  },
+  {
+   "label": "Oil & Gas Drilling",
+   "industry": "oil_gas_services"
+  },
+  {
+   "label": "Oil & Gas Equipment & Services",
+   "industry": "oil_gas_services"
+  },
+  {
+   "label": "Oil & Gas E&P",
+   "industry": "oil_gas_upstream"
+  },
+  {
+   "label": "Oil & Gas Integrated",
+   "industry": "oil_gas_integrated"
+  },
+  {
+   "label": "Oil & Gas Midstream",
+   "industry": "oil_gas_midstream"
+  },
+  {
+   "label": "Oil & Gas Refining & Marketing",
+   "industry": "oil_gas_refining"
+  },
+  {
+   "label": "Thermal Coal",
+   "industry": "oil_gas_upstream"
+  },
+  {
+   "label": "Banks - Diversified",
+   "industry": "banks"
+  },
+  {
+   "label": "Banks - Regional",
+   "industry": "banks"
+  },
+  {
+   "label": "Insurance - Diversified",
+   "industry": "insurance"
+  },
+  {
+   "label": "Insurance - Life",
+   "industry": "insurance"
+  },
+  {
+   "label": "Insurance - Property & Casualty",
+   "industry": "insurance"
+  },
+  {
+   "label": "Insurance - Reinsurance",
+   "industry": "insurance"
+  },
+  {
+   "label": "Insurance - Specialty",
+   "industry": "insurance"
+  },
+  {
+   "label": "Insurance Brokers",
+   "industry": "insurance"
+  },
+  {
+   "label": "Capital Markets",
+   "industry": "capital_markets"
+  },
+  {
+   "label": "Asset Management",
+   "industry": "capital_markets"
+  },
+  {
+   "label": "Financial Data & Stock Exchanges",
+   "industry": "capital_markets"
+  },
+  {
+   "label": "Credit Services",
+   "industry": "consumer_finance"
+  },
+  {
+   "label": "Mortgage Finance",
+   "industry": "diversified_financials"
+  },
+  {
+   "label": "Financial Conglomerates",
+   "industry": "diversified_financials"
+  },
+  {
+   "label": "Shell Companies",
+   "industry": "diversified_financials"
+  },
+  {
+   "label": "Biotechnology",
+   "industry": "biotechnology"
+  },
+  {
+   "label": "Drug Manufacturers - General",
+   "industry": "pharmaceuticals"
+  },
+  {
+   "label": "Drug Manufacturers - Specialty & Generic",
+   "industry": "pharmaceuticals"
+  },
+  {
+   "label": "Diagnostics & Research",
+   "industry": "life_science_tools"
+  },
+  {
+   "label": "Health Information Services",
+   "industry": "health_services"
+  },
+  {
+   "label": "Healthcare Plans",
+   "industry": "health_services"
+  },
+  {
+   "label": "Medical Care Facilities",
+   "industry": "health_services"
+  },
+  {
+   "label": "Medical Devices",
+   "industry": "medtech"
+  },
+  {
+   "label": "Medical Instruments & Supplies",
+   "industry": "medtech"
+  },
+  {
+   "label": "Medical Distribution",
+   "industry": "health_distribution"
+  },
+  {
+   "label": "Pharmaceutical Retailers",
+   "industry": "health_distribution"
+  },
+  {
+   "label": "Aerospace & Defense",
+   "industry": "aerospace_defense"
+  },
+  {
+   "label": "Airlines",
+   "industry": "airlines"
+  },
+  {
+   "label": "Airports & Air Services",
+   "industry": "logistics_infrastructure"
+  },
+  {
+   "label": "Building Products & Equipment",
+   "industry": "building_products"
+  },
+  {
+   "label": "Business Equipment & Supplies",
+   "industry": "commercial_services"
+  },
+  {
+   "label": "Conglomerates",
+   "industry": "conglomerates"
+  },
+  {
+   "label": "Consulting Services",
+   "industry": "commercial_services"
+  },
+  {
+   "label": "Electrical Equipment & Parts",
+   "industry": "electrical_equipment"
+  },
+  {
+   "label": "Engineering & Construction",
+   "industry": "construction_engineering"
+  },
+  {
+   "label": "Farm & Heavy Construction Machinery",
+   "industry": "machinery"
+  },
+  {
+   "label": "Industrial Distribution",
+   "industry": "trading_distribution"
+  },
+  {
+   "label": "Infrastructure Operations",
+   "industry": "logistics_infrastructure"
+  },
+  {
+   "label": "Integrated Freight & Logistics",
+   "industry": "logistics_infrastructure"
+  },
+  {
+   "label": "Marine Shipping",
+   "industry": "transport_shipping"
+  },
+  {
+   "label": "Railroads",
+   "industry": "transport_shipping"
+  },
+  {
+   "label": "Trucking",
+   "industry": "transport_shipping"
+  },
+  {
+   "label": "Metal Fabrication",
+   "industry": "machinery"
+  },
+  {
+   "label": "Pollution & Treatment Controls",
+   "industry": "commercial_services"
+  },
+  {
+   "label": "Rental & Leasing Services",
+   "industry": "commercial_services"
+  },
+  {
+   "label": "Security & Protection Services",
+   "industry": "commercial_services"
+  },
+  {
+   "label": "Specialty Business Services",
+   "industry": "commercial_services"
+  },
+  {
+   "label": "Specialty Industrial Machinery",
+   "industry": "machinery"
+  },
+  {
+   "label": "Staffing & Employment Services",
+   "industry": "commercial_services"
+  },
+  {
+   "label": "Tools & Accessories",
+   "industry": "machinery"
+  },
+  {
+   "label": "Waste Management",
+   "industry": "commercial_services"
+  },
+  {
+   "label": "REIT - Diversified",
+   "industry": "reits"
+  },
+  {
+   "label": "REIT - Healthcare Facilities",
+   "industry": "reits"
+  },
+  {
+   "label": "REIT - Hotel & Motel",
+   "industry": "reits"
+  },
+  {
+   "label": "REIT - Industrial",
+   "industry": "reits"
+  },
+  {
+   "label": "REIT - Mortgage",
+   "industry": "reits"
+  },
+  {
+   "label": "REIT - Office",
+   "industry": "reits"
+  },
+  {
+   "label": "REIT - Residential",
+   "industry": "reits"
+  },
+  {
+   "label": "REIT - Retail",
+   "industry": "reits"
+  },
+  {
+   "label": "REIT - Specialty",
+   "industry": "reits"
+  },
+  {
+   "label": "Real Estate - Development",
+   "industry": "real_estate_management"
+  },
+  {
+   "label": "Real Estate - Diversified",
+   "industry": "real_estate_management"
+  },
+  {
+   "label": "Real Estate Services",
+   "industry": "real_estate_management"
+  },
+  {
+   "label": "Communication Equipment",
+   "industry": "hardware_equipment"
+  },
+  {
+   "label": "Computer Hardware",
+   "industry": "hardware_equipment"
+  },
+  {
+   "label": "Consumer Electronics",
+   "industry": "hardware_equipment"
+  },
+  {
+   "label": "Scientific & Technical Instruments",
+   "industry": "hardware_equipment"
+  },
+  {
+   "label": "Electronic Components",
+   "industry": "electronic_components"
+  },
+  {
+   "label": "Electronics & Computer Distribution",
+   "industry": "trading_distribution"
+  },
+  {
+   "label": "Information Technology Services",
+   "industry": "it_services"
+  },
+  {
+   "label": "Semiconductor Equipment & Materials",
+   "industry": "semiconductor_equipment"
+  },
+  {
+   "label": "Semiconductors",
+   "industry": "semiconductors"
+  },
+  {
+   "label": "Software - Application",
+   "industry": "software"
+  },
+  {
+   "label": "Software - Infrastructure",
+   "industry": "software"
+  },
+  {
+   "label": "Utilities - Regulated Electric",
+   "industry": "electric_utilities"
+  },
+  {
+   "label": "Utilities - Regulated Gas",
+   "industry": "gas_utilities"
+  },
+  {
+   "label": "Utilities - Regulated Water",
+   "industry": "water_utilities"
+  },
+  {
+   "label": "Utilities - Diversified",
+   "industry": "multi_utilities"
+  },
+  {
+   "label": "Utilities - Independent Power Producers",
+   "industry": "independent_power_renewables"
+  },
+  {
+   "label": "Utilities - Renewable",
+   "industry": "independent_power_renewables"
+  }
+ ],
+ "sectors": [
+  {
+   "label": "Technology",
+   "sector": "technology"
+  },
+  {
+   "label": "Healthcare",
+   "sector": "health"
+  },
+  {
+   "label": "Financial Services",
+   "sector": "financials"
+  },
+  {
+   "label": "Consumer Cyclical",
+   "sector": "consumer_discretionary"
+  },
+  {
+   "label": "Consumer Defensive",
+   "sector": "consumer_staples"
+  },
+  {
+   "label": "Industrials",
+   "sector": "industrials"
+  },
+  {
+   "label": "Energy",
+   "sector": "energy"
+  },
+  {
+   "label": "Basic Materials",
+   "sector": "materials"
+  },
+  {
+   "label": "Communication Services",
+   "sector": "communication"
+  },
+  {
+   "label": "Real Estate",
+   "sector": "real_estate"
+  },
+  {
+   "label": "Utilities",
+   "sector": "utilities"
+  }
+ ]
+}

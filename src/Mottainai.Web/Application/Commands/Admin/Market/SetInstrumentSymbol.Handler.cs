@@ -32,16 +32,10 @@ public sealed partial class SetInstrumentSymbolHandler(IAppDbContext db, ICurren
         else if (!string.Equals(row.Symbol, symbol, StringComparison.Ordinal))
         {
             // Another symbol is another series: what was stored under the old one must not be mixed in.
-            db.MarketDailyBars.RemoveRange(await db.MarketDailyBars.Where(b => b.InstrumentId == instrument.Id).ToListAsync(cancellationToken));
-            db.MarketDividends.RemoveRange(await db.MarketDividends.Where(d => d.InstrumentId == instrument.Id).ToListAsync(cancellationToken));
-            db.InstrumentRiskMetrics.RemoveRange(await db.InstrumentRiskMetrics.Where(r => r.InstrumentId == instrument.Id).ToListAsync(cancellationToken));
-            db.MarketQuotes.RemoveRange(await db.MarketQuotes.Where(q => q.InstrumentId == instrument.Id).ToListAsync(cancellationToken));
+            await InstrumentSeries.ResetAsync(db, instrument, symbol, cancellationToken);
             row.Symbol = symbol;
             row.Origin = SymbolOrigin.Manual;
             row.VerifiedAt = null;
-            // The venue and the currency came from the old line: they are derived again from the new one (the loader fills them with ??=).
-            instrument.Venue = YahooSymbolMapper.VenueOf(symbol);
-            instrument.Currency = null;
         }
         else
         {

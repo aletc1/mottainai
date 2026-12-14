@@ -54,32 +54,6 @@ public sealed class YahooMarketDataProvider(HttpClient http, YahooSession sessio
         }
     }
 
-    private async Task<System.Text.Json.JsonDocument> GetJsonAsync(string path, bool withCrumb, CancellationToken cancellationToken)
-    {
-        if (!options.Value.AllowPersonalUseSources)
-        {
-            throw new MarketSourceException(Source, "personal-use-disabled");
-        }
-
-        var cookieUrl = options.Value.Source(Source).CookieUrl!;
-        for (var attempt = 0; ; attempt++)
-        {
-            var target = path;
-            if (withCrumb)
-            {
-                var crumb = await session.GetCrumbAsync(http, cookieUrl, cancellationToken);
-                target += (path.Contains('?', StringComparison.Ordinal) ? "&" : "?") + "crumb=" + Uri.EscapeDataString(crumb);
-            }
-
-            try
-            {
-                return await MarketHttp.SendForJsonAsync(http, Source, new HttpRequestMessage(HttpMethod.Get, target), cancellationToken);
-            }
-            catch (MarketSourceException ex) when (withCrumb && attempt == 0 && ex.Code == "unauthorised")
-            {
-                // The crumb expired: renew it once.
-                session.Invalidate();
-            }
-        }
-    }
+    private Task<System.Text.Json.JsonDocument> GetJsonAsync(string path, bool withCrumb, CancellationToken cancellationToken) =>
+        YahooRequests.GetJsonAsync(http, session, options, Source, path, withCrumb, cancellationToken);
 }

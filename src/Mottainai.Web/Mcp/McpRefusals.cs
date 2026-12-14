@@ -62,6 +62,7 @@ public static class McpRefusals
 
         // Market information and analyses (INV-2)
         ["instrument-not-found"] = "That asset does not exist, or has no data of that kind. Use search_instruments to find its key.",
+        ["not-a-company"] = "Annual accounts exist only for stocks. Use get_instrument for this asset, or search_instruments with type stock.",
         ["invalid-range"] = "Unknown range. Use 1M, 6M, 1Y, 5Y or MAX.",
         ["intraday-not-available"] = "Intraday prices are not available to tools. Use 1M for the most recent daily history.",
         ["invalid-basis"] = "Unknown basis. Use TotalReturn or PriceOnly.",

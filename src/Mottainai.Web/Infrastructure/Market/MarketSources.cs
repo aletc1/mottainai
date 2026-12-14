@@ -3,6 +3,7 @@ namespace Mottainai.Web.Infrastructure.Market;
 public static class MarketSources
 {
     public const string Yahoo = "yahoo";
+    public const string YahooFundamentals = "yahoo-fundamentals";
     public const string Finnhub = "finnhub";
     public const string Fmp = "fmp";
     public const string Wikipedia = "wikipedia";
@@ -10,4 +11,5 @@ public static class MarketSources
     public const string OpenFigi = "openfigi";
     public const string Xetra = "xetra";
     public const string Frankfurt = "frankfurt";
+    public const string Gleif = "gleif";
 }

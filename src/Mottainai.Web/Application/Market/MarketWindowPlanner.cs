@@ -9,7 +9,7 @@ namespace Mottainai.Web.Application.Market;
 /// </summary>
 public sealed class MarketWindowPlanner(IReadOnlyList<WindowRule> rules, TimeSpan catchUp)
 {
-    /// <summary>The rules of INV-1: end of day per venue, crypto daily, FX after the ECB publishes, the catalogue weekly and the warm-up nightly.</summary>
+    /// <summary>The rules of INV-1: end of day per venue, crypto daily, FX after the ECB publishes, the catalogue weekly, the warm-up nightly, and (INV-4) the fundamentals nightly and the issuer LEIs weekly.</summary>
     public static MarketWindowPlanner Default(ExchangeCalendar calendar, TimeSpan eodDelay, TimeSpan catchUp)
     {
         var madrid = MarketTimeZones.Resolve("Europe/Madrid");
@@ -24,6 +24,9 @@ public sealed class MarketWindowPlanner(IReadOnlyList<WindowRule> rules, TimeSpa
         rules.Add(new WindowRule(MarketRunKind.Fx, "ECB", MarketTimeZones.Resolve("Europe/Berlin"), new TimeOnly(16, 30), ExchangeSchedules.Weekdays));
         rules.Add(new WindowRule(MarketRunKind.Catalogue, "*", madrid, new TimeOnly(3, 0), [DayOfWeek.Sunday]));
         rules.Add(new WindowRule(MarketRunKind.Warmup, "*", madrid, new TimeOnly(4, 0), ExchangeSchedules.EveryDay));
+        // INV-4: company accounts nightly at 01:45 (after crypto, far from every end-of-day window, done before Sunday's catalogue) and the issuer LEIs weekly.
+        rules.Add(new WindowRule(MarketRunKind.Fundamentals, "*", madrid, new TimeOnly(1, 45), ExchangeSchedules.EveryDay));
+        rules.Add(new WindowRule(MarketRunKind.Gleif, "*", madrid, new TimeOnly(4, 30), [DayOfWeek.Sunday]));
 
         return new MarketWindowPlanner(rules, catchUp);
     }
