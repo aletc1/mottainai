@@ -49,6 +49,7 @@ Keys live in Key Vault (`Market--*`, [infra.md section 12](infra.md)) or user-se
 | `Warmup` | 04:00 Europe/Madrid | profile and description of the `WarmupCount` first by order |
 | `Fundamentals` | daily 01:45 Europe/Madrid | INV-4: home symbols, market caps and company accounts (section 13) |
 | `Gleif` | Sunday 04:30 Europe/Madrid | INV-4: the issuer LEI of every stock (section 13) |
+| `Funnel` | Monday 06:00 Europe/Madrid | INV-6: the weekly screen, global rank, valuation range and focus movements, from stored data only ([funnel.md](funnel.md)) |
 
 Venues: XETR, BME, XPAR, XAMS, XMIL, XSWX, XLON, XNYS, XNAS, COMEX (overnight session), CRYPTO. Hours follow the venue's zone; daylight saving is handled by `MarketTimeZones` (a built-in EU and US rule when the image has no tzdata).
 
@@ -124,7 +125,7 @@ Local: the AppHost starts the web app with the scheduler and worker on; with use
 
 Configuration (`Market:*`): `AllowPersonalUseSources`, `UserAgent`, `SchedulerEnabled`, `WorkerEnabled`, `EodDelay`, `CatchUp`, `IntradayTtl`, `PollInterval`, `Lease`, `LeaseRenewal`, `MaxAttempts`, `ProfileMaxAge`, `WarmupCount`, `FxCurrencies`, `Exchanges:{venue}:{TimeZone,Open,Close,Days}`, and per source `Sources:{name}:{BaseUrl,RequestsPerMinute,UserAgent}` (Yahoo also `CookieUrl`, Xetra and Frankfurt `PageUrl`/`CsvUrl`, Wikipedia `WikidataUrl`/`ArticleUrl`). The end-to-end stack points every source at `e2e/scripts/fake-market.mjs`.
 
-Telemetry: meter `Mottainai.Market`; log events 7101 run failed, 7102 source down, 7103 source recovered. They carry ids, kinds, venue codes, source names, counts and technical codes only (a sentinel test in `MarketRefreshTests` guards it): no symbol list, price or exception message.
+Telemetry: meter `Mottainai.Market`; log events 7101 run failed, 7102 source down, 7103 source recovered (7104 and 7105 administrator actions, 7106 and 7107 the fundamentals phases, 7108 and 7109 the funnel). They carry ids, kinds, venue codes, source names, counts and technical codes only (a sentinel test in `MarketRefreshTests` guards it): no symbol list, price or exception message.
 
 ## 8. Adding a source
 
@@ -242,6 +243,8 @@ is "Sin datos", never zero. Yahoo's annual series gives **at most four years** a
 could be measured** (see the sources report): it needs the review of section 9.6 before the ranking uses it. A person's correction (`PUT/DELETE api/admin/market/instruments/{key}/classification`) always wins and a refresh never overwrites it. The explorer card
 shows the sector in the interface language and the asset page says who classified it.
 
+**The price beside the cap** (INV-6): the batched quote that gives the cap also stores its price and time (`market_fundamental_snapshots.price`, `price_at`), which is what the funnel prices a stock with.
+
 **Universe and refresh.** The universe is active ordinary stocks (not funds, receipts, preference lines or SPACs) with a home symbol and a market cap at or above `Market:Fundamentals:MinMarketCapEur` (300 M€ by ECB rate; a currency with no ECB rate is
 "unknown" and stays out). The `Fundamentals` run works in phases inside `RunTimeBudget` (70 min): home symbols, market caps (50 a call), then accounts ordered **results just published first, then never fetched (biggest first), then the stalest**; what the budget
 does not reach is first tomorrow. A refusal (429, the switch off, no network) ends the phase and the run reports what it did; a failing symbol is left alone for `FailureBackoff`. **The personal-use switch governs fundamentals exactly like prices.** On demand,
@@ -251,7 +254,7 @@ opening a stock fetches its accounts if never fetched or older than `StaleAfter`
 each year-end's ECB rate (shares never); source, date, "Source for personal use" when it is Yahoo. MCP `get_fundamentals(key)` (`market.read`, [mcp.md](mcp.md)) returns the same, columnar. `/admin` shows coverage per region and source (stocks, with a symbol, with a cap, in the universe,
 without sector, with four years) and has buttons for both runs and forms for the two overrides.
 
-**Config** `Market:Fundamentals:{MinMarketCapEur,Regions,StaleAfter,MarketCapMaxAge,EarningsPriorityWindow,FailureBackoff,RunTimeBudget,SymbolsPerRun,SymbolMigrationsPerRun,MarketCapsPerRun,MaxFetchesPerRun}`; the lane `Market:Sources:yahoo-fundamentals` (12 a minute,
+**Config** `Market:Fundamentals:{MinMarketCapEur,Regions,StaleAfter,MarketCapMaxAge (5 days since INV-6),EarningsPriorityWindow,FailureBackoff,RunTimeBudget,SymbolsPerRun,SymbolMigrationsPerRun,MarketCapsPerRun,MaxFetchesPerRun}`; the lane `Market:Sources:yahoo-fundamentals` (12 a minute,
 its own health record, the same cookie jar as Yahoo); `Market:Sources:gleif`; the ECB currency list grows (CNY, INR, BRL, ZAR, MXN, PLN and more). The FX job loads the full history again when a configured currency has no rate stored.
 Events 7106 and 7107 (counts and technical codes only).
 
