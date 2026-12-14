@@ -64,7 +64,7 @@ test('the administrator loads the catalogue and the exchange rates', async () =>
   await signInThroughMock(page, 'Continue with Google', OWNER.subject, OWNER.claims);
   await expect(page.getByRole('link', { name: 'Administration' }).first()).toBeVisible();
 
-  await page.goto('/admin');
+  await page.goto('/admin?tab=market');
   await expect(page.getByText('Global reference data for the asset explorer')).toBeVisible();
   await page.getByRole('button', { name: 'Refresh catalogue' }).click();
   await expect(page.getByText('Queued.')).toBeVisible();

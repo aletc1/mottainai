@@ -1,5 +1,11 @@
 export const admin = {
   title: 'Administration',
+  tabs: {
+    families: 'Families',
+    market: 'Market data',
+    accounts: 'Company accounts',
+    funnel: 'Weekly funnel'
+  },
   create: {
     title: 'Create a family',
     description:
