@@ -27,7 +27,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
     private const int FinanceTools = 25;
     private const int FinanceReadTools = 12;
 
-    private static readonly string[] MarketReadTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "simulate_investment", "get_saved_analysis"];
+    private static readonly string[] MarketReadTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "simulate_investment", "get_saved_analysis", "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector"];
 
     private static readonly Dictionary<string, string?> Offline = new()
     {
@@ -90,7 +90,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task MarketRead_ListsTheSixReadTools_AndThePrompt_ButNotSaving_AndNothingOfFinanceWrite()
+    public async Task MarketRead_ListsTheElevenReadTools_AndThePrompt_ButNotSaving_AndNothingOfFinanceWrite()
     {
         await using var rig = await RigAsync("finance.read market.read offline_access");
 
@@ -100,7 +100,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         tools.Select(t => t.Name).ShouldContain(MarketReadTools[0]);
         MarketReadTools.ShouldAllBe(name => tools.Any(t => t.Name == name));
         tools.ShouldAllBe(t => t.Name != "save_instrument_analysis" && t.Name != "create_rule");
-        tools.Count.ShouldBe(FinanceReadTools + 6);
+        tools.Count.ShouldBe(FinanceReadTools + 11);
         tools.Where(t => MarketReadTools.Contains(t.Name)).ShouldAllBe(t => t.ProtocolTool.Annotations!.ReadOnlyHint == true);
         prompts.Select(p => p.Name).ShouldBe(["analyze_asset"]);
         (await rig.RefusalAsync("save_instrument_analysis", new() { ["key"] = InvestmentSeed.IndexKey, ["language"] = "en", ["sections"] = InvestmentSeed.Sections() })).ShouldContain("cannot save analyses");
@@ -114,7 +114,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
         var tools = await rig.Client!.ListToolsAsync(cancellationToken: McpRig.Ct);
 
-        tools.Count.ShouldBe(FinanceTools + 7);
+        tools.Count.ShouldBe(FinanceTools + 12);
         var save = tools.Single(t => t.Name == "save_instrument_analysis").ProtocolTool.Annotations!;
         save.ReadOnlyHint.ShouldNotBe(true);
         save.DestructiveHint.ShouldBe(true);
@@ -491,7 +491,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         }
     }
 
-    [GeneratedRegex(@"\b(?:search|get|simulate|save)_[a-z_]+\b")]
+    [GeneratedRegex(@"\b(?:search|get|simulate|save|compare)_[a-z_]+\b")]
     private static partial Regex ToolName();
 
     // ---- No bank data, and nothing in the logs ----

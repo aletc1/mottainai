@@ -19,12 +19,13 @@ public class McpToolCatalogueTests
 
     private static readonly string[] MayFetch = ["get_instrument", "get_price_history", "get_fundamentals", "simulate_investment"];
 
-    private static readonly string[] InvestmentTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "simulate_investment", "get_saved_analysis", "save_instrument_analysis"];
+    private static readonly string[] InvestmentTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "simulate_investment", "get_saved_analysis", "save_instrument_analysis",
+        "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector"];
 
     [Fact]
     public void EveryToolHasANameAndAnAccessLevel()
     {
-        Tools.Count.ShouldBe(32);
+        Tools.Count.ShouldBe(37);
         Tools.ShouldAllBe(t => !string.IsNullOrEmpty(t.Name) && t.Access != null);
         Tools.Select(t => t.Name).Distinct().Count().ShouldBe(Tools.Count);
     }
@@ -113,6 +114,7 @@ public class McpToolCatalogueTests
                      "market-access-needed", "investment-write-needed", "unknown-prompt", "instrument-not-found", "invalid-range", "intraday-not-available", "invalid-basis", "invalid-currency",
                      "invalid-type", "not-a-company", "invalid-page", "invalid-simulation", "no-history", "analysis-not-found", "analysis-invalid-sections", "analysis-invalid-language", "analysis-unknown-field",
                      "analysis-verdict-field", "analysis-section-missing", "analysis-section-invalid", "analysis-section-too-long", "analysis-too-large", "analysis-save-conflict",
+                     "invalid-scope", "no-funnel-run", "run-not-found", "not-evaluated",
                  })
         {
             McpRefusals.Messages.ShouldContainKey(code);
@@ -127,4 +129,26 @@ public class McpToolCatalogueTests
             McpRefusals.Messages.ShouldContainKey(McpAccessRules.RefusalCode(access));
         }
     }
+
+    [Fact]
+    public void TheFunnelTools_ReadStoredResultsOnly_AndNeverUseTheWordsOfAdvice()
+    {
+        var funnel = new[] { "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector" };
+        var advice = new System.Text.RegularExpressions.Regex(@"\bbuy\b|\bsell\b|recommended|target|forecast price", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        foreach (var name in funnel)
+        {
+            var (_, tool, access) = Tools.Single(t => t.Name == name);
+            access!.Access.ShouldBe(McpAccess.MarketRead, name);
+            tool.OpenWorld.ShouldBe(false, name); // a stored result: no source is ever called
+            advice.IsMatch(Description(name)).ShouldBeFalse(name);
+        }
+    }
+
+    private static string Description(string tool) =>
+        typeof(McpAccessAttribute).Assembly.GetTypes()
+            .Where(t => t.GetCustomAttribute<McpServerToolTypeAttribute>() is not null)
+            .SelectMany(t => t.GetMethods())
+            .Single(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name == tool)
+            .GetCustomAttribute<System.ComponentModel.DescriptionAttribute>()!.Description;
 }
