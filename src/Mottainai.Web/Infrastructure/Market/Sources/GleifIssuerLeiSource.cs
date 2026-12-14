@@ -18,7 +18,8 @@ public sealed class GleifIssuerLeiSource(HttpClient http) : IIssuerLeiSource
         var link = latest.RootElement.TryGetProperty("data", out var data) && data.TryGetProperty("attributes", out var attributes) && attributes.TryGetProperty("downloadLink", out var l) && l.ValueKind == JsonValueKind.String
             ? l.GetString()
             : null;
-        if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+        // The file is GLEIF's own: the link must be HTTPS and on a gleif.org host, whatever the record says.
+        if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !(uri.Host == "gleif.org" || uri.Host.EndsWith(".gleif.org", StringComparison.Ordinal)))
         {
             throw new MarketSourceException(MarketSources.Gleif, "schema-changed");
         }

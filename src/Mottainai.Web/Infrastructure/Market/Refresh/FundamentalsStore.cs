@@ -5,9 +5,6 @@ using Mottainai.Web.Infrastructure.Persistence;
 
 namespace Mottainai.Web.Infrastructure.Market.Refresh;
 
-/// <summary>What a store of one instrument's fundamentals did: years added, years replaced by a newer statement of the same year, years seen again unchanged.</summary>
-public sealed record FundamentalsStoreResult(int Added, int Superseded, int Confirmed);
-
 /// <summary>
 /// Writes fundamentals the way ADR 0017 says: <b>a past year is never overwritten</b>. Same values: the row is only confirmed. Other values: the old row is marked superseded and a new row is added,
 /// so the table can say what was known when. A figure a later answer lacks is carried over from the stored row rather than dropped (an incomplete answer must not make the data worse). Nothing
@@ -64,12 +61,12 @@ public static class FundamentalsStore
             snapshot.LastEarningsDate = previous;
         }
 
-        if (incoming.MarketCap is not null)
+        if (Bounded(incoming.MarketCap) is { } cap)
         {
-            (snapshot.MarketCap, snapshot.MarketCapCurrency, snapshot.MarketCapEur, snapshot.MarketCapAt) = (incoming.MarketCap, incoming.MarketCapCurrency, marketCapEur, now);
+            (snapshot.MarketCap, snapshot.MarketCapCurrency, snapshot.MarketCapEur, snapshot.MarketCapAt) = (cap, incoming.MarketCapCurrency, Bounded(marketCapEur), now);
         }
 
-        (snapshot.EnterpriseValue, snapshot.TrailingPe, snapshot.FinancialCurrency) = (incoming.EnterpriseValue, incoming.TrailingPe, incoming.FinancialCurrency);
+        (snapshot.EnterpriseValue, snapshot.TrailingPe, snapshot.FinancialCurrency) = (Bounded(incoming.EnterpriseValue), BoundedRatio(incoming.TrailingPe), incoming.FinancialCurrency);
         (snapshot.LastFiscalYearEnd, snapshot.NextEarningsDate) = (incoming.LastFiscalYearEnd, incoming.NextEarningsDate ?? snapshot.NextEarningsDate);
         (snapshot.SourceSector, snapshot.SourceIndustry) = (incoming.Sector ?? snapshot.SourceSector, incoming.Industry ?? snapshot.SourceIndustry);
         (snapshot.FetchedAt, snapshot.LastAttemptAt, snapshot.LastErrorCode) = (now, now, null);
@@ -79,8 +76,25 @@ public static class FundamentalsStore
     public static async Task ApplyMarketCapAsync(MottainaiDbContext db, Guid instrumentId, string source, decimal cap, string currency, decimal? capEur, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var snapshot = await FindOrAddAsync(db, instrumentId, source, cancellationToken);
-        (snapshot.MarketCap, snapshot.MarketCapCurrency, snapshot.MarketCapEur, snapshot.MarketCapAt) = (cap, currency, capEur, now);
+        (snapshot.MarketCap, snapshot.MarketCapCurrency, snapshot.MarketCapEur, snapshot.MarketCapAt, snapshot.MarketCapTriedAt) = (Bounded(cap), currency, Bounded(capEur), now, now);
+        // A symbol that was missing when an earlier night looked is no longer the reason: it must not hold back the first fetch of the accounts.
+        if (snapshot.LastErrorCode is "symbol-not-found")
+        {
+            (snapshot.LastErrorCode, snapshot.LastAttemptAt) = (null, null);
+        }
     }
+
+    /// <summary>The quote of a stock came back without a market cap: remembered, so the next night does not ask for it again before <c>FailureBackoff</c>. Nothing else on the snapshot moves.</summary>
+    public static async Task RecordCapMissAsync(MottainaiDbContext db, Guid instrumentId, string source, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var snapshot = await FindOrAddAsync(db, instrumentId, source, cancellationToken);
+        snapshot.MarketCapTriedAt = now;
+    }
+
+    /// <summary>A value that <c>numeric(18,2)</c> cannot hold is a source's unit error, not a company: it is stored as missing, like the figures of a year.</summary>
+    private static decimal? Bounded(decimal? value) => value is { } v && Math.Abs(v) <= FundamentalFigures.MaxMagnitude ? v : null;
+
+    private static decimal? BoundedRatio(decimal? value) => value is { } v && Math.Abs(v) < 100_000_000_000_000m ? v : null;
 
     /// <summary>A failed attempt is recorded on the snapshot (when and which technical code) without touching what is stored: the page keeps showing the last good data with its date.</summary>
     public static async Task RecordFailureAsync(MottainaiDbContext db, Guid instrumentId, string source, string code, DateTimeOffset now, CancellationToken cancellationToken)

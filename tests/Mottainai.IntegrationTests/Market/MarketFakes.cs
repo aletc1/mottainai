@@ -74,8 +74,10 @@ internal sealed class FakeFigi : ISymbolResolver
 {
     public Dictionary<string, FigiListing[]> ByIsin { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    public MarketSourceException? Failure { get; set; }
+
     public Task<IReadOnlyList<IReadOnlyList<FigiListing>>> ResolveIsinsAsync(IReadOnlyList<string> isins, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<IReadOnlyList<FigiListing>>>([.. isins.Select(i => (IReadOnlyList<FigiListing>)(ByIsin.TryGetValue(i, out var l) ? l : []))]);
+        Failure is not null ? throw Failure : Task.FromResult<IReadOnlyList<IReadOnlyList<FigiListing>>>([.. isins.Select(i => (IReadOnlyList<FigiListing>)(ByIsin.TryGetValue(i, out var l) ? l : []))]);
 }
 
 internal sealed class FakeXetra : IXetraInstrumentSource

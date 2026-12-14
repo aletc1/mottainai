@@ -86,6 +86,7 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     market_cap_currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: true),
                     market_cap_eur = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
                     market_cap_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    market_cap_tried_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     enterprise_value = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
                     trailing_pe = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true),
                     financial_currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: true),

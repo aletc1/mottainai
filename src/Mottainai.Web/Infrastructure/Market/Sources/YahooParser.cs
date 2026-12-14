@@ -150,7 +150,13 @@ public static class YahooParser
 
     /// <summary>London lines are quoted in pence ("GBp", sometimes "GBX"): stored and shown as pounds, because no currency table or formatter reads pence.</summary>
     private static (string? Currency, decimal Factor) MajorUnit(string? currency) =>
-        currency is "GBp" or "GBX" ? ("GBP", 0.01m) : (currency, 1m);
+        currency switch
+        {
+            "GBp" or "GBX" => ("GBP", 0.01m),
+            "ZAc" => ("ZAR", 0.01m),
+            "ILA" => ("ILS", 0.01m),
+            _ => (currency, 1m),
+        };
 
     // JsonElement's array indexer walks from the start: a column of 11,000 daily bars is read once into a list instead.
     private static List<decimal?> Column(JsonElement? array) => [.. array.Items().Select(e => ((JsonElement?)(e.ValueKind == JsonValueKind.Null ? null : e)).Decimal())];

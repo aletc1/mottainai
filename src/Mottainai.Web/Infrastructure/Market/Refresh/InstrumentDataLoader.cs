@@ -383,7 +383,7 @@ public sealed class InstrumentDataLoader(
         }
 
         // A symbol Yahoo does not know is not asked again at every visit: the page shows the code until the back-off ends.
-        if (snapshot is { LastErrorCode: { } lastCode, LastAttemptAt: { } attempt } && now - attempt < f.FailureBackoff)
+        if (snapshot is { LastErrorCode: { } lastCode, LastAttemptAt: { } attempt } && lastCode != "symbol-not-found" && now - attempt < f.FailureBackoff)
         {
             throw new MarketSourceException(MarketSources.YahooFundamentals, lastCode);
         }

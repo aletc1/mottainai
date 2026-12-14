@@ -24,6 +24,8 @@ public class IsinLookupTests(PostgresFixture postgres)
         public int IsinLookupsPerDay => perDay;
 
         public decimal FundamentalsMinMarketCapEur => 300_000_000m;
+
+        public IReadOnlyDictionary<string, HomeMarket> HomeMarketTable() => HomeMarkets.Defaults();
     }
 
     [Fact]

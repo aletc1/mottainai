@@ -111,4 +111,14 @@ public class FundamentalsPlanningTests
         MarketCaps.ToEur(null, "USD", Rate).ShouldBeNull();
         MarketCaps.ToEur(500m, null, Rate).ShouldBeNull();
     }
+
+    [Fact]
+    public void TheAccountsAreAsFreshAsTheirLastConfirmation_NotAsTheirFirstWrite()
+    {
+        var first = new DateTimeOffset(2026, 1, 5, 1, 45, 0, TimeSpan.Zero);
+        var confirmed = first.AddDays(70);
+        var row = new MarketFundamentalYear { InstrumentId = Guid.NewGuid(), FiscalYear = 2025, PeriodEnd = new DateOnly(2025, 12, 31), Currency = "EUR", Source = "yahoo-fundamentals", FetchedAt = first, LastConfirmedAt = confirmed, Revenue = 10m };
+
+        AnnualAccountsView.Build([row], null, new FxTable([]))!.FetchedAt.ShouldBe(confirmed);
+    }
 }

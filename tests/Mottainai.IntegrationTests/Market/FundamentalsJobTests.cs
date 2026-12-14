@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Application.Market;
 using Mottainai.Web.Domain.Market;
+using Mottainai.Web.Infrastructure.Market.Refresh;
 
 namespace Mottainai.IntegrationTests.Market;
 
@@ -188,6 +189,77 @@ public class FundamentalsJobTests(PostgresFixture postgres)
         (harness.Fundamentals.Calls - before).ShouldBe(1);
         await using var runs = harness.NewContext();
         (await runs.MarketRefreshRuns.OrderByDescending(r => r.CreatedAt).FirstAsync(TestContext.Current.CancellationToken)).Status.ShouldBe(MarketRunStatus.Succeeded);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AStockWithNoCapInItsQuote_IsNotAskedAgainTheNextNight_AndItsAccountsAreStillRefreshed()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Night);
+        var id = await AddStockAsync(harness, "FR0000000001", "XPAR", HomeRegion.Europe, "AAA.PA");
+        harness.Data.Quotes["AAA.PA"] = Quote("AAA.PA", "EUR", 2_000_000_000m);
+        harness.Fundamentals.BySymbol["AAA.PA"] = Accounts();
+        await RunAsync(harness);
+        harness.Fundamentals.Calls.ShouldBe(1);
+
+        // Eight days later the quote has no cap any more: the stored cap stands, the miss is remembered, and the stale accounts are fetched.
+        harness.Clock.Now = Night.AddDays(8);
+        harness.Data.Quotes["AAA.PA"] = Quote("AAA.PA", "EUR", null);
+        var before = harness.Data.QuoteCalls;
+        await RunAsync(harness);
+        harness.Fundamentals.Calls.ShouldBe(2);
+        harness.Data.QuoteCalls.ShouldBeGreaterThan(before);
+
+        // The next night does not ask for the cap again.
+        harness.Clock.Now = Night.AddDays(9);
+        before = harness.Data.QuoteCalls;
+        await RunAsync(harness);
+        harness.Data.QuoteCalls.ShouldBe(before);
+        await using var read = harness.NewContext();
+        var snapshot = await read.FundamentalSnapshots.SingleAsync(s => s.InstrumentId == id, TestContext.Current.CancellationToken);
+        snapshot.LastErrorCode.ShouldBeNull();
+        snapshot.MarketCapEur.ShouldBe(2_000_000_000m);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AnOpenFigiFailureOnTheFirstBatch_DoesNotStopTheStocksThatAlreadyHaveASymbol()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Night);
+        await AddStockAsync(harness, "FR0000000001", "XPAR", HomeRegion.Europe); // needs a symbol: OpenFIGI will fail for it
+        var ready = await AddStockAsync(harness, "FR0000000002", "XPAR", HomeRegion.Europe, "BBB.PA");
+        harness.Figi.Failure = new MarketSourceException("openfigi", "timeout");
+        harness.Data.Quotes["BBB.PA"] = Quote("BBB.PA", "EUR", 2_000_000_000m);
+        harness.Fundamentals.BySymbol["BBB.PA"] = Accounts();
+
+        await RunAsync(harness);
+
+        await using var read = harness.NewContext();
+        (await read.MarketRefreshRuns.SingleAsync(TestContext.Current.CancellationToken)).Status.ShouldBe(MarketRunStatus.Succeeded);
+        (await read.FundamentalYears.AnyAsync(y => y.InstrumentId == ready, TestContext.Current.CancellationToken)).ShouldBeTrue();
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task ASymbolThatWasMissingEarlier_NoLongerBlocksTheFirstFetchOfTheAccounts()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Night);
+        var id = await AddStockAsync(harness, "FR0000000001", "XPAR", HomeRegion.Europe);
+        await using (var db = harness.NewContext())
+        {
+            await FundamentalsStore.RecordFailureAsync(db, id, "yahoo-fundamentals", "symbol-not-found", Night.AddHours(-20), TestContext.Current.CancellationToken);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        Listing(harness, "FR0000000001", "AAA", "FP");
+        harness.Data.Quotes["AAA.PA"] = Quote("AAA.PA", "EUR", 2_000_000_000m);
+        harness.Fundamentals.BySymbol["AAA.PA"] = Accounts();
+        harness.Clock.Now = Night.AddDays(4); // past the back-off of the symbol search
+
+        await RunAsync(harness);
+
+        await using var read = harness.NewContext();
+        (await read.FundamentalYears.CountAsync(y => y.InstrumentId == id, TestContext.Current.CancellationToken)).ShouldBe(2);
     }
 
     [Fact]

@@ -10,4 +10,7 @@ public interface IMarketSettings
 
     /// <summary>The size threshold (euros) of the fundamentals universe, for the coverage the administrator sees.</summary>
     decimal FundamentalsMinMarketCapEur { get; }
+
+    /// <summary>The home markets (MIC to region, exchange codes and Yahoo suffix): the defaults with <c>Market:HomeMarkets</c> on top.</summary>
+    IReadOnlyDictionary<string, HomeMarket> HomeMarketTable();
 }

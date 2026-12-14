@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Mottainai.Web.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(MottainaiDbContext))]
-    [Migration("20261214165008_INV4HomeMarketAndFundamentals")]
+    [Migration("20261214173853_INV4HomeMarketAndFundamentals")]
     partial class INV4HomeMarketAndFundamentals
     {
         /// <inheritdoc />
@@ -2636,6 +2636,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("market_cap_eur");
+
+                    b.Property<DateTimeOffset?>("MarketCapTriedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("market_cap_tried_at");
 
                     b.Property<DateOnly?>("NextEarningsDate")
                         .HasColumnType("date")

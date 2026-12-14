@@ -56,7 +56,7 @@ public static class AnnualAccountsView
             target is not null,
             [.. years.Select(y => new AnnualYearDto(y.FiscalYear, y.PeriodEnd, M(y.Revenue, y.PeriodEnd), M(y.OperatingIncome, y.PeriodEnd), M(y.NetIncome, y.PeriodEnd), M(y.FreeCashFlow, y.PeriodEnd), M(y.NetDebt, y.PeriodEnd), y.DilutedShares, y.DebtIncludesLeases))],
             source,
-            years.Max(y => y.FetchedAt),
+            years.Max(y => y.LastConfirmedAt),
             IsPersonalUse(source));
     }
 

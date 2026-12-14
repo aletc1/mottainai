@@ -86,7 +86,7 @@ public sealed class LookupInstrumentHandler(IAppDbContext db, ISymbolResolver fi
         if (instrument.HomeMic is not null)
         {
             // Only the ISIN's country is known here; the nightly job refines it from what OpenFIGI lists.
-            (instrument.HomeMicOrigin, instrument.Region) = (HomeMicOrigin.IsinPrefix, HomeMarkets.RegionOf(instrument.HomeMic, HomeMarkets.Defaults()));
+            (instrument.HomeMicOrigin, instrument.Region) = (HomeMicOrigin.IsinPrefix, HomeMarkets.RegionOf(instrument.HomeMic, settings.HomeMarketTable()));
         }
 
         db.MarketInstruments.Add(instrument);

@@ -32,7 +32,7 @@ export function CompanyOverrides() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1 text-xs">
           {a.key}
-          <Input className="h-8 w-44" value={key} maxLength={12} onChange={(event) => setKey(event.target.value)} />
+          <Input className="h-8 w-44" value={key} maxLength={41} onChange={(event) => setKey(event.target.value)} />
         </label>
         <label className="space-y-1 text-xs">
           {a.sector}
@@ -83,7 +83,7 @@ export function CompanyOverrides() {
           <Input
             className="h-8 w-44"
             value={sameAs}
-            maxLength={12}
+            maxLength={41}
             onChange={(event) => setSameAs(event.target.value)}
           />
         </label>

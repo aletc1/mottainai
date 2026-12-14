@@ -88,8 +88,8 @@ public sealed class FundamentalsJob(
                               join y in db.InstrumentSymbols.Where(s => s.Provider == "yahoo") on i.Id equals y.InstrumentId
                               join s in db.FundamentalSnapshots.Where(s => s.Source == MarketSources.YahooFundamentals) on i.Id equals s.InstrumentId into snapshots
                               from s in snapshots.DefaultIfEmpty()
-                              where s == null || s.MarketCapAt == null || s.MarketCapAt < since
-                              orderby s == null || s.MarketCapAt == null ? 0 : 1, s.MarketCapAt
+                              where s == null || s.MarketCapTriedAt == null || s.MarketCapTriedAt < since
+                              orderby s == null || s.MarketCapTriedAt == null ? 0 : 1, s.MarketCapTriedAt
                               select new { i.Id, y.Symbol }).Take(f.MarketCapsPerRun).ToListAsync(cancellationToken);
             due = [.. rows.Select(r => (r.Id, r.Symbol))];
         }
@@ -122,22 +122,32 @@ public sealed class FundamentalsJob(
             var db = scope.ServiceProvider.GetRequiredService<MottainaiDbContext>();
             var now = clock.GetUtcNow();
             var rates = await LatestFxRates.LoadAsync(db, now, cancellationToken);
+            var batchOk = 0;
             foreach (var (id, symbol) in chunk)
             {
                 if (bySymbol.TryGetValue(symbol, out var quote) && quote is { MarketCap: { } cap, Currency: { } currency })
                 {
+                    batchOk++;
                     await FundamentalsStore.ApplyMarketCapAsync(db, id, MarketSources.YahooFundamentals, cap, currency, MarketCaps.ToEur(cap, currency, rates), now, cancellationToken);
                     ok++;
                 }
                 else
                 {
-                    // No cap in the answer (an ETF-like line, a delisted symbol): the date is still moved so it is not asked again tonight.
-                    await FundamentalsStore.RecordFailureAsync(db, id, MarketSources.YahooFundamentals, bySymbol.ContainsKey(symbol) ? "no-market-cap" : "quote-not-found", now, cancellationToken);
+                    // No cap in the answer (an ETF-like line, a delisted symbol): the attempt is remembered so it is not asked again before the back-off, and the accounts of a stock that has them are not held back.
+                    await FundamentalsStore.RecordCapMissAsync(db, id, MarketSources.YahooFundamentals, now, cancellationToken);
                     failed++;
                 }
             }
 
-            await SaveAsync(db, cancellationToken);
+            try
+            {
+                await SaveAsync(db, cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                // A value the database refuses must not end the night: this batch is counted as failed and the next one goes on.
+                (ok, failed) = (ok - batchOk, failed + batchOk);
+            }
         }
 
         return new PhaseResult(due.Count, ok, failed);
@@ -232,10 +242,20 @@ public sealed class FundamentalsJob(
             await FundamentalsStore.ApplyYearsAsync(db, id, data, now, cancellationToken);
             await FundamentalsStore.ApplySnapshotAsync(db, id, data, MarketCaps.ToEur(data.Snapshot.MarketCap, data.Snapshot.MarketCapCurrency, rates), now, cancellationToken);
             await ClassificationStore.ApplyYahooAsync(db, id, data.Snapshot.Sector, data.Snapshot.Industry, now, cancellationToken);
-            if (!await SaveAsync(db, cancellationToken))
+            try
             {
-                // Another replica or the on-demand load stored the same year first: what it stored stands.
-                return null;
+                // False: another replica or the on-demand load stored the same year first, and what it stored stands.
+                _ = await SaveAsync(db, cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                // The database refused a value (a figure beyond its columns): the failure is recorded so this stock does not sit first in the order every night.
+                await using var failedScope = scopes.CreateAsyncScope();
+                var failedDb = failedScope.ServiceProvider.GetRequiredService<MottainaiDbContext>();
+                await FundamentalsStore.RecordFailureAsync(failedDb, id, MarketSources.YahooFundamentals, "store-failed", clock.GetUtcNow(), cancellationToken);
+                await SaveAsync(failedDb, cancellationToken);
+
+                return "store-failed";
             }
         }
 

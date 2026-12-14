@@ -34,7 +34,7 @@ public sealed class HomeSymbolPhase(IServiceScopeFactory scopes, ISymbolResolver
         }
 
         var total = missing.Count + moving.Count;
-        var (ok, failed) = (0, 0);
+        var (ok, failed, consecutive) = (0, 0, 0);
         foreach (var (targets, migration) in new[] { (missing, false), (moving, true) })
         {
             foreach (var batch in targets.Chunk(100))
@@ -53,6 +53,19 @@ public sealed class HomeSymbolPhase(IServiceScopeFactory scopes, ISymbolResolver
                 {
                     return new PhaseResult(total, ok, failed, ex.Code);
                 }
+                catch (MarketSourceException ex)
+                {
+                    // OpenFIGI or Yahoo failing on this batch (a timeout, a changed answer) does not end the night: three in a row is the source being down.
+                    failed += batch.Length;
+                    if (++consecutive >= 3)
+                    {
+                        return new PhaseResult(total, ok, failed, ex.Code);
+                    }
+
+                    continue;
+                }
+
+                consecutive = 0;
             }
         }
 

@@ -19,6 +19,9 @@ public sealed class MarketFundamentalSnapshot
     /// <summary>When the market cap was read (the batched quote reads it for every stock of the catalogue; a fundamentals fetch reads it again).</summary>
     public DateTimeOffset? MarketCapAt { get; set; }
 
+    /// <summary>When the nightly run last asked for the cap, whether it got one or not: a stock with no cap in its quote is not asked again every night.</summary>
+    public DateTimeOffset? MarketCapTriedAt { get; set; }
+
     public decimal? EnterpriseValue { get; set; }
 
     public decimal? TrailingPe { get; set; }

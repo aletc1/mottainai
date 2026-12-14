@@ -10,4 +10,6 @@ public sealed class MarketSettings(IOptions<MarketOptions> options) : IMarketSet
     public int IsinLookupsPerDay => options.Value.IsinLookupsPerDay;
 
     public decimal FundamentalsMinMarketCapEur => options.Value.Fundamentals.MinMarketCapEur;
+
+    public IReadOnlyDictionary<string, HomeMarket> HomeMarketTable() => options.Value.HomeMarketTable();
 }

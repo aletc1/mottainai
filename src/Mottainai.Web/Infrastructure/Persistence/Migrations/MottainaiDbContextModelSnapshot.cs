@@ -2634,6 +2634,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("market_cap_eur");
 
+                    b.Property<DateTimeOffset?>("MarketCapTriedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("market_cap_tried_at");
+
                     b.Property<DateOnly?>("NextEarningsDate")
                         .HasColumnType("date")
                         .HasColumnName("next_earnings_date");

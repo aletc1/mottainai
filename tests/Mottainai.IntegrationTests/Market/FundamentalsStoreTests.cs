@@ -162,4 +162,23 @@ public class FundamentalsStoreTests(PostgresFixture postgres)
         snapshot.LastAttemptAt.ShouldBe(Monday.AddDays(61));
         snapshot.LastErrorCode.ShouldBe("rate-limited");
     }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AFigureBeyondTheColumns_IsStoredAsMissing_NotAsAnError()
+    {
+        var (database, id) = await NewInstrumentAsync();
+        var data = Data(Year(2025, 120m)) with
+        {
+            Snapshot = new FundamentalsSnapshot(1e20m, "EUR", 1e20m, 1e20m, "EUR", null, null, null, null),
+        };
+
+        await using var db = database.NewContext();
+        await FundamentalsStore.ApplySnapshotAsync(db, id, data, 1e20m, Monday, TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await using var check = database.NewContext();
+        var snapshot = await check.FundamentalSnapshots.SingleAsync(TestContext.Current.CancellationToken);
+        (snapshot.MarketCap, snapshot.MarketCapEur, snapshot.EnterpriseValue, snapshot.TrailingPe).ShouldBe((null, null, null, null));
+    }
 }

@@ -116,6 +116,22 @@ public class YahooParserTests
         snapshot.ChangePercent.ShouldBe(0.8m);
     }
 
+    [Theory]
+    [InlineData("ZAc", "ZAR")]
+    [InlineData("ILA", "ILS")]
+    public void JohannesburgAndTelAvivLines_QuotedInTheMinorUnit_AreStoredInTheMajorUnit_WithTheCapInTheSameCurrency(string quoted, string major)
+    {
+        // The price is 1,200 cents; Yahoo gives the cap in the major unit (1 million shares x 12 = 12 million).
+        var quote = """{"quoteResponse":{"result":[{"symbol":"ACME.JO","regularMarketPrice":1200.0,"currency":"QUOTED","marketCap":12000000,"sharesOutstanding":1000000}]}}""".Replace("QUOTED", quoted, StringComparison.Ordinal);
+
+        using var document = JsonDocument.Parse(quote);
+        var snapshot = YahooParser.ParseQuotes(document).Single();
+
+        snapshot.Currency.ShouldBe(major); // so the cap has an ECB rate to be converted with
+        snapshot.Price.ShouldBe(12m);
+        snapshot.MarketCap.ShouldBe(12_000_000m);
+    }
+
     [Fact]
     public void DividendRate_QuotedInPence_IsStoredInPounds_AndTheYieldIsUntouched()
     {
