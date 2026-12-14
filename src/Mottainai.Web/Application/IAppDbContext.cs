@@ -82,6 +82,12 @@ public interface IAppDbContext
 
     DbSet<MarketCompanyProfile> CompanyProfiles { get; }
 
+    DbSet<MarketFundamentalYear> FundamentalYears { get; }
+
+    DbSet<MarketFundamentalSnapshot> FundamentalSnapshots { get; }
+
+    DbSet<InstrumentClassification> InstrumentClassifications { get; }
+
     DbSet<MarketAssetDescription> AssetDescriptions { get; }
 
     DbSet<FxRate> FxRates { get; }

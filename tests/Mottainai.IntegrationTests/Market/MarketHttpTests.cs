@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore;
 using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Domain.Market;
 
@@ -65,6 +66,44 @@ public class MarketHttpTests(PostgresFixture postgres)
         (await member.GetAsync("/api/admin/market/runs")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await member.PostAsync("/api/admin/market/runs", new { kind = "Catalogue" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await member.PutAsync("/api/admin/market/instruments/cash-trade-republic/asset-class", new { assetClass = "Stock" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await member.PutAsync("/api/admin/market/instruments/cash-trade-republic/classification", new { sectorKey = "industrials" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await member.DeleteAsync("/api/admin/market/instruments/cash-trade-republic/classification")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await member.PutAsync("/api/admin/market/instruments/cash-trade-republic/issuer", new { lei = "AAAAAAAAAAAAAAAAAA01" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheAdmin_CorrectsASector_AndGroupsShareClassesByHand_AndSeesTheCoverage()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        await AddInstrumentAsync(host, "DE0000000001", "Clase A AG", AssetClass.Stock);
+        await AddInstrumentAsync(host, "DE0000000002", "Clase B AG", AssetClass.Stock);
+        var admin = await SignInAdminAsync(host);
+
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000001/classification", new { sectorKey = "nonsense" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000001/classification", new { sectorKey = "industrials", industryKey = "no-such-industry" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000001/classification", new { sectorKey = "industrials" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000001/issuer", new { lei = "not a lei" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000002/issuer", new { sameAsKey = "DE0000000001" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest); // it has no issuer yet
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000001/issuer", new { lei = "aaaaaaaaaaaaaaaaaa01" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PutAsync("/api/admin/market/instruments/DE0000000002/issuer", new { sameAsKey = "DE0000000001" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        await using (var db = host.Database.NewContext())
+        {
+            var rows = await db.MarketInstruments.ToDictionaryAsync(i => i.Key, Ct);
+            (rows["DE0000000002"].IssuerLei, rows["DE0000000002"].IssuerOrigin).ShouldBe(("AAAAAAAAAAAAAAAAAA01", IssuerOrigin.Manual));
+            (await db.InstrumentClassifications.SingleAsync(Ct)).Origin.ShouldBe(ClassificationOrigin.Manual);
+        }
+
+        var status = await TestBrowser.ReadJsonAsync(await admin.GetAsync("/api/admin/market/status"));
+        var coverage = status.GetProperty("coverage").EnumerateArray().Single();
+        coverage.GetProperty("stocks").GetInt32().ShouldBe(2);
+        coverage.GetProperty("withoutSector").GetInt32().ShouldBe(1);
+        coverage.GetProperty("withSymbol").GetInt32().ShouldBe(0);
+
+        (await admin.DeleteAsync("/api/admin/market/instruments/DE0000000001/classification")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await using var check = host.Database.NewContext();
+        (await check.InstrumentClassifications.AnyAsync(Ct)).ShouldBeFalse();
     }
 
     [Theory]

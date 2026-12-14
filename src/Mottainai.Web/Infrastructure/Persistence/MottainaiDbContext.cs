@@ -110,6 +110,12 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<MarketCompanyProfile> CompanyProfiles => Set<MarketCompanyProfile>();
 
+    public DbSet<MarketFundamentalYear> FundamentalYears => Set<MarketFundamentalYear>();
+
+    public DbSet<MarketFundamentalSnapshot> FundamentalSnapshots => Set<MarketFundamentalSnapshot>();
+
+    public DbSet<InstrumentClassification> InstrumentClassifications => Set<InstrumentClassification>();
+
     public DbSet<MarketAssetDescription> AssetDescriptions => Set<MarketAssetDescription>();
 
     public DbSet<FxRate> FxRates => Set<FxRate>();
@@ -159,6 +165,10 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
         configurationBuilder.Properties<ClassOrigin>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<EtpKind>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<SymbolOrigin>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<HomeRegion>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ClassificationOrigin>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<HomeMicOrigin>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<IssuerOrigin>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<DistributionKind>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<ReturnBasis>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<MarketRunKind>().HaveConversion<string>().HaveMaxLength(20);

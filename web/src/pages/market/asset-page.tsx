@@ -16,6 +16,7 @@ import { AboutBlock } from '@/pages/market/blocks/about-block';
 import { AnalysisBlock } from '@/pages/market/blocks/analysis-block';
 import { CatalogueBlock } from '@/pages/market/blocks/catalogue-block';
 import { DividendsBlock } from '@/pages/market/blocks/dividends-block';
+import { AnnualAccountsBlock } from '@/pages/market/blocks/annual-accounts-block';
 import { KeyDataBlock } from '@/pages/market/blocks/key-data-block';
 import { PriceChart } from '@/pages/market/blocks/price-chart';
 import { QuoteBlock } from '@/pages/market/blocks/quote-block';
@@ -144,6 +145,14 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
             return <DividendsBlock key={block} dividends={detail.dividends} />;
           case 'keyData':
             return <KeyDataBlock key={block} data={detail.keyData} />;
+          case 'annualAccounts':
+            return (
+              <AnnualAccountsBlock
+                key={block}
+                accounts={detail.annualAccounts}
+                personalUseOff={detail.notices.includes('fundamentals:personal-use-disabled')}
+              />
+            );
           case 'about':
             return <AboutBlock key={block} about={detail.about} />;
           case 'analysis':

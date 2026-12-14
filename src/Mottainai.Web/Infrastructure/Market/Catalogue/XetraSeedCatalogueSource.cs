@@ -35,6 +35,8 @@ public sealed class XetraSeedCatalogueSource(IXetraInstrumentSource xetra, IFran
         var names = (seed.Names ?? []).GroupBy(n => n.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         var entries = new List<CatalogueEntry>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // The home market comes from Frankfurt's row even where Xetra's row wins the instrument.
+        var homeMics = frankfurt.Where(f => !string.IsNullOrWhiteSpace(f.PrimaryMic)).GroupBy(f => f.Isin, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().PrimaryMic!.Trim().ToUpperInvariant(), StringComparer.OrdinalIgnoreCase);
 
         // Xetra first, so an ISIN both files list keeps Xetra's row (its currency is the one the instrument trades in).
         var rows = xetra.Select(i => (Instrument: i, FromFrankfurt: false)).Concat(frankfurt.Select(i => (Instrument: i, FromFrankfurt: true)));
@@ -67,7 +69,8 @@ public sealed class XetraSeedCatalogueSource(IXetraInstrumentSource xetra, IFran
                 curated.Rank == 0 ? null : curated.Rank,
                 [],
                 [],
-                aliases));
+                aliases,
+                isEtp ? null : homeMics.GetValueOrDefault(isin)));
         }
 
         foreach (var item in seed.Instruments)

@@ -46,6 +46,10 @@ internal sealed class MarketHarness : IAsyncDisposable
 
     public CapturingLoggerProvider Logs { get; }
 
+    public FakeFundamentals Fundamentals => _services.GetRequiredService<FakeFundamentals>();
+
+    public FakeLeis Leis => _services.GetRequiredService<FakeLeis>();
+
     public IServiceProvider Services => _services;
 
     public MarketRefreshService Refresh => _services.GetRequiredService<MarketRefreshService>();
@@ -79,6 +83,12 @@ internal sealed class MarketHarness : IAsyncDisposable
         services.AddSingleton<ISymbolResolver>(figi);
         services.AddSingleton<IXetraInstrumentSource>(xetra);
         services.AddSingleton<IFrankfurtInstrumentSource>(frankfurt);
+        var fundamentals = new FakeFundamentals();
+        var leis = new FakeLeis();
+        services.AddSingleton(fundamentals);
+        services.AddSingleton<IFundamentalsSource>(fundamentals);
+        services.AddSingleton(leis);
+        services.AddSingleton<IIssuerLeiSource>(leis);
         services.AddSingleton<IFxRateSource>(new FakeFx());
         services.AddSingleton<IAssetDescriptionSource>(new NoDescriptions());
         services.AddSingleton<IEnumerable<ICompanyProfileSource>>([]);

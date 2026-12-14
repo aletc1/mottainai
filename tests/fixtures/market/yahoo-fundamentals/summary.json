@@ -1,0 +1,64 @@
+{
+ "quoteSummary": {
+  "result": [
+   {
+    "assetProfile": {
+     "sector": "Industrials",
+     "industry": "Specialty Industrial Machinery",
+     "country": "Spain"
+    },
+    "price": {
+     "currency": "HKD",
+     "marketCap": {
+      "raw": 12000000000,
+      "fmt": "12000000000"
+     },
+     "regularMarketPrice": {
+      "raw": 40.0,
+      "fmt": "40.0"
+     },
+     "quoteType": "EQUITY"
+    },
+    "summaryDetail": {
+     "trailingPE": {
+      "raw": 14.2,
+      "fmt": "14.2"
+     },
+     "currency": "HKD",
+     "marketCap": {
+      "raw": 12000000000,
+      "fmt": "12000000000"
+     }
+    },
+    "defaultKeyStatistics": {
+     "enterpriseValue": {
+      "raw": 14500000000,
+      "fmt": "14500000000"
+     },
+     "sharesOutstanding": {
+      "raw": 300000000,
+      "fmt": "300000000"
+     },
+     "lastFiscalYearEnd": {
+      "raw": 1767139200,
+      "fmt": "1767139200"
+     }
+    },
+    "financialData": {
+     "financialCurrency": "CNY"
+    },
+    "calendarEvents": {
+     "earnings": {
+      "earningsDate": [
+       {
+        "raw": 1773792000,
+        "fmt": "1773792000"
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "error": null
+ }
+}

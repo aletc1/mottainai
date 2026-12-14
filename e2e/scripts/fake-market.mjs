@@ -103,6 +103,37 @@ function series(symbol) {
 
 const round = (value) => Math.round(value * 10000) / 10000;
 
+// The figures of the fake accounts, by Yahoo's annual type name: a base amount (euros, or a count for shares) that grows 10 % a year. The operating income and the free cash flow are left out
+// so the page shows "No data" for a figure the source did not give, as the real one does for some.
+const accountBases = {
+  annualTotalRevenue: 1_200_000_000,
+  annualNetIncome: 120_000_000,
+  annualNetDebt: 300_000_000,
+  annualDilutedAverageShares: 20_000_000
+};
+
+function fundamentalsSeries(symbol, types) {
+  if (!/^(ALF|BET|GAM|DEL)\.DE$/.test(symbol)) {
+    return { timeseries: { result: null, error: { code: 'Not Found', description: 'No fundamentals data found' } } };
+  }
+  const next = random(symbol);
+  const scale = 0.5 + next();
+  const result = types.map((type) => {
+    const base = accountBases[type];
+    const entries = base === undefined
+      ? []
+      : [2022, 2023, 2024, 2025].map((year, i) => ({
+          dataId: 1,
+          asOfDate: `${year}-12-31`,
+          periodType: '12M',
+          currencyCode: 'EUR',
+          reportedValue: { raw: Math.round(base * scale * 1.1 ** i), fmt: '' }
+        }));
+    return { meta: { symbol: [symbol], type: [type] }, timestamp: [1, 2, 3, 4], [type]: entries };
+  });
+  return { timeseries: { result, error: null } };
+}
+
 function chart(symbol, url) {
   const currency = currencyOf(symbol);
   const base = {
@@ -235,11 +266,18 @@ createServer(async (request, response) => {
     count('yahoo');
     return send(response, 200, chart(chartMatch[1], url));
   }
+  const seriesMatch = path.match(/^\/yahoo\/ws\/fundamentals-timeseries\/v1\/finance\/timeseries\/(.+)$/);
+  if (seriesMatch) {
+    // INV-4: the annual accounts of a stock, invented and deterministic per symbol (no crumb, like the real endpoint). A symbol that is not a fake stock is "Not Found".
+    count('yahoo-fundamentals');
+    return send(response, 200, fundamentalsSeries(seriesMatch[1], (url.searchParams.get('type') ?? '').split(',').filter(Boolean)));
+  }
   const summaryMatch = path.match(/^\/yahoo\/v10\/finance\/quoteSummary\/(.+)$/);
   if (summaryMatch) {
     count('yahoo');
     const symbol = summaryMatch[1];
     const price = series(symbol).at(-1).close;
+    const modules = (url.searchParams.get('modules') ?? '').split(',');
     const detail = paysDividends.has(symbol)
       ? { dividendRate: { raw: round(price * 0.032) }, payoutRatio: { raw: 0.45 } }
       : { dividendRate: { raw: 0 }, payoutRatio: { raw: 0 } };
@@ -247,6 +285,14 @@ createServer(async (request, response) => {
       quoteSummary: {
         result: [
           {
+            ...(modules.includes('assetProfile') ? { assetProfile: { sector: 'Industrials', industry: 'Specialty Industrial Machinery', country: 'Spain' } } : {}),
+            ...(modules.includes('price')
+              ? { price: { currency: currencyOf(symbol), marketCap: { raw: 2_000_000_000 }, regularMarketPrice: { raw: price }, quoteType: 'EQUITY' } }
+              : {}),
+            ...(modules.includes('financialData') ? { financialData: { financialCurrency: 'EUR' } } : {}),
+            ...(modules.includes('defaultKeyStatistics')
+              ? { defaultKeyStatistics: { enterpriseValue: { raw: 2_400_000_000 }, sharesOutstanding: { raw: 20_000_000 }, lastFiscalYearEnd: { raw: 1767139200 } } }
+              : {}),
             summaryDetail: detail,
             calendarEvents: paysDividends.has(symbol)
               ? { exDividendDate: { raw: Math.floor(Date.now() / 1000) + 40 * 86400 } }

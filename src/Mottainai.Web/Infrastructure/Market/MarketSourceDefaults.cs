@@ -12,11 +12,20 @@ public static class MarketSourceDefaults
             RequestsPerMinute = 60,
             UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
         },
+        // A lane of its own on the same host: a slow one, because Yahoo throttles by address and the prices share it (INV-4 measured a 429 after a few dozen calls from a laptop).
+        MarketSources.YahooFundamentals => new()
+        {
+            BaseUrl = "https://query1.finance.yahoo.com/",
+            CookieUrl = "https://fc.yahoo.com/",
+            RequestsPerMinute = 12,
+            UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        },
         MarketSources.Finnhub => new() { BaseUrl = "https://finnhub.io/", RequestsPerMinute = 50 },
         MarketSources.Fmp => new() { BaseUrl = "https://financialmodelingprep.com/", RequestsPerMinute = 10 },
         MarketSources.Wikipedia => new() { RequestsPerMinute = 120, WikidataUrl = "https://www.wikidata.org/", ArticleUrl = "https://{language}.wikipedia.org/" },
         MarketSources.Ecb => new() { BaseUrl = "https://www.ecb.europa.eu/", RequestsPerMinute = 20 },
         MarketSources.OpenFigi => new() { BaseUrl = "https://api.openfigi.com/", RequestsPerMinute = 20 },
+        MarketSources.Gleif => new() { BaseUrl = "https://mapping.gleif.org/", RequestsPerMinute = 10 },
         MarketSources.Xetra => new() { RequestsPerMinute = 10, PageUrl = "https://www.xetra.com/xetra-en/instruments/instruments", UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" },
         MarketSources.Frankfurt => new() { RequestsPerMinute = 10, PageUrl = "https://www.cashmarket.deutsche-boerse.com/cash-en/trading/Tradable-Instruments-Xetra/boersefrankfurt", UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" },
         _ => throw new ArgumentOutOfRangeException(nameof(source)),

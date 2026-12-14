@@ -48,4 +48,28 @@ public sealed class AdminMarketController(IMediator mediator) : ControllerBase
 
         return result.IsSuccess ? NoContent() : this.ToProblem(result);
     }
+
+    [HttpPut("instruments/" + Key + "/classification")]
+    public async Task<IActionResult> SetClassification(string key, [FromBody] SetInstrumentClassificationRequest request, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new SetInstrumentClassification(key, request.SectorKey ?? string.Empty, request.IndustryKey), cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result);
+    }
+
+    [HttpDelete("instruments/" + Key + "/classification")]
+    public async Task<IActionResult> ClearClassification(string key, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new ClearInstrumentClassification(key), cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result);
+    }
+
+    [HttpPut("instruments/" + Key + "/issuer")]
+    public async Task<IActionResult> SetIssuer(string key, [FromBody] SetInstrumentIssuerRequest request, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new SetInstrumentIssuer(key, request.Lei, request.SameAsKey), cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result);
+    }
 }

@@ -1,0 +1,503 @@
+{
+ "version": "1",
+ "sectors": [
+  {
+   "code": "energy",
+   "es": "Energía",
+   "en": "Energy"
+  },
+  {
+   "code": "materials",
+   "es": "Materiales",
+   "en": "Materials"
+  },
+  {
+   "code": "industrials",
+   "es": "Industria",
+   "en": "Industrials"
+  },
+  {
+   "code": "consumer_discretionary",
+   "es": "Consumo discrecional",
+   "en": "Consumer discretionary"
+  },
+  {
+   "code": "consumer_staples",
+   "es": "Consumo básico",
+   "en": "Consumer staples"
+  },
+  {
+   "code": "health",
+   "es": "Salud",
+   "en": "Health care"
+  },
+  {
+   "code": "financials",
+   "es": "Finanzas",
+   "en": "Financials"
+  },
+  {
+   "code": "technology",
+   "es": "Tecnología",
+   "en": "Technology"
+  },
+  {
+   "code": "communication",
+   "es": "Comunicaciones y medios",
+   "en": "Communication services"
+  },
+  {
+   "code": "utilities",
+   "es": "Servicios públicos",
+   "en": "Utilities"
+  },
+  {
+   "code": "real_estate",
+   "es": "Inmobiliario",
+   "en": "Real estate"
+  }
+ ],
+ "industries": [
+  {
+   "code": "oil_gas_integrated",
+   "sector": "energy",
+   "es": "Petróleo y gas integrado",
+   "en": "Integrated oil and gas",
+   "funnel": "included"
+  },
+  {
+   "code": "oil_gas_upstream",
+   "sector": "energy",
+   "es": "Exploración y producción de petróleo, gas y carbón",
+   "en": "Oil, gas and coal exploration and production",
+   "funnel": "included"
+  },
+  {
+   "code": "oil_gas_midstream",
+   "sector": "energy",
+   "es": "Oleoductos y almacenamiento",
+   "en": "Midstream and pipelines",
+   "funnel": "included"
+  },
+  {
+   "code": "oil_gas_services",
+   "sector": "energy",
+   "es": "Servicios petrolíferos",
+   "en": "Oil and gas services",
+   "funnel": "included"
+  },
+  {
+   "code": "oil_gas_refining",
+   "sector": "energy",
+   "es": "Refino y distribución de combustibles",
+   "en": "Refining and marketing",
+   "funnel": "included"
+  },
+  {
+   "code": "chemicals",
+   "sector": "materials",
+   "es": "Química",
+   "en": "Chemicals",
+   "funnel": "included"
+  },
+  {
+   "code": "construction_materials",
+   "sector": "materials",
+   "es": "Materiales de construcción",
+   "en": "Construction materials",
+   "funnel": "included"
+  },
+  {
+   "code": "metals_mining",
+   "sector": "materials",
+   "es": "Metales y minería",
+   "en": "Metals and mining",
+   "funnel": "included"
+  },
+  {
+   "code": "steel",
+   "sector": "materials",
+   "es": "Siderurgia",
+   "en": "Steel",
+   "funnel": "included"
+  },
+  {
+   "code": "paper_forest",
+   "sector": "materials",
+   "es": "Papel y forestal",
+   "en": "Paper and forest products",
+   "funnel": "included"
+  },
+  {
+   "code": "packaging",
+   "sector": "materials",
+   "es": "Envases y embalajes",
+   "en": "Packaging",
+   "funnel": "included"
+  },
+  {
+   "code": "aerospace_defense",
+   "sector": "industrials",
+   "es": "Aeroespacial y defensa",
+   "en": "Aerospace and defense",
+   "funnel": "included"
+  },
+  {
+   "code": "building_products",
+   "sector": "industrials",
+   "es": "Productos para la construcción",
+   "en": "Building products",
+   "funnel": "included"
+  },
+  {
+   "code": "construction_engineering",
+   "sector": "industrials",
+   "es": "Construcción e ingeniería",
+   "en": "Construction and engineering",
+   "funnel": "included"
+  },
+  {
+   "code": "electrical_equipment",
+   "sector": "industrials",
+   "es": "Equipamiento eléctrico",
+   "en": "Electrical equipment",
+   "funnel": "included"
+  },
+  {
+   "code": "machinery",
+   "sector": "industrials",
+   "es": "Maquinaria",
+   "en": "Machinery",
+   "funnel": "included"
+  },
+  {
+   "code": "conglomerates",
+   "sector": "industrials",
+   "es": "Conglomerados industriales",
+   "en": "Industrial conglomerates",
+   "funnel": "included"
+  },
+  {
+   "code": "trading_distribution",
+   "sector": "industrials",
+   "es": "Distribución y comercio mayorista",
+   "en": "Trading companies and distributors",
+   "funnel": "included"
+  },
+  {
+   "code": "commercial_services",
+   "sector": "industrials",
+   "es": "Servicios profesionales y empresariales",
+   "en": "Commercial and professional services",
+   "funnel": "included"
+  },
+  {
+   "code": "airlines",
+   "sector": "industrials",
+   "es": "Aerolíneas",
+   "en": "Airlines",
+   "funnel": "included"
+  },
+  {
+   "code": "transport_shipping",
+   "sector": "industrials",
+   "es": "Transporte por carretera, ferrocarril y marítimo",
+   "en": "Road, rail and marine transport",
+   "funnel": "included"
+  },
+  {
+   "code": "logistics_infrastructure",
+   "sector": "industrials",
+   "es": "Logística e infraestructuras de transporte",
+   "en": "Logistics and transport infrastructure",
+   "funnel": "included"
+  },
+  {
+   "code": "automobiles",
+   "sector": "consumer_discretionary",
+   "es": "Automóviles",
+   "en": "Automobiles",
+   "funnel": "included"
+  },
+  {
+   "code": "auto_parts",
+   "sector": "consumer_discretionary",
+   "es": "Componentes de automoción",
+   "en": "Auto parts",
+   "funnel": "included"
+  },
+  {
+   "code": "household_durables",
+   "sector": "consumer_discretionary",
+   "es": "Bienes duraderos del hogar y construcción residencial",
+   "en": "Household durables and homebuilding",
+   "funnel": "included"
+  },
+  {
+   "code": "leisure_products",
+   "sector": "consumer_discretionary",
+   "es": "Productos de ocio",
+   "en": "Leisure products",
+   "funnel": "included"
+  },
+  {
+   "code": "apparel_luxury",
+   "sector": "consumer_discretionary",
+   "es": "Textil, calzado y lujo",
+   "en": "Apparel, footwear and luxury",
+   "funnel": "included"
+  },
+  {
+   "code": "hotels_restaurants_leisure",
+   "sector": "consumer_discretionary",
+   "es": "Hoteles, restauración y ocio",
+   "en": "Hotels, restaurants and leisure",
+   "funnel": "included"
+  },
+  {
+   "code": "retail_specialty",
+   "sector": "consumer_discretionary",
+   "es": "Distribución minorista",
+   "en": "Retail",
+   "funnel": "included"
+  },
+  {
+   "code": "retail_internet",
+   "sector": "consumer_discretionary",
+   "es": "Comercio electrónico y venta a distancia",
+   "en": "Internet and direct-marketing retail",
+   "funnel": "included"
+  },
+  {
+   "code": "food_products",
+   "sector": "consumer_staples",
+   "es": "Alimentación",
+   "en": "Food products",
+   "funnel": "included"
+  },
+  {
+   "code": "beverages",
+   "sector": "consumer_staples",
+   "es": "Bebidas",
+   "en": "Beverages",
+   "funnel": "included"
+  },
+  {
+   "code": "tobacco",
+   "sector": "consumer_staples",
+   "es": "Tabaco",
+   "en": "Tobacco",
+   "funnel": "included"
+  },
+  {
+   "code": "household_personal_products",
+   "sector": "consumer_staples",
+   "es": "Hogar y cuidado personal",
+   "en": "Household and personal products",
+   "funnel": "included"
+  },
+  {
+   "code": "food_staples_retail",
+   "sector": "consumer_staples",
+   "es": "Distribución de alimentación y farmacia",
+   "en": "Food and drug retail",
+   "funnel": "included"
+  },
+  {
+   "code": "pharmaceuticals",
+   "sector": "health",
+   "es": "Farmacéuticas",
+   "en": "Pharmaceuticals",
+   "funnel": "included"
+  },
+  {
+   "code": "biotechnology",
+   "sector": "health",
+   "es": "Biotecnología",
+   "en": "Biotechnology",
+   "funnel": "included"
+  },
+  {
+   "code": "medtech",
+   "sector": "health",
+   "es": "Tecnología y equipamiento médico",
+   "en": "Medical technology and equipment",
+   "funnel": "included"
+  },
+  {
+   "code": "health_services",
+   "sector": "health",
+   "es": "Servicios sanitarios",
+   "en": "Health care services",
+   "funnel": "included"
+  },
+  {
+   "code": "life_science_tools",
+   "sector": "health",
+   "es": "Herramientas y diagnóstico de ciencias de la vida",
+   "en": "Life sciences tools and diagnostics",
+   "funnel": "included"
+  },
+  {
+   "code": "health_distribution",
+   "sector": "health",
+   "es": "Distribución sanitaria",
+   "en": "Health care distribution",
+   "funnel": "included"
+  },
+  {
+   "code": "banks",
+   "sector": "financials",
+   "es": "Bancos",
+   "en": "Banks",
+   "funnel": "excluded-financial"
+  },
+  {
+   "code": "insurance",
+   "sector": "financials",
+   "es": "Seguros",
+   "en": "Insurance",
+   "funnel": "excluded-financial"
+  },
+  {
+   "code": "capital_markets",
+   "sector": "financials",
+   "es": "Mercados de capitales y gestoras",
+   "en": "Capital markets and asset managers",
+   "funnel": "excluded-financial"
+  },
+  {
+   "code": "diversified_financials",
+   "sector": "financials",
+   "es": "Servicios financieros diversificados",
+   "en": "Diversified financials",
+   "funnel": "excluded-financial"
+  },
+  {
+   "code": "consumer_finance",
+   "sector": "financials",
+   "es": "Crédito al consumo y pagos",
+   "en": "Consumer finance and payments",
+   "funnel": "excluded-financial"
+  },
+  {
+   "code": "software",
+   "sector": "technology",
+   "es": "Software",
+   "en": "Software",
+   "funnel": "included"
+  },
+  {
+   "code": "it_services",
+   "sector": "technology",
+   "es": "Servicios de TI",
+   "en": "IT services",
+   "funnel": "included"
+  },
+  {
+   "code": "semiconductors",
+   "sector": "technology",
+   "es": "Semiconductores",
+   "en": "Semiconductors",
+   "funnel": "included"
+  },
+  {
+   "code": "semiconductor_equipment",
+   "sector": "technology",
+   "es": "Equipos para semiconductores",
+   "en": "Semiconductor equipment",
+   "funnel": "included"
+  },
+  {
+   "code": "hardware_equipment",
+   "sector": "technology",
+   "es": "Hardware y equipos de comunicaciones",
+   "en": "Hardware and communications equipment",
+   "funnel": "included"
+  },
+  {
+   "code": "electronic_components",
+   "sector": "technology",
+   "es": "Componentes e instrumentos electrónicos",
+   "en": "Electronic components and instruments",
+   "funnel": "included"
+  },
+  {
+   "code": "telecom",
+   "sector": "communication",
+   "es": "Telecomunicaciones",
+   "en": "Telecommunication services",
+   "funnel": "included"
+  },
+  {
+   "code": "media_entertainment",
+   "sector": "communication",
+   "es": "Medios y entretenimiento",
+   "en": "Media and entertainment",
+   "funnel": "included"
+  },
+  {
+   "code": "advertising",
+   "sector": "communication",
+   "es": "Publicidad",
+   "en": "Advertising",
+   "funnel": "included"
+  },
+  {
+   "code": "interactive_media",
+   "sector": "communication",
+   "es": "Plataformas de internet y medios interactivos",
+   "en": "Internet platforms and interactive media",
+   "funnel": "included"
+  },
+  {
+   "code": "electric_utilities",
+   "sector": "utilities",
+   "es": "Electricidad",
+   "en": "Electric utilities",
+   "funnel": "included"
+  },
+  {
+   "code": "gas_utilities",
+   "sector": "utilities",
+   "es": "Gas",
+   "en": "Gas utilities",
+   "funnel": "included"
+  },
+  {
+   "code": "water_utilities",
+   "sector": "utilities",
+   "es": "Agua",
+   "en": "Water utilities",
+   "funnel": "included"
+  },
+  {
+   "code": "multi_utilities",
+   "sector": "utilities",
+   "es": "Multiservicios",
+   "en": "Multi-utilities",
+   "funnel": "included"
+  },
+  {
+   "code": "independent_power_renewables",
+   "sector": "utilities",
+   "es": "Productores independientes y renovables",
+   "en": "Independent power and renewables",
+   "funnel": "included"
+  },
+  {
+   "code": "reits",
+   "sector": "real_estate",
+   "es": "REIT y SOCIMI (patrimonialistas)",
+   "en": "REITs",
+   "funnel": "excluded-reit"
+  },
+  {
+   "code": "real_estate_management",
+   "sector": "real_estate",
+   "es": "Promoción y gestión inmobiliaria",
+   "en": "Real estate management and development",
+   "funnel": "included"
+  }
+ ]
+}

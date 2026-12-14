@@ -37,6 +37,8 @@ internal static class Commands
                 return await RunWithServicesAsync(args, Fundamentals.TaxonomyProbe.RunAsync, cancellation.Token);
             case "probe-sections":
                 return await RunWithServicesAsync(args, Fundamentals.SectionsProbe.RunAsync, cancellation.Token);
+            case "probe-fundamentals":
+                return await RunWithServicesAsync(args, Fundamentals.Yahoo.YahooProbe.RunAsync, cancellation.Token);
             case "probe-sec":
                 return await Fundamentals.SecProbe.RunAsync(args, cancellation.Token);
             default:
@@ -69,6 +71,8 @@ internal static class Commands
                                                 do the sources cover a sample per asset type (symbol, quote, 1y of history, profile, Wikipedia)
               verify-reference [--reference <file>] [--diagnose]
                                                 compares the application's metrics with the values read off the reference screens (local file, git-ignored)
+            probe-fundamentals labels|endpoints|coverage|german-line|lei|taxonomy|official|pace [--rpm 20] [--per-market 40] [--small 8] [--draw 70]
+                                              INV-4 step 0: Yahoo's fundamentals per home market (coverage, endpoints, German line vs home line, LEI, industry map, SEC/ESEF contrast). Cached and resumable in .market-data/yahoo-fundamentals/.
             probe-sec bulk|concepts|universe [--refresh] [--sample 200] [--no-figi] [--input <fixtures>]
                                               INV-3 (US): the bulk source (Q1), the US GAAP concept map and point in time (Q2, Q3), industry and which listings are stocks (Q4, Q5, Q13).
                                               Needs the user-secret MarketTools:Sec:UserAgent (a contact address; never committed).

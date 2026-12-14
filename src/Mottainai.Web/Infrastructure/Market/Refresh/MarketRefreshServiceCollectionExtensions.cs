@@ -32,6 +32,9 @@ public static class MarketRefreshServiceCollectionExtensions
         services.AddSingleton<IMarketRefreshJob>(sp => ActivatorUtilities.CreateInstance<EndOfDayJob>(sp, MarketRunKind.Crypto));
         services.AddSingleton<IMarketRefreshJob, FxJob>();
         services.AddSingleton<IMarketRefreshJob, WarmupJob>();
+        services.AddSingleton<HomeSymbolPhase>();
+        services.AddSingleton<IMarketRefreshJob, FundamentalsJob>();
+        services.AddSingleton<IMarketRefreshJob, GleifJob>();
 
         if (schedulerEnabled)
         {

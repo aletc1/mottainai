@@ -211,7 +211,7 @@ public class MarketRefreshTests(PostgresFixture postgres)
     [Trait("Category", "Integration")]
     public async Task Fx_LoadsTheHistoryOnce_ThenOnlyTheLatestDay_ForTheConfiguredCurrencies()
     {
-        await using var harness = await MarketHarness.CreateAsync(postgres, AfterXetraClose);
+        await using var harness = await MarketHarness.CreateAsync(postgres, AfterXetraClose, configure: o => o.FxCurrencies = ["USD"]);
 
         for (var i = 0; i < 2; i++)
         {
@@ -222,6 +222,27 @@ public class MarketRefreshTests(PostgresFixture postgres)
         await using var read = harness.NewContext();
         var rates = await read.FxRates.OrderBy(r => r.RateDate).ToListAsync(TestContext.Current.CancellationToken);
         rates.Select(r => (r.RateDate, r.Currency, r.EurRate)).ShouldBe([(new DateOnly(2026, 1, 13), "USD", 1.19m), (new DateOnly(2026, 1, 14), "USD", 1.2m)]); // ZZZ is not configured
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Fx_BackfillsTheHistory_OfACurrencyAddedToTheListLater()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, AfterXetraClose, configure: o => o.FxCurrencies = ["USD", "ZZZ"]);
+        await using (var db = harness.NewContext())
+        {
+            // The state of an installation that only had USD configured: one day of USD stored, nothing of the newly configured currency.
+            db.FxRates.Add(new FxRate { RateDate = new DateOnly(2026, 1, 14), Currency = "USD", EurRate = 1.2m, Source = "ECB" });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await harness.Refresh.QueueAsync(MarketRunKind.Fx, "ECB", TestContext.Current.CancellationToken);
+        await harness.Processor.ProcessDueAsync(TestContext.Current.CancellationToken);
+
+        await using var read = harness.NewContext();
+        var rates = await read.FxRates.OrderBy(r => r.RateDate).ThenBy(r => r.Currency).ToListAsync(TestContext.Current.CancellationToken);
+        // The whole history was read again (not only the latest day), so the earlier USD day is there too, and the new currency has its rates.
+        rates.Select(r => (r.RateDate, r.Currency)).ShouldBe([(new DateOnly(2026, 1, 13), "USD"), (new DateOnly(2026, 1, 14), "USD"), (new DateOnly(2026, 1, 14), "ZZZ")]);
     }
 
     [Fact]

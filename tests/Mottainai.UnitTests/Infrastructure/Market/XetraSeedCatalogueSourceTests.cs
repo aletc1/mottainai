@@ -49,6 +49,16 @@ public class XetraSeedCatalogueSourceTests
     }
 
     [Fact]
+    public void TheHomeMarket_ComesFromFrankfurtsRow_EvenWhenXetrasRowWinsTheInstrument_AndOnlyForStocks()
+    {
+        var entries = BuildWithFrankfurt();
+
+        entries.Single(e => e.Key == "XX0000000001").HomeMic.ShouldBe("XMAD"); // Xetra's row wins; Frankfurt's primary market is kept
+        entries.Single(e => e.Key == "XX0000000021").HomeMic.ShouldBe("XTKS");
+        entries.Single(e => e.Key == "XX0000000002").HomeMic.ShouldBeNull(); // an ETF has no home market to rank by
+    }
+
+    [Fact]
     public void ASeedName_RenamesWithoutRanking_AndKeepsTheExchangeNameAndTheAliasesForSearch()
     {
         var entries = BuildWithFrankfurt();

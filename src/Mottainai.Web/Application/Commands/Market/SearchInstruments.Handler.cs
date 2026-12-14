@@ -67,6 +67,7 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db, TimeProvider cloc
             .Where(a => ids.Contains(a.InstrumentId) && a.DeletedAt == null && a.Version == db.InstrumentAnalyses.Where(x => x.InstrumentId == a.InstrumentId && x.DeletedAt == null).Max(x => x.Version))
             .Select(a => new { a.InstrumentId, a.CreatedAt, a.AssetClass })
             .ToDictionaryAsync(a => a.InstrumentId, cancellationToken);
+        var classes = await db.InstrumentClassifications.AsNoTracking().Where(c => ids.Contains(c.InstrumentId)).ToDictionaryAsync(c => c.InstrumentId, cancellationToken);
         var zone = latest.Count > 0 ? await AnalysisFreshness.ZoneAsync(db, cancellationToken) : string.Empty;
         var now = clock.GetUtcNow();
 
@@ -74,8 +75,11 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db, TimeProvider cloc
         {
             var quote = quotes.GetValueOrDefault(r.Id);
             var mark = latest.GetValueOrDefault(r.Id);
+            var sector = classes.GetValueOrDefault(r.Id);
             return InstrumentMapper.Summary(r) with
             {
+                SectorKey = sector?.SectorKey,
+                IndustryKey = sector?.IndustryKey,
                 LastQuote = quote is null ? null : new QuoteSummaryDto(quote.Price, quote.ChangePercent, quote.Currency, quote.Source, quote.FetchedAt, quote.MarketTime),
                 Analysis = mark is null ? null : new AnalysisMarkDto(mark.CreatedAt, AnalysisFreshness.OutOfDateReason(mark.CreatedAt, mark.AssetClass, r.AssetClass, zone, now) is not null),
             };

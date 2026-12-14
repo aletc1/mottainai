@@ -53,7 +53,8 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
         }
 
         var currency = shown ?? quote?.Currency ?? instrument.Currency;
-        var summary = InstrumentMapper.Summary(instrument, instrument.LogoUrl ?? profile?.LogoUrl);
+        var classification = await db.InstrumentClassifications.AsNoTracking().FirstOrDefaultAsync(c => c.InstrumentId == id, cancellationToken);
+        var summary = InstrumentMapper.Summary(instrument, instrument.LogoUrl ?? profile?.LogoUrl) with { SectorKey = classification?.SectorKey, IndustryKey = classification?.IndustryKey };
 
         return Result.Ok(new InstrumentDetailDto(
             summary,
@@ -64,7 +65,8 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
             blocks.Select(BlockName).ToList(),
             quote is null ? null : ToQuote(quote, convert, shown, ExchangeOpen(instrument)),
             risk,
-            blocks.Contains(PageBlock.KeyData) ? ToKeyData(instrument, quote, catalogue, profile) : null,
+            blocks.Contains(PageBlock.KeyData) ? ToKeyData(instrument, quote, catalogue, profile, classification) : null,
+            blocks.Contains(PageBlock.AnnualAccounts) ? await AnnualAccountsView.LoadAsync(db, id, display, cancellationToken) : null,
             dividends,
             about is null ? null : new AboutDto(about.Title, about.Text, about.Language, about.SourceUrl, about.Licence, about.FetchedAt),
             catalogue is null ? null : new CatalogueDto(catalogue.Source, catalogue.RawType, catalogue.SectorText, catalogue.Country ?? CountryNames.FromIsin(instrument.Isin), catalogue.Issuer, catalogue.Indices, catalogue.Derivatives, catalogue.FetchedAt),
@@ -102,6 +104,12 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
             loads.Add(("profile", loader.EnsureProfileAsync(id, cancellationToken)));
         }
 
+        // The annual accounts come after the history: it is what gives the stock its Yahoo symbol.
+        if (blocks.Contains(PageBlock.AnnualAccounts))
+        {
+            loads.Add(("fundamentals", FundamentalsAfterAsync(id, history, cancellationToken)));
+        }
+
         // The cash account's text is our own and is stored with the catalogue.
         if (blocks.Contains(PageBlock.About) && instrument.AssetClass is not (AssetClass.Cash or AssetClass.Other))
         {
@@ -128,6 +136,23 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
         }
 
         return notices;
+    }
+
+    private async Task<string?> FundamentalsAfterAsync(Guid id, Task<string?>? history, CancellationToken cancellationToken)
+    {
+        if (history is not null)
+        {
+            try
+            {
+                await history.WaitAsync(LoadBudget, cancellationToken);
+            }
+            catch (TimeoutException)
+            {
+                // Loaded with whatever symbol there is; without one there is nothing to ask.
+            }
+        }
+
+        return await loader.EnsureFundamentalsAsync(id, cancellationToken);
     }
 
     private async Task<string?> DividendsAfterAsync(Guid id, Task<string?>? history, CancellationToken cancellationToken)
@@ -222,7 +247,7 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
         r.AsOfDate, r.YearsOfHistory, r.AnnualisedReturn10Y, r.AnnualisedReturn5Y, r.Volatility, r.MaxDrawdown, r.BestYear, r.BestYearReturn, r.WorstYear, r.WorstYearReturn,
         r.TotalReturn, r.Worst12Months, r.ReturnRiskRatio, r.PositiveMonthsPct, r.Currency, r.ComputedAt);
 
-    private static KeyDataDto ToKeyData(MarketInstrument i, MarketQuote? quote, BrokerCatalogEntry? catalogue, MarketCompanyProfile? profile)
+    private static KeyDataDto ToKeyData(MarketInstrument i, MarketQuote? quote, BrokerCatalogEntry? catalogue, MarketCompanyProfile? profile, InstrumentClassification? classification)
     {
         var sources = new List<string>();
         if (catalogue is not null)
@@ -245,7 +270,10 @@ public sealed class GetInstrumentHandler(IAppDbContext db, IInstrumentDataLoader
             i.DisplayTicker,
             i.Isin,
             sources,
-            profile?.FetchedAt ?? catalogue?.FetchedAt);
+            profile?.FetchedAt ?? catalogue?.FetchedAt,
+            classification?.SectorKey,
+            classification?.IndustryKey,
+            classification?.Origin.ToString());
     }
 
     private static string BlockName(PageBlock block) => char.ToLowerInvariant(block.ToString()[0]) + block.ToString()[1..];

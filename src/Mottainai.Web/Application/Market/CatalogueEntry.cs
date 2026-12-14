@@ -23,4 +23,5 @@ public sealed record CatalogueEntry(
     int? PopularityRank,
     string[] Derivatives,
     string[] Indices,
-    string[] Aliases);
+    string[] Aliases,
+    string? HomeMic = null);

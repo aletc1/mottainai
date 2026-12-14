@@ -1,0 +1,9 @@
+{
+ "timeseries": {
+  "result": null,
+  "error": {
+   "code": "Not Found",
+   "description": "No data found for the symbol"
+  }
+ }
+}

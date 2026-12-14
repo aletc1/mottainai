@@ -6,6 +6,8 @@ public static partial class MarketAlerts
     public const int RunFailedId = 7101;
     public const int SourceDownId = 7102;
     public const int SourceRecoveredId = 7103;
+    public const int FundamentalsPhaseId = 7106;
+    public const int FundamentalsStoppedId = 7107;
 
     [LoggerMessage(EventId = RunFailedId, EventName = "MarketRunFailed", Level = LogLevel.Error, Message = "Market run {RunId} ({Kind} {Scope}) failed: {Code}")]
     public static partial void RunFailed(this ILogger logger, Guid runId, string kind, string scope, string code);
@@ -15,4 +17,10 @@ public static partial class MarketAlerts
 
     [LoggerMessage(EventId = SourceRecoveredId, EventName = "MarketSourceRecovered", Level = LogLevel.Information, Message = "Market source {Source} answers again")]
     public static partial void SourceRecovered(this ILogger logger, string source);
+
+    [LoggerMessage(EventId = FundamentalsPhaseId, EventName = "FundamentalsPhase", Level = LogLevel.Information, Message = "Fundamentals run {RunId}, phase {Phase}: {Total} considered, {Ok} done, {Failed} failed")]
+    public static partial void FundamentalsPhase(this ILogger logger, Guid runId, string phase, int total, int ok, int failed);
+
+    [LoggerMessage(EventId = FundamentalsStoppedId, EventName = "FundamentalsStopped", Level = LogLevel.Warning, Message = "Fundamentals run {RunId} stopped in phase {Phase}: {Code}")]
+    public static partial void FundamentalsStopped(this ILogger logger, Guid runId, string phase, string code);
 }

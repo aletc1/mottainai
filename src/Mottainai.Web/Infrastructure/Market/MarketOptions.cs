@@ -1,5 +1,6 @@
 using System.Globalization;
 using Mottainai.Web.Application.Market;
+using Mottainai.Web.Domain.Market;
 
 namespace Mottainai.Web.Infrastructure.Market;
 
@@ -54,9 +55,20 @@ public sealed class MarketOptions
     public int WarmupCount { get; set; } = 200;
 
     /// <summary>The currencies whose ECB rates are kept (for the € / $ toggle and for converting a history quoted in another currency).</summary>
-    public string[] FxCurrencies { get; set; } = ["USD", "GBP", "CHF", "JPY", "SEK", "DKK", "NOK", "CAD", "AUD", "HKD", "SGD", "NZD", "KRW"];
+    public string[] FxCurrencies { get; set; } =
+    [
+        "USD", "GBP", "CHF", "JPY", "SEK", "DKK", "NOK", "CAD", "AUD", "HKD", "SGD", "NZD", "KRW",
+        // The currencies companies keep their accounts in (INV-4), all published by the ECB. Taiwan's dollar is not: a company reporting in it has no conversion, which the pages say.
+        "CNY", "INR", "BRL", "ZAR", "MXN", "PLN", "CZK", "HUF", "ILS", "THB", "IDR", "MYR", "PHP", "TRY", "RON", "ISK",
+    ];
+
+    public FundamentalsOptions Fundamentals { get; set; } = new();
 
     public Dictionary<string, ExchangeOptions> Exchanges { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary><c>Market:HomeMarkets</c>: a market's region, OpenFIGI codes or Yahoo suffix, on top of <see cref="HomeMarkets"/>' defaults.</summary>
+    [ConfigurationKeyName("HomeMarkets")]
+    public Dictionary<string, HomeMarketOptions> HomeMarketOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public Dictionary<string, MarketSourceOptions> Sources { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -80,6 +92,19 @@ public sealed class MarketOptions
             ArticleUrl = configured.ArticleUrl ?? defaults.ArticleUrl,
             PageUrl = configured.PageUrl ?? defaults.PageUrl,
         };
+    }
+
+    /// <summary>The home markets: the defaults, with <c>Market:HomeMarkets</c> on top.</summary>
+    public IReadOnlyDictionary<string, HomeMarket> HomeMarketTable()
+    {
+        var table = new Dictionary<string, HomeMarket>(HomeMarkets.Defaults(), StringComparer.OrdinalIgnoreCase);
+        foreach (var (mic, o) in HomeMarketOverrides)
+        {
+            var current = table.GetValueOrDefault(mic);
+            table[mic] = new HomeMarket(mic.ToUpperInvariant(), o.Region ?? current?.Region ?? HomeRegion.Other, o.ExchCodes ?? current?.ExchCodes ?? [], o.Suffix ?? current?.Suffix ?? string.Empty);
+        }
+
+        return table;
     }
 
     /// <summary>The trading hours of every venue: the defaults, with <c>Market:Exchanges</c> on top.</summary>

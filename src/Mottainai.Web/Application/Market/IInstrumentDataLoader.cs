@@ -17,6 +17,9 @@ public interface IInstrumentDataLoader
 
     Task<string?> EnsureDividendStatsAsync(Guid instrumentId, CancellationToken cancellationToken);
 
+    /// <summary>A stock's annual accounts, snapshot and classification (INV-4): fetched when never fetched or older than <c>Market:Fundamentals:StaleAfter</c>. Behind the personal-use switch like prices.</summary>
+    Task<string?> EnsureFundamentalsAsync(Guid instrumentId, CancellationToken cancellationToken);
+
     /// <summary>Today's bars while the market is open, the last session's when it is closed; <c>null</c> when there are none.</summary>
     Task<IntradayData?> GetIntradayAsync(Guid instrumentId, CancellationToken cancellationToken);
 }

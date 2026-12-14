@@ -14,3 +14,5 @@ them, so the report measures exactly what is committed here.
 | `wikidata-industry-map.json` | Wikidata industry (P452) items to a sector and, where specific, an industry |
 
 All of them are **drafts**: the report says how well they performed and what to change before they become seeds.
+
+**INV-4 note.** `taxonomy.json` was copied into the application (`src/Mottainai.Web/Application/Market/Classification/taxonomy.json`, embedded) and is now the source of truth; a unit test and a web test check that the dictionaries name exactly its keys. `sic-map.json` and `wikidata-industry-map.json` wait for INV-5. The Yahoo industry map is a new draft built before Yahoo could be measured.

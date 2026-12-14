@@ -1,0 +1,443 @@
+{
+ "timeseries": {
+  "result": [
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualNetIncome"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualNetIncome": [
+     {
+      "dataId": 1,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 100,
+       "fmt": "100"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 110,
+       "fmt": "110"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 120,
+       "fmt": "120"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 130,
+       "fmt": "130"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualOperatingIncome"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualOperatingIncome": [
+     {
+      "dataId": 1,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 150,
+       "fmt": "150"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 160,
+       "fmt": "160"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 170,
+       "fmt": "170"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 180,
+       "fmt": "180"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualOperatingCashFlow"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualOperatingCashFlow": [
+     {
+      "dataId": 1,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 200,
+       "fmt": "200"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 210,
+       "fmt": "210"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 220,
+       "fmt": "220"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 230,
+       "fmt": "230"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualCapitalExpenditure"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualCapitalExpenditure": [
+     {
+      "dataId": 1,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": -50,
+       "fmt": "-50"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": -51,
+       "fmt": "-51"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": -52,
+       "fmt": "-52"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": -53,
+       "fmt": "-53"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualTotalAssets"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualTotalAssets": [
+     {
+      "dataId": 1,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 5000,
+       "fmt": "5000"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 5100,
+       "fmt": "5100"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 5200,
+       "fmt": "5200"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 5300,
+       "fmt": "5300"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualTotalDebt"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualTotalDebt": [
+     {
+      "dataId": 1,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 800,
+       "fmt": "800"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 801,
+       "fmt": "801"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 802,
+       "fmt": "802"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualOrdinarySharesNumber"
+     ]
+    },
+    "timestamp": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "annualOrdinarySharesNumber": [
+     {
+      "dataId": 1,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 1000000,
+       "fmt": "1000000"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 1000001,
+       "fmt": "1000001"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 1000002,
+       "fmt": "1000002"
+      }
+     },
+     {
+      "dataId": 1,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "EUR",
+      "reportedValue": {
+       "raw": 1000003,
+       "fmt": "1000003"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualTotalRevenue"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualEBITDA"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualDilutedEPS"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "ACM.DE"
+     ],
+     "type": [
+      "annualDilutedAverageShares"
+     ]
+    }
+   }
+  ],
+  "error": null
+ }
+}

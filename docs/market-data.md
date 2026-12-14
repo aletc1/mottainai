@@ -47,6 +47,8 @@ Keys live in Key Vault (`Market--*`, [infra.md section 12](infra.md)) or user-se
 | `Fx` | weekdays 16:30 Europe/Berlin | the ECB rates (the whole history on the first run) |
 | `Catalogue` | Sunday 03:00 Europe/Madrid | Xetra CSV + Frankfurt CSV + seed → instruments, classes; vanished ones become inactive. **Both files or nothing**: a run on Xetra alone would retire every Frankfurt-only instrument |
 | `Warmup` | 04:00 Europe/Madrid | profile and description of the `WarmupCount` first by order |
+| `Fundamentals` | daily 01:45 Europe/Madrid | INV-4: home symbols, market caps and company accounts (section 13) |
+| `Gleif` | Sunday 04:30 Europe/Madrid | INV-4: the issuer LEI of every stock (section 13) |
 
 Venues: XETR, BME, XPAR, XAMS, XMIL, XSWX, XLON, XNYS, XNAS, COMEX (overnight session), CRYPTO. Hours follow the venue's zone; daylight saving is handled by `MarketTimeZones` (a built-in EU and US rule when the image has no tzdata).
 
@@ -206,3 +208,57 @@ that shows what Claude saves. Claude does the reasoning, the person decides. The
 - **No bank data**: the investment tools send only market and analysis requests. A test records the SQL of every one of them and fails if a bank or classification table appears.
 - **Status**: implemented and tested locally. ✅ only once, from Claude connected in production with the new scopes, "Analiza Iberdrola con Mottainai" (or the `analyze_asset` prompt) uses the tools, shows the analysis, saves it after
   the person agrees, and the asset page shows it to both members; and a connection made before this release still works and lists the 21 finance tools until it reconnects.
+
+## 13. Company accounts, home market and regions (INV-4)
+
+The fourth session of the investment path gives **every stock of the catalogue** a home market, a region, a sector and, where a source has them, annual accounts. It is the common layer the ranking of INV-6 will read.
+What was measured before building is in [market-data-sources.md](market-data-sources.md) section 9; [ADR 0017](decisions/0017-market-data-global-reference.md) lists the new tables.
+
+**What was decided, after the first measurements**
+
+| Decision | Why |
+|---|---|
+| **Official bulk sources carry the US and Europe (INV-5); Yahoo, call by call, carries Germany, Switzerland and the smaller regions** (Japan, Asia-Pacific, Canada, other) | ~20,000 symbols cannot be asked one call a minute; SEC `companyfacts` and ESEF are files. Germany and Switzerland are not on the ESEF index until ESAP (July 2027). The tables have a `source` column and the official source wins where both have a company |
+| **"En el foco" (INV-6) ranks US + Europe only** | It is what the data can support. Japan, Asia-Pacific and Canada keep their home market, sector and the accounts block, and are not ranked |
+| **SIC (US classification) and Wikidata move to INV-5** | The classifier is an ordered list (manual, Yahoo, SIC, Wikidata), so they slot in without change. INV-4 has manual and Yahoo |
+
+**Home market and region.** `market_instruments` gains `home_mic` (+ `home_mic_origin`: `Frankfurt`, `Figi`, `IsinPrefix`, `Manual`), `region` (`US|Europe|Japan|AsiaPacific|Canada|Other`), `security_type` (OpenFIGI's), `issuer_lei` and
+`issuer_origin`. The home MIC is Börse Frankfurt's *Primary Market MIC Code* (kept even when Xetra's row wins the instrument), else the ISIN prefix; a person's value is never overwritten. The region follows the home market, not the ISIN
+(`HomeMarkets`: MIC → region, OpenFIGI exchange codes, Yahoo suffix; `Market:HomeMarkets:{MIC}` overlays it). A MIC the table does not know is `Other`.
+
+**The home line.** A stock is priced on the line of its home market (`YahooSymbolMapper.Candidates` takes the home market first). The nightly run gives a stock with no Yahoo symbol one (OpenFIGI listings, each candidate checked with a batched
+quote) and moves a stock whose symbol came from OpenFIGI but sits on another line (the German one) to its home line when that answers; the move resets the stored series (`InstrumentSeries.ResetAsync`, shared with the administrator's symbol
+override). A curated (`Seed`) or `Manual` symbol is never touched.
+
+**Share classes** are grouped by the issuer's LEI, from GLEIF's ISIN to LEI file (weekly, `Gleif` run, the whole file streamed to a temporary file and reduced to our ISINs). An administrator can set a LEI by hand or "same company as <key>" (`PUT
+api/admin/market/instruments/{key}/issuer`); a LEI set by hand is never replaced. Depositary receipts, funds and preference lines are not in the universe (OpenFIGI security type).
+
+**Fundamentals** (`market_fundamental_years`, `market_fundamental_snapshots`): one row per instrument, fiscal year and source; one nullable column per figure (revenue, operating income, net income, free cash flow, debt, cash, net debt, diluted shares and
+more), in the accounts' currency, with `source`, `fetched_at` and `last_confirmed_at`. **A past year is never overwritten**: a changed value marks the old row `superseded_at` and inserts a new one; an unchanged one only moves
+`last_confirmed_at`; a figure a later answer lacks is carried over. The fiscal year is the calendar year of the period end, except an end in the first seven days of January (52/53-week years), which belongs to the year before. A missing figure
+is "Sin datos", never zero. Yahoo's annual series gives **at most four years** and, in the measurements, no revenue or diluted share count for the symbols tried: the page shows what there is.
+
+**Classification** (`instrument_classifications`): the application's taxonomy (11 sectors, 63 industries, embedded `taxonomy.json`; keys, never names) filled from Yahoo's labels through `yahoo-industry-map.json`. **That map is a draft built before Yahoo
+could be measured** (see the sources report): it needs the review of section 9.6 before the ranking uses it. A person's correction (`PUT/DELETE api/admin/market/instruments/{key}/classification`) always wins and a refresh never overwrites it. The explorer card
+shows the sector in the interface language and the asset page says who classified it.
+
+**Universe and refresh.** The universe is active ordinary stocks (not funds, receipts, preference lines or SPACs) with a home symbol and a market cap at or above `Market:Fundamentals:MinMarketCapEur` (300 M€ by ECB rate; a currency with no ECB rate is
+"unknown" and stays out). The `Fundamentals` run works in phases inside `RunTimeBudget` (70 min): home symbols, market caps (50 a call), then accounts ordered **results just published first, then never fetched (biggest first), then the stalest**; what the budget
+does not reach is first tomorrow. A refusal (429, the switch off, no network) ends the phase and the run reports what it did; a failing symbol is left alone for `FailureBackoff`. **The personal-use switch governs fundamentals exactly like prices.** On demand,
+opening a stock fetches its accounts if never fetched or older than `StaleAfter` (7 days), single-flight, behind the same switch; a failure shows the stored data with a notice.
+
+**The page and Claude.** Block `annualAccounts` (stocks only, after `keyData`): the last five fiscal years of revenue, operating income, net income, free cash flow, net debt and diluted shares, in the accounts' currency, or in the page's currency converted at
+each year-end's ECB rate (shares never); source, date, "Source for personal use" when it is Yahoo. MCP `get_fundamentals(key)` (`market.read`, [mcp.md](mcp.md)) returns the same, columnar. `/admin` shows coverage per region and source (stocks, with a symbol, with a cap, in the universe,
+without sector, with four years) and has buttons for both runs and forms for the two overrides.
+
+**Config** `Market:Fundamentals:{MinMarketCapEur,Regions,StaleAfter,MarketCapMaxAge,EarningsPriorityWindow,FailureBackoff,RunTimeBudget,SymbolsPerRun,SymbolMigrationsPerRun,MarketCapsPerRun,MaxFetchesPerRun}`; the lane `Market:Sources:yahoo-fundamentals` (12 a minute,
+its own health record, the same cookie jar as Yahoo); `Market:Sources:gleif`; the ECB currency list grows (CNY, INR, BRL, ZAR, MXN, PLN and more). The FX job loads the full history again when a configured currency has no rate stored.
+Events 7106 and 7107 (counts and technical codes only).
+
+**Status**: implemented and tested locally. ✅ only once, in production, the nightly run has covered the universe without intervention and `/admin` shows the coverage per region:
+
+```sql
+select kind, status, total, ok, failed, error_code from market_refresh_runs where kind in ('Fundamentals','Gleif') order by created_at desc limit 10;
+select region, count(*) filter (where is_active) as stocks, count(*) filter (where home_mic is null) as no_home_market from market_instruments where asset_class = 'stock' group by 1;
+select source, count(distinct instrument_id) as instruments from market_fundamental_years where superseded_at is null group by 1;
+```

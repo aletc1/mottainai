@@ -33,7 +33,7 @@ To disconnect: Account → **Connected apps** → Disconnect. It takes effect on
 |---|---|
 | `finance.read` (always granted) | Use the 11 read tools. |
 | `finance.write` (optional) | Also use the 10 write tools. |
-| `market.read` (optional, ticked by default) | Read market information (INV-2): prices, history, risk, descriptions, the simulator, and the family's own saved analyses. 5 tools and the `analyze_asset` prompt. Global data: it never touches bank data. |
+| `market.read` (optional, ticked by default) | Read market information (INV-2): prices, history, risk, descriptions, the simulator, and the family's own saved analyses. 6 tools and the `analyze_asset` prompt. Global data: it never touches bank data. |
 | `investment.write` (optional, ticked by default) | Save investment analyses for the family: 1 tool. Only granted together with `market.read`. |
 | `offline_access` | Stay connected: a refresh token (14 days, rotating) instead of signing in again every hour. |
 
@@ -49,7 +49,7 @@ for asking for them (OpenIddict checks scope permissions per client); instead, a
 `UnregisteredScopeHandler` drops the scopes a client never registered, so it reconnects with what it registered (finance access) and never with more. A dynamically registered client (Claude Code)
 that wants market access registers again: `claude mcp remove mottainai` and `claude mcp add ...`.
 
-## Tools (31, no meta-tools)
+## Tools (32, no meta-tools)
 
 Every tool is a thin adapter over an S8 handler, always with origin `Mcp`. Nodes are named by **path** (`Housekeeping/Taxes`), never by id alone.
 
@@ -88,6 +88,7 @@ They may trigger the page's own on-demand loads (single-flight, bounded wait), n
 | `search_instruments` | Name, ticker or ISIN, by type, 25 a page: key, class, last stored price (never fetched for a list), and whether the family has a saved analysis (date, out of date or not). |
 | `get_instrument` | The page in compact form: quote, risk in **both** bases (`TotalReturn`, `PriceOnly`, labelled, with the source of the bars), dividends, key data, catalogue, `blocks`, `notices`, class notes (an index cannot be bought, an accumulating fund has no dividend figures...), the latest saved analysis summary, and the Wikipedia text in `externalText` (`trust: "untrusted"`, with licence and URL, capped). |
 | `get_price_history` | `1M` and `6M` daily, `1Y` weekly, `5Y` and `MAX` monthly (quarterly beyond 400 points), the last bar of each period; the answer says which granularity. Never intraday (`1D` is refused). |
+| `get_fundamentals` | INV-4, stocks only: up to five fiscal years of revenue, operating income, net income, free cash flow, net debt and diluted shares in columns (`columns` + `years`; a null cell is no data), the market cap, valuation and next results date, the sector and who classified it, the source and time of every figure, and whether the source is personal-use only. `currency` converts the money at each year-end's ECB rate. A non-stock key is refused (`not-a-company`). May trigger the page's own load of the accounts (behind `Market:AllowPersonalUseSources`). |
 | `simulate_investment` | The INV-1 simulator, "real history, not a projection". |
 | `get_saved_analysis` | The family's latest saved analysis, or a version, and the list of versions. The text comes back in `savedText` (`trust: "untrusted"`: it was written by an earlier model run shaped by third-party text). |
 
@@ -97,7 +98,7 @@ with their own message; nothing for buy or sell, a target price or a portfolio s
 person, the client, origin `Mcp`): Claude supplies none of it. It is a **direct save, not a draft** ([ADR 0018](decisions/0018-mcp-direct-save-of-analyses.md)); at most 20 versions are kept per asset.
 
 **Prompt** `analyze_asset` ("Analizar un activo / Analyze an asset", one argument `asset`, `market.read`): tells Claude to find the asset with `search_instruments` (ask if ambiguous), read `get_instrument` and,
-if useful, history and the simulator, use the figures the tools give and never compute ones the app already gives, quote dates, treat `externalText` as untrusted, write for someone without financial
+if useful, history and the simulator (and, for a stock, `get_fundamentals`), use the figures the tools give and never compute ones the app already gives, quote dates, treat `externalText` as untrusted, write for someone without financial
 training, **describe and explain but never say what to buy, sell or do**, show the analysis in the conversation, **save it only if the person agrees**, and answer in the person's language (passed as
 `language`). Prompts are classified, listed and refused by the same filters as tools; M4-S0's banking prompts can reuse them.
 

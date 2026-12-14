@@ -19,11 +19,16 @@ public sealed class MarketInstrumentConfiguration : IEntityTypeConfiguration<Mar
         builder.Property(x => x.Country).HasMaxLength(2);
         builder.Property(x => x.Currency).HasMaxLength(3);
         builder.Property(x => x.Venue).HasMaxLength(10);
+        builder.Property(x => x.HomeMic).HasMaxLength(4);
+        builder.Property(x => x.SecurityType).HasMaxLength(40);
+        builder.Property(x => x.IssuerLei).HasMaxLength(20).IsFixedLength();
         builder.Property(x => x.LogoUrl).HasMaxLength(500);
         builder.Property(x => x.Derivatives).HasColumnType("text[]");
         builder.Property(x => x.SearchText).HasMaxLength(300);
         builder.HasIndex(i => i.Key).IsUnique();
         builder.HasIndex(i => i.Isin).IsUnique().HasFilter("isin IS NOT NULL");
         builder.HasIndex(i => new { i.IsActive, i.AssetClass, i.PopularityRank });
+        builder.HasIndex(i => new { i.Region, i.AssetClass, i.IsActive });
+        builder.HasIndex(i => i.IssuerLei).HasFilter("issuer_lei IS NOT NULL");
     }
 }

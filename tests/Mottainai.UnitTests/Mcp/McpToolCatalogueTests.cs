@@ -17,14 +17,14 @@ public class McpToolCatalogueTests
             .Select(x => (x.Tool!.Name!, x.Tool, x.Method.GetCustomAttribute<McpAccessAttribute>())),
     ];
 
-    private static readonly string[] MayFetch = ["get_instrument", "get_price_history", "simulate_investment"];
+    private static readonly string[] MayFetch = ["get_instrument", "get_price_history", "get_fundamentals", "simulate_investment"];
 
-    private static readonly string[] InvestmentTools = ["search_instruments", "get_instrument", "get_price_history", "simulate_investment", "get_saved_analysis", "save_instrument_analysis"];
+    private static readonly string[] InvestmentTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "simulate_investment", "get_saved_analysis", "save_instrument_analysis"];
 
     [Fact]
     public void EveryToolHasANameAndAnAccessLevel()
     {
-        Tools.Count.ShouldBe(31);
+        Tools.Count.ShouldBe(32);
         Tools.ShouldAllBe(t => !string.IsNullOrEmpty(t.Name) && t.Access != null);
         Tools.Select(t => t.Name).Distinct().Count().ShouldBe(Tools.Count);
     }
@@ -111,7 +111,7 @@ public class McpToolCatalogueTests
                      "not-for-mcp", "write-access-needed", "both-or-neither", "path-not-found", "invalid-selection", "invalid-change", "nothing-to-change", "change-set-expired", "change-set-too-large",
                      "invalid-rule", "duplicate-name", "node-protected", "cycle", "invalid-card", "card-not-found", "card-limit",
                      "market-access-needed", "investment-write-needed", "unknown-prompt", "instrument-not-found", "invalid-range", "intraday-not-available", "invalid-basis", "invalid-currency",
-                     "invalid-type", "invalid-page", "invalid-simulation", "no-history", "analysis-not-found", "analysis-invalid-sections", "analysis-invalid-language", "analysis-unknown-field",
+                     "invalid-type", "not-a-company", "invalid-page", "invalid-simulation", "no-history", "analysis-not-found", "analysis-invalid-sections", "analysis-invalid-language", "analysis-unknown-field",
                      "analysis-verdict-field", "analysis-section-missing", "analysis-section-invalid", "analysis-section-too-long", "analysis-too-large", "analysis-save-conflict",
                  })
         {

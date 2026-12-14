@@ -74,8 +74,10 @@ internal sealed class FakeFigi : ISymbolResolver
 {
     public Dictionary<string, FigiListing[]> ByIsin { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    public MarketSourceException? Failure { get; set; }
+
     public Task<IReadOnlyList<IReadOnlyList<FigiListing>>> ResolveIsinsAsync(IReadOnlyList<string> isins, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<IReadOnlyList<FigiListing>>>([.. isins.Select(i => (IReadOnlyList<FigiListing>)(ByIsin.TryGetValue(i, out var l) ? l : []))]);
+        Failure is not null ? throw Failure : Task.FromResult<IReadOnlyList<IReadOnlyList<FigiListing>>>([.. isins.Select(i => (IReadOnlyList<FigiListing>)(ByIsin.TryGetValue(i, out var l) ? l : []))]);
 }
 
 internal sealed class FakeXetra : IXetraInstrumentSource
@@ -104,4 +106,41 @@ internal sealed class FakeFx : IFxRateSource
 internal sealed class NoDescriptions : IAssetDescriptionSource
 {
     public Task<AssetDescription?> GetAsync(string? isin, string? wikidataId, CancellationToken cancellationToken) => Task.FromResult<AssetDescription?>(null);
+}
+
+internal sealed class FakeFundamentals : IFundamentalsSource
+{
+    private int _calls;
+
+    public Dictionary<string, FundamentalsData> BySymbol { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public MarketSourceException? Failure { get; set; }
+
+    public List<string> Asked { get; } = [];
+
+    public int Calls => _calls;
+
+    public Task<FundamentalsData> GetAsync(string symbol, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _calls);
+        lock (Asked)
+        {
+            Asked.Add(symbol);
+        }
+
+        if (Failure is not null)
+        {
+            throw Failure;
+        }
+
+        return BySymbol.TryGetValue(symbol, out var data) ? Task.FromResult(data) : throw new MarketSourceException("yahoo-fundamentals", "not-found");
+    }
+}
+
+internal sealed class FakeLeis : IIssuerLeiSource
+{
+    public Dictionary<string, string> ByIsin { get; } = new(StringComparer.Ordinal);
+
+    public Task<IReadOnlyDictionary<string, string>> GetLeisAsync(IReadOnlySet<string> isins, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, string>>(ByIsin.Where(p => isins.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value));
 }

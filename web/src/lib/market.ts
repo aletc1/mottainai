@@ -37,7 +37,10 @@ const SOURCE_NAMES: Record<string, string> = {
   ecb: 'ECB',
   xetra: 'Deutsche Börse (Xetra)',
   frankfurt: 'Deutsche Börse (Frankfurt)',
-  openfigi: 'OpenFIGI'
+  'yahoo-fundamentals': 'Yahoo Finance',
+  openfigi: 'OpenFIGI',
+  sec: 'SEC',
+  esef: 'ESEF'
 };
 
 export function sourceName(source: string | null | undefined, t: Messages = currentMessages()): string {
@@ -133,6 +136,36 @@ export function describeNotice(notice: string, t: Messages): string {
   const why = t.market.notices.why;
   return t.market.notices.couldNotUpdate(
     what[(part in what ? part : 'other') as keyof typeof what],
-    code === 'rate-limited' ? why.rateLimited : code === 'timeout' ? why.timeout : why.other
+    code === 'rate-limited'
+      ? why.rateLimited
+      : code === 'timeout'
+        ? why.timeout
+        : code === 'personal-use-disabled'
+          ? why.personalUseOff
+          : why.other
   );
+}
+
+/** The name of a sector or industry in the interface language: the taxonomy stores keys, the dictionaries name them. An unknown key (a taxonomy newer than this build) has no name. */
+export function taxonomyName(
+  sectorKey: string | null | undefined,
+  industryKey: string | null | undefined,
+  t: Messages = currentMessages()
+): string | null {
+  const industries = t.market.industries as Record<string, string>;
+  const sectors = t.market.sectors as Record<string, string>;
+  if (industryKey && Object.hasOwn(industries, industryKey)) return industries[industryKey];
+  if (sectorKey && Object.hasOwn(sectors, sectorKey)) return sectors[sectorKey];
+  return null;
+}
+
+/** The line under a card's name: a stock says its sector or industry (in the interface language), anything else keeps the catalogue's own subtitle. */
+export function cardSubtitle(
+  instrument: { assetClass: string; subtitle: string | null; sectorKey?: string | null; industryKey?: string | null },
+  t: Messages = currentMessages()
+): string | null {
+  if (instrument.assetClass === 'stock') {
+    return taxonomyName(instrument.sectorKey, instrument.industryKey, t) ?? instrument.subtitle;
+  }
+  return instrument.subtitle;
 }

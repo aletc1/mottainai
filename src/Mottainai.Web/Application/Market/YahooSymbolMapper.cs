@@ -12,6 +12,10 @@ public static class YahooSymbolMapper
         ["SM"] = ".MC", ["GY"] = ".DE", ["GR"] = ".DE", ["FP"] = ".PA", ["NA"] = ".AS", ["LN"] = ".L", ["IM"] = ".MI", ["SW"] = ".SW",
         ["BB"] = ".BR", ["PL"] = ".LS", ["AV"] = ".VI", ["FH"] = ".HE", ["SS"] = ".ST", ["DC"] = ".CO", ["NO"] = ".OL", ["ID"] = ".IR",
         ["JT"] = ".T", ["HK"] = ".HK", ["AT"] = ".AX", ["CT"] = ".TO", ["SP"] = ".SI", ["NZ"] = ".NZ", ["KS"] = ".KS",
+        // Growth segments and other markets of INV-4's home-market table (the same exchange codes as HomeMarkets).
+        ["GS"] = ".SG", ["GM"] = ".MU", ["GD"] = ".DU", ["GB"] = ".BE", ["GH"] = ".HM", ["GI"] = ".HA", ["SF"] = ".ST", ["FF"] = ".HE", ["DF"] = ".CO", ["CV"] = ".V", ["CN"] = ".CN", ["NE"] = ".NE", ["KQ"] = ".KQ", ["GF"] = ".F", ["GA"] = ".AT", ["PW"] = ".WA", ["CP"] = ".PR", ["HB"] = ".BD",
+        ["TT"] = ".TW", ["CG"] = ".SS", ["CS"] = ".SZ", ["TB"] = ".BK", ["MK"] = ".KL", ["IJ"] = ".JK", ["IB"] = ".BO", ["IS"] = ".NS", ["SJ"] = ".JO", ["IT"] = ".TA", ["BS"] = ".SA", ["MM"] = ".MX", ["TI"] = ".IS",
+        ["UF"] = string.Empty, ["UB"] = string.Empty, ["UV"] = string.Empty, ["PQ"] = string.Empty, ["UU"] = string.Empty, ["UD"] = string.Empty,
         ["US"] = string.Empty, ["UN"] = string.Empty, ["UW"] = string.Empty, ["UQ"] = string.Empty, ["UA"] = string.Empty, ["UP"] = string.Empty, ["UR"] = string.Empty,
     };
 
@@ -77,15 +81,18 @@ public static class YahooSymbolMapper
     };
 
     /// <summary>
-    /// The Yahoo symbols to try for an ISIN, best first: its home market, then Xetra, then every other exchange Yahoo covers (without repeats). A caller that gets "not found" for the first
-    /// tries the next and remembers the one that worked: OpenFIGI lists venues whose Yahoo symbol does not exist.
+    /// The Yahoo symbols to try for an ISIN, best first: its home market (the one Börse Frankfurt states when <paramref name="homeMarket"/> is given, else the ISIN's country), then Xetra,
+    /// then every other exchange Yahoo covers (without repeats). A caller that gets "not found" for the first tries the next and remembers the one that worked: OpenFIGI lists venues whose
+    /// Yahoo symbol does not exist.
     /// </summary>
-    public static IReadOnlyList<string> Candidates(IReadOnlyList<FigiListing> listings, string isin)
+    public static IReadOnlyList<string> Candidates(IReadOnlyList<FigiListing> listings, string isin, HomeMarket? homeMarket = null)
     {
         var home = HomeExchange(isin);
         var usable = listings.Where(l => ToYahoo(l.Ticker, l.ExchCode) is not null).ToList();
-        int Rank(FigiListing l) => string.Equals(l.ExchCode, home, StringComparison.OrdinalIgnoreCase) ? 0
-            : home == "US" && Suffixes[l.ExchCode!].Length == 0 ? 0
+        bool IsHome(FigiListing l) => homeMarket is not null
+            ? homeMarket.ExchCodes.Contains(l.ExchCode!, StringComparer.OrdinalIgnoreCase)
+            : string.Equals(l.ExchCode, home, StringComparison.OrdinalIgnoreCase) || (home == "US" && Suffixes[l.ExchCode!].Length == 0);
+        int Rank(FigiListing l) => IsHome(l) ? 0
             : string.Equals(l.ExchCode, "GY", StringComparison.OrdinalIgnoreCase) ? 1
             : 2;
 
@@ -93,6 +100,6 @@ public static class YahooSymbolMapper
     }
 
     /// <summary>The first candidate: the listing to price an ISIN with.</summary>
-    public static FigiListing? Pick(IReadOnlyList<FigiListing> listings, string isin) =>
-        Candidates(listings, isin) is [var first, ..] ? listings.First(l => string.Equals(ToYahoo(l.Ticker, l.ExchCode), first, StringComparison.OrdinalIgnoreCase)) : null;
+    public static FigiListing? Pick(IReadOnlyList<FigiListing> listings, string isin, HomeMarket? homeMarket = null) =>
+        Candidates(listings, isin, homeMarket) is [var first, ..] ? listings.First(l => string.Equals(ToYahoo(l.Ticker, l.ExchCode), first, StringComparison.OrdinalIgnoreCase)) : null;
 }
