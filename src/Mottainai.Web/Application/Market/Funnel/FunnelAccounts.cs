@@ -1,0 +1,46 @@
+using Mottainai.Web.Domain.Market;
+
+namespace Mottainai.Web.Application.Market.Funnel;
+
+/// <summary>
+/// The figures the rules need from a year of accounts, with the way each is obtained when the source does not give it (INV-4 measured that Yahoo returns no revenue, EBITDA, diluted EPS or diluted
+/// share count). Every figure says how it was obtained, and a missing one is null, never zero.
+/// </summary>
+public static class FunnelAccounts
+{
+    public const string Reported = "reported";
+
+    public static decimal? Fcf(MarketFundamentalYear y) =>
+        y.FreeCashFlow ?? (y.OperatingCashFlow is { } operating && y.Capex is { } capex ? operating - Math.Abs(capex) : null);
+
+    public static (decimal? Value, string? Basis) Ebitda(MarketFundamentalYear y) =>
+        y.Ebitda is { } reported ? (reported, Reported) : y.OperatingIncome is { } income && y.DepreciationAmortization is { } depreciation ? (income + Math.Abs(depreciation), "operating-income-plus-depreciation") : (null, null);
+
+    public static (decimal? Value, string? Basis) NetDebt(MarketFundamentalYear y) =>
+        y.TotalDebt is { } debt && y.Cash is { } cash ? (debt - cash, "total-debt-minus-cash") : y.NetDebt is { } reported ? (reported, Reported) : (null, null);
+
+    public static (decimal? Value, string? Basis) Shares(MarketFundamentalYear y) =>
+        y.DilutedShares is > 0 and var diluted ? (diluted, "diluted") : y.SharesOutstanding is > 0 and var outstanding ? (outstanding, "outstanding") : (null, null);
+
+    /// <summary>Earnings per share: the reported diluted figure, else net income over the year's share count (which is not the diluted figure, and says so).</summary>
+    public static (decimal? Value, string? Basis) Eps(MarketFundamentalYear y)
+    {
+        if (y.EpsDiluted is { } reported)
+        {
+            return (reported, Reported);
+        }
+
+        return y.NetIncome is { } income && Shares(y) is { Value: { } shares, Basis: { } basis } ? (income / shares, "net-income-per-share-" + basis) : (null, null);
+    }
+
+    /// <summary>Two years' share counts on the same basis (both diluted, or both outstanding), or null when they have no common one: mixing the two would read a definition change as dilution.</summary>
+    public static (decimal Latest, decimal Earlier, string Basis)? SharePair(MarketFundamentalYear latest, MarketFundamentalYear earlier)
+    {
+        if (latest.DilutedShares is > 0 and var l1 && earlier.DilutedShares is > 0 and var e1)
+        {
+            return (l1, e1, "diluted");
+        }
+
+        return latest.SharesOutstanding is > 0 and var l2 && earlier.SharesOutstanding is > 0 and var e2 ? (l2, e2, "outstanding") : null;
+    }
+}

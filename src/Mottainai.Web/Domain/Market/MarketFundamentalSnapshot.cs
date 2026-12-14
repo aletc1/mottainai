@@ -22,6 +22,11 @@ public sealed class MarketFundamentalSnapshot
     /// <summary>When the nightly run last asked for the cap, whether it got one or not: a stock with no cap in its quote is not asked again every night.</summary>
     public DateTimeOffset? MarketCapTriedAt { get; set; }
 
+    /// <summary>The price of the batched quote the cap was read with, in <see cref="MarketCapCurrency"/> (INV-6: the funnel reads a price from here because a venue with no calendar has no end-of-day quote).</summary>
+    public decimal? Price { get; set; }
+
+    public DateTimeOffset? PriceAt { get; set; }
+
     public decimal? EnterpriseValue { get; set; }
 
     public decimal? TrailingPe { get; set; }

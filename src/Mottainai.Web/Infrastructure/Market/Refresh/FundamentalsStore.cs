@@ -61,7 +61,8 @@ public static class FundamentalsStore
             snapshot.LastEarningsDate = previous;
         }
 
-        if (Bounded(incoming.MarketCap) is { } cap)
+        // The cap of a batched quote travels with its price and date (the funnel pairs them): a full fetch only fills a cap that has no such pair, so the two never come from different days.
+        if (Bounded(incoming.MarketCap) is { } cap && (snapshot.MarketCap is null || snapshot.Price is null))
         {
             (snapshot.MarketCap, snapshot.MarketCapCurrency, snapshot.MarketCapEur, snapshot.MarketCapAt) = (cap, incoming.MarketCapCurrency, Bounded(marketCapEur), now);
         }
@@ -73,9 +74,14 @@ public static class FundamentalsStore
     }
 
     /// <summary>The market cap read from a batched quote: stored on the snapshot without counting as a fundamentals fetch.</summary>
-    public static async Task ApplyMarketCapAsync(MottainaiDbContext db, Guid instrumentId, string source, decimal cap, string currency, decimal? capEur, DateTimeOffset now, CancellationToken cancellationToken)
+    public static async Task ApplyMarketCapAsync(MottainaiDbContext db, Guid instrumentId, string source, decimal cap, string currency, decimal? capEur, DateTimeOffset now, CancellationToken cancellationToken, decimal? price = null)
     {
         var snapshot = await FindOrAddAsync(db, instrumentId, source, cancellationToken);
+        if (price is > 0)
+        {
+            (snapshot.Price, snapshot.PriceAt) = (price, now);
+        }
+
         (snapshot.MarketCap, snapshot.MarketCapCurrency, snapshot.MarketCapEur, snapshot.MarketCapAt, snapshot.MarketCapTriedAt) = (Bounded(cap), currency, Bounded(capEur), now, now);
         // A symbol that was missing when an earlier night looked is no longer the reason: it must not hold back the first fetch of the accounts.
         if (snapshot.LastErrorCode is "symbol-not-found")

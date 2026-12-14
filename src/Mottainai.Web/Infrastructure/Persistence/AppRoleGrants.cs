@@ -21,6 +21,9 @@ public static class AppRoleGrants
             REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_log FROM mottainai_app;
             -- The key ring that protects the session cookies is only ever read and appended to.
             REVOKE UPDATE, DELETE, TRUNCATE ON TABLE data_protection_keys FROM mottainai_app;
+            -- A run of the weekly funnel is an immutable snapshot: written once, never changed (INV-6). Its metrics may be dropped after the retention window, never edited.
+            REVOKE UPDATE, DELETE ON TABLE funnel_runs, funnel_evaluations, focus_changes FROM mottainai_app;
+            REVOKE UPDATE ON TABLE funnel_metrics FROM mottainai_app;
           END IF;
         END
         $$;

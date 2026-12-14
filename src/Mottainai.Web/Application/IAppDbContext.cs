@@ -98,6 +98,14 @@ public interface IAppDbContext
 
     DbSet<MarketRefreshRun> MarketRefreshRuns { get; }
 
+    DbSet<MarketFunnelRun> FunnelRuns { get; }
+
+    DbSet<MarketFunnelEvaluation> FunnelEvaluations { get; }
+
+    DbSet<MarketFunnelMetrics> FunnelMetrics { get; }
+
+    DbSet<MarketFocusChange> FocusChanges { get; }
+
     DbSet<MarketSourceHealthRecord> MarketSourceHealth { get; }
 
     /// <summary>The tracker of the context; bulk work clears it between chunks so a 50,000-row change set never holds them all.</summary>

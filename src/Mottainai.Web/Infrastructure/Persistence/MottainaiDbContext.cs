@@ -126,6 +126,14 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<MarketRefreshRun> MarketRefreshRuns => Set<MarketRefreshRun>();
 
+    public DbSet<MarketFunnelRun> FunnelRuns => Set<MarketFunnelRun>();
+
+    public DbSet<MarketFunnelEvaluation> FunnelEvaluations => Set<MarketFunnelEvaluation>();
+
+    public DbSet<MarketFunnelMetrics> FunnelMetrics => Set<MarketFunnelMetrics>();
+
+    public DbSet<MarketFocusChange> FocusChanges => Set<MarketFocusChange>();
+
     public DbSet<MarketSourceHealthRecord> MarketSourceHealth => Set<MarketSourceHealthRecord>();
 
     // Read by the query filters. They must be members of the context instance, never a captured service: EF caches the model once per

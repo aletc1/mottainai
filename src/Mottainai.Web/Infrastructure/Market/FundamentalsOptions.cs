@@ -14,8 +14,8 @@ public sealed class FundamentalsOptions
     /// <summary>A stock's fundamentals are fetched again after this long (and on demand when someone opens it).</summary>
     public TimeSpan StaleAfter { get; set; } = TimeSpan.FromDays(7);
 
-    /// <summary>A market cap read longer ago than this is read again (the batched quote makes it cheap).</summary>
-    public TimeSpan MarketCapMaxAge { get; set; } = TimeSpan.FromDays(7);
+    /// <summary>A market cap read longer ago than this is read again (the batched quote makes it cheap). Five days, so the Sunday and Monday nights (both before the funnel's Monday 06:00 window) can each read it again, and a price is never older than the funnel's seven-day limit unless both nights fail.</summary>
+    public TimeSpan MarketCapMaxAge { get; set; } = TimeSpan.FromDays(5);
 
     /// <summary>A stock whose scheduled results date passed this recently, and which was fetched before it, goes first.</summary>
     public TimeSpan EarningsPriorityWindow { get; set; } = TimeSpan.FromDays(10);

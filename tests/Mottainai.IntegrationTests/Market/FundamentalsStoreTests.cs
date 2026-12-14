@@ -165,6 +165,23 @@ public class FundamentalsStoreTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task ACapThatHasItsPrice_IsNotReplacedByAFullFetch_SoTheTwoNeverComeFromDifferentDays()
+    {
+        var (database, id) = await NewInstrumentAsync();
+        await using var db = database.NewContext();
+        await FundamentalsStore.ApplyMarketCapAsync(db, id, "yahoo-fundamentals", 1_000_000_000m, "EUR", 1_000_000_000m, Monday, TestContext.Current.CancellationToken, 10m);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await FundamentalsStore.ApplySnapshotAsync(db, id, Data(Year(2024, 110m)), 1_500_000_000m, Monday.AddDays(5), TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await using var check = database.NewContext();
+        var snapshot = await check.FundamentalSnapshots.SingleAsync(TestContext.Current.CancellationToken);
+        (snapshot.MarketCapEur, snapshot.MarketCapAt, snapshot.Price, snapshot.PriceAt).ShouldBe((1_000_000_000m, Monday, 10m, Monday));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task AFigureBeyondTheColumns_IsStoredAsMissing_NotAsAnError()
     {
         var (database, id) = await NewInstrumentAsync();
