@@ -6,6 +6,7 @@ using Mottainai.IntegrationTests.Classification;
 using Mottainai.IntegrationTests.EnableBanking;
 using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Application.Market;
+using Mottainai.Web.Application.Market.Official;
 using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Market;
 using Mottainai.Web.Infrastructure.Market;
@@ -50,6 +51,8 @@ internal sealed class MarketHarness : IAsyncDisposable
 
     public FakeLeis Leis => _services.GetRequiredService<FakeLeis>();
 
+    public FakeSec Sec => _services.GetRequiredService<FakeSec>();
+
     public IServiceProvider Services => _services;
 
     public MarketRefreshService Refresh => _services.GetRequiredService<MarketRefreshService>();
@@ -89,6 +92,9 @@ internal sealed class MarketHarness : IAsyncDisposable
         services.AddSingleton<IFundamentalsSource>(fundamentals);
         services.AddSingleton(leis);
         services.AddSingleton<IIssuerLeiSource>(leis);
+        var sec = new FakeSec();
+        services.AddSingleton(sec);
+        services.AddSingleton<ISecFilingsSource>(sec);
         services.AddSingleton<IFxRateSource>(new FakeFx());
         services.AddSingleton<IAssetDescriptionSource>(new NoDescriptions());
         services.AddSingleton<IEnumerable<ICompanyProfileSource>>([]);

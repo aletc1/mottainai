@@ -10,6 +10,10 @@ public static partial class MarketAlerts
     public const int FundamentalsStoppedId = 7107;
     public const int FunnelPublishedId = 7108;
     public const int FunnelRefusedId = 7109;
+    public const int SecPhaseId = 7110;
+    public const int SecStoppedId = 7111;
+    public const int SecNotConfiguredId = 7112;
+    public const int SecCompanyFailedId = 7113;
 
     [LoggerMessage(EventId = RunFailedId, EventName = "MarketRunFailed", Level = LogLevel.Error, Message = "Market run {RunId} ({Kind} {Scope}) failed: {Code}")]
     public static partial void RunFailed(this ILogger logger, Guid runId, string kind, string scope, string code);
@@ -31,4 +35,16 @@ public static partial class MarketAlerts
 
     [LoggerMessage(EventId = FunnelRefusedId, EventName = "FunnelRefused", Level = LogLevel.Warning, Message = "Funnel run {RunId} not published: {Code}")]
     public static partial void FunnelRefused(this ILogger logger, Guid runId, string code);
+
+    [LoggerMessage(EventId = SecPhaseId, EventName = "SecPhase", Level = LogLevel.Information, Message = "SEC run {RunId}, phase {Phase}: {Total} considered, {Ok} done, {Failed} failed")]
+    public static partial void SecPhase(this ILogger logger, Guid runId, string phase, int total, int ok, int failed);
+
+    [LoggerMessage(EventId = SecStoppedId, EventName = "SecStopped", Level = LogLevel.Warning, Message = "SEC run {RunId} stopped in phase {Phase}: {Code}")]
+    public static partial void SecStopped(this ILogger logger, Guid runId, string phase, string code);
+
+    [LoggerMessage(EventId = SecNotConfiguredId, EventName = "SecNotConfigured", Level = LogLevel.Warning, Message = "SEC run {RunId} did nothing: the SEC contact is not configured")]
+    public static partial void SecNotConfigured(this ILogger logger, Guid runId);
+
+    [LoggerMessage(EventId = SecCompanyFailedId, EventName = "SecCompanyFailed", Level = LogLevel.Warning, Message = "A company of the SEC pass could not be stored: {Code}")]
+    public static partial void SecCompanyFailed(this ILogger logger, string code);
 }

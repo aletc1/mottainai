@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Mottainai.Web.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(MottainaiDbContext))]
-    [Migration("20261214221921_INV5OfficialAccounts")]
+    [Migration("20261214222813_INV5OfficialAccounts")]
     partial class INV5OfficialAccounts
     {
         /// <inheritdoc />
@@ -3720,6 +3720,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("pending_ifrs_map");
 
+                    b.Property<DateTimeOffset?>("ProfileAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("profile_at");
+
                     b.Property<string>("Region")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -3846,6 +3850,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("BulkReadAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("bulk_read_at");
+
+                    b.Property<DateTimeOffset?>("BulkStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bulk_started_at");
 
                     b.Property<DateOnly?>("IndexThrough")
                         .HasColumnType("date")

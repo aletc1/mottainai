@@ -49,6 +49,9 @@ public sealed class OfficialCompany
 
     public decimal? SizeEur { get; set; }
 
+    /// <summary>The last time the company's own record (SIC, forms, tickers) was read.</summary>
+    public DateTimeOffset? ProfileAt { get; set; }
+
     /// <summary>The latest <c>filed</c> date among the facts stored, so a weekly pass resumes where the last one stopped.</summary>
     public DateOnly? FactsFiledThrough { get; set; }
 

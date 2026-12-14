@@ -87,6 +87,18 @@ public class FundamentalsPlanningTests
         StalenessOrder.Order([failed, retry], Now, Today, Week, Window, Backoff).Select(c => c.Symbol).ShouldBe(["RETRY"]);
     }
 
+    [Fact]
+    public void AStockAnOfficialSourceCarries_GoesAfterEveryOther_WhateverItsGroup()
+    {
+        var officialNever = Stock("OFFICIAL-NEW") with { HasOfficialAccounts = true };
+        var officialStale = Stock("OFFICIAL-OLD", fetched: Now - TimeSpan.FromDays(30)) with { HasOfficialAccounts = true };
+        var plainStale = Stock("PLAIN-OLD", fetched: Now - TimeSpan.FromDays(9));
+        var plainNever = Stock("PLAIN-NEW", capEur: 400_000_000m);
+
+        StalenessOrder.Order([officialNever, officialStale, plainStale, plainNever], Now, Today, Week, Window, Backoff).Select(c => c.Symbol)
+            .ShouldBe(["PLAIN-NEW", "PLAIN-OLD", "OFFICIAL-NEW", "OFFICIAL-OLD"]);
+    }
+
     [Theory]
     [InlineData("ACM.DE", ".DE", true)]
     [InlineData("ACM.F", ".DE", false)] // a Frankfurt floor line is not Xetra

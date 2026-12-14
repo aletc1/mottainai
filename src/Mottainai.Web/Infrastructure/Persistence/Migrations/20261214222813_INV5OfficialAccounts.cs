@@ -97,6 +97,7 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     size_basis = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
                     size_currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: true),
                     size_eur = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    profile_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     facts_filed_through = table.Column<DateOnly>(type: "date", nullable: true),
                     facts_fetched_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     last_attempt_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
@@ -115,6 +116,7 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                 {
                     source = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     bulk_read_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    bulk_started_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     index_through = table.Column<DateOnly>(type: "date", nullable: true),
                     tickers_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)

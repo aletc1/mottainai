@@ -8,6 +8,9 @@ public sealed class OfficialSourceState
     /// <summary>The last time the whole bulk file was read (the bootstrap, then the quarterly reconciliation).</summary>
     public DateTimeOffset? BulkReadAt { get; set; }
 
+    /// <summary>When the bulk pass in progress began (null when none is): a pass the time budget cut short resumes, skipping the companies already read since this moment.</summary>
+    public DateTimeOffset? BulkStartedAt { get; set; }
+
     /// <summary>The last day whose daily index was read for the weekly pass.</summary>
     public DateOnly? IndexThrough { get; set; }
 
