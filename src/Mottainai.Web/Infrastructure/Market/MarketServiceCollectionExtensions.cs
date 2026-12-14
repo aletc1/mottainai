@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Mottainai.Web.Application.Market;
+using Mottainai.Web.Application.Market.Official;
 using Mottainai.Web.Infrastructure.Market.Catalogue;
 using Mottainai.Web.Infrastructure.Market.Sources;
+using Mottainai.Web.Infrastructure.Market.Sources.Sec;
 using Polly;
 
 namespace Mottainai.Web.Infrastructure.Market;
@@ -38,6 +40,7 @@ public static class MarketServiceCollectionExtensions
         services.AddSource<IXetraInstrumentSource, XetraInstrumentSource>(MarketSources.Xetra, absoluteAddresses: true);
         services.AddSource<IFrankfurtInstrumentSource, FrankfurtInstrumentSource>(MarketSources.Frankfurt, absoluteAddresses: true);
         services.AddSource<IIssuerLeiSource, GleifIssuerLeiSource>(MarketSources.Gleif, absoluteAddresses: true);
+        services.AddSource<ISecFilingsSource, SecFilingsSource>(MarketSources.Sec, absoluteAddresses: true);
         services.AddSingleton(MarketSeed.Load());
         services.AddTransient<IBrokerCatalogSource, XetraSeedCatalogueSource>();
 
@@ -64,7 +67,8 @@ public static class MarketServiceCollectionExtensions
                     client.BaseAddress = new Uri(settings.BaseUrl!);
                 }
 
-                client.DefaultRequestHeaders.UserAgent.ParseAdd(settings.UserAgent ?? options.UserAgent);
+                // The SEC is told who is asking, with the contact it requires; without one no request is made (the source says not-configured before sending).
+                client.DefaultRequestHeaders.UserAgent.TryParseAdd(source == MarketSources.Sec && options.Sec.IsConfigured ? options.Sec.UserAgent! : settings.UserAgent ?? options.UserAgent);
                 // HttpClient.Timeout wraps the whole pipeline and would cut its own timeouts short.
                 client.Timeout = Timeout.InfiniteTimeSpan;
             })

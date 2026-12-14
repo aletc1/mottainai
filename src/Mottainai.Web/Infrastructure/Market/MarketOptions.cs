@@ -65,6 +65,9 @@ public sealed class MarketOptions
 
     public FundamentalsOptions Fundamentals { get; set; } = new();
 
+    /// <summary><c>Market:Sec</c> (INV-5): the SEC's contact, its hosts and how hard the nightly run works.</summary>
+    public SecOptions Sec { get; set; } = new();
+
     /// <summary><c>Market:Funnel</c> (INV-6): the numbers of the weekly screen. They are stored with each run, and a change between two runs is recorded.</summary>
     public FunnelParameters Funnel { get; set; } = new();
 
