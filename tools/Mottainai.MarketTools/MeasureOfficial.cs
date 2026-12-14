@@ -6,7 +6,7 @@ namespace Mottainai.MarketTools;
 
 /// <summary>
 /// INV-5: runs the application's own SEC reader against the real bulk file from this machine and prints what the pull request has to state: how many companies were read, how long it took, the peak
-/// working set and whether the temporary folder grew (it must not: the file is read by ranges). It reads the first <c>--companies</c> entries of the archive, so it never downloads the whole file.
+/// working set and whether the temporary folder grew (it must not: the file is read by ranges). By default it reads every entry (the largest one sets the peak); <c>--companies</c> stops early for a quick try. Either way the file is read by ranges, never downloaded whole.
 /// Needs the user-secret <c>Market:Sec:UserAgent</c> (a contact address; never printed). Output is counts and sizes only.
 /// </summary>
 internal static class MeasureOfficial
@@ -15,12 +15,12 @@ internal static class MeasureOfficial
     {
         if (args.Length < 2 || args[1] != "sec")
         {
-            Console.Error.WriteLine("usage: measure-official sec [--companies 500]");
+            Console.Error.WriteLine("usage: measure-official sec [--companies <n>]  (default: the whole archive, which is what sets the peak)");
 
             return 2;
         }
 
-        var limit = int.Parse(Commands.Option(args, "--companies") ?? "500", System.Globalization.CultureInfo.InvariantCulture);
+        var limit = Commands.Option(args, "--companies") is { } n ? int.Parse(n, System.Globalization.CultureInfo.InvariantCulture) : int.MaxValue;
         var source = services.GetRequiredService<ISecFilingsSource>();
         if (!source.IsConfigured)
         {
