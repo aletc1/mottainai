@@ -387,5 +387,17 @@
     {
       "key": "platino"
     }
+  ],
+  "names": [
+    {
+      "key": "US84615Q1031",
+      "name": "SpaceX",
+      "aliases": ["Space Exploration Technologies", "Space X"]
+    },
+    {
+      "key": "JP3726800000",
+      "name": "Japan Tobacco",
+      "aliases": ["JT Group"]
+    }
   ]
 }

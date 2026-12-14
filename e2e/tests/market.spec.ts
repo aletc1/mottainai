@@ -83,8 +83,8 @@ test('the explorer counts add up, in every type and in the total', async () => {
   const { all, ...types } = body.counts;
   expect(all).toBeGreaterThan(20);
   expect(Object.values(types).reduce((a, b) => a + b, 0)).toBe(all);
-  // Ten Xetra instruments (four stocks, ...) plus the curated seed: crypto, indices, commodities and the cash account.
-  expect(types.stock).toBe(5);
+  // Ten Xetra instruments (five stocks, ...), one stock only Frankfurt lists, plus the curated seed: crypto, indices, commodities and the cash account.
+  expect(types.stock).toBe(6);
   expect(types.etp).toBe(5);
   expect(types.crypto).toBe(8);
   expect(types.cash).toBe(1);
@@ -102,6 +102,10 @@ test('search finds by name, by ticker and by ISIN, and the type lives in the add
     await expect(page.getByRole('link', { name: /ALFA ENERGIA/i })).toBeVisible();
     await expect(page).toHaveURL(/q=/);
   }
+  // A share only Börse Frankfurt lists (a Tokyo company) is in the catalogue too; the bond in the same file is not.
+  await search.fill('zeta');
+  await expect(page.getByRole('link', { name: /ZETA TOBACO TOKYO/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: /BOND/i })).toHaveCount(0);
   await search.fill('zzzzzz');
   await expect(page.getByText(/No results for "zzzzzz"/)).toBeVisible();
 

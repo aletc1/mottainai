@@ -41,6 +41,20 @@ public partial class MarketSeedTests
     }
 
     [Fact]
+    public void TheNames_AreIsins_EachWithANameOrAliases_Within_Limits()
+    {
+        var names = Seed.Names ?? [];
+        names.Select(n => n.Key).ShouldBeUnique();
+        foreach (var item in names)
+        {
+            IsinShape().IsMatch(item.Key).ShouldBeTrue(item.Key);
+            (item.Name is not null || item.Aliases is { Length: > 0 }).ShouldBeTrue(item.Key);
+            (item.Aliases ?? []).Length.ShouldBeLessThanOrEqualTo(10, item.Key);
+            (item.Aliases ?? []).ShouldAllBe(a => !string.IsNullOrWhiteSpace(a) && a.Length <= 100, item.Key);
+        }
+    }
+
+    [Fact]
     public void TheOrder_HasUniqueKeys_EachASeedKeyOrAnIsin_AndEverySeedInstrumentIsRanked()
     {
         Seed.Order.Select(o => o.Key).ShouldBeUnique();
