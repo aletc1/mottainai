@@ -73,6 +73,28 @@ test('the administrator loads the catalogue and the exchange rates', async () =>
   await waitForRun('Fx');
 });
 
+test('the SEC run loads official accounts, links them to a US stock and reports its coverage', async () => {
+  await page.goto('/admin?tab=accounts');
+  await page.getByRole('button', { name: 'Refresh SEC accounts' }).click();
+  await expect(page.getByText('Queued.')).toBeVisible();
+  await waitForRun('Sec');
+
+  // The coverage the run left: one SEC company in the US, linked to the stock the fake Börse Frankfurt file lists.
+  await page.reload();
+  const coverage = page.getByRole('table', { name: 'Official accounts per source and home region' });
+  await expect(coverage).toBeVisible();
+  await expect(coverage.getByRole('row', { name: /SEC\s+US\s+1\s+1/ })).toBeVisible();
+  await expectAccessible(page);
+
+  // The stock's page reads the company's years, each saying where it comes from and when it was filed; a German stock still shows Yahoo.
+  await page.goto('/market/US0000000099');
+  const accounts = page.getByRole('table', { name: /^Annual accounts in/ });
+  await expect(accounts).toBeVisible();
+  await expect(accounts.getByText(/^SEC 10-K · filed /).first()).toBeVisible();
+  await expect(accounts.getByRole('rowheader')).toHaveCount(5);
+  await expect(page.getByText(/Source for personal use/)).toHaveCount(0);
+});
+
 test('the explorer counts add up, in every type and in the total', async () => {
   const yahooBefore = await fakeCalls('yahoo');
   await page.goto('/market');
@@ -83,8 +105,8 @@ test('the explorer counts add up, in every type and in the total', async () => {
   const { all, ...types } = body.counts;
   expect(all).toBeGreaterThan(20);
   expect(Object.values(types).reduce((a, b) => a + b, 0)).toBe(all);
-  // Ten Xetra instruments (five stocks, ...), one stock only Frankfurt lists, plus the curated seed: crypto, indices, commodities and the cash account.
-  expect(types.stock).toBe(6);
+  // Ten Xetra instruments (five stocks, ...), two stocks only Frankfurt lists (a Tokyo share and a US one, INV-5), plus the curated seed: crypto, indices, commodities and the cash account.
+  expect(types.stock).toBe(7);
   expect(types.etp).toBe(5);
   expect(types.crypto).toBe(8);
   expect(types.cash).toBe(1);

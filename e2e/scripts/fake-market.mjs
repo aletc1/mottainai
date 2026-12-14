@@ -4,6 +4,7 @@
 //
 // GET /__calls returns how many requests each source received, so a spec can prove that a page did not ask a source it must not ask.
 import { createServer } from 'node:http';
+import { deflateRawSync } from 'node:zlib';
 
 const port = Number(process.env.FAKE_MARKET_PORT ?? 5383);
 
@@ -33,11 +34,129 @@ const frankfurtCsv = [
   'Product Status;Instrument Status;Instrument;ISIN;Product ID;Instrument ID;WKN;Mnemonic;MIC Code;Currency;Instrument Type;Primary Market MIC Code',
   'Active;Active;ALFA ENERGIA SA (FRANKFURT ROW);XX0000000001;1;11;A00001;ALF;XFRA;EUR;CS;XMAD',
   'Active;Active;ZETA TOBACO TOKYO KK;XX0000000011;21;21;A00011;ZET;XFRA;EUR;CS;XTKS',
-  'Active;Active;ZETA 4 PCT 2030 BOND;XX0000000012;22;22;A00012;ZB4;XFRA;EUR;BOND;XFRA'
+  'Active;Active;ZETA 4 PCT 2030 BOND;XX0000000012;22;22;A00012;ZB4;XFRA;EUR;BOND;XFRA',
+  // INV-5: a US company (primary market Nasdaq) the fake SEC knows by its ticker, so the SEC run links it and its accounts come from the SEC, not from Yahoo.
+  'Active;Active;ACME ROBOTICS CORP;US0000000099;23;23;A00099;ACM;XFRA;EUR;CS;XNAS'
 ].join('\n');
 const byIsin = new Map(instruments.map((row) => [row[3], { name: row[2], ticker: row[7] }]));
 // The stocks that pay dividends in the fake; the ETFs "ACC" and the rest do not.
 const paysDividends = new Set(['ALF.DE', 'GAM.DE', 'DEL.DE', 'MUN.DE']);
+
+
+// INV-5: a fake SEC. One invented company (ACME, CIK 1999001, Nasdaq) with five fiscal years of annual figures in the SEC's own concepts, its tickers entry, its submissions record, a bulk
+// companyfacts zip served with Range (the app reads it in blocks, never whole) and a tiny 10-K whose three items are long enough to be cut. Dates follow the clock so the company is always
+// "recent". Nothing here is a real filing.
+const secCik = '1999001';
+const secYears = Array.from({ length: 5 }, (_, i) => new Date().getUTCFullYear() - 5 + i);
+const secFiled = (year) => `${year + 1}-02-20`;
+const secAccession = (year) => `0001999001-${String(year + 1).slice(2)}-000001`;
+const secFact = (year, val, unit = 'USD', instant = false) => ({
+  ...(instant ? {} : { start: `${year}-01-01` }),
+  end: `${year}-12-31`,
+  val,
+  accn: secAccession(year),
+  fy: year,
+  fp: 'FY',
+  form: '10-K',
+  filed: secFiled(year)
+});
+const secConcept = (build, unit = 'USD', instant = false) => ({ units: { [unit]: secYears.map((year, i) => secFact(year, build(i), unit, instant)) } });
+const secFacts = JSON.stringify({
+  cik: Number(secCik),
+  entityName: 'ACME ROBOTICS CORP',
+  facts: {
+    'us-gaap': {
+      Revenues: secConcept((i) => 1_000_000_000 + i * 100_000_000),
+      OperatingIncomeLoss: secConcept((i) => 200_000_000 + i * 10_000_000),
+      NetIncomeLoss: secConcept((i) => 150_000_000 + i * 8_000_000),
+      Assets: secConcept((i) => 3_000_000_000 + i * 150_000_000, 'USD', true),
+      EarningsPerShareDiluted: secConcept((i) => 3 + i * 0.25, 'USD/shares')
+    }
+  }
+});
+const secSubmission = JSON.stringify({
+  cik: secCik.padStart(10, '0'),
+  name: 'ACME ROBOTICS CORP',
+  sic: '3569',
+  entityType: 'operating',
+  tickers: ['ACM'],
+  exchanges: ['Nasdaq'],
+  filings: {
+    recent: {
+      accessionNumber: secYears.map(secAccession).reverse(),
+      form: secYears.map(() => '10-K'),
+      filingDate: secYears.map(secFiled).reverse(),
+      reportDate: secYears.map((y) => `${y}-12-31`).reverse(),
+      primaryDocument: secYears.map(() => 'acme-10k.htm')
+    }
+  }
+});
+const secTickers = JSON.stringify({ fields: ['cik', 'name', 'ticker', 'exchange'], data: [[Number(secCik), 'ACME ROBOTICS CORP', 'ACM', 'Nasdaq']] });
+const secLongText = (sentence) => Array.from({ length: 40 }, () => sentence).join('\n');
+const secTenK = `<html><body>
+<p>Item 1. Business</p><p>Contents only.</p>
+<p>Item 1. Business</p><p>${secLongText('ACME builds invented robots for invented factories.')}</p>
+<p>Item 1A. Risk Factors</p><p>${secLongText('An invented supplier could fail to deliver an invented part.')}</p>
+<p>Item 2. Properties</p><p>None.</p>
+<p>Item 7. Management's Discussion and Analysis</p><p>${secLongText('Invented revenue grew by an invented amount.')}</p>
+<p>Item 8. Financial Statements</p><p>None.</p></body></html>`;
+
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc32 = (buffer) => {
+  let c = 0xffffffff;
+  for (const byte of buffer) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+/** A one-entry zip (deflate), the shape of the SEC's companyfacts.zip: CIK##########.json. */
+function zipOf(name, content) {
+  const data = Buffer.from(content);
+  const packed = deflateRawSync(data);
+  const nameBytes = Buffer.from(name);
+  const crc = crc32(data);
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(8, 8);
+  local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(packed.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(nameBytes.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(8, 10);
+  central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(packed.length, 20);
+  central.writeUInt32LE(data.length, 24);
+  central.writeUInt16LE(nameBytes.length, 28);
+  const offset = local.length + nameBytes.length + packed.length;
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length + nameBytes.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([local, nameBytes, packed, central, nameBytes, end]);
+}
+const secZip = zipOf(`CIK${secCik.padStart(10, '0')}.json`, secFacts);
+
+/** Serves a buffer with Range support, as the SEC's archive does. */
+function sendRanged(request, response, body, type) {
+  const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? '');
+  if (!range) {
+    response.writeHead(200, { 'content-type': type, 'content-length': body.length, 'accept-ranges': 'bytes' });
+    return response.end(body);
+  }
+  const start = Number(range[1]);
+  const finish = Math.min(range[2] === '' ? body.length - 1 : Number(range[2]), body.length - 1);
+  response.writeHead(206, { 'content-type': type, 'content-range': `bytes ${start}-${finish}/${body.length}`, 'content-length': finish - start + 1, 'accept-ranges': 'bytes' });
+  response.end(body.subarray(start, finish + 1));
+}
 
 const counts = {};
 const count = (source) => (counts[source] = (counts[source] ?? 0) + 1);
@@ -247,6 +366,27 @@ createServer(async (request, response) => {
 
   if (path === '/__calls') return send(response, 200, counts);
 
+  if (path === '/sec-archives/files/company_tickers_exchange.json') {
+    count('sec');
+    return send(response, 200, secTickers);
+  }
+  if (path === `/sec-data/submissions/CIK${secCik.padStart(10, '0')}.json`) {
+    count('sec');
+    return send(response, 200, secSubmission);
+  }
+  if (path === '/sec-archives/Archives/edgar/daily-index/xbrl/companyfacts.zip') {
+    count('sec');
+    return sendRanged(request, response, secZip, 'application/zip');
+  }
+  if (path.startsWith(`/sec-archives/Archives/edgar/data/${secCik}/`) && path.endsWith('.htm')) {
+    count('sec');
+    return send(response, 200, secTenK, 'text/html');
+  }
+  if (path.startsWith('/sec-')) {
+    count('sec');
+    return send(response, 404, 'not found', 'text/plain');
+  }
+
   if (path === '/yahoo-cookie') {
     count('yahoo');
     response.setHeader('set-cookie', 'A3=fake-session; Path=/');
@@ -340,6 +480,10 @@ createServer(async (request, response) => {
       response,
       200,
       asked.map((item) => {
+        // INV-5: the composite US listing of the invented US company, the ticker the fake SEC knows it by.
+        if (item.idValue === 'US0000000099') {
+          return { data: [{ figi: 'BBGUS0000000099', name: 'ACME ROBOTICS CORP', ticker: 'ACM', exchCode: 'US', securityType: 'Common Stock', marketSector: 'Equity' }] };
+        }
         const known = byIsin.get(item.idValue);
         return known
           ? {
