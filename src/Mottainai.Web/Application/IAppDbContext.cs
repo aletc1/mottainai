@@ -110,6 +110,8 @@ public interface IAppDbContext
 
     DbSet<OfficialCompany> OfficialCompanies { get; }
 
+    DbSet<OfficialSourceState> OfficialSourceStates { get; }
+
     DbSet<OfficialFiling> OfficialFilings { get; }
 
     DbSet<FilingSection> FilingSections { get; }

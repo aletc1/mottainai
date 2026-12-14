@@ -19,6 +19,10 @@ public sealed class AdminMarketController(IMediator mediator) : ControllerBase
     [HttpGet("status")]
     public async Task<IActionResult> Status(CancellationToken cancellationToken) => Ok(await mediator.Send(new GetMarketStatus(), cancellationToken));
 
+    /// <summary>How far the official accounts reach per source and region, the companies stored without an instrument, and Yahoo against the official figures.</summary>
+    [HttpGet("official")]
+    public async Task<IActionResult> Official(CancellationToken cancellationToken) => Ok(await mediator.Send(new GetOfficialCoverage(), cancellationToken));
+
     [HttpGet("runs")]
     public async Task<IActionResult> Runs(CancellationToken cancellationToken) => Ok(await mediator.Send(new ListMarketRuns(), cancellationToken));
 
