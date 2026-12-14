@@ -35,6 +35,7 @@ public static class MarketServiceCollectionExtensions
         services.AddSource<IFxRateSource, EcbFxRateSource>(MarketSources.Ecb);
         services.AddSource<ISymbolResolver, OpenFigiSymbolResolver>(MarketSources.OpenFigi);
         services.AddSource<IXetraInstrumentSource, XetraInstrumentSource>(MarketSources.Xetra, absoluteAddresses: true);
+        services.AddSource<IFrankfurtInstrumentSource, FrankfurtInstrumentSource>(MarketSources.Frankfurt, absoluteAddresses: true);
         services.AddSingleton(MarketSeed.Load());
         services.AddTransient<IBrokerCatalogSource, XetraSeedCatalogueSource>();
 

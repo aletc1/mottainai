@@ -9,4 +9,5 @@ public static class MarketSources
     public const string Ecb = "ecb";
     public const string OpenFigi = "openfigi";
     public const string Xetra = "xetra";
+    public const string Frankfurt = "frankfurt";
 }

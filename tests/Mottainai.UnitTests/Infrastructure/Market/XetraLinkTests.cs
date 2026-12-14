@@ -14,5 +14,14 @@ public class XetraLinkTests
     }
 
     [Fact]
+    public void TheFrankfurtLink_IsFoundOnItsPage_WithAnAbsoluteAddress()
+    {
+        const string html = """<a href="https://cash.example.test/resource/blob/2/def/data/t7-xfra-BF-allTradableInstruments.csv">All tradable instruments</a>""";
+
+        XetraInstrumentSource.FindCsvLink(html, "https://cash.example.test/boersefrankfurt")
+            .ShouldBe("https://cash.example.test/resource/blob/2/def/data/t7-xfra-BF-allTradableInstruments.csv");
+    }
+
+    [Fact]
     public void NoLink_IsNull() => XetraInstrumentSource.FindCsvLink("<html>nothing</html>", "https://example.test/instruments").ShouldBeNull();
 }
