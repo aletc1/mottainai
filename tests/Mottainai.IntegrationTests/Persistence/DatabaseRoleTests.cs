@@ -86,6 +86,11 @@ public class DatabaseRoleTests(PostgresFixture postgres)
             ["mcc_map"] = "SELECT",
             ["audit_log"] = "INSERT,SELECT",
             ["data_protection_keys"] = "INSERT,SELECT",
+            // INV-6: a run of the funnel is an immutable snapshot. Its metrics can be dropped after the retention window, never edited.
+            ["funnel_runs"] = "INSERT,SELECT",
+            ["funnel_evaluations"] = "INSERT,SELECT",
+            ["focus_changes"] = "INSERT,SELECT",
+            ["funnel_metrics"] = "DELETE,INSERT,SELECT",
         };
         var grants = new Dictionary<string, string>();
         await using (var command = new NpgsqlCommand("SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type) FROM information_schema.role_table_grants WHERE grantee = 'mottainai_app' AND table_schema = 'public' GROUP BY table_name", app))
@@ -103,7 +108,7 @@ public class DatabaseRoleTests(PostgresFixture postgres)
             privileges.ShouldBe(narrowed.GetValueOrDefault(table, "DELETE,INSERT,SELECT,UPDATE"), table);
         }
 
-        string[] marketTables = ["asset_descriptions", "broker_catalog", "company_profiles", "fx_rates", "index_memberships", "instrument_classifications", "instrument_risk_metrics", "instrument_symbols", "market_daily_bars", "market_dividend_stats", "market_dividends", "market_fundamental_snapshots", "market_fundamental_years", "market_instruments", "market_intraday_cache", "market_quotes", "market_refresh_runs", "market_source_health"];
+        string[] marketTables = ["asset_descriptions", "broker_catalog", "company_profiles", "fx_rates", "index_memberships", "instrument_classifications", "instrument_risk_metrics", "instrument_symbols", "market_daily_bars", "market_dividend_stats", "market_dividends", "market_fundamental_snapshots", "market_fundamental_years", "market_instruments", "market_intraday_cache", "market_quotes", "market_refresh_runs", "market_source_health", "funnel_runs", "funnel_evaluations", "funnel_metrics", "focus_changes"];
         marketTables.ShouldBeSubsetOf(grants.Keys);
 
         // No DDL, no ownership, no migration history, no change to reference data, an append-only audit trail.
@@ -118,6 +123,15 @@ public class DatabaseRoleTests(PostgresFixture postgres)
         await ShouldBeDeniedAsync(app, "UPDATE audit_log SET action = 'edited'");
         await ShouldBeDeniedAsync(app, "DELETE FROM audit_log");
         await ShouldBeDeniedAsync(app, "SET ROLE mottainai_owner");
+
+        // INV-6: the snapshots of the funnel cannot be changed or removed by the application, whatever it holds.
+        await ShouldBeDeniedAsync(app, "UPDATE funnel_runs SET evaluated = 0");
+        await ShouldBeDeniedAsync(app, "DELETE FROM funnel_runs");
+        await ShouldBeDeniedAsync(app, "UPDATE funnel_evaluations SET stage = 0");
+        await ShouldBeDeniedAsync(app, "DELETE FROM funnel_evaluations");
+        await ShouldBeDeniedAsync(app, "UPDATE focus_changes SET reason = 'Score'");
+        await ShouldBeDeniedAsync(app, "DELETE FROM focus_changes");
+        await ShouldBeDeniedAsync(app, "UPDATE funnel_metrics SET metrics = '{}'");
     }
 
     private static string RepositoryRoot()

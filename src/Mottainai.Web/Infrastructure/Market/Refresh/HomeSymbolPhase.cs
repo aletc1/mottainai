@@ -221,7 +221,7 @@ public sealed class HomeSymbolPhase(IServiceScopeFactory scopes, ISymbolResolver
         if (quote is { MarketCap: { } cap, Currency: { } currency })
         {
             var rates = await LatestFxRates.LoadAsync(db, now, cancellationToken);
-            await FundamentalsStore.ApplyMarketCapAsync(db, target.Id, MarketSources.YahooFundamentals, cap, currency, MarketCaps.ToEur(cap, currency, rates), now, cancellationToken);
+            await FundamentalsStore.ApplyMarketCapAsync(db, target.Id, MarketSources.YahooFundamentals, cap, currency, MarketCaps.ToEur(cap, currency, rates), now, cancellationToken, quote.Price);
         }
 
         try

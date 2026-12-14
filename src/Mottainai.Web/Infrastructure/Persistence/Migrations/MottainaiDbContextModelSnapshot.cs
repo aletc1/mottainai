@@ -2573,6 +2573,59 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.ToTable("market_dividend_stats", (string)null);
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketFocusChange", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("Scope")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("scope");
+
+                    b.Property<Guid>("InstrumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instrument_id");
+
+                    b.Property<string>("Change")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("change");
+
+                    b.Property<int?>("NewRank")
+                        .HasColumnType("integer")
+                        .HasColumnName("new_rank");
+
+                    b.Property<int?>("NewStage")
+                        .HasColumnType("integer")
+                        .HasColumnName("new_stage");
+
+                    b.Property<int?>("PreviousRank")
+                        .HasColumnType("integer")
+                        .HasColumnName("previous_rank");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ReasonDetail")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("reason_detail");
+
+                    b.HasKey("RunId", "Scope", "InstrumentId")
+                        .HasName("pk_focus_changes");
+
+                    b.HasIndex("InstrumentId", "Scope", "RunId")
+                        .HasDatabaseName("ix_focus_changes_instrument_id_scope_run_id");
+
+                    b.ToTable("focus_changes", (string)null);
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketFundamentalSnapshot", b =>
                 {
                     b.Property<Guid>("InstrumentId")
@@ -2641,6 +2694,15 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("NextEarningsDate")
                         .HasColumnType("date")
                         .HasColumnName("next_earnings_date");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(20, 8)
+                        .HasColumnType("numeric(20,8)")
+                        .HasColumnName("price");
+
+                    b.Property<DateTimeOffset?>("PriceAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("price_at");
 
                     b.Property<string>("SourceIndustry")
                         .HasMaxLength(100)
@@ -2827,6 +2889,259 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasFilter("superseded_at IS NULL");
 
                     b.ToTable("market_fundamental_years", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketFunnelEvaluation", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<Guid>("InstrumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instrument_id");
+
+                    b.Property<string>("ClassificationOrigin")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("classification_origin");
+
+                    b.Property<string>("Country")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("country");
+
+                    b.Property<decimal?>("EvEbitda")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)")
+                        .HasColumnName("ev_ebitda");
+
+                    b.Property<decimal?>("EvEbitdaPct")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)")
+                        .HasColumnName("ev_ebitda_pct");
+
+                    b.Property<string>("FailedRule")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("failed_rule");
+
+                    b.Property<string>("FailedValue")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("failed_value");
+
+                    b.Property<decimal?>("FcfCv")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)")
+                        .HasColumnName("fcf_cv");
+
+                    b.Property<decimal?>("FcfYield")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)")
+                        .HasColumnName("fcf_yield");
+
+                    b.Property<decimal?>("FcfYieldPct")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)")
+                        .HasColumnName("fcf_yield_pct");
+
+                    b.Property<int?>("GlobalRank")
+                        .HasColumnType("integer")
+                        .HasColumnName("global_rank");
+
+                    b.Property<string>("IndustryKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("industry_key");
+
+                    b.Property<decimal?>("NetDebtEbitda")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)")
+                        .HasColumnName("net_debt_ebitda");
+
+                    b.Property<decimal?>("Pe")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)")
+                        .HasColumnName("pe");
+
+                    b.Property<string>("PeerLevel")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("peer_level");
+
+                    b.Property<decimal?>("PricePct")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)")
+                        .HasColumnName("price_pct");
+
+                    b.Property<decimal?>("Quality")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)")
+                        .HasColumnName("quality");
+
+                    b.Property<decimal?>("QualityPct")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)")
+                        .HasColumnName("quality_pct");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Region")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("region");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)")
+                        .HasColumnName("score");
+
+                    b.Property<string>("SectorKey")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("sector_key");
+
+                    b.Property<decimal?>("ShareGrowth")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)")
+                        .HasColumnName("share_growth");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer")
+                        .HasColumnName("stage");
+
+                    b.Property<string>("Valuation")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("valuation");
+
+                    b.HasKey("RunId", "InstrumentId")
+                        .HasName("pk_funnel_evaluations");
+
+                    b.HasIndex("InstrumentId", "RunId")
+                        .HasDatabaseName("ix_funnel_evaluations_instrument_id_run_id");
+
+                    b.HasIndex("RunId", "GlobalRank")
+                        .HasDatabaseName("ix_funnel_evaluations_run_id_global_rank");
+
+                    b.HasIndex("RunId", "IndustryKey", "GlobalRank")
+                        .HasDatabaseName("ix_funnel_evaluations_run_id_industry_key_global_rank");
+
+                    b.HasIndex("RunId", "Region", "GlobalRank")
+                        .HasDatabaseName("ix_funnel_evaluations_run_id_region_global_rank");
+
+                    b.HasIndex("RunId", "SectorKey", "GlobalRank")
+                        .HasDatabaseName("ix_funnel_evaluations_run_id_sector_key_global_rank");
+
+                    b.ToTable("funnel_evaluations", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketFunnelMetrics", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<Guid>("InstrumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instrument_id");
+
+                    b.Property<string>("Metrics")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("metrics");
+
+                    b.HasKey("RunId", "InstrumentId")
+                        .HasName("pk_funnel_metrics");
+
+                    b.ToTable("funnel_metrics", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketFunnelRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AsOf")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("as_of");
+
+                    b.Property<string>("Counts")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("counts");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<int>("Evaluated")
+                        .HasColumnType("integer")
+                        .HasColumnName("evaluated");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("FundamentalsAsOf")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("fundamentals_as_of");
+
+                    b.Property<string>("Params")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("params");
+
+                    b.Property<string>("ParamsHash")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("params_hash");
+
+                    b.Property<int>("ParamsVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("params_version");
+
+                    b.Property<Guid?>("PreviousRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("previous_run_id");
+
+                    b.Property<string>("PricesAsOf")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("prices_as_of");
+
+                    b.Property<Guid>("RefreshRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("refresh_run_id");
+
+                    b.Property<int>("Scored")
+                        .HasColumnType("integer")
+                        .HasColumnName("scored");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_funnel_runs");
+
+                    b.HasIndex("AsOf")
+                        .HasDatabaseName("ix_funnel_runs_as_of");
+
+                    b.HasIndex("PreviousRunId")
+                        .HasDatabaseName("ix_funnel_runs_previous_run_id");
+
+                    b.HasIndex("RefreshRunId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_funnel_runs_refresh_run");
+
+                    b.ToTable("funnel_runs", (string)null);
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketInstrument", b =>
@@ -4365,6 +4680,23 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_market_dividend_stats_market_instruments_instrument_id");
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketFocusChange", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketInstrument", null)
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_focus_changes_market_instruments_instrument_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketFunnelRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_focus_changes_funnel_runs_run_id");
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketFundamentalSnapshot", b =>
                 {
                     b.HasOne("Mottainai.Web.Domain.Market.MarketInstrument", null)
@@ -4383,6 +4715,42 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_market_fundamental_years_market_instruments_instrument_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketFunnelEvaluation", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketInstrument", null)
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_funnel_evaluations_market_instruments_instrument_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketFunnelRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_funnel_evaluations_funnel_runs_run_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketFunnelMetrics", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketFunnelEvaluation", null)
+                        .WithOne()
+                        .HasForeignKey("Mottainai.Web.Domain.Market.MarketFunnelMetrics", "RunId", "InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_funnel_metrics_funnel_evaluations_run_id_instrument_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketFunnelRun", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketFunnelRun", null)
+                        .WithMany()
+                        .HasForeignKey("PreviousRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_funnel_runs_funnel_runs_previous_run_id");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketIntradayCache", b =>

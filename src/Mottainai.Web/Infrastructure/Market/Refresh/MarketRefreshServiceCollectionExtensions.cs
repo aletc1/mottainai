@@ -35,6 +35,7 @@ public static class MarketRefreshServiceCollectionExtensions
         services.AddSingleton<HomeSymbolPhase>();
         services.AddSingleton<IMarketRefreshJob, FundamentalsJob>();
         services.AddSingleton<IMarketRefreshJob, GleifJob>();
+        services.AddSingleton<IMarketRefreshJob, FunnelJob>();
 
         if (schedulerEnabled)
         {

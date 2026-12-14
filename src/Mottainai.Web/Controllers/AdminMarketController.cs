@@ -30,6 +30,15 @@ public sealed class AdminMarketController(IMediator mediator) : ControllerBase
         return result.IsSuccess ? Accepted() : this.ToProblem(result);
     }
 
+    /// <summary>The weekly funnel for the administrator: the runs, the parameters and their version, the counts per stage and region, what was dropped and why, and the top of each region. "Run now" is <c>POST runs</c> with kind Funnel.</summary>
+    [HttpGet("funnel")]
+    public async Task<IActionResult> Funnel([FromQuery] Guid? run, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetFunnelAdmin(run), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
     [HttpGet("issues")]
     public async Task<IActionResult> Issues(CancellationToken cancellationToken) => Ok(await mediator.Send(new ListMarketIssues(), cancellationToken));
 

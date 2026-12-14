@@ -193,6 +193,31 @@ public class FundamentalsJobTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task ASnapshotStoredBeforeThePriceExisted_IsReadAgainOnce_WithoutWaitingForTheCapToAge()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Night);
+        var id = await AddStockAsync(harness, "FR0000000001", "XPAR", HomeRegion.Europe, "AAA.PA");
+        harness.Data.Quotes["AAA.PA"] = Quote("AAA.PA", "EUR", 2_000_000_000m);
+        harness.Fundamentals.BySymbol["AAA.PA"] = Accounts();
+        await RunAsync(harness);
+        await using (var write = harness.NewContext())
+        {
+            var snapshot = await write.FundamentalSnapshots.SingleAsync(s => s.InstrumentId == id, TestContext.Current.CancellationToken);
+            (snapshot.Price, snapshot.PriceAt) = (null, null); // what a snapshot of an earlier release looks like
+            await write.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        harness.Clock.Now = Night.AddDays(4); // past FailureBackoff, before MarketCapMaxAge
+        await RunAsync(harness);
+
+        await using var read = harness.NewContext();
+        var after = await read.FundamentalSnapshots.SingleAsync(s => s.InstrumentId == id, TestContext.Current.CancellationToken);
+        after.Price.ShouldBe(10m);
+        after.PriceAt.ShouldBe(Night.AddDays(4));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task AStockWithNoCapInItsQuote_IsNotAskedAgainTheNextNight_AndItsAccountsAreStillRefreshed()
     {
         await using var harness = await MarketHarness.CreateAsync(postgres, Night);

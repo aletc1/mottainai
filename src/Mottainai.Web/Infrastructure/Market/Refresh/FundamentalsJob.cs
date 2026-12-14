@@ -78,6 +78,8 @@ public sealed class FundamentalsJob(
         {
             var db = scope.ServiceProvider.GetRequiredService<MottainaiDbContext>();
             var since = clock.GetUtcNow() - f.MarketCapMaxAge;
+            // A snapshot stored before INV-6 has a cap but no price: it is read again once (and then at the pace of FailureBackoff if the quote still has none).
+            var priceSince = clock.GetUtcNow() - f.FailureBackoff;
             var query = db.MarketInstruments.Where(i => i.IsActive && i.AssetClass == AssetClass.Stock);
             if (f.Regions.Length > 0)
             {
@@ -88,7 +90,7 @@ public sealed class FundamentalsJob(
                               join y in db.InstrumentSymbols.Where(s => s.Provider == "yahoo") on i.Id equals y.InstrumentId
                               join s in db.FundamentalSnapshots.Where(s => s.Source == MarketSources.YahooFundamentals) on i.Id equals s.InstrumentId into snapshots
                               from s in snapshots.DefaultIfEmpty()
-                              where s == null || s.MarketCapTriedAt == null || s.MarketCapTriedAt < since
+                              where s == null || s.MarketCapTriedAt == null || s.MarketCapTriedAt < since || (s.Price == null && s.MarketCapTriedAt < priceSince)
                               orderby s == null || s.MarketCapTriedAt == null ? 0 : 1, s.MarketCapTriedAt
                               select new { i.Id, y.Symbol }).Take(f.MarketCapsPerRun).ToListAsync(cancellationToken);
             due = [.. rows.Select(r => (r.Id, r.Symbol))];
@@ -128,7 +130,7 @@ public sealed class FundamentalsJob(
                 if (bySymbol.TryGetValue(symbol, out var quote) && quote is { MarketCap: { } cap, Currency: { } currency })
                 {
                     batchOk++;
-                    await FundamentalsStore.ApplyMarketCapAsync(db, id, MarketSources.YahooFundamentals, cap, currency, MarketCaps.ToEur(cap, currency, rates), now, cancellationToken);
+                    await FundamentalsStore.ApplyMarketCapAsync(db, id, MarketSources.YahooFundamentals, cap, currency, MarketCaps.ToEur(cap, currency, rates), now, cancellationToken, quote.Price);
                     ok++;
                 }
                 else

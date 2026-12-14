@@ -1,0 +1,50 @@
+using DispatchR.Abstractions.Send;
+using Microsoft.EntityFrameworkCore;
+using Mottainai.Web.Application.Common;
+using Mottainai.Web.Application.Market.Funnel;
+
+namespace Mottainai.Web.Application.Commands.Market.Funnel;
+
+public sealed class GetFocusListHandler(IAppDbContext db) : IRequestHandler<GetFocusList, ValueTask<Result<FocusListDto>>>
+{
+    public async ValueTask<Result<FocusListDto>> Handle(GetFocusList request, CancellationToken cancellationToken)
+    {
+        if (!FocusScope.TryParse(request.Scope ?? FocusScope.Global, out var scope))
+        {
+            return Result.Fail<FocusListDto>(ErrorKind.Invalid, "invalid-scope");
+        }
+
+        var run = await FunnelReader.ResolveRunAsync(db, request.Run, cancellationToken);
+        if (run is null)
+        {
+            return Result.Fail<FocusListDto>(ErrorKind.NotFound, request.Run is null ? "no-funnel-run" : "run-not-found");
+        }
+
+        var p = FunnelReader.ParametersOf(run);
+        var companies = await FunnelReader.CompaniesAsync(db, run.Id, cancellationToken);
+        var members = await FunnelReader.IndexMembersAsync(db, scope, cancellationToken);
+        var list = FocusLists.Build(companies, scope, p, members);
+        var ids = list.Items.Select(i => i.InstrumentId).ToList();
+
+        var rows = await (from e in db.FunnelEvaluations.AsNoTracking().Where(e => e.RunId == run.Id && ids.Contains(e.InstrumentId))
+                          join i in db.MarketInstruments.AsNoTracking() on e.InstrumentId equals i.Id
+                          select new { Row = e, i.Key, i.Name, i.Isin }).ToDictionaryAsync(r => r.Row.InstrumentId, cancellationToken);
+        var moves = (await FunnelReader.MovementsAsync(db, run, scope, cancellationToken)).Where(m => ids.Contains(m.InstrumentId)).ToDictionary(m => m.InstrumentId);
+        var names = rows.ToDictionary(r => r.Key, r => (r.Value.Key, r.Value.Name));
+        var standings = await FunnelReader.StandingsAsync(db, run, [.. rows.Values.Select(r => (r.Row.InstrumentId, r.Row.Region?.ToString()))], cancellationToken);
+
+        var items = list.Items.Select(item =>
+        {
+            var r = rows[item.InstrumentId];
+            var valuation = FunnelJson.Read<ValuationRange>(r.Row.Valuation);
+            var (global, region) = standings[item.InstrumentId];
+
+            return new FocusItemDto(
+                item.ScopeRank, item.GlobalRank, r.Key, r.Name, r.Isin, r.Row.Region?.ToString(), r.Row.Country, r.Row.SectorKey, r.Row.IndustryKey,
+                r.Row.Score ?? 0m, r.Row.QualityPct ?? 0m, r.Row.PricePct ?? 0m, valuation?.Position, valuation?.ImpliedReturn, valuation?.Reason is null ? valuation?.Currency : null,
+                moves.TryGetValue(item.InstrumentId, out var m) ? FocusRows.Movement(m, names) : null, global, region);
+        }).ToList();
+
+        return Result.Ok(new FocusListDto(FunnelReader.Info(run), scope.Text, p.FocusSize, scope.IsGlobal ? p.MaxPerSectorGlobal : 0, list.UncappedRanks.Count, items));
+    }
+}

@@ -56,6 +56,46 @@ export interface MarketIssue {
   rawType: string | null;
 }
 
+export interface FunnelAdminRun {
+  id: string;
+  asOf: string;
+  paramsVersion: number;
+  evaluated: number;
+  scored: number;
+  durationMs: number;
+}
+
+export interface FunnelRegionAsOf {
+  oldest: string;
+  newest: string;
+}
+
+export interface FunnelTopItem {
+  rank: number;
+  key: string;
+  name: string;
+  score: number;
+}
+
+/** One run of the weekly funnel for the administrator: parameters, counts per stage and region, what was dropped and why. */
+export interface FunnelAdminDetail {
+  id: string;
+  asOf: string;
+  paramsVersion: number;
+  paramsHash: string;
+  paramsChanged: boolean;
+  parameters: Record<string, unknown>;
+  fundamentalsAsOf: Record<string, FunnelRegionAsOf>;
+  pricesAsOf: Record<string, FunnelRegionAsOf>;
+  counts: { stages: Record<string, Record<string, number>>; dropped: Record<string, Record<string, number>> };
+  top: { region: string; items: FunnelTopItem[] }[];
+}
+
+export interface FunnelAdmin {
+  runs: FunnelAdminRun[];
+  detail: FunnelAdminDetail | null;
+}
+
 const root = ['admin', 'market'] as const;
 
 export function useMarketStatus() {
@@ -64,6 +104,13 @@ export function useMarketStatus() {
 
 export function useMarketRuns() {
   return useGet<MarketRun[]>([...root, 'runs'], '/api/admin/market/runs');
+}
+
+export function useFunnelAdmin(run?: string) {
+  return useGet<FunnelAdmin>(
+    [...root, 'funnel', run ?? 'latest'],
+    `/api/admin/market/funnel${run ? `?run=${encodeURIComponent(run)}` : ''}`
+  );
 }
 
 export function useMarketIssues() {
@@ -75,7 +122,10 @@ export function useQueueMarketRun() {
   return useApiMutation(
     (variables: { kind: string; scope?: string }) =>
       apiRequest<void>('POST', '/api/admin/market/runs', { body: variables }),
-    () => queryClient.invalidateQueries({ queryKey: [...root, 'runs'] })
+    async () => {
+      await queryClient.invalidateQueries({ queryKey: [...root, 'runs'] });
+      await queryClient.invalidateQueries({ queryKey: [...root, 'funnel'] });
+    }
   );
 }
 

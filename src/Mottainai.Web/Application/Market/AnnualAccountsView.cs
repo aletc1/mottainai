@@ -32,10 +32,7 @@ public static class AnnualAccountsView
 
     public static AnnualAccountsDto? Build(IReadOnlyList<MarketFundamentalYear> current, string? display, FxTable fx)
     {
-        var years = current.Where(y => y.SupersededAt is null)
-            .GroupBy(y => y.FiscalYear)
-            .Select(g => g.OrderBy(y => Rank(y.Source)).First())
-            .OrderByDescending(y => y.FiscalYear).Take(YearsShown).OrderBy(y => y.FiscalYear).ToList();
+        var years = PreferredPerYear(current).OrderByDescending(y => y.FiscalYear).Take(YearsShown).OrderBy(y => y.FiscalYear).ToList();
         if (years.Count == 0)
         {
             return null;
@@ -59,6 +56,10 @@ public static class AnnualAccountsView
             years.Max(y => y.LastConfirmedAt),
             IsPersonalUse(source));
     }
+
+    /// <summary>The current rows with one per fiscal year (the most trusted source's), oldest first: what the page, the tools and the funnel all read.</summary>
+    public static List<MarketFundamentalYear> PreferredPerYear(IEnumerable<MarketFundamentalYear> current) =>
+        [.. current.Where(y => y.SupersededAt is null).GroupBy(y => y.FiscalYear).Select(g => g.OrderBy(y => Rank(y.Source)).First()).OrderBy(y => y.FiscalYear)];
 
     private static int Rank(string source) => Array.IndexOf(SourcePreference, source) is var i and >= 0 ? i : SourcePreference.Length;
 }

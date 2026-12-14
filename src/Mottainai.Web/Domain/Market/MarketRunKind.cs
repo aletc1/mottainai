@@ -10,4 +10,5 @@ public enum MarketRunKind
     Warmup,
     Fundamentals,
     Gleif,
+    Funnel,
 }
