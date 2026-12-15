@@ -92,6 +92,7 @@ export const checks = {
   questions: {
     expensive: 'Is it expensive?',
     business: 'Is it a good business?',
+    growth: 'Is it growing?',
     debt: 'Can it handle its debt?',
     risk: 'Is it risky?',
     data: 'Is the data reliable?'
@@ -130,7 +131,16 @@ export const checks = {
       'no-shares': 'No data: there is no comparable share count for both years.',
       'no-dividend-data': 'No data: dividends paid are not available.',
       'no-fcf': 'No data: free cash flow is not available.',
-      'few-region-peers': 'No data: too few stocks of its region with stored history to compare with.'
+      'few-region-peers': 'No data: too few stocks of its region with stored history to compare with.',
+      'no-equity': 'No data: shareholders’ equity is not available.',
+      'negative-equity': 'No data: shareholders’ equity is not positive, so a return over it would mislead.',
+      'no-operating-income': 'No data: operating income is not available.',
+      'no-net-income': 'No data: net profit is not available.',
+      'invested-capital-not-positive': 'No data: invested capital (equity plus net debt) is not positive.',
+      'non-positive-base': 'No data: the first year of the series is not positive, so there is no growth rate.',
+      'growth-not-positive': 'No data: earnings per share have not grown, so there is no PEG.',
+      'fcf-not-positive': 'No data: free cash flow is not positive.',
+      'no-interest-expense': 'No data: interest paid is not available.'
     };
     const valuation: Record<string, string> = {
       'no-eps': 'earnings per share are not available',
@@ -348,6 +358,148 @@ export const checks = {
           : `The price is ${f.n.days} days old (${f.date(f.s.date)}; alert after ${f.n.alert}).`;
       },
       why: 'A stale price means that the figures built on it (valuation, return, moves) describe a market that has since changed. A price from the latest session or the one before is current enough for this purpose.'
+    },
+    'pe-band': {
+      name: 'Price-to-earnings in its usual band',
+      sentence: (f: CheckFacts) => {
+        const pe = f.num(f.n.pe);
+        if (f.level === 'Ok')
+          return `The price-to-earnings ratio is ${pe} (${f.s.year}), within the usual band of ${f.num(f.n.low, 0)} to ${f.num(f.n.high, 0)}.`;
+        if (f.n.pe < f.n.low)
+          return `The price-to-earnings ratio is ${pe} (${f.s.year}), below ${f.num(f.n.low, 0)}: a very low ratio often means the market expects earnings to fall.`;
+        if (f.level === 'Warn')
+          return `The price-to-earnings ratio is ${pe} (${f.s.year}), above ${f.num(f.n.high, 0)}: the price already counts on growth that has not happened yet.`;
+        return `The price-to-earnings ratio is ${pe} (${f.s.year}), above ${f.num(f.n.alert, 0)}.`;
+      },
+      why: 'The price-to-earnings ratio (P/E) is the price divided by the earnings per share of a year. A very high P/E asks the buyer to pay for growth that has not happened yet, while a very low one often means the market expects earnings to fall.'
+    },
+    peg: {
+      name: 'PEG, with past growth',
+      sentence: (f: CheckFacts) =>
+        `The PEG is ${f.num(f.n.peg, 2)}: a price-to-earnings ratio of ${f.num(f.n.pe)} over earnings growth of ${f.pct(f.n.growth)} a year (${f.n.years} years, ${f.s.firstYear}–${f.s.lastYear}). The growth is the past one, not a forecast.`,
+      why: 'The PEG relates the P/E to the yearly growth of earnings per share. Here the growth is the past one, not a forecast, so it is only a reference: a PEG near or below 1 is usually read as a price in line with the growth.'
+    },
+    'p-fcf': {
+      name: 'Price over free cash flow',
+      sentence: (f: CheckFacts) =>
+        `The price is ${f.num(f.n.ratio)} times the free cash flow per share of ${f.s.year}: a free cash flow yield of ${f.pct(f.n.yield)}.`,
+      why: 'Price over free cash flow shows how many euros are paid for each euro of cash the company generates in a year, and its inverse is the free cash flow yield. It is less affected by accounting choices than the P/E.'
+    },
+    roic: {
+      name: 'Return on invested capital (ROIC)',
+      sentence: (f: CheckFacts) => {
+        const value = f.pct(f.n.value);
+        const tax =
+          f.s.taxBasis === 'notional'
+            ? ` The tax rate (${f.pct(f.n.taxRate, 0)}) is an assumption, not the company’s own.`
+            : ` Tax rate: ${f.pct(f.n.taxRate)}, the company’s own.`;
+        const very = f.notes.includes('very-high')
+          ? ` That is very high (above ${f.pct(f.n.veryHigh, 0)}), worth checking that it lasts.`
+          : '';
+        if (f.level === 'Ok')
+          return `The return on invested capital was ${value} in ${f.s.year}, at least ${f.pct(f.n.ok, 0)}.${very}${tax}`;
+        if (f.level === 'Warn')
+          return `The return on invested capital was ${value} in ${f.s.year}, between ${f.pct(f.n.warn, 0)} and ${f.pct(f.n.ok, 0)}.${tax}`;
+        return `The return on invested capital was ${value} in ${f.s.year}, below ${f.pct(f.n.warn, 0)}.${tax}`;
+      },
+      why: 'Return on invested capital (ROIC) is the operating profit after tax divided by the money invested in the business, which is equity plus net debt. A return well above the cost of that capital means each euro invested creates value, and it is what lets a company grow by reinvesting.'
+    },
+    'roic-years': {
+      name: 'Years with a good ROIC',
+      sentence: (f: CheckFacts) => {
+        const assumed = f.notes.includes('notional-tax') ? ' (tax rate assumed in some years)' : '';
+        return f.level === 'Ok'
+          ? `${f.n.good} of the last ${f.n.known} years had a return on invested capital of ${f.pct(f.n.threshold, 0)} or more${assumed}.`
+          : `Only ${f.n.good} of the last ${f.n.known} years had a return on invested capital of ${f.pct(f.n.threshold, 0)} or more${assumed}.`;
+      },
+      why: 'This line counts how many of the last years the return on invested capital was at least 12 %. A high return in one year can be luck, while a high return year after year points to a lasting advantage.'
+    },
+    roe: {
+      name: 'Return on equity (ROE)',
+      sentence: (f: CheckFacts) => {
+        const value = f.pct(f.n.value);
+        const debt = f.notes.includes('leverage-inflated')
+          ? ' It rests on heavy debt, which can inflate the figure.'
+          : '';
+        if (f.level === 'Ok')
+          return `The return on equity was ${value} in ${f.s.year}, at least ${f.pct(f.n.ok, 0)}.${debt}`;
+        if (f.level === 'Warn')
+          return `The return on equity was ${value} in ${f.s.year}, between ${f.pct(f.n.warn, 0)} and ${f.pct(f.n.ok, 0)}.${debt}`;
+        return `The return on equity was ${value} in ${f.s.year}, below ${f.pct(f.n.warn, 0)}.${debt}`;
+      },
+      why: 'Return on equity (ROE) is net profit divided by the shareholders’ equity. A very high figure can come from heavy debt rather than from a good business, so it is read together with the debt lines.'
+    },
+    'net-margin': {
+      name: 'Net margin',
+      sentence: (f: CheckFacts) => {
+        const value = f.pct(f.n.value);
+        if (f.level === 'Ok') return `The net margin was ${value} in ${f.s.year}, at least ${f.pct(f.n.ok, 0)}.`;
+        if (f.level === 'Warn') return `The net margin was ${value} in ${f.s.year}, below ${f.pct(f.n.ok, 0)}.`;
+        return `The company made a loss in ${f.s.year}: a net margin of ${value}.`;
+      },
+      why: 'The net margin is net profit divided by revenue: how much of each euro sold is left for shareholders. It is compared with competitors in the same sector, because normal margins differ widely between a supermarket and a software company.'
+    },
+    'revenue-cagr': {
+      name: 'Revenue growth',
+      sentence: (f: CheckFacts) => {
+        const span = `${f.n.years} years, ${f.s.firstYear}–${f.s.lastYear}`;
+        if (f.reason === 'latest-not-positive')
+          return `Revenue is not positive in ${f.s.lastYear}, so its growth cannot be measured (${span}).`;
+        if (f.level === 'Ok')
+          return `Revenue grew ${f.pct(f.n.rate)} a year (${span}), at least ${f.pct(f.n.good, 0)}.`;
+        if (f.level === 'Warn') return `Revenue grew ${f.pct(f.n.rate)} a year (${span}), below ${f.pct(f.n.good, 0)}.`;
+        return `Revenue fell ${f.pct(Math.abs(f.n.rate))} a year (${span}).`;
+      },
+      why: 'Revenue growth is the compound yearly rate (CAGR) at which sales grew over the last years. A business that sells more every year has room to earn more, while shrinking sales make growing profit harder.'
+    },
+    'eps-cagr': {
+      name: 'Earnings per share growth',
+      sentence: (f: CheckFacts) => {
+        const span = `${f.n.years} years, ${f.s.firstYear}–${f.s.lastYear}`;
+        if (f.reason === 'latest-not-positive')
+          return `Earnings per share are not positive in ${f.s.lastYear}, after being positive in ${f.s.firstYear} (${span}).`;
+        if (f.level === 'Ok')
+          return `Earnings per share grew ${f.pct(f.n.rate)} a year (${span}), at least ${f.pct(f.n.good, 0)}.`;
+        if (f.level === 'Warn')
+          return `Earnings per share grew ${f.pct(f.n.rate)} a year (${span}), below ${f.pct(f.n.good, 0)}.`;
+        return `Earnings per share fell ${f.pct(Math.abs(f.n.rate))} a year (${span}).`;
+      },
+      why: 'Earnings per share growth is the compound yearly rate at which the profit that belongs to each share has grown. It is the growth that reaches the shareholder, after the effect of new shares or share repurchases.'
+    },
+    'fcf-per-share-cagr': {
+      name: 'Free cash flow per share growth',
+      sentence: (f: CheckFacts) => {
+        const span = `${f.n.years} years, ${f.s.firstYear}–${f.s.lastYear}`;
+        if (f.reason === 'latest-not-positive')
+          return `Free cash flow per share is not positive in ${f.s.lastYear}, after being positive in ${f.s.firstYear} (${span}).`;
+        if (f.level === 'Ok') return `Free cash flow per share grew ${f.pct(f.n.rate)} a year (${span}).`;
+        return `Free cash flow per share did not grow: ${f.signed(f.n.rate)} a year (${span}).`;
+      },
+      why: 'Free cash flow per share is the cash left after investing in the business, divided by the number of shares. Its growth shows whether the cash the company generates grows faster than its share count.'
+    },
+    'sales-vs-profit': {
+      name: 'Sales against profit',
+      sentence: (f: CheckFacts) => {
+        if (f.reason === 'profit-not-positive')
+          return `Revenue grew ${f.pct(f.n.revenueRate)} a year over ${f.n.years} years, yet net profit is not positive at the end of it.`;
+        if (f.level === 'Warn')
+          return `Revenue grew ${f.pct(f.n.revenueRate)} a year while net profit fell ${f.pct(Math.abs(f.n.profitRate ?? 0))} a year, over ${f.n.years} years.`;
+        return `Sales and net profit do not move in opposite directions over ${f.n.years} years: revenue ${f.signed(f.n.revenueRate)} a year, net profit ${f.signed(f.n.profitRate ?? 0)} a year.`;
+      },
+      why: 'This line compares the growth of sales with the growth of net profit over the same years. A company that sells more each year while earning less deserves a closer look at its costs and prices.'
+    },
+    'interest-coverage': {
+      name: 'Interest coverage',
+      sentence: (f: CheckFacts) => {
+        if (f.reason === 'no-interest-cost') return `It paid no interest in ${f.s.year}.`;
+        const times = f.num(f.n.ratio);
+        if (f.level === 'Ok')
+          return `Operating profit covers the interest ${times} times (${f.s.year}), at least ${f.num(f.n.ok, 0)}.`;
+        if (f.level === 'Warn')
+          return `Operating profit covers the interest ${times} times (${f.s.year}), below ${f.num(f.n.ok, 0)}.`;
+        return `Operating profit covers the interest only ${times} times (${f.s.year}), below ${f.num(f.n.alert, 0)}.`;
+      },
+      why: 'Interest coverage is operating profit divided by the interest paid on debt. The lower it is, the less room there is to pay interest if profits fall.'
     },
     origin: {
       name: 'Origin of the data',

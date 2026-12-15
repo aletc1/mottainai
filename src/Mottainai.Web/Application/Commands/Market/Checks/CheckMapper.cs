@@ -9,6 +9,7 @@ public static class CheckMapper
     {
         CheckQuestion.Expensive => "expensive",
         CheckQuestion.Business => "business",
+        CheckQuestion.Growth => "growth",
         CheckQuestion.Debt => "debt",
         CheckQuestion.Risk => "risk",
         _ => "data",

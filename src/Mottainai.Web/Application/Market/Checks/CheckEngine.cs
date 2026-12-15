@@ -24,10 +24,22 @@ public static class CheckEngine
             PriceVsRange(input, fx),
             ImpliedReturn(input, p, fx),
             PeVsHistory(input, years, p, fx),
+            PeBand(input, years, p, fx),
+            GrowthChecks.Peg(input, years, p, fx),
+            PFcf(input, years, fx),
             financial ? CheckResult.NotApplicable(CheckKeys.FcfYears, "financial") : FcfYears(years, p),
             financial ? CheckResult.NotApplicable(CheckKeys.MarginTrend, "financial") : MarginTrend(years, p),
             QualityVsSector(input, p),
+            financial ? CheckResult.NotApplicable(CheckKeys.Roic, "financial") : ReturnChecks.RoicLatest(years, p),
+            financial ? CheckResult.NotApplicable(CheckKeys.RoicYears, "financial") : ReturnChecks.RoicYears(years, p),
+            ReturnChecks.Roe(years, p),
+            financial ? CheckResult.NotApplicable(CheckKeys.NetMargin, "financial") : ReturnChecks.NetMargin(years, p),
+            GrowthChecks.Revenue(years, p),
+            GrowthChecks.Eps(years, p),
+            GrowthChecks.FcfPerShareGrowth(years, p),
+            GrowthChecks.SalesVsProfit(years, p),
             financial ? CheckResult.NotApplicable(CheckKeys.NetDebtEbitda, "financial") : NetDebt(years, p),
+            financial ? CheckResult.NotApplicable(CheckKeys.InterestCoverage, "financial") : ReturnChecks.InterestCoverage(years, p),
             Dilution(years, p),
             financial ? CheckResult.NotApplicable(CheckKeys.Payout, "financial") : Payout(years, p),
             MaxDrawdown(input),
@@ -59,7 +71,7 @@ public static class CheckEngine
         : i.Funnel.Valuation is null ? $"not-in-funnel:{i.Funnel.FailedRule ?? "unknown"}"
         : null;
 
-    private static (decimal? Price, string Currency) PriceInAccounts(CheckInput i, string accountsCurrency, FxTable fx)
+    internal static (decimal? Price, string Currency) PriceInAccounts(CheckInput i, string accountsCurrency, FxTable fx)
     {
         if (i.Price is not > 0 || i.PriceCurrency is null || i.PriceAt is not { } at)
         {
@@ -187,6 +199,80 @@ public static class CheckEngine
             level,
             figures: [("current", current), ("average", average), ("points", history.Count), ("aboveWarn", p.PeAboveAverage)],
             labels: [("firstYear", history.Min(h => h.FiscalYear).ToString(CultureInfo.InvariantCulture)), ("lastYear", history.Max(h => h.FiscalYear).ToString(CultureInfo.InvariantCulture))]);
+    }
+
+    /// <summary>The absolute price-to-earnings band: between the low and the high is fine, a little outside a warning, far above an alert. The company's own history is the line above.</summary>
+    private static CheckResult PeBand(CheckInput i, List<MarketFundamentalYear> years, CheckParameters p, FxTable fx)
+    {
+        if (years.Count == 0)
+        {
+            return CheckResult.NoData(CheckKeys.PeBand, "no-accounts");
+        }
+
+        var latest = years[^1];
+        if (FunnelAccounts.Eps(latest).Value is not { } eps)
+        {
+            return CheckResult.NoData(CheckKeys.PeBand, "no-eps");
+        }
+
+        if (eps <= 0)
+        {
+            return CheckResult.NoData(CheckKeys.PeBand, "negative-eps");
+        }
+
+        var (price, _) = PriceInAccounts(i, latest.Currency, fx);
+        if (price is not > 0)
+        {
+            return CheckResult.NoData(CheckKeys.PeBand, "no-price");
+        }
+
+        var pe = Math.Round(price.Value / eps, 4, MidpointRounding.AwayFromZero);
+        var level = pe >= p.PeBandLow && pe <= p.PeBandHigh ? CheckLevel.Ok : pe <= p.PeBandAlert ? CheckLevel.Warn : CheckLevel.Alert;
+
+        return CheckResult.Of(
+            CheckKeys.PeBand,
+            level,
+            figures: [("pe", pe), ("low", p.PeBandLow), ("high", p.PeBandHigh), ("alert", p.PeBandAlert)],
+            labels: [("year", latest.FiscalYear.ToString(CultureInfo.InvariantCulture))]);
+    }
+
+    /// <summary>Price over free cash flow per share, with the free cash flow yield (its inverse). Information only: it is the other way to read the price against the cash the company generates.</summary>
+    private static CheckResult PFcf(CheckInput i, List<MarketFundamentalYear> years, FxTable fx)
+    {
+        if (years.Count == 0)
+        {
+            return CheckResult.NoData(CheckKeys.PFcf, "no-accounts");
+        }
+
+        var latest = years[^1];
+        if (FunnelAccounts.Fcf(latest) is not { } fcf)
+        {
+            return CheckResult.NoData(CheckKeys.PFcf, "no-fcf");
+        }
+
+        if (FunnelAccounts.Shares(latest).Value is not { } shares)
+        {
+            return CheckResult.NoData(CheckKeys.PFcf, "no-shares");
+        }
+
+        if (fcf <= 0)
+        {
+            return CheckResult.NoData(CheckKeys.PFcf, "fcf-not-positive");
+        }
+
+        var (price, _) = PriceInAccounts(i, latest.Currency, fx);
+        if (price is not > 0)
+        {
+            return CheckResult.NoData(CheckKeys.PFcf, "no-price");
+        }
+
+        var perShare = fcf / shares;
+
+        return CheckResult.Of(
+            CheckKeys.PFcf,
+            CheckLevel.Info,
+            figures: [("ratio", Math.Round(price.Value / perShare, 4, MidpointRounding.AwayFromZero)), ("yield", Math.Round(perShare / price.Value, 6, MidpointRounding.AwayFromZero))],
+            labels: [("year", latest.FiscalYear.ToString(CultureInfo.InvariantCulture))]);
     }
 
     // ---------------------------------------------------------------- is it a good business?

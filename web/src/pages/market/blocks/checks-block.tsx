@@ -17,7 +17,7 @@ import { buildFacts, buildOrderFacts, type CheckFacts } from '@/pages/market/che
 import { CheckLevelMark } from '@/pages/market/checks/check-level';
 import { BlockCard } from '@/pages/market/blocks/block-card';
 
-const QUESTIONS: CheckQuestion[] = ['expensive', 'business', 'debt', 'risk', 'data'];
+const QUESTIONS: CheckQuestion[] = ['expensive', 'business', 'growth', 'debt', 'risk', 'data'];
 
 /** Alerts first, then warnings, what is merely information, what is fine, and what is not known last. */
 const SEVERITY: CheckLevel[] = ['Alert', 'Warn', 'Info', 'Ok', 'NoData', 'NotApplicable'];
@@ -35,6 +35,18 @@ const sum = (counts: ReturnType<typeof tally>) => counts.ok + counts.noData + co
 
 /** The block of the page that shows the figure behind a check, so a line can lead to it. */
 const SOURCE_BLOCK: Record<string, PageBlock> = {
+  'pe-band': 'annualAccounts',
+  peg: 'annualAccounts',
+  'p-fcf': 'annualAccounts',
+  roic: 'annualAccounts',
+  'roic-years': 'annualAccounts',
+  roe: 'annualAccounts',
+  'net-margin': 'annualAccounts',
+  'revenue-cagr': 'annualAccounts',
+  'eps-cagr': 'annualAccounts',
+  'fcf-per-share-cagr': 'annualAccounts',
+  'sales-vs-profit': 'annualAccounts',
+  'interest-coverage': 'annualAccounts',
   'pe-vs-history': 'annualAccounts',
   'fcf-years': 'annualAccounts',
   'margin-trend': 'annualAccounts',

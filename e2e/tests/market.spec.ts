@@ -305,6 +305,7 @@ test('a stock page opens with the checks: five questions, no verdict, and a miss
   for (const question of [
     'Is it expensive?',
     'Is it a good business?',
+    'Is it growing?',
     'Can it handle its debt?',
     'Is it risky?',
     'Is the data reliable?'
@@ -374,7 +375,16 @@ test('a bank gets "does not apply" on debt, cash flow and margins, and the admin
 
   await page.goto('/market/XX0000000004');
   await page.getByRole('button', { name: SHOW_FOLDED }).click();
-  for (const key of ['net-debt-ebitda', 'fcf-years', 'payout', 'margin-trend']) {
+  for (const key of [
+    'net-debt-ebitda',
+    'fcf-years',
+    'payout',
+    'margin-trend',
+    'roic',
+    'roic-years',
+    'net-margin',
+    'interest-coverage'
+  ]) {
     await expect(page.locator(`[data-check="${key}"]`)).toHaveAttribute('data-level', 'NotApplicable');
   }
   await expect(page.locator('[data-check="net-debt-ebitda"]')).toContainText('Does not apply to banks and insurers');

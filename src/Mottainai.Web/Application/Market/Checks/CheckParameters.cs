@@ -73,6 +73,50 @@ public sealed record CheckParameters
 
     public int PriceAlertDays { get; init; } = 7;
 
+    /// <summary>The most recent fiscal years a compound growth rate (CAGR) looks at, and the fewest years that must lie between its first and last point (INV-7b).</summary>
+    public int GrowthWindow { get; init; } = 5;
+
+    public int GrowthMinSpan { get; init; } = 3;
+
+    /// <summary>A yearly growth of revenue at or above this is fine; from zero to it, a warning; a fall, an alert.</summary>
+    public decimal RevenueGrowthOk { get; init; } = 0.08m;
+
+    public decimal EpsGrowthOk { get; init; } = 0.10m;
+
+    /// <summary>The tax rate the ROIC uses for a year with no usable pre-tax income and income tax: a labelled assumption, never a measured figure.</summary>
+    public decimal NotionalTaxRate { get; init; } = 0.25m;
+
+    public decimal RoicOk { get; init; } = 0.10m;
+
+    public decimal RoicWarn { get; init; } = 0.05m;
+
+    public decimal RoicVeryHigh { get; init; } = 0.20m;
+
+    /// <summary>The return a year must reach to count in "years with a good ROIC", over the last <see cref="RoicWindow"/> years (at least <see cref="RoicMinYears"/> known).</summary>
+    public decimal RoicGood { get; init; } = 0.12m;
+
+    public int RoicWindow { get; init; } = 5;
+
+    public int RoicMinYears { get; init; } = 3;
+
+    public decimal RoeOk { get; init; } = 0.15m;
+
+    public decimal RoeWarn { get; init; } = 0.08m;
+
+    public decimal NetMarginOk { get; init; } = 0.10m;
+
+    /// <summary>The price-to-earnings band: between low and high is fine, a little outside (up to the alert) a warning, beyond it an alert.</summary>
+    public decimal PeBandLow { get; init; } = 5m;
+
+    public decimal PeBandHigh { get; init; } = 30m;
+
+    public decimal PeBandAlert { get; init; } = 50m;
+
+    /// <summary>Operating income over interest paid: at or above the first is fine, below the second an alert.</summary>
+    public decimal CoverageOk { get; init; } = 5m;
+
+    public decimal CoverageAlert { get; init; } = 2m;
+
     /// <summary>Minutes at the start and at the end of a session that "Before you place an order" warns about.</summary>
     public int SessionEdgeMinutes { get; init; } = 15;
 
@@ -93,7 +137,11 @@ public sealed record CheckParameters
             N("payoutAlert", PayoutAlert), N("volatilityWarn", VolatilityWarn), N("volatilityAlert", VolatilityAlert), N("minRegionPeersForVolatility", MinRegionPeersForVolatility),
             N("riseWarn", RiseWarn), N("riseAlert", RiseAlert), N("fallWarn", FallWarn), N("fallAlert", FallAlert), N("reportWarnMonths", ReportWarnMonths),
             N("reportAlertMonths", ReportAlertMonths), N("priceAlertDays", PriceAlertDays), N("sessionEdgeMinutes", SessionEdgeMinutes),
-            N("coreSatelliteMinPct", CoreSatelliteMinPct), N("coreSatelliteMaxPct", CoreSatelliteMaxPct));
+            N("coreSatelliteMinPct", CoreSatelliteMinPct), N("coreSatelliteMaxPct", CoreSatelliteMaxPct),
+            N("growthWindow", GrowthWindow), N("growthMinSpan", GrowthMinSpan), N("revenueGrowthOk", RevenueGrowthOk), N("epsGrowthOk", EpsGrowthOk), N("notionalTaxRate", NotionalTaxRate),
+            N("roicOk", RoicOk), N("roicWarn", RoicWarn), N("roicVeryHigh", RoicVeryHigh), N("roicGood", RoicGood), N("roicWindow", RoicWindow), N("roicMinYears", RoicMinYears),
+            N("roeOk", RoeOk), N("roeWarn", RoeWarn), N("netMarginOk", NetMarginOk), N("peBandLow", PeBandLow), N("peBandHigh", PeBandHigh), N("peBandAlert", PeBandAlert),
+            N("coverageOk", CoverageOk), N("coverageAlert", CoverageAlert));
 
     public string Hash() => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical())))[..16];
 

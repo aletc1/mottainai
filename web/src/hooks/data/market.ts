@@ -404,7 +404,7 @@ export function useDeleteInstrumentAnalysis(key: string) {
 
 /** The levels of a warning check. `NoData` is "Sin datos" and is never good news; `NotApplicable` is a check that does not apply to this company. */
 export type CheckLevel = 'Ok' | 'Warn' | 'Alert' | 'Info' | 'NoData' | 'NotApplicable';
-export type CheckQuestion = 'expensive' | 'business' | 'debt' | 'risk' | 'data';
+export type CheckQuestion = 'expensive' | 'business' | 'growth' | 'debt' | 'risk' | 'data';
 
 /** One check: the facts a sentence is made of (figures with the thresholds that applied, dates, sources, notes). The page writes the sentence. */
 export interface CheckLine {

@@ -63,6 +63,15 @@ function everyText(c: Checks): string[] {
     'no-dividend-data',
     'no-fcf',
     'few-region-peers',
+    'no-equity',
+    'negative-equity',
+    'no-operating-income',
+    'no-net-income',
+    'invested-capital-not-positive',
+    'non-positive-base',
+    'growth-not-positive',
+    'fcf-not-positive',
+    'no-interest-expense',
     'not-in-funnel:fcf-positive',
     'no-valuation:negative-eps',
     'no-valuation:fx'
@@ -93,10 +102,11 @@ describe('the checks dictionaries', () => {
     expect(Object.keys(es.market.checks.lines).sort()).toEqual([...serverKeys].sort());
   });
 
-  it('ask the five questions in the words the product uses', () => {
+  it('ask the six questions in the words the product uses', () => {
     expect(Object.values(es.market.checks.questions)).toEqual([
       '¿Está cara?',
       '¿Es un buen negocio?',
+      '¿Está creciendo?',
       '¿Puede con su deuda?',
       '¿Es arriesgada?',
       '¿Son fiables los datos?'
