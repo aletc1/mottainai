@@ -31,9 +31,9 @@ To disconnect: Account → **Connected apps** → Disconnect. It takes effect on
 
 | Scope | Lets the connection |
 |---|---|
-| `finance.read` (always granted) | Use the 11 read tools. |
-| `finance.write` (optional) | Also use the 10 write tools. |
-| `market.read` (optional, ticked by default) | Read market information (INV-2): prices, history, risk, descriptions, the simulator, and the family's own saved analyses. 12 tools and the `analyze_asset` prompt (INV-6 adds the five of the weekly screen). Global data: it never touches bank data. |
+| `finance.read` (always granted) | Use the 12 read tools. |
+| `finance.write` (optional) | Also use the 13 write tools. |
+| `market.read` (optional, ticked by default) | Read market information (INV-2): prices, history, risk, descriptions, the simulator, and the family's own saved analyses. 13 tools (the INV-2 market tools, the five of the weekly screen of INV-6 and `get_checks` of INV-7) and the `analyze_asset` and `explain_checks` prompts. Global data: it never touches bank data. |
 | `investment.write` (optional, ticked by default) | Save investment analyses for the family: 1 tool. Only granted together with `market.read`. |
 | `offline_access` | Stay connected: a refresh token (14 days, rotating) instead of signing in again every hour. |
 
@@ -49,7 +49,7 @@ for asking for them (OpenIddict checks scope permissions per client); instead, a
 `UnregisteredScopeHandler` drops the scopes a client never registered, so it reconnects with what it registered (finance access) and never with more. A dynamically registered client (Claude Code)
 that wants market access registers again: `claude mcp remove mottainai` and `claude mcp add ...`.
 
-## Tools (37, no meta-tools)
+## Tools (39, no meta-tools)
 
 Every tool is a thin adapter over an S8 handler, always with origin `Mcp`. Nodes are named by **path** (`Housekeeping/Taxes`), never by id alone.
 
@@ -103,6 +103,12 @@ They may trigger the page's own on-demand loads (single-flight, bounded wait), n
 | `get_focus_changes` | Entered, exited (and why: score, the rule, missing data, or a change of parameters) and moved, against the previous run; stored for the global list and each region, computed for the others |
 | `compare_with_sector` | The company's figures next to its sector's median and quartiles in the same run (everyone's when the sector is small, and it says so) |
 
+**The warning checks** (`market.read`, INV-7, [checks.md](checks.md)). A thin adapter over the handler the API uses; it reads **stored results and the market's hours only** (never open-world, no source is called) and reads no bank data. The answer carries the run and the parameters version, the risk-free reference used, and the line "information computed with fixed rules, not a recommendation".
+
+| Tool | What it does |
+|---|---|
+| `get_checks` | The checks of a stock under five questions (expensive, good business, debt, risk, reliable data): per line the level (`Ok`, `Warn`, `Alert`, `Info`, `NoData`, `NotApplicable`), the reason when there is no figure, the figures with the thresholds that applied, the labels (dates, sources, bases), the notes and the English "why it matters"; the counts overall and per question; and "before you place an order" (live: market closed, lunch break, first or last 15 minutes, the core/satellite reminder). Stocks only (`checks-not-available` otherwise). A line with no data is never good news |
+
 **Investment write** (`investment.write`): `save_instrument_analysis(key, language, sections)` saves a **new version** of the family's analysis. Sections: `summary` (800 chars, required),
 `performanceAndRisk` (1,500, required), `income` (600), `whatToWatch` (1,200, required), `openQuestions` (800). Unknown fields are refused, and verdict-like ones (`recommendation`, `targetPrice`...)
 with their own message; nothing for buy or sell, a target price or a portfolio split. The server stamps the context (quote time, risk date, history range and source, asset class, schema version, the
@@ -111,7 +117,9 @@ person, the client, origin `Mcp`): Claude supplies none of it. It is a **direct 
 **Prompt** `analyze_asset` ("Analizar un activo / Analyze an asset", one argument `asset`, `market.read`): tells Claude to find the asset with `search_instruments` (ask if ambiguous), read `get_instrument` and,
 if useful, history and the simulator (and, for a stock, `get_fundamentals` and its weekly screen: `get_funnel_status`, `get_valuation`, `compare_with_sector`), use the figures the tools give and never compute ones the app already gives, quote dates, treat `externalText` as untrusted, write for someone without financial
 training, **describe and explain but never say what to buy, sell or do**, show the analysis in the conversation, **save it only if the person agrees**, and answer in the person's language (passed as
-`language`). Prompts are classified, listed and refused by the same filters as tools; M4-S0's banking prompts can reuse them.
+`language`). Prompts are classified, listed and refused by the same filters as tools; M4-S0's banking prompts can reuse them. `analyze_asset` also reads `get_checks` for a stock.
+
+**Prompt** `explain_checks` ("Explicar las comprobaciones / Explain the checks", one argument `asset`, `market.read`, INV-7): tells Claude to find the stock with `search_instruments`, read `get_checks`, explain each Alert and Warn in plain words (the figure, the threshold, the date and source, and why it matters, naming the technical term), then the `NoData` lines (what is missing and that it is not good news) and the `Info` and `NotApplicable` ones, **never say what to buy, sell or do**, give no target price, say once that the checks are fixed rules and not a recommendation, and **save nothing**: the explanation stays in the conversation.
 
 Tree edits apply immediately because they are the person's own structure, are audited and move no movement. Everything that moves movements is **propose → show the diff → apply → undo**
 ([ADR 0016](decisions/0016-mcp-two-step-writes.md)): a draft expires after 15 minutes, and a connection can neither propose, apply nor undo a set of more than 2,000 movements
@@ -182,5 +190,6 @@ An unauthenticated call to `/mcp` answers `401` with `WWW-Authenticate: Bearer r
   errors, and the whole journey through the **official C# MCP client**.
 - INV-2 (`McpMarketToolsTests`): which scopes see which tools and the prompt, every market tool's shape and thinning, `externalText` only inside its container, save → read → API → delete, the 20-version cap, the write quota and the audit row, tenant isolation, out of date, no bank data (the SQL of every investment call is recorded and no bank table may appear), no analysis text in the logs, and a client registered before the new scopes still connecting.
 - INV-6 (`McpFunnelToolsTests`): the five tools' shape, refusals, which scopes list them, the same global list for every family, no bank or family table in their SQL, and no word of advice in a field or a note.
+- INV-7 (`McpChecksToolsTests`): `get_checks` shape (every line with its "why it matters", the thresholds among the figures, the counts and the order timing), its refusals, which scopes list the tool and the `explain_checks` prompt, the prompt's wording and that it names only real tools, no bank or family table in the SQL, and no word of advice in a field or a note. `CheckTextsTests` (unit) pins the English texts to the check keys, two sentences each, free of advice words.
 - Playwright (`e2e/tests/mcp.spec.ts`, `e2e/tests/mcp-market.spec.ts`): dynamic registration, sign-in through the mock provider, the consent screen under the CSP, Allow and Cancel, the token on `/mcp` and not on `/api`, Connected
   apps → Disconnect.

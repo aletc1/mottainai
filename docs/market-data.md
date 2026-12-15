@@ -46,10 +46,11 @@ Keys live in Key Vault (`Market--*`, [infra.md section 12](infra.md)) or user-se
 | `Crypto` | 00:30 UTC | the same for the crypto seed |
 | `Fx` | weekdays 16:30 Europe/Berlin | the ECB rates (the whole history on the first run) |
 | `Catalogue` | Sunday 03:00 Europe/Madrid | Xetra CSV + Frankfurt CSV + seed → instruments, classes; vanished ones become inactive. **Both files or nothing**: a run on Xetra alone would retire every Frankfurt-only instrument |
-| `Warmup` | 04:00 Europe/Madrid | profile and description of the `WarmupCount` first by order |
+| `Warmup` | 04:00 Europe/Madrid | profile and description of the `WarmupCount` first by order; INV-7 adds a bounded phase that loads the daily history of up to `Market:Checks:HistoryWarmupPerRun` stocks of the focus lists, only with `AllowPersonalUseSources` on ([checks.md](checks.md) section 6) |
 | `Fundamentals` | daily 01:45 Europe/Madrid | INV-4: home symbols, market caps and company accounts (section 13) |
 | `Gleif` | Sunday 04:30 Europe/Madrid | INV-4: the issuer LEI of every stock (section 13) |
 | `Funnel` | Monday 06:00 Europe/Madrid | INV-6: the weekly screen, global rank, valuation range and focus movements, from stored data only ([funnel.md](funnel.md)) |
+| `Checks` | nightly 23:30 Europe/Madrid, and queued right after each `Funnel` run | INV-7: the warning checks of every stock, from stored data only ([checks.md](checks.md)) |
 
 Venues: XETR, BME, XPAR, XAMS, XMIL, XSWX, XLON, XNYS, XNAS, COMEX (overnight session), CRYPTO. Hours follow the venue's zone; daylight saving is handled by `MarketTimeZones` (a built-in EU and US rule when the image has no tzdata).
 
