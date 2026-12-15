@@ -144,6 +144,7 @@ export const errors = {
   'invalid-scope': 'That venue is not valid for this kind of run.',
   'invalid-symbol': 'That does not look like a Yahoo symbol.',
   'invalid-region': 'That region does not exist.',
+  'invalid-screen': 'That screen filter does not exist.',
   'invalid-sector': 'That sector does not exist.',
   'invalid-industry': 'That industry does not exist, or it belongs to another sector.',
   'no-funnel-run': 'The first screen has not been calculated yet.',

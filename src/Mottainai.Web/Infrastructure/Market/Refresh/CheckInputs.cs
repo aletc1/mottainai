@@ -61,7 +61,7 @@ public static class CheckInputs
         var instruments = await db.MarketInstruments.AsNoTracking().Where(i => idList.Contains(i.Id)).Select(i => new { i.Id, i.Key, i.Region, i.OfficialCompanyId, i.Currency }).ToListAsync(cancellationToken);
         var classifications = (await db.InstrumentClassifications.AsNoTracking().Where(c => idList.Contains(c.InstrumentId)).ToListAsync(cancellationToken)).ToDictionary(c => c.InstrumentId);
         var snapshots = (await db.FundamentalSnapshots.AsNoTracking().Where(s => s.Source == MarketSources.YahooFundamentals && idList.Contains(s.InstrumentId))
-            .Select(s => new { s.InstrumentId, s.Price, s.PriceAt, s.MarketCapCurrency }).ToListAsync(cancellationToken)).ToDictionary(s => s.InstrumentId);
+            .Select(s => new { s.InstrumentId, s.Price, s.PriceAt, s.MarketCapCurrency, s.MarketCap }).ToListAsync(cancellationToken)).ToDictionary(s => s.InstrumentId);
         var quotes = (await db.MarketQuotes.AsNoTracking().Where(q => idList.Contains(q.InstrumentId)).Select(q => new { q.InstrumentId, q.Price, q.Currency, q.MarketTime, q.FetchedAt }).ToListAsync(cancellationToken)).ToDictionary(q => q.InstrumentId);
         var risks = (await db.InstrumentRiskMetrics.AsNoTracking().Where(r => r.Basis == ReturnBasis.TotalReturn && idList.Contains(r.InstrumentId)).ToListAsync(cancellationToken)).ToDictionary(r => r.InstrumentId);
 
@@ -109,7 +109,9 @@ public static class CheckInputs
                 bars.Moves.GetValueOrDefault(i.Id),
                 volatility,
                 context.Reference,
-                flags.GetValueOrDefault(i.Id) ?? new Dictionary<string, IReadOnlyList<string>>());
+                flags.GetValueOrDefault(i.Id) ?? new Dictionary<string, IReadOnlyList<string>>(),
+                snapshot?.MarketCap,
+                snapshot?.MarketCapCurrency);
         })];
     }
 

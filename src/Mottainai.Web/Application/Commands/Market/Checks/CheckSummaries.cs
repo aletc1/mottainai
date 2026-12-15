@@ -17,7 +17,7 @@ public static class CheckSummaries
     }
 
     /// <summary>The keys of the checks that answer "can it handle its debt?": the ones a "no debt alerts" filter looks at.</summary>
-    public static readonly IReadOnlyList<string> DebtKeys = [CheckKeys.NetDebtEbitda, CheckKeys.Dilution, CheckKeys.Payout];
+    public static readonly IReadOnlyList<string> DebtKeys = [CheckKeys.NetDebtEbitda, CheckKeys.InterestCoverage, CheckKeys.Dilution, CheckKeys.Payout];
 
     public static readonly string AlertLevel = CheckLevel.Alert.ToString();
 }

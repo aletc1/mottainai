@@ -82,6 +82,13 @@ export function InstrumentCard({ instrument }: { instrument: InstrumentSummary }
             <ChecksCounts summary={instrument.checks} />
           </p>
         )}
+        {instrument.screen && (
+          <p>
+            <Badge variant="outline" aria-label={t.market.focus.explorer.screenBadgeLabel(instrument.screen)}>
+              {t.market.focus.explorer.screenBadge(instrument.screen)}
+            </Badge>
+          </p>
+        )}
         {identity && <p className="truncate text-xs text-muted-foreground tabular-nums">{identity}</p>}
       </div>
     </Link>

@@ -308,10 +308,14 @@ export const focus: Messages['market']['focus'] = {
     allSectors: 'Todos los sectores',
     allIndustries: 'Todas las industrias',
     inFocus: 'En el foco esta semana',
+    screen: 'Cumple el filtro inicial',
     noAlerts: 'Sin alertas ⛔',
     noDebtAlerts: 'Sin alertas de deuda',
     stocksOnly:
-      'Región, sector, industria y «en el foco» solo existen para las acciones: los demás tipos quedan a cero.',
+      'Región, sector, industria, «en el foco» y el filtro inicial solo existen para las acciones: los demás tipos quedan a cero.',
+    screenBadge: (s) => `Filtro inicial · ${s.met}/${s.met + s.notMet + s.noData + s.notApplicable}`,
+    screenBadgeLabel: (s) =>
+      `Filtro inicial: ${s.met} cumplidos, ${s.notMet} no cumplidos, ${s.noData} sin datos${s.notApplicable > 0 ? `, ${s.notApplicable} no aplican` : ''}`,
     focusBadge: (rank) => `En el foco · n.º ${rank}`,
     focusBadgeLabel: (rank) => `En el foco esta semana, puesto ${rank}`
   }

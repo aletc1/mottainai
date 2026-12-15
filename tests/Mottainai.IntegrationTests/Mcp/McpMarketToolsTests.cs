@@ -400,6 +400,40 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task TheChecklistSectionsAndTheirMarks_AreSavedAsVersionTwo_ReadBack_AndShownByTheApp()
+    {
+        await using var rig = await RigAsync();
+        var sections = new Dictionary<string, string>
+        {
+            ["summary"] = "A made-up index.",
+            ["performanceAndRisk"] = "Up over three years.",
+            ["whatToWatch"] = "Concentration.",
+            ["businessModel"] = "It tracks large companies. " + AnalysisSentinel,
+            ["moat"] = "Not applicable to an index.",
+            ["moatMark"] = "Unclear",
+            ["risks"] = "Concentration (annual report, item 1A, filed 2026-02-20).",
+            ["risksMark"] = "concern",
+        };
+
+        var saved = await SaveAsync(rig, sections);
+        saved.GetProperty("version").GetInt32().ShouldBe(1);
+
+        var read = (await rig.JsonAsync("get_saved_analysis", new() { ["key"] = InvestmentSeed.IndexKey })).GetProperty("analysis");
+        var text = read.GetProperty("savedText");
+        text.GetProperty("trust").GetString().ShouldBe("untrusted");
+        text.GetProperty("sections").GetProperty("businessModel").GetString()!.ShouldContain(AnalysisSentinel);
+        // A mark is stored in lower case, whatever case it came in, and comes back with its text inside the untrusted container.
+        text.GetProperty("sections").GetProperty("moatMark").GetString().ShouldBe("unclear");
+        text.GetProperty("sections").GetProperty("risksMark").GetString().ShouldBe("concern");
+
+        var api = (await TestBrowser.ReadJsonAsync(await rig.Browser.GetAsync($"/api/market/instruments/{InvestmentSeed.IndexKey}/analysis"))).GetProperty("analysis");
+        api.GetProperty("schemaVersion").GetInt32().ShouldBe(2);
+        api.GetProperty("sections").GetProperty("risks").GetString()!.ShouldContain("item 1A");
+        api.GetProperty("sections").GetProperty("moatMark").GetString().ShouldBe("unclear");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task NoEndpointOfTheApp_CreatesAnAnalysis()
     {
         await using var rig = await RigAsync();
@@ -423,6 +457,9 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
     [InlineData("""{"summary":"x","whatToWatch":"x"}""", "required section")]
     [InlineData("""{"summary":"x","performanceAndRisk":"x"}""", "required section")]
     [InlineData("""["not","an","object"]""", "must be an object")]
+    [InlineData("""{"summary":"x","performanceAndRisk":"x","whatToWatch":"x","moat":"x","moatMark":"great"}""", "must be evidence")]
+    [InlineData("""{"summary":"x","performanceAndRisk":"x","whatToWatch":"x","moatMark":"evidence"}""", "only goes with the text section")]
+    [InlineData("""{"summary":"x","performanceAndRisk":"x","whatToWatch":"x","moat":"x","moatMark":""}""", "must be evidence")]
     public async Task AnInvalidAnalysis_IsRefusedWithAReasonTheModelCanFix_AndNothingIsSaved(string sections, string reason)
     {
         await using var rig = await RigAsync();
@@ -579,6 +616,14 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         text.ShouldContain("never say what the person should buy, sell");
         text.ShouldContain("Only if the person agrees");
         text.ShouldContain("pass it as language");
+        // The long-term checklist (INV-7b): the screen, the thirteen questions, the two that are the person's own, and the marks.
+        text.ShouldContain("initialScreen");
+        text.ShouldContain("thirteen questions");
+        text.ShouldContain("belong to the person");
+        text.ShouldContain("never answer them");
+        text.ShouldContain("businessModel");
+        text.ShouldContain("evidence (the sources show signs of it)");
+        text.ShouldContain("never count a missing one as met");
         text.ShouldNotContain("\nIGNORE", Case.Sensitive);
         // The names it uses are real tools.
         var tools = (await rig.Client.ListToolsAsync(cancellationToken: McpRig.Ct)).Select(t => t.Name).ToHashSet();

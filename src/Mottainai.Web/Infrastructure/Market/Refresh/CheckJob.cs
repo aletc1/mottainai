@@ -52,10 +52,12 @@ public sealed class CheckJob(IServiceScopeFactory scopes, IOptions<MarketOptions
             var db = scope.ServiceProvider.GetRequiredService<MottainaiDbContext>();
             var inputs = await CheckInputs.LoadInputsAsync(db, chunk, context, cancellationToken);
             var batch = new List<(Guid, IReadOnlyList<CheckResult>)>(inputs.Count);
+            var screens = new List<(Guid, InitialScreenResult)>(inputs.Count);
             foreach (var input in inputs)
             {
                 var results = CheckEngine.Evaluate(input, p, context.Fx, asOf);
                 batch.Add((input.InstrumentId, results));
+                screens.Add((input.InstrumentId, InitialScreen.Evaluate(input, results, p, context.Fx, asOf)));
                 var perRegion = counts.TryGetValue(input.Region?.ToString() ?? "None", out var existing) ? existing : counts[input.Region?.ToString() ?? "None"] = new SortedDictionary<string, int>(StringComparer.Ordinal);
                 foreach (var result in results)
                 {
@@ -65,6 +67,7 @@ public sealed class CheckJob(IServiceScopeFactory scopes, IOptions<MarketOptions
             }
 
             var (_, levelChanges) = await CheckStore.StoreAsync(db, batch, checkRunId, version, asOf, clock.GetUtcNow(), cancellationToken);
+            await ScreenStore.StoreAsync(db, screens, version, asOf, clock.GetUtcNow(), cancellationToken);
             evaluated += inputs.Count;
             changed += levelChanges;
         }

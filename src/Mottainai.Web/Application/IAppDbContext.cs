@@ -110,6 +110,8 @@ public interface IAppDbContext
 
     DbSet<MarketInstrumentCheck> InstrumentChecks { get; }
 
+    DbSet<MarketInstrumentScreen> InstrumentScreens { get; }
+
     DbSet<MarketCheckChange> CheckChanges { get; }
 
     DbSet<MarketCheckReferenceRate> CheckReferenceRates { get; }

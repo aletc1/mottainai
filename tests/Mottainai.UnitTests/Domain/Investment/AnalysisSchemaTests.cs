@@ -125,5 +125,92 @@ public class AnalysisSchemaTests
     public void TheLanguageIsACode(string? language, bool valid) => AnalysisSchema.IsValidLanguage(language).ShouldBe(valid);
 
     [Fact]
+    public void Version2_IsASupersetOfVersion1_AndRowsOfVersion1KeepReading()
+    {
+        AnalysisSchema.CurrentVersion.ShouldBe(2);
+        // Everything valid before the checklist sections is valid now, in the same shape.
+        AnalysisSchema.Validate(Json(Valid)).IsValid.ShouldBeTrue();
+        AnalysisSchema.Sections.Take(5).Select(s => s.Name).ShouldBe(["summary", "performanceAndRisk", "income", "whatToWatch", "openQuestions"]);
+        AnalysisSchema.Sections.Where(s => s.Required).Select(s => s.Name).ShouldBe(["summary", "performanceAndRisk", "whatToWatch"]);
+    }
+
+    [Fact]
+    public void TheChecklistSections_AreOptional_KeepTheDeclaredOrder_AndEveryOneIsAPlainString()
+    {
+        var result = AnalysisSchema.Validate(Json("""{"risksMark":"concern","risks":"R.","moat":"M.","summary":"S.","performanceAndRisk":"P.","whatToWatch":"W.","businessModel":"B.","growthRunway":"G.","capitalAllocation":"C."}"""));
+
+        result.IsValid.ShouldBeTrue();
+        result.Sections!.Keys.ShouldBe(["summary", "performanceAndRisk", "whatToWatch", "businessModel", "moat", "growthRunway", "capitalAllocation", "risks", "risksMark"]);
+        result.Sections.Values.ShouldAllBe(v => v.Length > 0);
+    }
+
+    [Theory]
+    [InlineData("businessModel", 800)]
+    [InlineData("moat", 800)]
+    [InlineData("growthRunway", 800)]
+    [InlineData("capitalAllocation", 800)]
+    [InlineData("risks", 1_200)]
+    public void AChecklistSectionOverItsLimit_IsRefused_AndOneAtTheLimitIsKept(string section, int limit)
+    {
+        string Body(int length) => JsonSerializer.Serialize(new Dictionary<string, string> { ["summary"] = "s", ["performanceAndRisk"] = "p", ["whatToWatch"] = "w", [section] = new string('x', length) });
+
+        AnalysisSchema.Validate(Json(Body(limit))).IsValid.ShouldBeTrue();
+        var over = AnalysisSchema.Validate(Json(Body(limit + 1)));
+        over.Code.ShouldBe("analysis-section-too-long");
+        over.Detail.ShouldBe(section);
+    }
+
+    [Theory]
+    [InlineData("evidence")]
+    [InlineData("concern")]
+    [InlineData("unclear")]
+    [InlineData("Evidence")]
+    [InlineData(" CONCERN ")]
+    public void AMark_IsOneOfThreeWords_InAnyCase_AndIsStoredInLowerCase(string mark)
+    {
+        var result = AnalysisSchema.Validate(Json($$"""{"summary":"s","performanceAndRisk":"p","whatToWatch":"w","moat":"m","moatMark":"{{mark}}"}"""));
+
+        result.IsValid.ShouldBeTrue();
+        result.Sections!["moatMark"].ShouldBe(mark.Trim().ToLowerInvariant());
+    }
+
+    [Theory]
+    [InlineData("good")]
+    [InlineData("buy")]
+    [InlineData("evidence, concern")]
+    [InlineData("")]
+    [InlineData("10")]
+    public void AMarkThatIsNotOneOfThem_IsRefused_NamingItsSection(string mark)
+    {
+        var result = AnalysisSchema.Validate(Json($$"""{"summary":"s","performanceAndRisk":"p","whatToWatch":"w","moat":"m","moatMark":"{{mark}}"}"""));
+
+        result.Code.ShouldBe("analysis-mark-invalid");
+        result.Detail.ShouldBe("moatMark");
+    }
+
+    [Theory]
+    [InlineData("businessModelMark")]
+    [InlineData("moatMark")]
+    [InlineData("growthRunwayMark")]
+    [InlineData("capitalAllocationMark")]
+    [InlineData("risksMark")]
+    public void AMark_NeedsItsOwnText(string mark)
+    {
+        var result = AnalysisSchema.Validate(Json($$"""{"summary":"s","performanceAndRisk":"p","whatToWatch":"w","{{mark}}":"evidence"}"""));
+
+        result.Code.ShouldBe("analysis-mark-without-text");
+        result.Detail.ShouldBe(mark);
+    }
+
+    [Fact]
+    public void ANullMark_IsLeftOut_AndNoSectionNameReadsAsAVerdict()
+    {
+        AnalysisSchema.Validate(Json("""{"summary":"s","performanceAndRisk":"p","whatToWatch":"w","moat":"m","moatMark":null}""")).Sections!.ContainsKey("moatMark").ShouldBeFalse();
+        // The names of the sections would be refused as unknown fields if they read as advice; none does.
+        string[] words = ["recommend", "verdict", "buy", "sell", "hold", "target", "allocationadvice", "portfolio", "rating", "advice", "signal", "score"];
+        AnalysisSchema.Sections.Select(s => s.Name.ToLowerInvariant()).ShouldAllBe(name => !words.Any(name.Contains));
+    }
+
+    [Fact]
     public void TheValidFixtureIsValid() => AnalysisSchema.Validate(Json(Valid)).IsValid.ShouldBeTrue();
 }

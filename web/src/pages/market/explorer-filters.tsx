@@ -53,6 +53,11 @@ function Controls({
           onClick={() => onChange({ ...filters, inFocus: !filters.inFocus })}
         />
         <FilterChip
+          active={filters.screen}
+          label={f.explorer.screen}
+          onClick={() => onChange({ ...filters, screen: !filters.screen })}
+        />
+        <FilterChip
           active={filters.noAlerts}
           label={f.explorer.noAlerts}
           onClick={() => onChange({ ...filters, noAlerts: !filters.noAlerts })}

@@ -19,12 +19,33 @@ internal static class CheckData
     public static List<MarketFundamentalYear> Years(int count = 5, Action<MarketFundamentalYear>? tweak = null) =>
         FunnelData.Years(count, y =>
         {
-            y.SetFigure(FundamentalFigures.Revenue, 1000m);
+            // A healthy, growing company (2021 to 2025): revenue +100 a year at a 10 % operating margin, a 14 % net margin, earnings per share up 11 % a year, free cash flow 40 to 80 (the latest
+            // year is the funnel's 80), equity 500 and interest of 10. Tests that need a flat series start from <see cref="Flat"/>.
+            var k = y.FiscalYear - 2021;
+            var revenue = 1000m + 100m * k;
+            y.SetFigure(FundamentalFigures.Revenue, revenue);
+            y.SetFigure(FundamentalFigures.OperatingIncome, revenue / 10m);
+            y.SetFigure(FundamentalFigures.NetIncome, revenue * 0.14m);
+            y.SetFigure(FundamentalFigures.FreeCashFlow, 40m + 10m * k);
+            y.SetFigure(FundamentalFigures.Equity, 500m);
+            y.SetFigure(FundamentalFigures.InterestExpense, 10m);
+            if (y.FiscalYear == 2021)
+            {
+                y.SetFigure(FundamentalFigures.EpsDiluted, 0.85m);
+            }
+
             // Official accounts by default (filed two months after the year ended): a Yahoo year adds notes and is aged from its period end.
             y.Source = "sec";
             y.FiledOn = y.PeriodEnd.AddDays(60);
             tweak?.Invoke(y);
         });
+
+    /// <summary>A flat series for the tests of the margin trend: revenue 1,000 and operating income 100 every year, so a test sets one year's operating income and reads the margin.</summary>
+    public static void Flat(MarketFundamentalYear y)
+    {
+        y.SetFigure(FundamentalFigures.Revenue, 1000m);
+        y.SetFigure(FundamentalFigures.OperatingIncome, 100m);
+    }
 
     public static ValuationRange Range(decimal baseValue = 12m, decimal optimistic = 15m) =>
         new(null, "EUR", 1.3m, "reported", 5, "own", new ValuationScenario(0.02m, 10m, 1.4m, 9m), new ValuationScenario(0.07m, 15m, 1.8m, baseValue), new ValuationScenario(0.12m, 20m, 2.3m, optimistic), 10m, 0.2m, 0.22m, 0.02m, "withinRange");
@@ -39,7 +60,7 @@ internal static class CheckData
         tweak?.Invoke(m);
 
         return new CheckInput(
-            Guid.CreateVersion7(), "stock-1", m.Region, m.RegionRanked, m.Sector, m.Industry, m.Origin, m.Years, m.Price, m.PriceCurrency, m.PriceAt, m.Funnel, m.Closes, m.Risk, m.Moves, m.RegionVolatility, m.Reference, m.Flags);
+            Guid.CreateVersion7(), "stock-1", m.Region, m.RegionRanked, m.Sector, m.Industry, m.Origin, m.Years, m.Price, m.PriceCurrency, m.PriceAt, m.Funnel, m.Closes, m.Risk, m.Moves, m.RegionVolatility, m.Reference, m.Flags, m.MarketCap, m.MarketCapCurrency);
     }
 
     public static CheckResult Check(CheckInput input, string key, CheckParameters? p = null, FxTable? fx = null) =>
@@ -80,5 +101,10 @@ internal static class CheckData
         public CheckReference? Reference { get; set; }
 
         public IReadOnlyDictionary<string, IReadOnlyList<string>> Flags { get; set; } = new Dictionary<string, IReadOnlyList<string>>();
+
+        /// <summary>Ten billion US dollars: over the initial screen's floor with no exchange rate needed.</summary>
+        public decimal? MarketCap { get; set; } = 10_000_000_000m;
+
+        public string? MarketCapCurrency { get; set; } = "USD";
     }
 }

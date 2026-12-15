@@ -1,5 +1,6 @@
 import type { Messages } from '../types';
 import type { CheckFacts } from '@/pages/market/checks/check-facts';
+import { checklist } from './marketChecklist';
 
 /** «6 bien · 2 sin datos · 1 no aplica»: las cuentas por separado, nunca sumadas. */
 function collapsedCounts(ok: number, noData: number, notApplicable: number) {
@@ -12,6 +13,7 @@ function collapsedCounts(ok: number, noData: number, notApplicable: number) {
 
 /** Las comprobaciones de una acción (INV-7): información general calculada con reglas fijas, nunca un veredicto. */
 export const checks: Messages['market']['checks'] = {
+  checklist,
   title: 'Comprobaciones',
   info: 'Comprobaciones breves, en lenguaje llano, que un código calcula igual para todas las acciones a partir de datos guardados: si está cara, si es un buen negocio, si puede con su deuda, si es arriesgada y si los datos son fiables. Solo cuentan cuántas están bien, en aviso o en alerta: no hay una nota global y son información general sobre la acción.',
   summary: (alerts, warnings, ok, noData) =>
@@ -90,6 +92,7 @@ export const checks: Messages['market']['checks'] = {
   questions: {
     expensive: '¿Está cara?',
     business: '¿Es un buen negocio?',
+    growth: '¿Está creciendo?',
     debt: '¿Puede con su deuda?',
     risk: '¿Es arriesgada?',
     data: '¿Son fiables los datos?'
@@ -128,7 +131,20 @@ export const checks: Messages['market']['checks'] = {
       'no-shares': 'Sin datos: no hay un número de acciones comparable en los dos años.',
       'no-dividend-data': 'Sin datos: no hay dividendos pagados.',
       'no-fcf': 'Sin datos: no hay flujo de caja libre.',
-      'few-region-peers': 'Sin datos: hay pocas acciones de su región con histórico guardado con las que comparar.'
+      'few-region-peers': 'Sin datos: hay pocas acciones de su región con histórico guardado con las que comparar.',
+      'no-equity': 'Sin datos: no hay patrimonio neto.',
+      'negative-equity':
+        'Sin datos: el patrimonio neto no es positivo, así que una rentabilidad sobre él llevaría a engaño.',
+      'no-operating-income': 'Sin datos: no hay resultado operativo.',
+      'no-net-income': 'Sin datos: no hay beneficio neto.',
+      'invested-capital-not-positive': 'Sin datos: el capital invertido (patrimonio más deuda neta) no es positivo.',
+      'non-positive-base': 'Sin datos: el primer año de la serie no es positivo, así que no hay tasa de crecimiento.',
+      'growth-not-positive': 'Sin datos: el beneficio por acción no ha crecido, así que no hay PEG.',
+      'fcf-not-positive': 'Sin datos: el flujo de caja libre no es positivo.',
+      'no-interest-expense': 'Sin datos: no hay intereses pagados.',
+      'no-market-cap': 'Sin datos: no hay capitalización bursátil.',
+      'no-fx': 'Sin datos: no hay tipo de cambio para pasarla a dólares.',
+      'no-figure': 'Sin datos: no hay la cifra en la que se apoya.'
     };
     const valuation: Record<string, string> = {
       'no-eps': 'no hay beneficio por acción',
@@ -348,6 +364,149 @@ export const checks: Messages['market']['checks'] = {
           : `El precio tiene ${f.n.days} días (${f.date(f.s.date)}; alerta pasados ${f.n.alert}).`;
       },
       why: 'Un precio antiguo hace que las cifras construidas sobre él (valoración, rentabilidad, movimientos) describan un mercado que ya ha cambiado. Un precio de la última sesión o de la anterior es suficientemente actual para esto.'
+    },
+    'pe-band': {
+      name: 'PER dentro de su banda habitual',
+      sentence: (f: CheckFacts) => {
+        const pe = f.num(f.n.pe);
+        if (f.level === 'Ok')
+          return `El PER es ${pe} (${f.s.year}), dentro de la banda habitual de ${f.num(f.n.low, 0)} a ${f.num(f.n.high, 0)}.`;
+        if (f.n.pe < f.n.low)
+          return `El PER es ${pe} (${f.s.year}), por debajo de ${f.num(f.n.low, 0)}: un PER muy bajo suele indicar que el mercado espera que caigan los beneficios.`;
+        if (f.level === 'Warn')
+          return `El PER es ${pe} (${f.s.year}), por encima de ${f.num(f.n.high, 0)}: el precio ya cuenta con un crecimiento que todavía no ha ocurrido.`;
+        return `El PER es ${pe} (${f.s.year}), por encima de ${f.num(f.n.alert, 0)}.`;
+      },
+      why: 'El PER (precio entre beneficio por acción) es el precio dividido por el beneficio por acción de un año. Un PER muy alto pide pagar por un crecimiento que aún no ha ocurrido, mientras que uno muy bajo suele indicar que el mercado espera que los beneficios caigan.'
+    },
+    peg: {
+      name: 'PEG, con el crecimiento pasado',
+      sentence: (f: CheckFacts) =>
+        `El PEG es ${f.num(f.n.peg, 2)}: un PER de ${f.num(f.n.pe)} entre un crecimiento del beneficio del ${f.pct(f.n.growth)} anual (${f.n.years} años, ${f.s.firstYear}–${f.s.lastYear}). El crecimiento es el pasado, no una previsión.`,
+      why: 'El PEG relaciona el PER con el crecimiento anual del beneficio por acción. Aquí el crecimiento es el pasado, no una previsión, así que es solo una referencia: un PEG cercano o inferior a 1 suele leerse como un precio acorde con el crecimiento.'
+    },
+    'p-fcf': {
+      name: 'Precio sobre flujo de caja libre',
+      sentence: (f: CheckFacts) =>
+        `El precio es ${f.num(f.n.ratio)} veces el flujo de caja libre por acción de ${f.s.year}: una rentabilidad por flujo de caja libre del ${f.pct(f.n.yield)}.`,
+      why: 'El precio sobre flujo de caja libre muestra cuántos euros se pagan por cada euro de caja que la empresa genera en un año, y su inverso es la rentabilidad por flujo de caja libre. Le afectan menos las decisiones contables que al PER.'
+    },
+    roic: {
+      name: 'Rentabilidad del capital invertido (ROIC)',
+      sentence: (f: CheckFacts) => {
+        const value = f.pct(f.n.value);
+        const tax =
+          f.s.taxBasis === 'notional'
+            ? ` El tipo de impuestos (${f.pct(f.n.taxRate, 0)}) es una suposición, no el de la empresa.`
+            : ` Tipo de impuestos: ${f.pct(f.n.taxRate)}, el de la propia empresa.`;
+        const very = f.notes.includes('very-high')
+          ? ` Es muy alto (por encima del ${f.pct(f.n.veryHigh, 0)}): queda por ver si se mantiene.`
+          : '';
+        if (f.level === 'Ok')
+          return `El ROIC fue del ${value} en ${f.s.year}, al menos el ${f.pct(f.n.ok, 0)}.${very}${tax}`;
+        if (f.level === 'Warn')
+          return `El ROIC fue del ${value} en ${f.s.year}, entre el ${f.pct(f.n.warn, 0)} y el ${f.pct(f.n.ok, 0)}.${tax}`;
+        return `El ROIC fue del ${value} en ${f.s.year}, por debajo del ${f.pct(f.n.warn, 0)}.${tax}`;
+      },
+      why: 'La rentabilidad del capital invertido (ROIC) es el resultado operativo después de impuestos dividido por el dinero invertido en el negocio, que es el patrimonio más la deuda neta. Una rentabilidad muy superior al coste de ese capital significa que cada euro invertido crea valor, y es lo que permite crecer reinvirtiendo.'
+    },
+    'roic-years': {
+      name: 'Años con un buen ROIC',
+      sentence: (f: CheckFacts) => {
+        const assumed = f.notes.includes('notional-tax') ? ' (con el tipo de impuestos supuesto en algunos años)' : '';
+        return f.level === 'Ok'
+          ? `${f.n.good} de los últimos ${f.n.known} años tuvieron un ROIC del ${f.pct(f.n.threshold, 0)} o más${assumed}.`
+          : `Solo ${f.n.good} de los últimos ${f.n.known} años tuvieron un ROIC del ${f.pct(f.n.threshold, 0)} o más${assumed}.`;
+      },
+      why: 'Esta línea cuenta en cuántos de los últimos años la rentabilidad del capital invertido fue al menos del 12 %. Una rentabilidad alta un año puede ser suerte, pero mantenerla año tras año apunta a una ventaja duradera.'
+    },
+    roe: {
+      name: 'Rentabilidad sobre fondos propios (ROE)',
+      sentence: (f: CheckFacts) => {
+        const value = f.pct(f.n.value);
+        const debt = f.notes.includes('leverage-inflated')
+          ? ' Se apoya en mucha deuda, que puede inflar la cifra.'
+          : '';
+        if (f.level === 'Ok') return `El ROE fue del ${value} en ${f.s.year}, al menos el ${f.pct(f.n.ok, 0)}.${debt}`;
+        if (f.level === 'Warn')
+          return `El ROE fue del ${value} en ${f.s.year}, entre el ${f.pct(f.n.warn, 0)} y el ${f.pct(f.n.ok, 0)}.${debt}`;
+        return `El ROE fue del ${value} en ${f.s.year}, por debajo del ${f.pct(f.n.warn, 0)}.${debt}`;
+      },
+      why: 'La rentabilidad sobre fondos propios (ROE) es el beneficio neto dividido por el patrimonio de los accionistas. Una cifra muy alta puede venir de mucha deuda y no de un buen negocio, así que se lee junto con las líneas de deuda.'
+    },
+    'net-margin': {
+      name: 'Margen neto',
+      sentence: (f: CheckFacts) => {
+        const value = f.pct(f.n.value);
+        if (f.level === 'Ok') return `El margen neto fue del ${value} en ${f.s.year}, al menos el ${f.pct(f.n.ok, 0)}.`;
+        if (f.level === 'Warn')
+          return `El margen neto fue del ${value} en ${f.s.year}, por debajo del ${f.pct(f.n.ok, 0)}.`;
+        return `La empresa tuvo pérdidas en ${f.s.year}: un margen neto del ${value}.`;
+      },
+      why: 'El margen neto es el beneficio neto dividido por los ingresos: cuánto de cada euro vendido queda para los accionistas. Se compara con los competidores del mismo sector, porque los márgenes normales son muy distintos entre un supermercado y una empresa de software.'
+    },
+    'revenue-cagr': {
+      name: 'Crecimiento de los ingresos',
+      sentence: (f: CheckFacts) => {
+        const span = `${f.n.years} años, ${f.s.firstYear}–${f.s.lastYear}`;
+        if (f.reason === 'latest-not-positive')
+          return `Los ingresos no son positivos en ${f.s.lastYear}, así que no se puede medir su crecimiento (${span}).`;
+        if (f.level === 'Ok')
+          return `Los ingresos crecieron un ${f.pct(f.n.rate)} al año (${span}), al menos el ${f.pct(f.n.good, 0)}.`;
+        if (f.level === 'Warn')
+          return `Los ingresos crecieron un ${f.pct(f.n.rate)} al año (${span}), por debajo del ${f.pct(f.n.good, 0)}.`;
+        return `Los ingresos cayeron un ${f.pct(Math.abs(f.n.rate))} al año (${span}).`;
+      },
+      why: 'El crecimiento de los ingresos es la tasa anual compuesta (TACC) a la que crecieron las ventas en los últimos años. Un negocio cuyas ventas suben cada año tiene margen para ganar más, mientras que unas ventas que se reducen hacen más difícil que el beneficio crezca.'
+    },
+    'eps-cagr': {
+      name: 'Crecimiento del beneficio por acción',
+      sentence: (f: CheckFacts) => {
+        const span = `${f.n.years} años, ${f.s.firstYear}–${f.s.lastYear}`;
+        if (f.reason === 'latest-not-positive')
+          return `El beneficio por acción no es positivo en ${f.s.lastYear}, tras ser positivo en ${f.s.firstYear} (${span}).`;
+        if (f.level === 'Ok')
+          return `El beneficio por acción creció un ${f.pct(f.n.rate)} al año (${span}), al menos el ${f.pct(f.n.good, 0)}.`;
+        if (f.level === 'Warn')
+          return `El beneficio por acción creció un ${f.pct(f.n.rate)} al año (${span}), por debajo del ${f.pct(f.n.good, 0)}.`;
+        return `El beneficio por acción cayó un ${f.pct(Math.abs(f.n.rate))} al año (${span}).`;
+      },
+      why: 'El crecimiento del beneficio por acción es la tasa anual compuesta a la que creció el beneficio que le corresponde a cada acción. Es el crecimiento que llega al accionista, una vez tenido en cuenta el efecto de las acciones nuevas o de las recompras.'
+    },
+    'fcf-per-share-cagr': {
+      name: 'Crecimiento del flujo de caja libre por acción',
+      sentence: (f: CheckFacts) => {
+        const span = `${f.n.years} años, ${f.s.firstYear}–${f.s.lastYear}`;
+        if (f.reason === 'latest-not-positive')
+          return `El flujo de caja libre por acción no es positivo en ${f.s.lastYear}, tras ser positivo en ${f.s.firstYear} (${span}).`;
+        if (f.level === 'Ok') return `El flujo de caja libre por acción creció un ${f.pct(f.n.rate)} al año (${span}).`;
+        return `El flujo de caja libre por acción no creció: ${f.signed(f.n.rate)} al año (${span}).`;
+      },
+      why: 'El flujo de caja libre por acción es el dinero que queda tras invertir en el negocio, dividido por el número de acciones. Su crecimiento muestra si la caja que genera la empresa crece más deprisa que su número de acciones.'
+    },
+    'sales-vs-profit': {
+      name: 'Ventas frente a beneficio',
+      sentence: (f: CheckFacts) => {
+        if (f.reason === 'profit-not-positive')
+          return `Los ingresos crecieron un ${f.pct(f.n.revenueRate)} al año en ${f.n.years} años, pero el beneficio neto no es positivo al final.`;
+        if (f.level === 'Warn')
+          return `Los ingresos crecieron un ${f.pct(f.n.revenueRate)} al año mientras el beneficio neto caía un ${f.pct(Math.abs(f.n.profitRate ?? 0))} al año, en ${f.n.years} años.`;
+        return `Las ventas y el beneficio neto no van en sentidos opuestos en ${f.n.years} años: ingresos ${f.signed(f.n.revenueRate)} al año, beneficio neto ${f.signed(f.n.profitRate ?? 0)} al año.`;
+      },
+      why: 'Esta línea compara el crecimiento de las ventas con el del beneficio neto en los mismos años. Una empresa cuyas ventas suben cada año mientras sus ganancias bajan merece una mirada más atenta a sus costes y a sus precios.'
+    },
+    'interest-coverage': {
+      name: 'Cobertura de intereses',
+      sentence: (f: CheckFacts) => {
+        if (f.reason === 'no-interest-cost') return `No pagó intereses en ${f.s.year}.`;
+        const times = f.num(f.n.ratio);
+        if (f.level === 'Ok')
+          return `El resultado operativo cubre los intereses ${times} veces (${f.s.year}), al menos ${f.num(f.n.ok, 0)}.`;
+        if (f.level === 'Warn')
+          return `El resultado operativo cubre los intereses ${times} veces (${f.s.year}), menos de ${f.num(f.n.ok, 0)}.`;
+        return `El resultado operativo cubre los intereses solo ${times} veces (${f.s.year}), menos de ${f.num(f.n.alert, 0)}.`;
+      },
+      why: 'La cobertura de intereses es el resultado operativo dividido por los intereses pagados por la deuda. Cuanto más baja, menos margen hay para pagar los intereses si caen los beneficios.'
     },
     origin: {
       name: 'Origen de los datos',

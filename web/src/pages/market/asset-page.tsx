@@ -75,7 +75,13 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
   const renderBlock = (block: PageBlock) => {
     switch (block) {
       case 'checks':
-        return <ChecksBlock instrumentKey={instrumentKey} blocks={detail.blocks} />;
+        return (
+          <ChecksBlock
+            instrumentKey={instrumentKey}
+            blocks={detail.blocks}
+            reference={detail.header.isin ?? detail.header.ticker ?? instrumentKey}
+          />
+        );
       case 'funnel':
         return <FunnelBlock instrumentKey={instrumentKey} />;
       case 'chart':

@@ -193,7 +193,17 @@ export const market: Messages['market'] = {
       performanceAndRisk: 'Rentabilidad y riesgo',
       income: 'Ingresos',
       whatToWatch: 'Qué vigilar',
-      openQuestions: 'Preguntas abiertas'
+      openQuestions: 'Preguntas abiertas',
+      businessModel: 'Cómo gana dinero',
+      moat: 'Ventajas competitivas duraderas',
+      growthRunway: 'Margen para seguir creciendo',
+      capitalAllocation: 'Cómo usa el capital',
+      risks: 'Riesgos para el negocio'
+    },
+    marks: {
+      evidence: 'Las fuentes muestran indicios de ello',
+      concern: 'Las fuentes muestran una preocupación',
+      unclear: 'Las fuentes no lo aclaran'
     },
     outOfDateAge: 'Este análisis tiene más de 90 días. Para actualizarlo, pídeselo a Claude:',
     outOfDateClass: 'El tipo de activo cambió después de escribir este análisis. Para actualizarlo, pídeselo a Claude:',
@@ -412,7 +422,9 @@ export const market: Messages['market'] = {
         dividendsPaid: 'Dividendos pagados',
         totalAssets: 'Activos totales',
         equity: 'Patrimonio neto',
-        interestExpense: 'Gastos financieros'
+        interestExpense: 'Gastos financieros',
+        pretaxIncome: 'Resultado antes de impuestos',
+        incomeTaxExpense: 'Impuesto sobre beneficios'
       } as Record<string, string>,
       caption: 'Cuentas oficiales por fuente y región de origen',
       source: 'Fuente',

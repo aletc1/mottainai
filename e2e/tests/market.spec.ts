@@ -305,6 +305,7 @@ test('a stock page opens with the checks: five questions, no verdict, and a miss
   for (const question of [
     'Is it expensive?',
     'Is it a good business?',
+    'Is it growing?',
     'Can it handle its debt?',
     'Is it risky?',
     'Is the data reliable?'
@@ -326,6 +327,20 @@ test('a stock page opens with the checks: five questions, no verdict, and a miss
 
   await page.locator('[data-check="net-debt-ebitda"]').getByText('Why does it matter?').click();
   await expect(page.getByText(/Net debt over EBITDA is how many years/)).toBeVisible();
+  await expectAccessible(page);
+
+  // The long-term checklist: the five key indicators, the nine criteria of the initial screen counted apart, and the thirteen questions.
+  await page.getByRole('tab', { name: 'Long-term checklist' }).click();
+  await expect(page.getByTestId('checklist')).toBeVisible();
+  await expect(page.locator('[data-indicator]')).toHaveCount(5);
+  await expect(page.locator('[data-screen]')).toHaveCount(9);
+  await expect(page.getByTestId('screen-summary')).toHaveText(/^Meets \d+ of 9/);
+  await expect(page.locator('[data-item]')).toHaveCount(13);
+  // A question opens on its own, and the ones only a person can answer say so and store nothing.
+  await page.locator('[data-item="business-model"] summary').click();
+  await expect(
+    page.locator('[data-item="business-model"]').getByText('This one is for you to answer: nothing is stored about it.')
+  ).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -374,7 +389,16 @@ test('a bank gets "does not apply" on debt, cash flow and margins, and the admin
 
   await page.goto('/market/XX0000000004');
   await page.getByRole('button', { name: SHOW_FOLDED }).click();
-  for (const key of ['net-debt-ebitda', 'fcf-years', 'payout', 'margin-trend']) {
+  for (const key of [
+    'net-debt-ebitda',
+    'fcf-years',
+    'payout',
+    'margin-trend',
+    'roic',
+    'roic-years',
+    'net-margin',
+    'interest-coverage'
+  ]) {
     await expect(page.locator(`[data-check="${key}"]`)).toHaveAttribute('data-level', 'NotApplicable');
   }
   await expect(page.locator('[data-check="net-debt-ebitda"]')).toContainText('Does not apply to banks and insurers');

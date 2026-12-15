@@ -44,3 +44,12 @@ A person's own delete from the app is the same soft delete.
   not see the new tools until it reconnects.
 - No investment tool reads bank data: the investment tools send only market and analysis requests (tested by recording the SQL).
 - If saves ever need a review step (for example for several families), the schema and the table do not change: a draft state is added in front of the same insert.
+
+## Addendum (INV-7b): schema version 2
+
+The schema grows without changing the decision. Version 2 is a **superset** of version 1 (everything valid before is valid now; rows saved as version 1 read as they did) and adds five optional text sections for the questions of the long-term checklist that only reading the annual report can answer (`businessModel`, `moat`, `growthRunway`, `capitalAllocation`, `risks`), each with an optional **mark** (`evidence`, `concern`, `unclear`) in its own section. Why this shape:
+
+- **Every section stays a plain string**, a mark included, so the validation, the storage (`sections` as a string dictionary), the untrusted container of `get_saved_analysis` and the plain-text rendering work unchanged, and the save is still additive, bounded, visible, audited and deletable.
+- **A mark describes what the sources show for one question, not the asset.** It is one of three fixed words, needs its own text, and no section or field name reads as a verdict (the same test that refuses `recommendation` or `targetPrice` covers the new names). Nothing says buy, sell, hold or "suitable".
+- **The person keeps the decision.** Two questions of the checklist (understanding how the company makes money, keeping it for ten years) are the person's: the prompt tells Claude to explain what helps and never to answer them, and the page stores nothing about them.
+- INV-9 keeps what it still owns: the weekly comment, the comparison of assets and the "out of date" rules (new report, change of stage).

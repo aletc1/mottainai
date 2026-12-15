@@ -191,7 +191,17 @@ export const market = {
       performanceAndRisk: 'Performance and risk',
       income: 'Income',
       whatToWatch: 'What to watch',
-      openQuestions: 'Open questions'
+      openQuestions: 'Open questions',
+      businessModel: 'How it makes money',
+      moat: 'Lasting competitive advantages',
+      growthRunway: 'Room to keep growing',
+      capitalAllocation: 'How capital is used',
+      risks: 'Risks to the business'
+    },
+    marks: {
+      evidence: 'The sources show signs of it',
+      concern: 'The sources show a concern',
+      unclear: 'The sources do not settle it'
     },
     outOfDateAge: 'This analysis is more than 90 days old. To update it, ask Claude:',
     outOfDateClass: 'The kind of asset changed after this analysis was written. To update it, ask Claude:',
@@ -410,7 +420,9 @@ export const market = {
         dividendsPaid: 'Dividends paid',
         totalAssets: 'Total assets',
         equity: 'Equity',
-        interestExpense: 'Interest expense'
+        interestExpense: 'Interest expense',
+        pretaxIncome: 'Pre-tax income',
+        incomeTaxExpense: 'Income tax'
       } as Record<string, string>,
       caption: 'Official accounts per source and home region',
       source: 'Source',

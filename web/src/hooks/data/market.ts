@@ -28,8 +28,18 @@ export interface InstrumentSummary {
   analysis?: { savedAt: string; outOfDate: boolean } | null;
   /** Stocks only, and only in the explorer's answers: how many of the stock's warning checks are at each level. */
   checks?: CheckSummary | null;
+  /** Stocks only, in the explorer's answers: how many of the nine criteria of the initial screen are met, not met, without data or not applicable. */
+  screen?: ScreenCounts | null;
   /** Stocks only, in the explorer's answers: the place in this week's global list "En el foco", when it is in it. */
   focus?: { rank: number; runId: string } | null;
+}
+
+/** How many of the nine criteria of the initial screen are met, not met, without data or do not apply: they add up to nine. Only counts, never a grade. */
+export interface ScreenCounts {
+  met: number;
+  notMet: number;
+  noData: number;
+  notApplicable: number;
 }
 
 export interface InstrumentPage {
@@ -239,6 +249,8 @@ export interface SearchFilters {
   sector?: string;
   industry?: string;
   inFocus?: boolean;
+  /** Meets the initial screen (INV-7b). */
+  screen?: boolean;
 }
 
 function searchPath(filters: SearchFilters, page: number, size: number) {
@@ -252,6 +264,7 @@ function searchPath(filters: SearchFilters, page: number, size: number) {
   if (filters.sector) params.set('sector', filters.sector);
   if (filters.industry) params.set('industry', filters.industry);
   if (filters.inFocus) params.set('inFocus', 'true');
+  if (filters.screen) params.set('screen', 'met');
   return `/api/market/instruments?${params}`;
 }
 
@@ -331,7 +344,24 @@ export function useSimulation(
   })[0];
 }
 
-export type AnalysisSection = 'summary' | 'performanceAndRisk' | 'income' | 'whatToWatch' | 'openQuestions';
+/** What a mark says about a question of the checklist: the sources show signs of it, show a concern, or do not settle it. It describes what was read, never the asset. */
+export type AnalysisMark = 'evidence' | 'concern' | 'unclear';
+
+/** The text sections of an analysis. The last five (schema version 2) answer questions of the long-term checklist and may each carry a mark in `<name>Mark`. */
+export type AnalysisTextSection =
+  | 'summary'
+  | 'performanceAndRisk'
+  | 'income'
+  | 'whatToWatch'
+  | 'openQuestions'
+  | 'businessModel'
+  | 'moat'
+  | 'growthRunway'
+  | 'capitalAllocation'
+  | 'risks';
+
+export type AnalysisSection =
+  AnalysisTextSection | `${'businessModel' | 'moat' | 'growthRunway' | 'capitalAllocation' | 'risks'}Mark`;
 
 /** What the app stamped when the analysis was saved (never written by Claude): the dates of the data it saw. */
 export interface AnalysisContext {
@@ -404,7 +434,7 @@ export function useDeleteInstrumentAnalysis(key: string) {
 
 /** The levels of a warning check. `NoData` is "Sin datos" and is never good news; `NotApplicable` is a check that does not apply to this company. */
 export type CheckLevel = 'Ok' | 'Warn' | 'Alert' | 'Info' | 'NoData' | 'NotApplicable';
-export type CheckQuestion = 'expensive' | 'business' | 'debt' | 'risk' | 'data';
+export type CheckQuestion = 'expensive' | 'business' | 'growth' | 'debt' | 'risk' | 'data';
 
 /** One check: the facts a sentence is made of (figures with the thresholds that applied, dates, sources, notes). The page writes the sentence. */
 export interface CheckLine {
@@ -438,6 +468,26 @@ export interface CheckSummary {
   perQuestion: Record<CheckQuestion, CheckCounts>;
 }
 
+/** What one criterion of the initial screen says. A criterion without data is never met; one that does not apply (banks and insurers on cash flow, debt and margins) is counted apart. */
+export type ScreenOutcome = 'Met' | 'NotMet' | 'NoData' | 'NotApplicable';
+
+export interface ScreenLine {
+  key: string;
+  outcome: ScreenOutcome;
+  reason: string | null;
+  /** Numbers, the threshold that applied among them. */
+  figures: Record<string, number>;
+  /** Dates and bases (`firstYear`, `lastYear`, `year`, `taxBasis`). */
+  labels: Record<string, string>;
+}
+
+/** The initial screen of a stock (INV-7b): nine criteria and their counts. Information about the stock, never an alert or a grade. */
+export interface InitialScreen {
+  counts: ScreenCounts;
+  lines: ScreenLine[];
+  computedAt: string;
+}
+
 export interface InstrumentChecks {
   key: string;
   name: string;
@@ -450,6 +500,8 @@ export interface InstrumentChecks {
   funnelRun: string | null;
   funnelAsOf: string | null;
   reference: { rate: number; label: string; asOf: string } | null;
+  /** Null until the first run (or an on-demand recompute) has computed it. */
+  screen?: InitialScreen | null;
 }
 
 /** The warning checks of a stock, from their own endpoint so the page does not wait for them. */

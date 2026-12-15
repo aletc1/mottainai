@@ -35,6 +35,9 @@ public static class YahooFundamentalsParser
         [FundamentalFigures.TotalAssets] = "TotalAssets",
         [FundamentalFigures.Equity] = "StockholdersEquity",
         [FundamentalFigures.InterestExpense] = "InterestExpense",
+        // INV-7b: the names Yahoo uses for these two are not measured yet (docs/market-data.md): a name it does not know comes back as an empty entry, which is a missing figure.
+        [FundamentalFigures.PretaxIncome] = "PretaxIncome",
+        [FundamentalFigures.IncomeTaxExpense] = "TaxProvision",
     };
 
     private static readonly string[] MinorUnits = ["GBp", "GBX", "ZAc", "ILA"];

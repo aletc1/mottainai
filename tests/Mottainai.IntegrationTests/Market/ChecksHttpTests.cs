@@ -166,6 +166,87 @@ public partial class ChecksHttpTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task TheInitialScreen_IsStoredApartFromTheChecks_AnswersWithNineCriteria_AndASecondRunWritesNothing()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        await RunBothAsync(host);
+        var member = await SignInMemberAsync(host);
+
+        var json = await TestBrowser.ReadJsonAsync(await member.GetAsync("/api/market/instruments/co-000/checks"));
+
+        var screen = json.GetProperty("screen");
+        screen.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("key").GetString()).ShouldBe(ScreenKeys.All);
+        var counts = screen.GetProperty("counts");
+        new[] { "met", "notMet", "noData", "notApplicable" }.Sum(k => counts.GetProperty(k).GetInt32()).ShouldBe(9);
+        // The seeded stocks have no history, revenue or equity: the criteria that need them are without data, and none of them is counted as met.
+        counts.GetProperty("noData").GetInt32().ShouldBeGreaterThan(0);
+        screen.GetProperty("lines").EnumerateArray().Where(l => l.GetProperty("outcome").GetString() == "NoData").ShouldAllBe(l => l.GetProperty("reason").ValueKind == JsonValueKind.String);
+
+        DateTimeOffset first;
+        await using (var db = host.Database.NewContext())
+        {
+            (await db.InstrumentScreens.CountAsync(Ct)).ShouldBe(40);
+            // A criterion is never a check: the screen's keys that are not checks do not appear among the stored ones.
+            (await db.InstrumentChecks.CountAsync(c => c.CheckKey == ScreenKeys.MarketCap || c.CheckKey == ScreenKeys.FcfPositive, Ct)).ShouldBe(0);
+            first = await db.InstrumentScreens.MaxAsync(s => s.ComputedAt, Ct);
+        }
+
+        var jobs = host.Factory.Services.GetServices<IMarketRefreshJob>().ToList();
+        await Task.Delay(50, Ct);
+        await jobs.OfType<CheckJob>().Single().RunAsync(new MarketRefreshRun { Kind = MarketRunKind.Checks, Scope = "*", Trigger = MarketRunTrigger.Admin, Status = MarketRunStatus.Running, CreatedAt = DateTimeOffset.UtcNow }, Ct);
+
+        await using (var db = host.Database.NewContext())
+        {
+            (await db.InstrumentScreens.MaxAsync(s => s.ComputedAt, Ct)).ShouldBe(first);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheExplorerFilter_MeetsTheInitialScreen_KeepsOnlyStocksWithAllNineMet_AndNeverTouchesTheAlertFilters()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        await RunBothAsync(host);
+        var member = await SignInMemberAsync(host);
+
+        // The seeded stocks lack data for some criterion, so none meets the screen yet.
+        (await TestBrowser.ReadJsonAsync(await member.GetAsync("/api/market/instruments?q=co-&type=stock&size=100&screen=met"))).GetProperty("total").GetInt32().ShouldBe(0);
+
+        Guid chosen;
+        await using (var db = host.Database.NewContext())
+        {
+            var rows = await db.InstrumentScreens.OrderBy(s => s.InstrumentId).Take(2).ToListAsync(Ct);
+            (rows[0].Met, rows[0].NotMet, rows[0].NoData, rows[0].NotApplicable) = (9, 0, 0, 0);
+            // A bank-shaped row (five met, four that do not apply) is never "met": the method is not made for banks and insurers.
+            (rows[1].Met, rows[1].NotMet, rows[1].NoData, rows[1].NotApplicable) = (5, 0, 0, 4);
+            chosen = rows[0].InstrumentId;
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var key = await ReadKeyAsync(host, chosen);
+        var filtered = await TestBrowser.ReadJsonAsync(await member.GetAsync("/api/market/instruments?q=co-&type=stock&size=100&screen=met"));
+        filtered.GetProperty("total").GetInt32().ShouldBe(1);
+        var card = filtered.GetProperty("items")[0];
+        card.GetProperty("key").GetString().ShouldBe(key);
+        card.GetProperty("screen").GetProperty("met").GetInt32().ShouldBe(9);
+
+        // The chips still add up, and another value is refused.
+        var all = await TestBrowser.ReadJsonAsync(await member.GetAsync("/api/market/instruments?q=co-&type=stock&size=100"));
+        all.GetProperty("total").GetInt32().ShouldBe(40);
+        all.GetProperty("items").EnumerateArray().Where(i => i.GetProperty("screen").ValueKind == JsonValueKind.Object).ShouldNotBeEmpty();
+        (await member.GetAsync("/api/market/instruments?screen=nonsense")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await member.GetAsync("/api/market/instruments?screen=")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    private static async Task<string> ReadKeyAsync(AuthTestHost host, Guid id)
+    {
+        await using var db = host.Database.NewContext();
+
+        return await db.MarketInstruments.Where(i => i.Id == id).Select(i => i.Key).SingleAsync(Ct);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task TheAdminSeesTheThresholdsTheCountsAndTheGaps_SetsTheReference_AndAMemberCannot()
     {
         await using var host = await AuthTestHost.CreateAsync(postgres);

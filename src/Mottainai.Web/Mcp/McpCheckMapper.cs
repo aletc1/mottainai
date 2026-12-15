@@ -26,6 +26,16 @@ public static class McpCheckMapper
             perQuestion = c.Summary.PerQuestion,
         },
         checks = c.Checks.Select(Line),
+        initialScreen = c.Screen is null ? null : new
+        {
+            met = c.Screen.Counts.Met,
+            notMet = c.Screen.Counts.NotMet,
+            noData = c.Screen.Counts.NoData,
+            notApplicable = c.Screen.Counts.NotApplicable,
+            computed = c.Screen.ComputedAt.ToString("yyyy-MM-dd'T'HH:mm'Z'", CultureInfo.InvariantCulture),
+            criteria = c.Screen.Lines.Select(l => new { criterion = l.Key, name = CheckTexts.ScreenCriteria.GetValueOrDefault(l.Key), outcome = l.Outcome, reason = l.Reason, figures = l.Figures, labels = l.Labels }),
+            note = CheckTexts.ScreenNote,
+        },
         beforeYouPlaceAnOrder = c.BeforeOrder.Select(l => new { check = l.Key, level = l.Level, figures = l.Figures, labels = l.Labels }),
         appLink = McpMarketMapper.AppLink(urls, c.Key),
         note = McpNotes.Checks,

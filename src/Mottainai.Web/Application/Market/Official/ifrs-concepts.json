@@ -47,6 +47,8 @@
   { "figure": "dividendsPaid", "period": "duration", "unit": "money", "candidates": ["ifrs-full:DividendsPaidClassifiedAsFinancingActivities", "ifrs-full:DividendsPaid"] },
   { "figure": "totalAssets", "period": "instant", "unit": "money", "candidates": ["ifrs-full:Assets"] },
   { "figure": "equity", "period": "instant", "unit": "money", "candidates": ["ifrs-full:Equity", "ifrs-full:EquityAttributableToOwnersOfParent"] },
+  { "figure": "pretaxIncome", "period": "duration", "unit": "money", "candidates": ["ifrs-full:ProfitLossBeforeTax"] },
+  { "figure": "incomeTaxExpense", "period": "duration", "unit": "money", "candidates": ["ifrs-full:IncomeTaxExpenseContinuingOperations"] },
   { "figure": "interestExpense", "period": "duration", "unit": "money", "candidates": ["ifrs-full:InterestExpense", "ifrs-full:FinanceCosts"] },
   { "figure": "publicFloat", "period": "latest", "unit": "money", "candidates": [] }
  ]

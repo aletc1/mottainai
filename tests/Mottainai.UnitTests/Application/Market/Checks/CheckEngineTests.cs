@@ -157,7 +157,7 @@ public class CheckEngineTests
     [InlineData(16, CheckLevel.Alert)]
     public void ThePriceToEarningsIsComparedWithItsOwnAverage(double price, CheckLevel expected)
     {
-        // Closes of 10 at every year-end over earnings of 0.9 to 1.3 average a P/E of about 9.2; the current one is the price over 1.3.
+        // Closes of 10 at every year-end over earnings of 0.85 to 1.3 average a P/E of about 9.4; the current one is the price over 1.3.
         var input = Input(m => m.Price = (decimal)price);
 
         Level(input, CheckKeys.PeVsHistory).ShouldBe(expected);
@@ -211,13 +211,13 @@ public class CheckEngineTests
     public void TheMarginTrend_CountsTheFallsInARow_AndIgnoresChangesWithinTheTolerance()
     {
         // Margins 10 %, 10 %, 9 %, 8 %: two falls in a row.
-        var falling = Years(4);
+        var falling = Years(4, Flat);
         falling[2].SetFigure(FundamentalFigures.OperatingIncome, 90m);
         falling[3].SetFigure(FundamentalFigures.OperatingIncome, 80m);
         Check(Input(m => m.Years = falling), CheckKeys.MarginTrend).Level.ShouldBe(CheckLevel.Warn);
 
         // Four falls: 10, 9, 8, 7, 6 %.
-        var worse = Years(5);
+        var worse = Years(5, Flat);
         for (var i = 0; i < 5; i++)
         {
             worse[i].SetFigure(FundamentalFigures.OperatingIncome, 100m - i * 10m);
@@ -228,12 +228,12 @@ public class CheckEngineTests
         alert.Figures["falls"].ShouldBe(4);
 
         // A drop of a tenth of a point is stable.
-        var steady = Years(4);
+        var steady = Years(4, Flat);
         steady[3].SetFigure(FundamentalFigures.OperatingIncome, 99m);
         Level(Input(m => m.Years = steady), CheckKeys.MarginTrend).ShouldBe(CheckLevel.Ok);
 
         // Rising after a fall is fine.
-        var recovering = Years(4);
+        var recovering = Years(4, Flat);
         recovering[1].SetFigure(FundamentalFigures.OperatingIncome, 80m);
         Level(Input(m => m.Years = recovering), CheckKeys.MarginTrend).ShouldBe(CheckLevel.Ok);
     }
@@ -332,7 +332,7 @@ public class CheckEngineTests
 
         var results = CheckEngine.Evaluate(bank, Parameters, NoRates, AsOf);
 
-        foreach (var key in new[] { CheckKeys.NetDebtEbitda, CheckKeys.FcfYears, CheckKeys.Payout, CheckKeys.MarginTrend })
+        foreach (var key in new[] { CheckKeys.NetDebtEbitda, CheckKeys.FcfYears, CheckKeys.Payout, CheckKeys.MarginTrend, CheckKeys.Roic, CheckKeys.RoicYears, CheckKeys.NetMargin, CheckKeys.InterestCoverage })
         {
             results.Single(r => r.Key == key).Level.ShouldBe(CheckLevel.NotApplicable);
         }
@@ -540,7 +540,7 @@ public class CheckEngineTests
 
         var summary = CheckSummary.Of(CheckEngine.Evaluate(bank, Parameters, NoRates, AsOf));
 
-        summary.Total.Total.ShouldBe(CheckKeys.All.Count - 1 - 4); // no origin row, four lines do not apply
+        summary.Total.Total.ShouldBe(CheckKeys.All.Count - 1 - 8); // no origin row, eight lines do not apply
         summary.Total.Alerts.ShouldBe(2); // the price above the optimistic value, and a price-to-earnings far above its own average
         summary.PerQuestion[CheckQuestion.Debt].Total.ShouldBe(1); // only the dilution line
         CheckSummary.Severity(CheckLevel.Alert).ShouldBeLessThan(CheckSummary.Severity(CheckLevel.Warn));

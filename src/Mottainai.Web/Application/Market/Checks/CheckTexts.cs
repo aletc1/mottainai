@@ -10,10 +10,28 @@ public static class CheckTexts
     {
         [CheckQuestion.Expensive] = "Is it expensive?",
         [CheckQuestion.Business] = "Is it a good business?",
+        [CheckQuestion.Growth] = "Is it growing?",
         [CheckQuestion.Debt] = "Can it handle its debt?",
         [CheckQuestion.Risk] = "Is it risky?",
         [CheckQuestion.Data] = "Is the data reliable?",
     };
+
+    /// <summary>The names of the nine criteria of the initial screen, for a model (INV-7b). The thresholds are in each criterion's figures.</summary>
+    public static readonly IReadOnlyDictionary<string, string> ScreenCriteria = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [ScreenKeys.MarketCap] = "Market capitalisation above a floor, in US dollars",
+        [ScreenKeys.RevenueCagr] = "Revenue growth, compound yearly rate",
+        [ScreenKeys.EpsCagr] = "Earnings per share growth, compound yearly rate",
+        [ScreenKeys.Roic] = "Return on invested capital",
+        [ScreenKeys.Roe] = "Return on equity",
+        [ScreenKeys.NetMargin] = "Net margin",
+        [ScreenKeys.NetDebtEbitda] = "Net debt over EBITDA below a ceiling (net cash passes)",
+        [ScreenKeys.FcfPositive] = "Free cash flow positive in the latest year",
+        [ScreenKeys.PeBand] = "Price-to-earnings within a band",
+    };
+
+    /// <summary>What the initial screen is and is not, said once with it.</summary>
+    public const string ScreenNote = "The initial screen is a deliberately demanding filter to narrow down the companies worth studying; many good companies fail it. A criterion that is not met is a fact about the company, not an alert, and a criterion without data is never counted as met. It is general information computed with fixed rules, not advice.";
 
     public static readonly IReadOnlyDictionary<string, string> WhyItMatters = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -32,6 +50,18 @@ public static class CheckTexts
         [CheckKeys.Fall12M] = "A large fall in twelve months can reflect a real problem or an overreaction, and the price alone does not say which. It is a reminder to find out why it fell.",
         [CheckKeys.ReportAge] = "Accounts describe the past: the older the latest annual report, the more the company may have changed since. Official reports are dated by their filing day; Yahoo's are dated by the year-end, so the age is approximate.",
         [CheckKeys.PriceAge] = "A stale price means that the figures built on it (valuation, return, moves) describe a market that has since changed. A price from the latest session or the one before is current enough for this purpose.",
+        [CheckKeys.PeBand] = "The price-to-earnings ratio (P/E) is the price divided by the earnings per share of a year. A very high P/E asks the buyer to pay for growth that has not happened yet, while a very low one often means the market expects earnings to fall.",
+        [CheckKeys.Peg] = "The PEG relates the P/E to the yearly growth of earnings per share. Here the growth is the past one, not a forecast, so it is only a reference: a PEG near or below 1 is usually read as a price in line with the growth.",
+        [CheckKeys.PFcf] = "Price over free cash flow shows how many euros are paid for each euro of cash the company generates in a year, and its inverse is the free cash flow yield. It is less affected by accounting choices than the P/E.",
+        [CheckKeys.Roic] = "Return on invested capital (ROIC) is the operating profit after tax divided by the money invested in the business, which is equity plus net debt. A return well above the cost of that capital means each euro invested creates value, and it is what lets a company grow by reinvesting.",
+        [CheckKeys.RoicYears] = "This line counts how many of the last years the return on invested capital was at least 12 %. A high return in one year can be luck, while a high return year after year points to a lasting advantage.",
+        [CheckKeys.Roe] = "Return on equity (ROE) is net profit divided by the shareholders' equity. A very high figure can come from heavy debt rather than from a good business, so it is read together with the debt lines.",
+        [CheckKeys.NetMargin] = "The net margin is net profit divided by revenue: how much of each euro sold is left for shareholders. It is compared with competitors in the same sector, because normal margins differ widely between a supermarket and a software company.",
+        [CheckKeys.RevenueCagr] = "Revenue growth is the compound yearly rate (CAGR) at which sales grew over the last years. A business that sells more every year has room to earn more, while shrinking sales make growing profit harder.",
+        [CheckKeys.EpsCagr] = "Earnings per share growth is the compound yearly rate at which the profit that belongs to each share has grown. It is the growth that reaches the shareholder, after the effect of new shares or share repurchases.",
+        [CheckKeys.FcfPerShareCagr] = "Free cash flow per share is the cash left after investing in the business, divided by the number of shares. Its growth shows whether the cash the company generates grows faster than its share count.",
+        [CheckKeys.SalesVsProfit] = "This line compares the growth of sales with the growth of net profit over the same years. A company that sells more each year while earning less deserves a closer look at its costs and prices.",
+        [CheckKeys.InterestCoverage] = "Interest coverage is operating profit divided by the interest paid on debt. The lower it is, the less room there is to pay interest if profits fall.",
         [CheckKeys.Origin] = "Where a figure comes from and how it was built changes how far it can be trusted: a personal-use source is not an official filing, and derived or inferred figures are estimates made from others. A draft sector map may place a company among the wrong peers.",
     };
 }

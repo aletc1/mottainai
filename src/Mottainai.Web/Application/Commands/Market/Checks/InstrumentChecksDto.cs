@@ -15,4 +15,5 @@ public sealed record InstrumentChecksDto(
     int? ParamsVersion,
     Guid? FunnelRun,
     DateTimeOffset? FunnelAsOf,
-    CheckReferenceDto? Reference);
+    CheckReferenceDto? Reference,
+    ScreenDto? Screen = null);

@@ -65,6 +65,11 @@ public sealed class MarketFundamentalYear
 
     public decimal? InterestExpense { get; set; }
 
+    /// <summary>Profit before income tax (INV-7b): with <see cref="IncomeTaxExpense"/> it gives the effective tax rate the ROIC check uses.</summary>
+    public decimal? PretaxIncome { get; set; }
+
+    public decimal? IncomeTaxExpense { get; set; }
+
     public required string Source { get; set; }
 
     /// <summary>The day the filing that states these values was filed (official rows): "as known on X" is the version with the latest <c>FiledOn</c> at or before X.</summary>
@@ -111,6 +116,8 @@ public sealed class MarketFundamentalYear
             [FundamentalFigures.TotalAssets] = (y => y.TotalAssets, (y, v) => y.TotalAssets = v),
             [FundamentalFigures.Equity] = (y => y.Equity, (y, v) => y.Equity = v),
             [FundamentalFigures.InterestExpense] = (y => y.InterestExpense, (y, v) => y.InterestExpense = v),
+            [FundamentalFigures.PretaxIncome] = (y => y.PretaxIncome, (y, v) => y.PretaxIncome = v),
+            [FundamentalFigures.IncomeTaxExpense] = (y => y.IncomeTaxExpense, (y, v) => y.IncomeTaxExpense = v),
         };
 
     public decimal? Figure(string name) => Accessors[name].Get(this);

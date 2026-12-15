@@ -1,4 +1,4 @@
-import type { CheckLevel, CheckLine, OrderLine } from '@/hooks/data/market';
+import type { CheckLevel, CheckLine, OrderLine, ScreenLine } from '@/hooks/data/market';
 import { getLanguage } from '@/lib/i18n/language';
 import { formatPrice, formatRatio, formatSignedRatio } from '@/lib/market';
 
@@ -29,6 +29,19 @@ const dateOf = (iso: string) => {
   const day = iso.slice(0, 10).split('-');
   return day.length === 3 ? `${day[2]}/${day[1]}/${day[0]}` : iso;
 };
+
+/** A criterion of the initial screen as the facts a sentence is written from: met reads as fine and not met as a warning only inside the sentence's own branch, never as a colour. */
+export function buildScreenFacts(line: Pick<ScreenLine, 'outcome' | 'reason' | 'figures' | 'labels'>): CheckFacts {
+  const level: CheckLevel =
+    line.outcome === 'Met'
+      ? 'Ok'
+      : line.outcome === 'NotMet'
+        ? 'Warn'
+        : line.outcome === 'NoData'
+          ? 'NoData'
+          : 'NotApplicable';
+  return buildFacts({ level, reason: line.reason, figures: line.figures, labels: line.labels, notes: [] });
+}
 
 export function buildFacts(line: Pick<CheckLine, 'level' | 'reason' | 'figures' | 'labels' | 'notes'>): CheckFacts {
   return {

@@ -10,7 +10,8 @@ import {
   useDeleteInstrumentAnalysis,
   useInstrumentAnalysis,
   type AnalysisContext,
-  type AnalysisSection,
+  type AnalysisMark,
+  type AnalysisTextSection,
   type SavedAnalysis
 } from '@/hooks/data/market';
 import { formatDate, formatDay } from '@/lib/format';
@@ -18,7 +19,21 @@ import { useT } from '@/lib/i18n/use-t';
 import { PlainMarkdown } from '@/lib/plain-markdown';
 import { BlockCard } from '@/pages/market/blocks/block-card';
 
-const SECTIONS: AnalysisSection[] = ['summary', 'performanceAndRisk', 'income', 'whatToWatch', 'openQuestions'];
+const SECTIONS: AnalysisTextSection[] = [
+  'summary',
+  'performanceAndRisk',
+  'income',
+  'whatToWatch',
+  'openQuestions',
+  'businessModel',
+  'moat',
+  'growthRunway',
+  'capitalAllocation',
+  'risks'
+];
+
+/** What a mark may say; anything else the server stored is not shown. */
+const MARKS: AnalysisMark[] = ['evidence', 'concern', 'unclear'];
 
 /** The date the data the analysis saw is from: the last day of history it had, else when its quote was fetched, else when it was saved. */
 function appDataDate(analysis: SavedAnalysis): string {
@@ -118,12 +133,17 @@ export function AnalysisBlock({
           <p>{a.appData(appDataDate(analysis))}</p>
         </div>
 
-        {SECTIONS.filter((section) => analysis.sections[section]).map((section) => (
-          <section key={section} className="space-y-1">
-            <h3 className="text-sm font-medium">{a.sections[section]}</h3>
-            <PlainMarkdown text={analysis.sections[section] ?? ''} />
-          </section>
-        ))}
+        {SECTIONS.filter((section) => analysis.sections[section]).map((section) => {
+          const mark = analysis.sections[`${section}Mark` as keyof typeof analysis.sections] as
+            AnalysisMark | undefined;
+          return (
+            <section key={section} className="space-y-1">
+              <h3 className="text-sm font-medium">{a.sections[section]}</h3>
+              {mark && MARKS.includes(mark) && <p className="text-xs text-muted-foreground">{a.marks[mark]}</p>}
+              <PlainMarkdown text={analysis.sections[section] ?? ''} />
+            </section>
+          );
+        })}
 
         <p className="text-xs text-muted-foreground">{a.note}</p>
 
