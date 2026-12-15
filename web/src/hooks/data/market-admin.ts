@@ -29,6 +29,49 @@ export interface MarketStatus {
   coverage: FundamentalsCoverage[];
 }
 
+/** Official accounts (INV-5) per source and region; `latestYearFigures` is how many companies have each figure in their latest year. */
+export interface OfficialCoverageRow {
+  source: string;
+  region: string;
+  companies: number;
+  linked: number;
+  pendingIfrs: number;
+  fourYears: number;
+  fiveYears: number;
+  tenYears: number;
+  latestYearFigures: Record<string, number>;
+}
+
+export interface UnlinkedCompany {
+  source: string;
+  region: string;
+  name: string;
+  identifier: string;
+  sizeBasis: string | null;
+  sizeEur: number | null;
+}
+
+export interface OfficialSourceProgress {
+  source: string;
+  bulkReadAt: string | null;
+  bulkInProgress: boolean;
+  indexThrough: string | null;
+}
+
+/** Yahoo against the official figures: `relative` and `tolerance` are fractions. */
+export interface SourceComparison {
+  tolerance: number;
+  figures: { figure: string; pairs: number; within: number }[];
+  worst: { instrumentKey: string; fiscalYear: number; figure: string; relative: number }[];
+}
+
+export interface OfficialCoverage {
+  rows: OfficialCoverageRow[];
+  unlinked: UnlinkedCompany[];
+  progress: OfficialSourceProgress[];
+  comparison: SourceComparison;
+}
+
 export interface MarketRun {
   id: string;
   kind: string;
@@ -100,6 +143,10 @@ const root = ['admin', 'market'] as const;
 
 export function useMarketStatus() {
   return useGet<MarketStatus>([...root, 'status'], '/api/admin/market/status');
+}
+
+export function useOfficialCoverage() {
+  return useGet<OfficialCoverage>([...root, 'official'], '/api/admin/market/official');
 }
 
 export function useMarketRuns() {

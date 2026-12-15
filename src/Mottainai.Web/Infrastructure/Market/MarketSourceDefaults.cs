@@ -25,6 +25,8 @@ public static class MarketSourceDefaults
         MarketSources.Wikipedia => new() { RequestsPerMinute = 120, WikidataUrl = "https://www.wikidata.org/", ArticleUrl = "https://{language}.wikipedia.org/" },
         MarketSources.Ecb => new() { BaseUrl = "https://www.ecb.europa.eu/", RequestsPerMinute = 20 },
         MarketSources.OpenFigi => new() { BaseUrl = "https://api.openfigi.com/", RequestsPerMinute = 20 },
+        // The SEC allows ten requests a second and asks for less: eight, with an identifying agent (Market:Sec:UserAgent). Two hosts, so the addresses are absolute.
+        MarketSources.Sec => new() { RequestsPerMinute = 480 },
         MarketSources.Gleif => new() { BaseUrl = "https://mapping.gleif.org/", RequestsPerMinute = 10 },
         MarketSources.Xetra => new() { RequestsPerMinute = 10, PageUrl = "https://www.xetra.com/xetra-en/instruments/instruments", UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" },
         MarketSources.Frankfurt => new() { RequestsPerMinute = 10, PageUrl = "https://www.cashmarket.deutsche-boerse.com/cash-en/trading/Tradable-Instruments-Xetra/boersefrankfurt", UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" },

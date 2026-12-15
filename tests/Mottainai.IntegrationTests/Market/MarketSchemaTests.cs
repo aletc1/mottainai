@@ -48,6 +48,93 @@ public class MarketSchemaTests(PostgresFixture postgres) : IAsyncLifetime
         (await read.FxRates.SingleAsync(TestContext.Current.CancellationToken)).EurRate.ShouldBe(1.1745m);
     }
 
+    private static MarketFundamentalYear Year(Guid? instrumentId, Guid? companyId, string source, int fiscalYear = 2025) =>
+        new() { InstrumentId = instrumentId, CompanyId = companyId, FiscalYear = fiscalYear, PeriodEnd = new DateOnly(fiscalYear, 12, 31), Currency = "USD", Source = source, FetchedAt = DateTimeOffset.UtcNow, LastConfirmedAt = DateTimeOffset.UtcNow };
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AFundamentalYear_BelongsToAnInstrumentOrToAnOfficialCompany_NeverBothNorNeither()
+    {
+        var instrument = Instrument("XX0000000020");
+        var company = new OfficialCompany { Source = "sec", Identifier = "0001999001", Name = "Synthetic Corp" };
+        await using (var db = _database.NewContext())
+        {
+            db.MarketInstruments.Add(instrument);
+            db.OfficialCompanies.Add(company);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        foreach (var row in new[] { Year(instrument.Id, company.Id, "sec"), Year(null, null, "sec") })
+        {
+            await using var db = _database.NewContext();
+            db.FundamentalYears.Add(row);
+            await Should.ThrowAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        }
+
+        await using var ok = _database.NewContext();
+        ok.FundamentalYears.AddRange(Year(instrument.Id, null, "yahoo-fundamentals"), Year(null, company.Id, "sec"));
+        await ok.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task OneCurrentRowPerCompanyYearAndSource_AndSupersededOnesStayAsHistory()
+    {
+        var company = new OfficialCompany { Source = "sec", Identifier = "0001999002", Name = "Synthetic Corp" };
+        await using (var db = _database.NewContext())
+        {
+            db.OfficialCompanies.Add(company);
+            db.FundamentalYears.Add(Year(null, company.Id, "sec"));
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using (var duplicate = _database.NewContext())
+        {
+            duplicate.FundamentalYears.Add(Year(null, company.Id, "sec"));
+            await Should.ThrowAsync<DbUpdateException>(() => duplicate.SaveChangesAsync(TestContext.Current.CancellationToken));
+        }
+
+        await using (var db = _database.NewContext())
+        {
+            var first = await db.FundamentalYears.SingleAsync(y => y.CompanyId == company.Id, TestContext.Current.CancellationToken);
+            first.SupersededAt = DateTimeOffset.UtcNow;
+            db.FundamentalYears.Add(Year(null, company.Id, "sec"));
+            db.FundamentalYears.Add(Year(null, company.Id, "esef"));
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var read = _database.NewContext();
+        (await read.FundamentalYears.CountAsync(y => y.CompanyId == company.Id, TestContext.Current.CancellationToken)).ShouldBe(3);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TwoShareClasses_PointToTheSameOfficialCompany_AndAnAccessionIsStoredOncePerCompany()
+    {
+        var company = new OfficialCompany { Source = "sec", Identifier = "0001999003", Name = "Synthetic Corp" };
+        var (a, b) = (Instrument("XX0000000021"), Instrument("XX0000000022"));
+        a.OfficialCompanyId = b.OfficialCompanyId = company.Id;
+        a.OfficialLinkOrigin = b.OfficialLinkOrigin = OfficialLinkOrigin.Ticker;
+        await using (var db = _database.NewContext())
+        {
+            db.OfficialCompanies.Add(company);
+            db.MarketInstruments.AddRange(a, b);
+            var filing = new OfficialFiling { CompanyId = company.Id, Accession = "0001999003-26-000001", Form = "10-K", FiledOn = new DateOnly(2026, 2, 20), PeriodEnd = new DateOnly(2025, 12, 31), DocumentUrl = "https://example.invalid/doc" };
+            db.OfficialFilings.Add(filing);
+            db.FilingSections.Add(new FilingSection { FilingId = filing.Id, Key = "item-1a", Ordinal = 1, Heading = "Item 1A", Text = "synthetic", EstimatedTokens = 3 });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using (var again = _database.NewContext())
+        {
+            again.OfficialFilings.Add(new OfficialFiling { CompanyId = company.Id, Accession = "0001999003-26-000001", Form = "10-K", FiledOn = new DateOnly(2026, 2, 20), PeriodEnd = new DateOnly(2025, 12, 31), DocumentUrl = "https://example.invalid/doc" });
+            await Should.ThrowAsync<DbUpdateException>(() => again.SaveChangesAsync(TestContext.Current.CancellationToken));
+        }
+
+        await using var read = _database.NewContext();
+        (await read.MarketInstruments.CountAsync(i => i.OfficialCompanyId == company.Id, TestContext.Current.CancellationToken)).ShouldBe(2);
+    }
+
     [Fact]
     [Trait("Category", "Integration")]
     public async Task AnInstrumentKey_AndAnIsin_AreUnique()

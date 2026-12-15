@@ -167,9 +167,9 @@ public sealed class FundamentalsJob(
             var rows = await (from i in db.MarketInstruments.Where(i => i.IsActive && i.AssetClass == AssetClass.Stock)
                               join y in db.InstrumentSymbols.Where(s => s.Provider == "yahoo") on i.Id equals y.InstrumentId
                               join s in db.FundamentalSnapshots.Where(s => s.Source == MarketSources.YahooFundamentals && s.MarketCapEur != null) on i.Id equals s.InstrumentId
-                              select new { i.Id, i.AssetClass, i.IsActive, i.Region, i.SecurityType, y.Symbol, s.MarketCapEur, s.FetchedAt, s.LastAttemptAt, s.LastErrorCode, s.NextEarningsDate, s.SourceIndustry })
+                              select new { i.Id, i.AssetClass, i.IsActive, i.Region, i.SecurityType, y.Symbol, s.MarketCapEur, s.FetchedAt, s.LastAttemptAt, s.LastErrorCode, s.NextEarningsDate, s.SourceIndustry, HasOfficial = i.OfficialCompanyId != null && db.FundamentalYears.Any(o => o.CompanyId == i.OfficialCompanyId && o.SupersededAt == null) })
                 .ToListAsync(cancellationToken);
-            var candidates = rows.Select(r => (new FundamentalsCandidate(r.Id, r.Symbol, r.IsActive, r.AssetClass, r.Region, r.SecurityType, r.MarketCapEur, r.FetchedAt, r.LastAttemptAt, r.LastErrorCode, r.NextEarningsDate, r.SourceIndustry), r.Symbol))
+            var candidates = rows.Select(r => (new FundamentalsCandidate(r.Id, r.Symbol, r.IsActive, r.AssetClass, r.Region, r.SecurityType, r.MarketCapEur, r.FetchedAt, r.LastAttemptAt, r.LastErrorCode, r.NextEarningsDate, r.SourceIndustry, r.HasOfficial), r.Symbol))
                 .Where(c => FundamentalsUniverse.Includes(c.Item1, f.MinMarketCapEur, f.Regions)).ToList();
             var ordered = StalenessOrder.Order(candidates.Select(c => c.Item1), now, today, f.StaleAfter, f.EarningsPriorityWindow, f.FailureBackoff);
             order = [.. ordered.Select(c => (c, c.Symbol))];

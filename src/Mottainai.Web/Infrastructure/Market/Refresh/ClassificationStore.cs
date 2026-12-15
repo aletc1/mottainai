@@ -11,7 +11,15 @@ public static class ClassificationStore
     /// <summary>Classifies from Yahoo's labels. Returns true when the stored classification changed (a new row, or another sector, industry or source).</summary>
     public static async Task<bool> ApplyYahooAsync(MottainaiDbContext db, Guid instrumentId, string? yahooSector, string? yahooIndustry, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var result = InstrumentClassifier.FromYahoo(yahooSector, yahooIndustry, Taxonomy.Current, YahooIndustryMap.Current);
+        return await ApplyAsync(db, instrumentId, InstrumentClassifier.FromYahoo(yahooSector, yahooIndustry, Taxonomy.Current, YahooIndustryMap.Current), now, cancellationToken);
+    }
+
+    /// <summary>Classifies from the SEC's industry code (INV-5). It never replaces a person's correction nor Yahoo's label; it fills what has nothing and refreshes its own.</summary>
+    public static async Task<bool> ApplySicAsync(MottainaiDbContext db, Guid instrumentId, string? sic, DateTimeOffset now, CancellationToken cancellationToken) =>
+        await ApplyAsync(db, instrumentId, InstrumentClassifier.FromSic(sic, Taxonomy.Current, SicMap.Current), now, cancellationToken);
+
+    private static async Task<bool> ApplyAsync(MottainaiDbContext db, Guid instrumentId, ClassificationResult? result, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         if (result is null)
         {
             return false;

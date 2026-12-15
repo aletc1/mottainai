@@ -150,7 +150,7 @@ public static class FunnelEngine
         DateTimeOffset asOf)
     {
         var result = new Dictionary<Guid, string>();
-        foreach (var group in ordered.Where(c => classRule[c.InstrumentId] is null && !string.IsNullOrWhiteSpace(c.IssuerLei)).GroupBy(c => c.IssuerLei!.Trim().ToUpperInvariant(), StringComparer.Ordinal))
+        foreach (var group in ordered.Where(c => classRule[c.InstrumentId] is null && CompanyKey(c) is not null).GroupBy(c => CompanyKey(c)!, StringComparer.Ordinal))
         {
             var members = group.ToList();
             if (members.Count < 2)
@@ -172,6 +172,10 @@ public static class FunnelEngine
 
         return result;
     }
+
+    /// <summary>What makes two stocks one company: the issuer's LEI, else (INV-5) the official company both read the accounts of. A stock with neither is its own company.</summary>
+    private static string? CompanyKey(FunnelCompany c) =>
+        !string.IsNullOrWhiteSpace(c.IssuerLei) ? c.IssuerLei.Trim().ToUpperInvariant() : c.OfficialCompanyId is { } company ? $"company:{company:N}" : null;
 
     private static Failure? UniverseRule(FunnelCompany c, List<MarketFundamentalYear> years, FunnelParameters p, DateTimeOffset asOf)
     {

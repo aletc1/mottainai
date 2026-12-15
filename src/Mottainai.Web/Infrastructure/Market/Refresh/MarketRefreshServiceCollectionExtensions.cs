@@ -36,6 +36,11 @@ public static class MarketRefreshServiceCollectionExtensions
         services.AddSingleton<IMarketRefreshJob, FundamentalsJob>();
         services.AddSingleton<IMarketRefreshJob, GleifJob>();
         services.AddSingleton<IMarketRefreshJob, FunnelJob>();
+        services.AddSingleton<SecUniversePhase>();
+        services.AddSingleton<SecFactsPhase>();
+        services.AddSingleton<SecLinkPhase>();
+        services.AddSingleton<SecTextPhase>();
+        services.AddSingleton<IMarketRefreshJob, SecJob>();
 
         if (schedulerEnabled)
         {

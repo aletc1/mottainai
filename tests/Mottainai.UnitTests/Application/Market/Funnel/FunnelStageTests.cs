@@ -82,6 +82,36 @@ public class FunnelStageTests
     }
 
     [Fact]
+    public void ShareClassesWithoutALei_AreOneCompany_WhenTheyReadTheSameOfficialCompany()
+    {
+        var official = Guid.CreateVersion7();
+        var a = Company("a-class") with { OfficialCompanyId = official, MarketCapEur = 500_000_000m };
+        var b = Company("b-class") with { OfficialCompanyId = official, MarketCapEur = 900_000_000m };
+        var other = Company("other") with { OfficialCompanyId = Guid.CreateVersion7() };
+        var alone = Company("alone");
+
+        var result = Run([a, b, other, alone]);
+
+        result["b-class"].Stage.ShouldBe(5);
+        (result["a-class"].FailedRule, result["a-class"].FailedValue).ShouldBe(("share-class", "b-class"));
+        result["other"].Stage.ShouldBe(5);
+        result["alone"].Stage.ShouldBe(5);
+    }
+
+    [Fact]
+    public void TheLeiComesBeforeTheOfficialCompany_SoOneIssuerIsNeverSplit()
+    {
+        var official = Guid.CreateVersion7();
+        var a = Company("a-class") with { IssuerLei = "LEI1", OfficialCompanyId = official, MarketCapEur = 500_000_000m };
+        var b = Company("b-class") with { IssuerLei = "LEI1", OfficialCompanyId = Guid.CreateVersion7(), MarketCapEur = 900_000_000m };
+
+        var result = Run([a, b]);
+
+        result["b-class"].Stage.ShouldBe(5);
+        result["a-class"].FailedRule.ShouldBe("share-class");
+    }
+
+    [Fact]
     public void AShareClassWithAStalePrice_DoesNotTakeTheCompanyWithIt()
     {
         var big = Company("a-class") with { IssuerLei = "LEI1", MarketCapEur = 900_000_000m, PriceAt = AsOf.AddDays(-30) };

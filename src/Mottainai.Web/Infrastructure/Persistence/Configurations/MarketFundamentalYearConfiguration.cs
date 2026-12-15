@@ -28,10 +28,20 @@ public sealed class MarketFundamentalYearConfiguration : IEntityTypeConfiguratio
         }
 
         builder.Property(x => x.EpsDiluted).HasPrecision(20, 8);
+        builder.Property(x => x.Accession).HasMaxLength(25);
+        builder.Property(x => x.Form).HasMaxLength(10);
+        builder.Property(x => x.DateBasis).HasMaxLength(12);
+        builder.Property(x => x.FigureNotes).HasColumnType("jsonb");
         builder.HasOne<MarketInstrument>().WithMany().HasForeignKey(x => x.InstrumentId);
+        builder.HasOne<OfficialCompany>().WithMany().HasForeignKey(x => x.CompanyId);
 
-        // One current row per company-year and source; the superseded ones are history.
-        builder.HasIndex(x => new { x.InstrumentId, x.FiscalYear, x.Source }).IsUnique().HasFilter("superseded_at IS NULL").HasDatabaseName("ux_fundamental_years_current");
+        // A row belongs to an instrument (Yahoo) or to an official company (SEC, ESEF), never to both and never to neither.
+        builder.ToTable(t => t.HasCheckConstraint("ck_fundamental_years_owner", "(instrument_id IS NULL) <> (company_id IS NULL)"));
+
+        // One current row per instrument-year and source, and per company-year and source; the superseded ones are history.
+        builder.HasIndex(x => new { x.InstrumentId, x.FiscalYear, x.Source }).IsUnique().HasFilter("superseded_at IS NULL AND instrument_id IS NOT NULL").HasDatabaseName("ux_fundamental_years_current");
+        builder.HasIndex(x => new { x.CompanyId, x.FiscalYear, x.Source }).IsUnique().HasFilter("superseded_at IS NULL AND company_id IS NOT NULL").HasDatabaseName("ux_fundamental_years_company_current");
         builder.HasIndex(x => new { x.InstrumentId, x.FiscalYear });
+        builder.HasIndex(x => new { x.CompanyId, x.FiscalYear, x.FiledOn });
     }
 }

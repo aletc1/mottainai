@@ -2,6 +2,12 @@ import type { Messages } from '../types';
 
 export const admin: Messages['admin'] = {
   title: 'Administración',
+  tabs: {
+    families: 'Familias',
+    market: 'Datos de mercado',
+    accounts: 'Cuentas de empresas',
+    funnel: 'Embudo semanal'
+  },
   create: {
     title: 'Crear una familia',
     description:

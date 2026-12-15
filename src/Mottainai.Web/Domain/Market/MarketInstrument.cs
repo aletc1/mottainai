@@ -45,6 +45,11 @@ public sealed class MarketInstrument : ITimestamped
 
     public IssuerOrigin? IssuerOrigin { get; set; }
 
+    /// <summary>The official company (SEC CIK or ESEF LEI) whose accounts this stock reads (INV-5); share classes of one company point to the same row.</summary>
+    public Guid? OfficialCompanyId { get; set; }
+
+    public OfficialLinkOrigin? OfficialLinkOrigin { get; set; }
+
     public string? LogoUrl { get; set; }
 
     public string[] Derivatives { get; set; } = [];

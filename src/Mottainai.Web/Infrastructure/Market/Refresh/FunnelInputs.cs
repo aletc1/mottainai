@@ -22,7 +22,7 @@ public static class FunnelInputs
         var regions = p.RankedRegions.ToList();
         var instruments = await db.MarketInstruments.AsNoTracking()
             .Where(i => i.AssetClass == AssetClass.Stock && ((i.IsActive && i.Region != null && regions.Contains(i.Region.Value)) || previouslyEvaluated.Contains(i.Id)))
-            .Select(i => new { i.Id, i.Key, i.IsActive, i.SecurityType, i.Region, i.Country, i.IssuerLei })
+            .Select(i => new { i.Id, i.Key, i.IsActive, i.SecurityType, i.Region, i.Country, i.IssuerLei, i.OfficialCompanyId })
             .ToListAsync(cancellationToken);
 
         var withSymbol = (await db.InstrumentSymbols.AsNoTracking().Where(s => s.Provider == "yahoo").Select(s => s.InstrumentId).ToListAsync(cancellationToken)).ToHashSet();
@@ -31,13 +31,37 @@ public static class FunnelInputs
             .ToListAsync(cancellationToken)).ToDictionary(s => s.InstrumentId);
         var classifications = (await db.InstrumentClassifications.AsNoTracking().ToListAsync(cancellationToken)).ToDictionary(c => c.InstrumentId);
 
+        // An instrument's accounts are its own rows (Yahoo) plus those of the official company it is linked to (SEC, ESEF); the official one wins per fiscal year.
         var years = new Dictionary<Guid, List<MarketFundamentalYear>>();
+        var byInstrument = new Dictionary<Guid, List<MarketFundamentalYear>>();
         foreach (var chunk in instruments.Select(i => i.Id).Chunk(YearsChunk))
         {
-            var rows = await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && chunk.Contains(y.InstrumentId)).ToListAsync(cancellationToken);
-            foreach (var group in rows.GroupBy(y => y.InstrumentId))
+            var ids = chunk.Select(id => (Guid?)id).ToList();
+            var rows = await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && ids.Contains(y.InstrumentId)).WithoutNotes().ToListAsync(cancellationToken);
+            foreach (var group in rows.GroupBy(y => y.InstrumentId!.Value))
             {
-                years[group.Key] = AnnualAccountsView.PreferredPerYear(group);
+                byInstrument[group.Key] = [.. group];
+            }
+        }
+
+        var byCompany = new Dictionary<Guid, List<MarketFundamentalYear>>();
+        foreach (var chunk in instruments.Where(i => i.OfficialCompanyId is not null).Select(i => i.OfficialCompanyId).Distinct().Chunk(YearsChunk))
+        {
+            var ids = chunk.ToList();
+            var rows = await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && ids.Contains(y.CompanyId)).WithoutNotes().ToListAsync(cancellationToken);
+            foreach (var group in rows.GroupBy(y => y.CompanyId!.Value))
+            {
+                byCompany[group.Key] = [.. group];
+            }
+        }
+
+        foreach (var i in instruments)
+        {
+            var own = byInstrument.GetValueOrDefault(i.Id) ?? [];
+            var official = i.OfficialCompanyId is { } company ? byCompany.GetValueOrDefault(company) ?? [] : [];
+            if (own.Count + official.Count > 0)
+            {
+                years[i.Id] = AnnualAccountsView.PreferredPerYear(own.Concat(official));
             }
         }
 
@@ -48,7 +72,7 @@ public static class FunnelInputs
 
             return new FunnelCompany(
                 i.Id, i.Key, i.IsActive, i.SecurityType, withSymbol.Contains(i.Id), s?.SourceIndustry, i.Region, i.Country, c?.SectorKey, c?.IndustryKey, c?.Origin, i.IssuerLei,
-                s?.MarketCapEur, s?.MarketCap, s?.MarketCapCurrency, s?.MarketCapAt, s?.Price, s?.PriceAt, years.GetValueOrDefault(i.Id) ?? []);
+                s?.MarketCapEur, s?.MarketCap, s?.MarketCapCurrency, s?.MarketCapAt, s?.Price, s?.PriceAt, years.GetValueOrDefault(i.Id) ?? [], i.OfficialCompanyId);
         })];
     }
 

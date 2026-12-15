@@ -72,6 +72,11 @@ export Market__Sources__wikipedia__WikidataUrl="http://127.0.0.1:5383/wikidata/"
 export Market__Sources__wikipedia__ArticleUrl="http://127.0.0.1:5383/wiki-{language}/"
 # The e2e specs start every sync themselves: a scheduled window must not fire in the middle of one. Set Sync__Enabled=true (with Sync__TimeZone and Sync__Windows__0) to smoke-test the real scheduler by hand (docs/sync.md section 7).
 export Sync__Enabled="${Sync__Enabled:-false}"
+# INV-5: the SEC is the fake too. The contact is a throwaway that carries a mailbox, as the real one must; the data and archive hosts are the two prefixes of the fake.
+export Market__Sec__UserAgent="Mottainai e2e (e2e@example.test)"
+export Market__Sec__DataBaseUrl="http://127.0.0.1:5383/sec-data"
+export Market__Sec__ArchivesBaseUrl="http://127.0.0.1:5383/sec-archives"
+export Market__Sources__sec__RequestsPerMinute=6000
 # INV-4: the fundamentals lane is called "yahoo-fundamentals" (a hyphen is not valid in a shell variable name, so these go through env).
 exec env \
   "Market__Sources__yahoo-fundamentals__RequestsPerMinute=6000" \

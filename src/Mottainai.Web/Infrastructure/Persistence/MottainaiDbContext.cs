@@ -136,6 +136,15 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<MarketSourceHealthRecord> MarketSourceHealth => Set<MarketSourceHealthRecord>();
 
+    // INV-5: official companies and their filings (global, ADR 0017).
+    public DbSet<OfficialCompany> OfficialCompanies => Set<OfficialCompany>();
+
+    public DbSet<OfficialSourceState> OfficialSourceStates => Set<OfficialSourceState>();
+
+    public DbSet<OfficialFiling> OfficialFilings => Set<OfficialFiling>();
+
+    public DbSet<FilingSection> FilingSections => Set<FilingSection>();
+
     // Read by the query filters. They must be members of the context instance, never a captured service: EF caches the model once per
     // context type and re-evaluates these members on the current instance for every query.
     private bool IsSystemScope => tenantContext.IsSystem;
@@ -177,6 +186,7 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
         configurationBuilder.Properties<ClassificationOrigin>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<HomeMicOrigin>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<IssuerOrigin>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<OfficialLinkOrigin>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<DistributionKind>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<ReturnBasis>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<MarketRunKind>().HaveConversion<string>().HaveMaxLength(20);

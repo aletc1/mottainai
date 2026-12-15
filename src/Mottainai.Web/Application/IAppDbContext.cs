@@ -108,6 +108,14 @@ public interface IAppDbContext
 
     DbSet<MarketSourceHealthRecord> MarketSourceHealth { get; }
 
+    DbSet<OfficialCompany> OfficialCompanies { get; }
+
+    DbSet<OfficialSourceState> OfficialSourceStates { get; }
+
+    DbSet<OfficialFiling> OfficialFilings { get; }
+
+    DbSet<FilingSection> FilingSections { get; }
+
     /// <summary>The tracker of the context; bulk work clears it between chunks so a 50,000-row change set never holds them all.</summary>
     ChangeTracker ChangeTracker { get; }
 

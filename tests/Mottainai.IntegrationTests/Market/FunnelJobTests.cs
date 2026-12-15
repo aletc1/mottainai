@@ -4,6 +4,7 @@ using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Application.Market;
 using Mottainai.Web.Application.Market.Funnel;
 using Mottainai.Web.Domain.Market;
+using Mottainai.Web.Infrastructure.Market;
 using Mottainai.Web.Infrastructure.Market.Refresh;
 using static Mottainai.IntegrationTests.Market.FunnelHarness;
 
@@ -121,6 +122,66 @@ public class FunnelJobTests(PostgresFixture postgres)
         changes.ShouldContain(c => c.Change == "Entered" && c.NewRank != null);
         changes.Where(c => c.Change == "Moved").ShouldAllBe(c => c.PreviousRank != c.NewRank);
         changes.Select(c => c.Reason).Distinct().ShouldNotContain("Params");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task OfficialAccounts_FillWhatYahooLacks_AndShareClassesOfOneCompanyAreRankedOnce()
+    {
+        var captured = new Captured();
+        await using var harness = await CreateAsync(postgres, captured);
+        // co-000 and co-001 are two share classes of one SEC company; co-000 has two Yahoo years only, co-001 none that count, co-002 is a control with no official company.
+        var ids = await SeedAsync(harness, 6, [HomeRegion.US], (i, years) =>
+        {
+            if (i <= 1)
+            {
+                years.RemoveRange(0, 2);
+            }
+        });
+
+        await using (var db = harness.NewContext())
+        {
+            var company = new OfficialCompany { Source = "sec", Identifier = "0001999020", Name = "co-official", InUniverse = true, Tickers = ["COA", "COB"] };
+            db.OfficialCompanies.Add(company);
+            foreach (var id in ids.Take(2))
+            {
+                (await db.MarketInstruments.SingleAsync(x => x.Id == id, Ct)).OfficialCompanyId = company.Id;
+            }
+
+            var now = harness.Clock.Now;
+            for (var fy = 2022; fy <= 2025; fy++)
+            {
+                var y = new MarketFundamentalYear
+                {
+                    CompanyId = company.Id, FiscalYear = fy, PeriodEnd = new DateOnly(fy, 12, 31), Currency = "EUR", Source = MarketSources.Sec, FetchedAt = now, LastConfirmedAt = now,
+                    FiledOn = new DateOnly(fy + 1, 2, 20), Accession = $"0001999020-{fy - 2000 + 1}-000001", Form = "10-K", DateBasis = "filed",
+                };
+                y.SetFigure(FundamentalFigures.OperatingIncome, 90m);
+                y.SetFigure(FundamentalFigures.TotalAssets, 1000m);
+                y.SetFigure(FundamentalFigures.FreeCashFlow, 80m);
+                y.SetFigure(FundamentalFigures.Ebitda, 150m);
+                y.SetFigure(FundamentalFigures.TotalDebt, 100m);
+                y.SetFigure(FundamentalFigures.Cash, 50m);
+                y.SetFigure(FundamentalFigures.SharesOutstanding, 100m);
+                y.SetFigure(FundamentalFigures.NetIncome, 100m);
+                y.SetFigure(FundamentalFigures.EpsDiluted, 1m + (fy - 2022) * 0.1m);
+                db.FundamentalYears.Add(y);
+            }
+
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await RunAsync(harness);
+
+        await using var read = harness.NewContext();
+        var rows = await read.FunnelEvaluations.AsNoTracking().ToListAsync(Ct);
+        var byKey = (await read.MarketInstruments.AsNoTracking().ToListAsync(Ct)).ToDictionary(i => i.Id, i => i.Key);
+        MarketFunnelEvaluation Row(string key) => rows.Single(r => byKey[r.InstrumentId] == key);
+
+        // Without the official accounts both classes would drop for too few years; with them, the bigger class is ranked and the other says it is the same company.
+        Row("co-001").Stage.ShouldBe(5);
+        (Row("co-000").FailedRule, Row("co-000").FailedValue).ShouldBe(("share-class", "co-001"));
+        Row("co-002").Stage.ShouldBe(5);
     }
 
     [Fact]

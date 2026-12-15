@@ -30,5 +30,7 @@ public sealed class MarketInstrumentConfiguration : IEntityTypeConfiguration<Mar
         builder.HasIndex(i => new { i.IsActive, i.AssetClass, i.PopularityRank });
         builder.HasIndex(i => new { i.Region, i.AssetClass, i.IsActive });
         builder.HasIndex(i => i.IssuerLei).HasFilter("issuer_lei IS NOT NULL");
+        builder.HasOne<OfficialCompany>().WithMany().HasForeignKey(i => i.OfficialCompanyId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasIndex(i => i.OfficialCompanyId).HasFilter("official_company_id IS NOT NULL");
     }
 }

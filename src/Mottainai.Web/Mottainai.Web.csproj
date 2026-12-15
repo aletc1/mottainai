@@ -34,6 +34,8 @@
     <EmbeddedResource Include="Infrastructure/Market/Seeds/market-seed.json" LogicalName="market-seed.json" WithCulture="false" />
     <EmbeddedResource Include="Application/Market/Classification/taxonomy.json" LogicalName="market-taxonomy.json" WithCulture="false" />
     <EmbeddedResource Include="Application/Market/Classification/yahoo-industry-map.json" LogicalName="yahoo-industry-map.json" WithCulture="false" />
+    <EmbeddedResource Include="Application/Market/Official/us-gaap-concepts.json" LogicalName="us-gaap-concepts.json" WithCulture="false" />
+    <EmbeddedResource Include="Application/Market/Official/sic-map.json" LogicalName="sic-map.json" WithCulture="false" />
   </ItemGroup>
 
   <ItemGroup>

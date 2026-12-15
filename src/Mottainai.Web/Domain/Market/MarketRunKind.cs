@@ -11,4 +11,5 @@ public enum MarketRunKind
     Fundamentals,
     Gleif,
     Funnel,
+    Sec,
 }

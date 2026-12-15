@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Mottainai.IntegrationTests.Fixtures;
+using Mottainai.Web.Application.Market;
 using Mottainai.Web.Domain.Market;
 
 namespace Mottainai.IntegrationTests.Market;
@@ -40,6 +41,7 @@ public class MarketHttpTests(PostgresFixture postgres)
     [InlineData("/api/market/instruments/cash-trade-republic")]
     [InlineData("/api/market/instruments/cash-trade-republic/history")]
     [InlineData("/api/admin/market/status")]
+    [InlineData("/api/admin/market/official")]
     public async Task WithoutASession_TheMarketApi_Answers401(string path)
     {
         await using var host = await AuthTestHost.CreateAsync(postgres);
@@ -64,6 +66,7 @@ public class MarketHttpTests(PostgresFixture postgres)
         (await member.GetAsync("/api/market/instruments/cash-trade-republic")).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await member.GetAsync("/api/admin/market/status")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await member.GetAsync("/api/admin/market/runs")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await member.GetAsync("/api/admin/market/official")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await member.PostAsync("/api/admin/market/runs", new { kind = "Catalogue" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await member.PutAsync("/api/admin/market/instruments/cash-trade-republic/asset-class", new { assetClass = "Stock" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await member.PutAsync("/api/admin/market/instruments/cash-trade-republic/classification", new { sectorKey = "industrials" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -104,6 +107,60 @@ public class MarketHttpTests(PostgresFixture postgres)
         (await admin.DeleteAsync("/api/admin/market/instruments/DE0000000001/classification")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         await using var check = host.Database.NewContext();
         (await check.InstrumentClassifications.AnyAsync(Ct)).ShouldBeFalse();
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheAdmin_SeesTheOfficialCoverage_TheBiggestUnlinkedCompanies_AndYahooAgainstTheOfficialFigures()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        await AddInstrumentAsync(host, "US0000000001", "Linked Inc", AssetClass.Stock);
+        var now = DateTimeOffset.UtcNow;
+        await using (var db = host.Database.NewContext())
+        {
+            var linked = new OfficialCompany { Source = "sec", Identifier = "0000000001", Name = "Linked Inc", Region = HomeRegion.US, InUniverse = true };
+            var unlinkedBig = new OfficialCompany { Source = "sec", Identifier = "0000000002", Name = "Big Unlinked Inc", Region = HomeRegion.US, InUniverse = true, SizeBasis = "public-float", SizeEur = 9_000m };
+            var unlinkedSmall = new OfficialCompany { Source = "sec", Identifier = "0000000003", Name = "Small Unlinked Inc", Region = HomeRegion.US, InUniverse = true, SizeBasis = "revenue", SizeEur = 10m };
+            db.OfficialCompanies.AddRange(linked, unlinkedBig, unlinkedSmall);
+            db.OfficialSourceStates.Add(new OfficialSourceState { Source = "sec", BulkReadAt = now, IndexThrough = new DateOnly(2026, 12, 7), UpdatedAt = now });
+            var instrument = await db.MarketInstruments.SingleAsync(i => i.Key == "US0000000001", Ct);
+            instrument.OfficialCompanyId = linked.Id;
+            for (var fy = 2021; fy <= 2025; fy++)
+            {
+                var official = new MarketFundamentalYear { CompanyId = linked.Id, FiscalYear = fy, PeriodEnd = new DateOnly(fy, 12, 31), Currency = "USD", Source = "sec", FetchedAt = now, LastConfirmedAt = now };
+                official.SetFigure(FundamentalFigures.NetIncome, 100m);
+                official.SetFigure(FundamentalFigures.Revenue, 1_000m);
+                db.FundamentalYears.Add(official);
+            }
+
+            var yahoo = new MarketFundamentalYear { InstrumentId = instrument.Id, FiscalYear = 2025, PeriodEnd = new DateOnly(2025, 12, 31), Currency = "USD", Source = "yahoo-fundamentals", FetchedAt = now, LastConfirmedAt = now };
+            yahoo.SetFigure(FundamentalFigures.NetIncome, 150m);
+            db.FundamentalYears.Add(yahoo);
+            var small = new MarketFundamentalYear { CompanyId = unlinkedSmall.Id, FiscalYear = 2025, PeriodEnd = new DateOnly(2025, 12, 31), Currency = "USD", Source = "sec", FetchedAt = now, LastConfirmedAt = now };
+            small.SetFigure(FundamentalFigures.Revenue, 5m);
+            db.FundamentalYears.Add(small);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var admin = await SignInAdminAsync(host);
+        var json = await TestBrowser.ReadJsonAsync(await admin.GetAsync("/api/admin/market/official"));
+
+        var row = json.GetProperty("rows").EnumerateArray().Single();
+        (row.GetProperty("source").GetString(), row.GetProperty("region").GetString(), row.GetProperty("companies").GetInt32(), row.GetProperty("linked").GetInt32()).ShouldBe(("sec", "US", 2, 1));
+        (row.GetProperty("fourYears").GetInt32(), row.GetProperty("fiveYears").GetInt32(), row.GetProperty("tenYears").GetInt32()).ShouldBe((1, 1, 0));
+        row.GetProperty("latestYearFigures").GetProperty("revenue").GetInt32().ShouldBe(2);
+        row.GetProperty("latestYearFigures").GetProperty("netIncome").GetInt32().ShouldBe(1);
+
+        // Only companies with accounts count; the unlinked ones are listed by size, biggest first.
+        json.GetProperty("unlinked").EnumerateArray().Select(c => c.GetProperty("name").GetString()).ShouldBe(["Big Unlinked Inc", "Small Unlinked Inc"]);
+        json.GetProperty("progress").EnumerateArray().Single().GetProperty("bulkInProgress").GetBoolean().ShouldBeFalse();
+
+        var comparison = json.GetProperty("comparison");
+        comparison.GetProperty("tolerance").GetDecimal().ShouldBe(0.02m);
+        var figure = comparison.GetProperty("figures").EnumerateArray().Single();
+        (figure.GetProperty("figure").GetString(), figure.GetProperty("pairs").GetInt32(), figure.GetProperty("within").GetInt32()).ShouldBe(("netIncome", 1, 0));
+        var worst = comparison.GetProperty("worst").EnumerateArray().Single();
+        (worst.GetProperty("instrumentKey").GetString(), worst.GetProperty("fiscalYear").GetInt32(), worst.GetProperty("relative").GetDecimal()).ShouldBe(("US0000000001", 2025, 0.5m));
     }
 
     [Theory]

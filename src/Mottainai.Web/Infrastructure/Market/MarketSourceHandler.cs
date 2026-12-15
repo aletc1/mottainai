@@ -8,6 +8,9 @@ namespace Mottainai.Web.Infrastructure.Market;
 /// </summary>
 public sealed class MarketSourceHandler(string source, MarketRateLimiters limiters, IMarketSourceHealth health) : DelegatingHandler
 {
+    /// <summary>Set on a request whose answer may legitimately be "no such file" (a day with no index): a 403 or 404 then says nothing about the source's health.</summary>
+    public static readonly HttpRequestOptionsKey<bool> MissingIsExpected = new("mottainai.missing-is-expected");
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         using (await limiters.AcquireAsync(source, cancellationToken))
@@ -16,6 +19,11 @@ public sealed class MarketSourceHandler(string source, MarketRateLimiters limite
             {
                 var response = await base.SendAsync(request, cancellationToken);
                 var code = MarketHttp.CodeFor(response.StatusCode);
+                if (code is "unauthorised" && request.Options.TryGetValue(MissingIsExpected, out var expected) && expected)
+                {
+                    code = "not-found";
+                }
+
                 // A 404 says "no such symbol", which is an answer and not a sign of the source being down.
                 health.Record(source, code is null or "not-found", code is "not-found" ? null : code);
 
