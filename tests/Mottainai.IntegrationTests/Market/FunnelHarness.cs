@@ -20,12 +20,12 @@ internal static class FunnelHarness
         public MarketOptions Options { get; set; } = new();
     }
 
-    public static Task<MarketHarness> CreateAsync(PostgresFixture postgres, Captured captured, Action<MarketOptions>? configure = null) =>
+    public static Task<MarketHarness> CreateAsync(PostgresFixture postgres, Captured captured, Action<MarketOptions>? configure = null, bool withoutSqlLogs = false) =>
         MarketHarness.CreateAsync(postgres, Monday, configure: o =>
         {
             captured.Options = o;
             configure?.Invoke(o);
-        });
+        }, withoutSqlLogs: withoutSqlLogs);
 
     /// <summary>
     /// <paramref name="count"/> companies, the i-th in region i mod regions and sector i mod sectors, with an operating income that differs from company to company so every rank is distinct:

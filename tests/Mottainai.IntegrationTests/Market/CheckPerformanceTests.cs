@@ -17,7 +17,7 @@ public class CheckPerformanceTests(PostgresFixture postgres)
     public async Task AFullRunOverTheRealSizeUniverse_FinishesInMinutes_WithBoundedMemory()
     {
         var captured = new Captured();
-        await using var harness = await CreateAsync(postgres, captured, o => o.Funnel = new Web.Application.Market.Funnel.FunnelParameters { Regions = SixRegions });
+        await using var harness = await CreateAsync(postgres, captured, o => o.Funnel = new Web.Application.Market.Funnel.FunnelParameters { Regions = SixRegions }, withoutSqlLogs: true);
         await SeedAsync(harness, Universe, SixRegions);
         await RunAsync(harness);
         GC.Collect();
@@ -49,7 +49,7 @@ public class CheckPerformanceTests(PostgresFixture postgres)
         (await db.CheckRuns.CountAsync(TestContext.Current.CancellationToken)).ShouldBe(2);
         (await db.CheckRuns.AsNoTracking().OrderBy(r => r.AsOf).ThenBy(r => r.Id).Select(r => r.Evaluated).ToListAsync(TestContext.Current.CancellationToken)).ShouldBe([Universe, Universe]);
         first.Elapsed.ShouldBeLessThan(TimeSpan.FromMinutes(5));
-        // The harness keeps every log line, including each EF command with its parameters (the batched inserts are megabytes), so the growth it sees is mostly that text: the bound is loose on purpose.
+        // The process also runs the rest of the test suite in parallel, so the bound is loose: it catches a run that keeps the universe's rows, not a few hundred megabytes.
         (peak - baseline).ShouldBeLessThan(2L * 1024 * 1024 * 1024);
     }
 }

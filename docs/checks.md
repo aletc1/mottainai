@@ -192,7 +192,7 @@ Not in the design and decided here, to confirm: `MarginTolerance` (0.5 points, s
 
 ## 12. Measurements
 
-`CheckPerformanceTests` runs the whole job over **15,000 synthetic stocks in six regions** (more than the 14,625 stocks of the catalogue), after a funnel run, on a development laptop with a local PostgreSQL container: the **first run, writing every row, took 26.9 s**, and **a second run over unchanged data 6.9 s** (it writes nothing). The test process's working set grew by about **751 MB**, mostly because the test harness keeps every log line, including each EF command with its batched inserts; the test bound is loose on purpose. Production has the real universe and database: the first runs will tell.
+`CheckPerformanceTests` runs the whole job over **15,000 synthetic stocks in six regions** (more than the 14,625 stocks of the catalogue), after a funnel run, on a development laptop with a local PostgreSQL container: the **first run, writing every row, took 26.9 s**, and **a second run over unchanged data 6.9 s** (it writes nothing). The test process's working set grew by about **751 MB** in that measurement, mostly because the test harness then kept every log line, including each EF command with its batched inserts (the test now leaves the SQL text out, so the growth is smaller; it was not measured again). The process also runs the rest of the suite in parallel, so the test bound (2 GB) is loose on purpose. Production has the real universe and database: the first runs will tell.
 
 ## 13. Fixtures
 
