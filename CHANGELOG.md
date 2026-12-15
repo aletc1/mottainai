@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0](https://github.com/aletc1/mottainai/compare/v0.6.0...v0.7.0) (2026-12-15)
+
+
+### Funcionalidades
+
+* **mercado:** añadir «En el foco», el bloque del embudo y los filtros ([#72](https://github.com/aletc1/mottainai/issues/72)) ([59afb83](https://github.com/aletc1/mottainai/commit/59afb83c8676c4e936ec87b8ccdb15aa74edf7a1))
+* **mercado:** cargar las cuentas de ESEF y clasificar con Wikidata ([#70](https://github.com/aletc1/mottainai/issues/70)) ([1e86462](https://github.com/aletc1/mottainai/commit/1e86462a1e06defd2918c6315a2b4fe079dfb8b2))
+* **mercado:** cargar las cuentas oficiales de la SEC y reorganizar /admin ([#68](https://github.com/aletc1/mottainai/issues/68)) ([6a3909a](https://github.com/aletc1/mottainai/commit/6a3909a88eac7bef5632bb57b270762d27d0b856))
+* **mercado:** comprobaciones en lenguaje llano para las acciones ([#71](https://github.com/aletc1/mottainai/issues/71)) ([de74370](https://github.com/aletc1/mottainai/commit/de743701aacc5625d61c7e0122757cd6379276da))
+
 ## [0.6.0](https://github.com/aletc1/mottainai/compare/v0.5.0...v0.6.0) (2026-12-14)
 
 
