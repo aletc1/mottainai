@@ -61,6 +61,7 @@ export const market: Messages['market'] = {
     basisPrice: 'Solo precio',
     whatIs: (title) => `Qué es: ${title}`,
     noData: 'Sin datos',
+    summaryLabel: 'Cifras clave',
     updated: 'act.'
   },
   notices: {

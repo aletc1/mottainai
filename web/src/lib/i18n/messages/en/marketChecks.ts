@@ -1,5 +1,14 @@
 import type { CheckFacts } from '@/pages/market/checks/check-facts';
 
+/** "6 fine · 2 without data · 1 does not apply": the counts apart, never summed. */
+function collapsedCounts(ok: number, noData: number, notApplicable: number) {
+  return [
+    ...(ok > 0 ? [`${ok} fine`] : []),
+    ...(noData > 0 ? [`${noData} without data`] : []),
+    ...(notApplicable > 0 ? [`${notApplicable} ${notApplicable === 1 ? 'does' : 'do'} not apply`] : [])
+  ].join(' · ');
+}
+
 /** The warning checks of a stock (INV-7): general information computed by fixed rules, never a verdict. */
 export const checks = {
   title: 'Checks',
@@ -19,6 +28,12 @@ export const checks = {
   empty: 'There are no checks for this stock yet.',
   none: 'No checks computed.',
   whyShow: 'Why does it matter?',
+  /** Fine and no-data lines are folded away by default; the two are always counted apart, since a missing figure is never a good one. */
+  showCollapsed: (ok: number, noData: number, notApplicable: number) =>
+    `Show ${collapsedCounts(ok, noData, notApplicable)}`,
+  hideCollapsed: 'Hide them',
+  collapsedInQuestion: (ok: number, noData: number, notApplicable: number) =>
+    `Hidden: ${collapsedCounts(ok, noData, notApplicable)}`,
   seeFigure: 'See where the figure comes from',
   fixedNotes: ['General information, not advice.', 'Past returns do not guarantee future ones.'],
   admin: {

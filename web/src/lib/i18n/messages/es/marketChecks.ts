@@ -1,6 +1,15 @@
 import type { Messages } from '../types';
 import type { CheckFacts } from '@/pages/market/checks/check-facts';
 
+/** «6 bien · 2 sin datos · 1 no aplica»: las cuentas por separado, nunca sumadas. */
+function collapsedCounts(ok: number, noData: number, notApplicable: number) {
+  return [
+    ...(ok > 0 ? [`${ok} bien`] : []),
+    ...(noData > 0 ? [`${noData} sin datos`] : []),
+    ...(notApplicable > 0 ? [`${notApplicable} ${notApplicable === 1 ? 'no aplica' : 'no aplican'}`] : [])
+  ].join(' · ');
+}
+
 /** Las comprobaciones de una acción (INV-7): información general calculada con reglas fijas, nunca un veredicto. */
 export const checks: Messages['market']['checks'] = {
   title: 'Comprobaciones',
@@ -20,6 +29,9 @@ export const checks: Messages['market']['checks'] = {
   empty: 'Todavía no hay comprobaciones para esta acción.',
   none: 'Sin comprobaciones calculadas.',
   whyShow: '¿Por qué importa?',
+  showCollapsed: (ok, noData, notApplicable) => `Mostrar ${collapsedCounts(ok, noData, notApplicable)}`,
+  hideCollapsed: 'Ocultarlas',
+  collapsedInQuestion: (ok, noData, notApplicable) => `Ocultas: ${collapsedCounts(ok, noData, notApplicable)}`,
   seeFigure: 'Ver de dónde sale la cifra',
   fixedNotes: ['Información general, no asesoramiento.', 'La rentabilidad pasada no garantiza la futura.'],
   admin: {

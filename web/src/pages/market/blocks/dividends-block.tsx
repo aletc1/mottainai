@@ -49,7 +49,12 @@ export function DividendsBlock({ dividends }: { dividends: Dividends | null }) {
             />
           </FactGrid>
           {dividends.events.length > 0 && (
-            <div className="overflow-x-auto">
+            <div
+              role="region"
+              aria-label={m.dividends.latest}
+              tabIndex={0}
+              className="overflow-x-auto focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
               <table className="w-full text-sm">
                 <caption className="sr-only">{m.dividends.latest}</caption>
                 <thead>

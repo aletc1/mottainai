@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CheckLine, InstrumentChecks } from '@/hooks/data/market';
 import { mockApi, renderAt } from '@/test/render';
@@ -79,6 +79,7 @@ describe('ChecksBlock', () => {
     mockApi({ [path]: checks() });
     render();
 
+    fireEvent.click(await screen.findByRole('button', { name: /^Show/ }));
     const debt = (await screen.findByRole('heading', { name: 'Can it handle its debt?' })).closest('section')!;
     const items = within(debt).getAllByRole('listitem');
     expect(items[0]).toHaveAttribute('data-level', 'Alert');
@@ -92,11 +93,38 @@ describe('ChecksBlock', () => {
     mockApi({ [path]: checks() });
     render();
 
+    fireEvent.click(await screen.findByRole('button', { name: /^Show/ }));
     const expensive = (await screen.findByRole('heading', { name: 'Is it expensive?' })).closest('section')!;
     const missing = expensive.querySelector('[data-check="implied-return"]')!;
     expect(missing).toHaveAttribute('data-level', 'NoData');
     expect(missing).toHaveTextContent('No data: this region does not enter the weekly screen yet.');
     expect(missing).not.toHaveTextContent(/fine/i);
+  });
+
+  it('folds the fine and no-data lines away by default, counts them apart, and opens them on request', async () => {
+    mockApi({ [path]: checks() });
+    render();
+
+    const toggle = await screen.findByRole('button', { name: 'Show 1 fine · 1 without data · 1 does not apply' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // The alert and the warning stay; the fine line, the missing figure and the one that does not apply are folded.
+    expect(document.querySelector('[data-level="Alert"]')).not.toBeNull();
+    expect(document.querySelector('[data-level="Warn"]')).not.toBeNull();
+    for (const level of ['Ok', 'NoData', 'NotApplicable']) {
+      expect(document.querySelector(`[data-check][data-level="${level}"]`)).toBeNull();
+    }
+    // A question whose lines are all folded still has its heading and says what is hidden, fine and no data apart.
+    const expensive = screen.getByRole('heading', { name: 'Is it expensive?' }).closest('section')!;
+    expect(expensive).toHaveTextContent('Hidden: 1 fine · 1 without data');
+    // What does not apply is counted apart from what has no data.
+    expect(screen.getByRole('heading', { name: 'Can it handle its debt?' }).closest('section')).toHaveTextContent(
+      'Hidden: 1 does not apply'
+    );
+
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Hide them' })).toHaveAttribute('aria-expanded', 'true');
+    expect(document.querySelectorAll('[data-check]')).toHaveLength(5);
+    expect(expensive).not.toHaveTextContent('Hidden:');
   });
 
   it('explains why a check matters, in two sentences, when asked', async () => {

@@ -277,17 +277,30 @@ test('an index cannot be bought, an ETC is marked, and the cash account has no p
   await expect(page.getByRole('group', { name: 'Currency' })).toHaveCount(0);
 });
 
+// The toggle of the checks block (the chart's own "Show table" must not match).
+const SHOW_FOLDED = /^Show \d+ (fine|without data|do(es)? not apply)/;
+const MOSTRAR_FOLDED = /^Mostrar \d+ (bien|sin datos|no aplican?)/;
+
 test('a stock page opens with the checks: five questions, no verdict, and a missing figure says why', async () => {
   await page.goto('/market/XX0000000001');
   const checks = page.getByRole('heading', { name: 'Checks', exact: true });
   await expect(checks).toBeVisible();
-  // Right under the header, before the price chart.
+  // The price history opens the page and the simulator follows; the checks come right after them (a side column on a wide screen).
   const order = await page.evaluate(() => {
     const titles = [...document.querySelectorAll('h2')].map((h) => h.textContent);
-    return [titles.indexOf('Checks'), titles.indexOf('Price history')];
+    return [
+      titles.indexOf('Price history'),
+      titles.indexOf('How much would you have today?'),
+      titles.indexOf('Checks')
+    ];
   });
   expect(order[0]).toBeGreaterThanOrEqual(0);
   expect(order[0]).toBeLessThan(order[1]);
+  expect(order[1]).toBeLessThan(order[2]);
+  // The key figures stay in a bar of their own, with the counts only.
+  const bar = page.getByRole('region', { name: 'Key figures' });
+  await expect(bar).toBeVisible();
+  await expect(bar.getByRole('img', { name: /alerts?, \d+ warnings?, \d+ fine/ })).toBeVisible();
 
   for (const question of [
     'Is it expensive?',
@@ -300,6 +313,9 @@ test('a stock page opens with the checks: five questions, no verdict, and a miss
   }
   // Only counts, never a grade; the weekly screen has not run, so the price against the valuation range is "No data" with that reason.
   await expect(page.getByTestId('checks-summary')).toHaveText(/^\d+ alerts? · \d+ warnings? · \d+ fine/);
+  // Fine and no-data lines are folded away until asked for.
+  await expect(page.locator('[data-check="price-vs-range"]')).toHaveCount(0);
+  await page.getByRole('button', { name: SHOW_FOLDED }).click();
   await expect(page.locator('[data-check="price-vs-range"]')).toHaveAttribute('data-level', 'NoData');
   await expect(page.locator('[data-check="price-vs-range"]')).toContainText(
     'No data: the weekly screen has not evaluated this stock.'
@@ -315,6 +331,7 @@ test('a stock page opens with the checks: five questions, no verdict, and a miss
 
 test('a stock of a region the funnel does not rank says so, and the checks follow the language switch', async () => {
   await page.goto('/market/XX0000000011');
+  await page.getByRole('button', { name: SHOW_FOLDED }).click();
   await expect(page.locator('[data-check="price-vs-range"]')).toContainText(
     'No data: this region does not enter the weekly screen yet.'
   );
@@ -324,6 +341,7 @@ test('a stock of a region the funnel does not rank says so, and the checks follo
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Comprobaciones', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '¿Está cara?' })).toBeVisible();
+  await page.getByRole('button', { name: MOSTRAR_FOLDED }).click();
   await expect(page.locator('[data-check="price-vs-range"]')).toContainText(
     'Sin datos: esta región aún no entra en el embudo.'
   );
@@ -355,6 +373,7 @@ test('a bank gets "does not apply" on debt, cash flow and margins, and the admin
   await expectAccessible(page);
 
   await page.goto('/market/XX0000000004');
+  await page.getByRole('button', { name: SHOW_FOLDED }).click();
   for (const key of ['net-debt-ebitda', 'fcf-years', 'payout', 'margin-trend']) {
     await expect(page.locator(`[data-check="${key}"]`)).toHaveAttribute('data-level', 'NotApplicable');
   }

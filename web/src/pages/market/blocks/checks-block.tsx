@@ -1,5 +1,7 @@
 import { Link2 } from 'lucide-react';
+import { useState } from 'react';
 import { ErrorNotice } from '@/components/error-notice';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useInstrumentChecks,
@@ -19,6 +21,17 @@ const QUESTIONS: CheckQuestion[] = ['expensive', 'business', 'debt', 'risk', 'da
 
 /** Alerts first, then warnings, what is merely information, what is fine, and what is not known last. */
 const SEVERITY: CheckLevel[] = ['Alert', 'Warn', 'Info', 'Ok', 'NoData', 'NotApplicable'];
+
+/** Folded away by default: what is fine, and what is not known or does not apply. The two are always counted apart, since a missing figure is never a good one. */
+const COLLAPSIBLE: CheckLevel[] = ['Ok', 'NoData', 'NotApplicable'];
+
+/** How many lines of a list are fine, how many have no data and how many do not apply: three counts, as the summary keeps "does not apply" out of "no data". */
+function tally(lines: CheckLine[]) {
+  const count = (level: CheckLevel) => lines.filter((line) => line.level === level).length;
+  return { ok: count('Ok'), noData: count('NoData'), notApplicable: count('NotApplicable') };
+}
+
+const sum = (counts: ReturnType<typeof tally>) => counts.ok + counts.noData + counts.notApplicable;
 
 /** The block of the page that shows the figure behind a check, so a line can lead to it. */
 const SOURCE_BLOCK: Record<string, PageBlock> = {
@@ -52,6 +65,7 @@ export function ChecksBlock({ instrumentKey, blocks }: { instrumentKey: string; 
   const t = useT();
   const c = t.market.checks;
   const query = useInstrumentChecks(instrumentKey, true);
+  const [showAll, setShowAll] = useState(false);
   const data = query.data;
 
   const regions = t.market.admin.regions as Record<string, string>;
@@ -82,6 +96,8 @@ export function ChecksBlock({ instrumentKey, blocks }: { instrumentKey: string; 
     .filter(Boolean)
     .join(' · ');
 
+  const hidden = tally(data.checks);
+
   const text = (line: CheckLine, f: CheckFacts) => {
     if (line.level === 'NoData') return c.reason(line.reason, rule);
     if (line.level === 'NotApplicable') return c.notApplicable(line.reason);
@@ -93,6 +109,18 @@ export function ChecksBlock({ instrumentKey, blocks }: { instrumentKey: string; 
       <p className="text-base font-medium" data-testid="checks-summary">
         {c.summary(total.alerts, total.warnings, total.ok, total.noData)}
       </p>
+      {sum(hidden) > 0 && (
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="h-auto p-0"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((value) => !value)}
+        >
+          {showAll ? c.hideCollapsed : c.showCollapsed(hidden.ok, hidden.noData, hidden.notApplicable)}
+        </Button>
+      )}
 
       {data.checks.length === 0 ? (
         <p className="text-sm text-muted-foreground">{c.none}</p>
@@ -102,13 +130,17 @@ export function ChecksBlock({ instrumentKey, blocks }: { instrumentKey: string; 
             .filter((line) => line.question === question)
             .sort((a, b) => SEVERITY.indexOf(a.level) - SEVERITY.indexOf(b.level));
           if (lines.length === 0) return null;
+          const shown = showAll ? lines : lines.filter((line) => !COLLAPSIBLE.includes(line.level));
+          const inQuestion = showAll
+            ? { ok: 0, noData: 0, notApplicable: 0 }
+            : tally(lines.filter((line) => COLLAPSIBLE.includes(line.level)));
           return (
             <section key={question} aria-labelledby={`checks-${question}`} className="space-y-2">
               <h3 id={`checks-${question}`} className="text-sm font-semibold">
                 {c.questions[question]}
               </h3>
               <ul className="space-y-2">
-                {lines.map((line) => {
+                {shown.map((line) => {
                   const f = facts(line);
                   const entry = (c.lines as Record<string, { name: string; why: string }>)[line.key];
                   const target = SOURCE_BLOCK[line.key];
@@ -158,6 +190,11 @@ export function ChecksBlock({ instrumentKey, blocks }: { instrumentKey: string; 
                   );
                 })}
               </ul>
+              {sum(inQuestion) > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {c.collapsedInQuestion(inQuestion.ok, inQuestion.noData, inQuestion.notApplicable)}
+                </p>
+              )}
             </section>
           );
         })

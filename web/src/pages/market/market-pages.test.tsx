@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLanguage } from '@/lib/i18n/language';
-import type { InstrumentDetail, InstrumentPage, InstrumentSummary } from '@/hooks/data/market';
+import type { InstrumentChecks, InstrumentDetail, InstrumentPage, InstrumentSummary } from '@/hooks/data/market';
 import { mockApi, renderAt } from '@/test/render';
 import { AssetPage } from './asset-page';
 import { ExplorerPage } from './explorer-page';
@@ -280,6 +280,58 @@ describe('AssetPage', () => {
     expect(screen.getByText(/General information, not financial advice/)).toBeInTheDocument();
     // Too little history is not "no data": the figure says why.
     expect(screen.getByText('No data: less than 5 years of history')).toBeInTheDocument();
+  });
+
+  it('keeps the key figures in a bar of their own: price, change, 52-week range and the check counts', async () => {
+    mockApi({
+      '/api/market/instruments/DE0000000001/history': history,
+      '/api/market/instruments/DE0000000001/simulation': {},
+      '/api/market/instruments/DE0000000001/checks': {
+        key: 'DE0000000001',
+        name: 'Alfa AG',
+        checks: [],
+        summary: {
+          total: { alerts: 2, warnings: 1, ok: 5, info: 0, noData: 1 },
+          perQuestion: {} as InstrumentChecks['summary']['perQuestion']
+        },
+        beforeOrder: [],
+        market: null,
+        computedAt: null,
+        paramsVersion: null,
+        funnelRun: null,
+        funnelAsOf: null,
+        reference: null
+      },
+      '/api/market/instruments/DE0000000001': detail({ blocks: ['chart', 'simulator', 'checks', 'quote'] })
+    });
+    renderAt(<AssetPage />, '/market/DE0000000001', '/market/:key');
+
+    const bar = await screen.findByRole('region', { name: 'Key figures' });
+    expect(within(bar).getByText(/123,45/)).toBeInTheDocument();
+    expect(within(bar).getByText(/0,82/)).toBeInTheDocument();
+    expect(within(bar).getByText('Market closed')).toBeInTheDocument();
+    expect(within(bar).getByText(/90,00.*130,00/)).toBeInTheDocument();
+    // Counts only, as a link to the checks; no grade.
+    const counts = await within(bar).findByRole('img', { name: /2 alerts/ });
+    expect(counts.closest('a')).toHaveAttribute('href', '#block-checks');
+  });
+
+  it('has no bar of key figures while a stock without a quote waits for its checks', async () => {
+    const json = (value: unknown) =>
+      new Response(JSON.stringify(value), { status: 200, headers: { 'content-type': 'application/json' } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = String(input);
+        if (path.endsWith('/checks')) return new Promise<Response>(() => {}); // never answers
+        if (path.includes('/history')) return json(history);
+        return json(detail({ blocks: ['chart', 'checks'], quote: null }));
+      })
+    );
+    renderAt(<AssetPage />, '/market/DE0000000001', '/market/:key');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Alfa AG' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Key figures' })).not.toBeInTheDocument();
   });
 
   it('shows the annual accounts as a table with its source, the conversion and the personal-use note', async () => {

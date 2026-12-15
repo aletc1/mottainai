@@ -13,6 +13,7 @@ import { useT } from '@/lib/i18n/use-t';
 import { classLabel, describeNotice, isMarketKey } from '@/lib/market';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
 import { AboutBlock } from '@/pages/market/blocks/about-block';
+import { AssetSummaryBar } from '@/pages/market/asset-summary-bar';
 import { AnalysisBlock } from '@/pages/market/blocks/analysis-block';
 import { FunnelBlock } from '@/pages/market/blocks/funnel-block';
 import { ChecksBlock } from '@/pages/market/blocks/checks-block';
@@ -26,6 +27,9 @@ import { RiskBlock } from '@/pages/market/blocks/risk-block';
 import { SimulatorBlock } from '@/pages/market/blocks/simulator-block';
 import { InstrumentLogo } from '@/pages/market/instrument-card';
 import { MarketDisclaimer } from '@/pages/market/market-disclaimer';
+
+const TOP_BLOCKS: PageBlock[] = ['chart', 'simulator'];
+const SIDE_BLOCKS: PageBlock[] = ['checks', 'funnel'];
 
 function Header({ detail, logo }: { detail: InstrumentDetail; logo: string | null }) {
   const t = useT();
@@ -124,9 +128,21 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
     }
   };
 
+  const wrap = (block: PageBlock) => (
+    <div key={block} id={`block-${block}`} className="scroll-mt-28">
+      {renderBlock(block)}
+    </div>
+  );
+  // A stock puts its checks and funnel in a side column from `xl`. The DOM keeps the phone order (price, simulator, checks, funnel, the rest), which is the reading and tab order on a phone;
+  // from `xl` the tab order goes from the simulator to the side column before the left column's other blocks (the cost of one DOM order for both layouts).
+  const side = detail.blocks.filter((block) => SIDE_BLOCKS.includes(block));
+  const top = detail.blocks.filter((block) => TOP_BLOCKS.includes(block));
+  const rest = detail.blocks.filter((block) => !SIDE_BLOCKS.includes(block) && !TOP_BLOCKS.includes(block));
+
   return (
     <div className="space-y-5">
       <Header detail={detail} logo={detail.header.logoUrl} />
+      <AssetSummaryBar detail={detail} instrumentKey={instrumentKey} />
 
       {detail.notices.length > 0 && (
         <Alert>
@@ -163,11 +179,15 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
         </div>
       )}
 
-      {detail.blocks.map((block) => (
-        <div key={block} id={`block-${block}`} className="scroll-mt-4">
-          {renderBlock(block)}
+      {side.length === 0 ? (
+        <div className="space-y-5">{detail.blocks.map(wrap)}</div>
+      ) : (
+        <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[auto_1fr] xl:items-start">
+          <div className="space-y-5 xl:col-start-1 xl:row-start-1">{top.map(wrap)}</div>
+          <div className="space-y-5 xl:col-start-2 xl:row-start-1 xl:row-span-2">{side.map(wrap)}</div>
+          <div className="space-y-5 xl:col-start-1 xl:row-start-2">{rest.map(wrap)}</div>
         </div>
-      ))}
+      )}
     </div>
   );
 }

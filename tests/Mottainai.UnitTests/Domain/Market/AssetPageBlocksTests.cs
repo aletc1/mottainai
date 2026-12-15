@@ -66,14 +66,30 @@ public class AssetPageBlocksTests
     [InlineData(AssetClass.Commodity, false)]
     [InlineData(AssetClass.Cash, false)]
     [InlineData(AssetClass.Other, false)]
-    public void TheWarningChecks_AreOnlyForStocks_AndComeFirst(AssetClass assetClass, bool shown)
+    public void TheWarningChecksAndTheFunnel_AreOnlyForStocks_RightAfterTheSimulator(AssetClass assetClass, bool shown)
+    {
+        var blocks = AssetPageBlocks.For(assetClass).ToList();
+
+        blocks.Contains(PageBlock.Checks).ShouldBe(shown);
+        blocks.Contains(PageBlock.Funnel).ShouldBe(shown);
+        if (shown)
+        {
+            blocks.IndexOf(PageBlock.Checks).ShouldBe(blocks.IndexOf(PageBlock.Simulator) + 1);
+            blocks.IndexOf(PageBlock.Funnel).ShouldBe(blocks.IndexOf(PageBlock.Checks) + 1);
+        }
+    }
+
+    [Theory]
+    [InlineData(AssetClass.Stock)]
+    [InlineData(AssetClass.Etp)]
+    [InlineData(AssetClass.Crypto)]
+    [InlineData(AssetClass.Index)]
+    [InlineData(AssetClass.Commodity)]
+    public void EveryPricedClass_OpensWithThePriceHistory_AndTheSimulatorRightBelow(AssetClass assetClass)
     {
         var blocks = AssetPageBlocks.For(assetClass);
 
-        blocks.Contains(PageBlock.Checks).ShouldBe(shown);
-        if (shown)
-        {
-            blocks[0].ShouldBe(PageBlock.Checks);
-        }
+        blocks[0].ShouldBe(PageBlock.Chart);
+        blocks[1].ShouldBe(PageBlock.Simulator);
     }
 }

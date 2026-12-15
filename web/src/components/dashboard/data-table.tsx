@@ -12,14 +12,23 @@ export interface DataColumn {
 export function DataTable({
   caption,
   columns,
-  rows
+  rows,
+  scrollable = false
 }: {
   caption: string;
   columns: DataColumn[];
   rows: Record<string, ReactNode>[];
+  /** For a table that may overflow sideways in a narrow column: its scroll area becomes a named region the keyboard can reach (axe: scrollable-region-focusable). Off by default: it adds a tab stop. */
+  scrollable?: boolean;
 }) {
   return (
-    <div className="overflow-x-auto">
+    <div
+      {...(scrollable ? { role: 'region', 'aria-label': caption, tabIndex: 0 } : {})}
+      className={cn(
+        'overflow-x-auto',
+        scrollable && 'focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
+      )}
+    >
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
