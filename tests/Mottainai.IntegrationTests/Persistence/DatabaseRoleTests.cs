@@ -91,6 +91,10 @@ public class DatabaseRoleTests(PostgresFixture postgres)
             ["funnel_evaluations"] = "INSERT,SELECT",
             ["focus_changes"] = "INSERT,SELECT",
             ["funnel_metrics"] = "DELETE,INSERT,SELECT",
+            // INV-7: a checks run, a change of level and the risk-free reference are written once. The current check rows (instrument_checks) are rewritten, so they keep the default rights.
+            ["check_runs"] = "INSERT,SELECT",
+            ["instrument_check_changes"] = "INSERT,SELECT",
+            ["check_reference_rates"] = "INSERT,SELECT",
         };
         var grants = new Dictionary<string, string>();
         await using (var command = new NpgsqlCommand("SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type) FROM information_schema.role_table_grants WHERE grantee = 'mottainai_app' AND table_schema = 'public' GROUP BY table_name", app))
@@ -108,7 +112,7 @@ public class DatabaseRoleTests(PostgresFixture postgres)
             privileges.ShouldBe(narrowed.GetValueOrDefault(table, "DELETE,INSERT,SELECT,UPDATE"), table);
         }
 
-        string[] marketTables = ["asset_descriptions", "broker_catalog", "company_profiles", "fx_rates", "index_memberships", "instrument_classifications", "instrument_risk_metrics", "instrument_symbols", "market_daily_bars", "market_dividend_stats", "market_dividends", "market_fundamental_snapshots", "market_fundamental_years", "market_instruments", "market_intraday_cache", "market_quotes", "market_refresh_runs", "market_source_health", "funnel_runs", "funnel_evaluations", "funnel_metrics", "focus_changes", "official_companies", "official_source_state", "official_filings", "official_reports", "filing_sections"];
+        string[] marketTables = ["asset_descriptions", "broker_catalog", "company_profiles", "fx_rates", "index_memberships", "instrument_classifications", "instrument_risk_metrics", "instrument_symbols", "market_daily_bars", "market_dividend_stats", "market_dividends", "market_fundamental_snapshots", "market_fundamental_years", "market_instruments", "market_intraday_cache", "market_quotes", "market_refresh_runs", "market_source_health", "funnel_runs", "funnel_evaluations", "funnel_metrics", "focus_changes", "official_companies", "official_source_state", "official_filings", "official_reports", "filing_sections", "check_runs", "instrument_checks", "instrument_check_changes", "check_reference_rates"];
         marketTables.ShouldBeSubsetOf(grants.Keys);
 
         // No DDL, no ownership, no migration history, no change to reference data, an append-only audit trail.
@@ -132,6 +136,14 @@ public class DatabaseRoleTests(PostgresFixture postgres)
         await ShouldBeDeniedAsync(app, "UPDATE focus_changes SET reason = 'Score'");
         await ShouldBeDeniedAsync(app, "DELETE FROM focus_changes");
         await ShouldBeDeniedAsync(app, "UPDATE funnel_metrics SET metrics = '{}'");
+
+        // INV-7: the history of the checks cannot be changed or removed either; the current rows can be rewritten.
+        await ShouldBeDeniedAsync(app, "UPDATE check_runs SET evaluated = 0");
+        await ShouldBeDeniedAsync(app, "DELETE FROM check_runs");
+        await ShouldBeDeniedAsync(app, "UPDATE instrument_check_changes SET to_level = 'Ok'");
+        await ShouldBeDeniedAsync(app, "DELETE FROM instrument_check_changes");
+        await ShouldBeDeniedAsync(app, "UPDATE check_reference_rates SET rate = 0");
+        await ShouldBeDeniedAsync(app, "DELETE FROM check_reference_rates");
     }
 
     private static string RepositoryRoot()

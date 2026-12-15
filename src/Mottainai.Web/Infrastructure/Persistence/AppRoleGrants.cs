@@ -24,6 +24,8 @@ public static class AppRoleGrants
             -- A run of the weekly funnel is an immutable snapshot: written once, never changed (INV-6). Its metrics may be dropped after the retention window, never edited.
             REVOKE UPDATE, DELETE ON TABLE funnel_runs, funnel_evaluations, focus_changes FROM mottainai_app;
             REVOKE UPDATE ON TABLE funnel_metrics FROM mottainai_app;
+            -- The warning checks keep their history (INV-7): a run, a change of level and the risk-free reference are written once and never changed. The current check rows are rewritten when a level or a figure changes.
+            REVOKE UPDATE, DELETE ON TABLE check_runs, instrument_check_changes, check_reference_rates FROM mottainai_app;
           END IF;
         END
         $$;

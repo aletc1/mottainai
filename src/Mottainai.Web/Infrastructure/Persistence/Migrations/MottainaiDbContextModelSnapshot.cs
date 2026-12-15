@@ -2437,6 +2437,181 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.ToTable("asset_descriptions", (string)null);
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketCheckChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("CheckKey")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("check_key");
+
+                    b.Property<string>("FromLevel")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("from_level");
+
+                    b.Property<Guid>("InstrumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instrument_id");
+
+                    b.Property<Guid?>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("ToLevel")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("to_level");
+
+                    b.Property<decimal?>("Value")
+                        .HasPrecision(20, 8)
+                        .HasColumnType("numeric(20,8)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_instrument_check_changes");
+
+                    b.HasIndex("InstrumentId", "CheckKey", "At")
+                        .HasDatabaseName("ix_instrument_check_changes_instrument_id_check_key_at");
+
+                    b.ToTable("instrument_check_changes", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketCheckReferenceRate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("AsOf")
+                        .HasColumnType("date")
+                        .HasColumnName("as_of");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("label");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(10, 6)
+                        .HasColumnType("numeric(10,6)")
+                        .HasColumnName("rate");
+
+                    b.Property<DateTimeOffset>("SetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("set_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_check_reference_rates");
+
+                    b.HasIndex("SetAt")
+                        .HasDatabaseName("ix_check_reference_rates_set_at");
+
+                    b.ToTable("check_reference_rates", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketCheckRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AsOf")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("as_of");
+
+                    b.Property<int>("Changed")
+                        .HasColumnType("integer")
+                        .HasColumnName("changed");
+
+                    b.Property<string>("Counts")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("counts");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<int>("Evaluated")
+                        .HasColumnType("integer")
+                        .HasColumnName("evaluated");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<Guid?>("FunnelRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("funnel_run_id");
+
+                    b.Property<string>("Params")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("params");
+
+                    b.Property<string>("ParamsHash")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("params_hash");
+
+                    b.Property<int>("ParamsVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("params_version");
+
+                    b.Property<DateOnly?>("ReferenceAsOf")
+                        .HasColumnType("date")
+                        .HasColumnName("reference_as_of");
+
+                    b.Property<string>("ReferenceLabel")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("reference_label");
+
+                    b.Property<decimal?>("ReferenceRate")
+                        .HasPrecision(10, 6)
+                        .HasColumnType("numeric(10,6)")
+                        .HasColumnName("reference_rate");
+
+                    b.Property<Guid?>("ReferenceRateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reference_rate_id");
+
+                    b.Property<Guid>("RefreshRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("refresh_run_id");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_check_runs");
+
+                    b.HasIndex("AsOf")
+                        .HasDatabaseName("ix_check_runs_as_of");
+
+                    b.HasIndex("FunnelRunId")
+                        .HasDatabaseName("ix_check_runs_funnel_run_id");
+
+                    b.HasIndex("RefreshRunId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_check_runs_refresh_run");
+
+                    b.ToTable("check_runs", (string)null);
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketCompanyProfile", b =>
                 {
                     b.Property<Guid>("InstrumentId")
@@ -3394,6 +3569,58 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_market_instruments_region_asset_class_is_active");
 
                     b.ToTable("market_instruments", (string)null);
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketInstrumentCheck", b =>
+                {
+                    b.Property<Guid>("InstrumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instrument_id");
+
+                    b.Property<string>("CheckKey")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("check_key");
+
+                    b.Property<DateTimeOffset>("AsOf")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("as_of");
+
+                    b.Property<DateTimeOffset>("ComputedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("computed_at");
+
+                    b.Property<string>("Detail")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("detail");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("level");
+
+                    b.Property<int>("ParamsVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("params_version");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.HasKey("InstrumentId", "CheckKey")
+                        .HasName("pk_instrument_checks");
+
+                    b.HasIndex("CheckKey", "Level")
+                        .HasDatabaseName("ix_instrument_checks_check_key_level");
+
+                    b.ToTable("instrument_checks", (string)null);
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketIntradayCache", b =>
@@ -5048,6 +5275,25 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_asset_descriptions_market_instruments_instrument_id");
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketCheckChange", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketInstrument", null)
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrument_check_changes_market_instruments_instrument_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketCheckRun", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketFunnelRun", null)
+                        .WithMany()
+                        .HasForeignKey("FunnelRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_check_runs_funnel_runs_funnel_run_id");
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketCompanyProfile", b =>
                 {
                     b.HasOne("Mottainai.Web.Domain.Market.MarketInstrument", null)
@@ -5173,6 +5419,16 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasForeignKey("OfficialCompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_market_instruments_official_companies_official_company_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketInstrumentCheck", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketInstrument", null)
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrument_checks_market_instruments_instrument_id");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketIntradayCache", b =>

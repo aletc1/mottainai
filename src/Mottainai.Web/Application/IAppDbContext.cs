@@ -106,6 +106,14 @@ public interface IAppDbContext
 
     DbSet<MarketFocusChange> FocusChanges { get; }
 
+    DbSet<MarketCheckRun> CheckRuns { get; }
+
+    DbSet<MarketInstrumentCheck> InstrumentChecks { get; }
+
+    DbSet<MarketCheckChange> CheckChanges { get; }
+
+    DbSet<MarketCheckReferenceRate> CheckReferenceRates { get; }
+
     DbSet<MarketSourceHealthRecord> MarketSourceHealth { get; }
 
     DbSet<OfficialCompany> OfficialCompanies { get; }

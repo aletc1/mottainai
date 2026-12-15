@@ -134,6 +134,15 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<MarketFocusChange> FocusChanges => Set<MarketFocusChange>();
 
+    // INV-7: the warning checks (global, ADR 0017).
+    public DbSet<MarketCheckRun> CheckRuns => Set<MarketCheckRun>();
+
+    public DbSet<MarketInstrumentCheck> InstrumentChecks => Set<MarketInstrumentCheck>();
+
+    public DbSet<MarketCheckChange> CheckChanges => Set<MarketCheckChange>();
+
+    public DbSet<MarketCheckReferenceRate> CheckReferenceRates => Set<MarketCheckReferenceRate>();
+
     public DbSet<MarketSourceHealthRecord> MarketSourceHealth => Set<MarketSourceHealthRecord>();
 
     // INV-5: official companies and their filings (global, ADR 0017).
