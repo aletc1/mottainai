@@ -112,6 +112,8 @@ public interface IAppDbContext
 
     DbSet<OfficialSourceState> OfficialSourceStates { get; }
 
+    DbSet<OfficialReport> OfficialReports { get; }
+
     DbSet<OfficialFiling> OfficialFilings { get; }
 
     DbSet<FilingSection> FilingSections { get; }

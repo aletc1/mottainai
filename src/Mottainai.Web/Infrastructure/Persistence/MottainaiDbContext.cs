@@ -141,6 +141,8 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<OfficialSourceState> OfficialSourceStates => Set<OfficialSourceState>();
 
+    public DbSet<OfficialReport> OfficialReports => Set<OfficialReport>();
+
     public DbSet<OfficialFiling> OfficialFilings => Set<OfficialFiling>();
 
     public DbSet<FilingSection> FilingSections => Set<FilingSection>();

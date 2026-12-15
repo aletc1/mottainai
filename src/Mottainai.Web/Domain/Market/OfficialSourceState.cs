@@ -14,6 +14,12 @@ public sealed class OfficialSourceState
     /// <summary>The last day whose daily index was read for the weekly pass.</summary>
     public DateOnly? IndexThrough { get; set; }
 
+    /// <summary>
+    /// The newest <c>date_added</c> of the reports already taken from a register's index (ESEF): the index is read in ascending order from here, so an interrupted first walk resumes and a later
+    /// pass reads only what was added since.
+    /// </summary>
+    public DateTimeOffset? IndexCursorAt { get; set; }
+
     public DateTimeOffset? TickersAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }
