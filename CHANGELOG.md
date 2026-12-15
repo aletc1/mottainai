@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/aletc1/mottainai/compare/v0.8.0...v0.9.0) (2026-12-15)
+
+
+### Funcionalidades
+
+* **mercado:** aplicar el método de análisis a largo plazo en la ficha ([#78](https://github.com/aletc1/mottainai/issues/78)) ([b6fc95c](https://github.com/aletc1/mottainai/commit/b6fc95cf346fde35ab5135095f8326f70f5c6d4f))
+
 ## [0.8.0](https://github.com/aletc1/mottainai/compare/v0.7.0...v0.8.0) (2026-12-15)
 
 
