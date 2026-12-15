@@ -459,7 +459,7 @@ infra/keyvault/set-secret.sh Market--Sec--UserAgent
 The bulk file of the SEC (`companyfacts.zip`, over a gigabyte) is **read in ranges over HTTPS, one company at a time, and never written to disk** (`HttpRangeStream`): `ca-web` has about 2 GiB of ephemeral storage and 1 GiB of memory, and neither is the constraint. If the SEC stopped honouring `Range`, the file is downloaded only after a free-space check and deleted afterwards (the run reports `insufficient-disk` instead of filling the volume). No new job, no new role and no new secret beyond the one above.
 
 Restart the app after setting one. **Outbound traffic:** `ca-web` calls `query1.finance.yahoo.com`, `fc.yahoo.com`, `finnhub.io`, `financialmodelingprep.com`, `www.wikidata.org`,
-`*.wikipedia.org`, `www.ecb.europa.eu`, `api.openfigi.com`, `www.xetra.com`, and (INV-5) `www.sec.gov` and `data.sec.gov`; the SPA loads company logos from the hosts the profile names (`img-src https:` in the CSP).
+`*.wikipedia.org`, `www.ecb.europa.eu`, `api.openfigi.com`, `www.xetra.com`, and (INV-5) `www.sec.gov`, `data.sec.gov`, `filings.xbrl.org` and `query.wikidata.org` (the last two need no key and no new secret); the SPA loads company logos from the hosts the profile names (`img-src https:` in the CSP).
 Nothing personal goes to them. Yahoo's terms allow personal use only: keep `Market:AllowPersonalUseSources` on only while the app is a private family one ([market-data.md](market-data.md)).
 
 **Deployment settings:** `PUBLIC_HOSTNAME` in the azd environment (`azd env set PUBLIC_HOSTNAME <host>`; the GitHub variable of the same name feeds the

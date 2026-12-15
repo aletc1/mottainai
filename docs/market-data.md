@@ -268,7 +268,7 @@ select source, count(distinct instrument_id) as instruments from market_fundamen
 
 ## 14. Official accounts: the SEC (INV-5, part A)
 
-INV-5 adds the official bulk sources INV-3 measured: the SEC's `companyfacts` for the US (this section, part A) and the ESEF reports on filings.xbrl.org for Europe (part B, not built yet). They fill the same figures INV-4 introduced, with the
+INV-5 adds the official bulk sources INV-3 measured: the SEC's `companyfacts` for the US (this section, part A) and the ESEF reports on filings.xbrl.org for Europe (part B, section 15). They fill the same figures INV-4 introduced, with the
 **publication date of every figure**, up to **ten fiscal years**, and the **text of the annual report** for Claude. Yahoo stays for caps, prices and snapshots, and for Germany, Switzerland and the smaller regions.
 
 **Official accounts belong to a company, not to an instrument.** New global tables (ADR 0017): `official_companies` (source `sec`/`esef`, identifier = ten-digit CIK or LEI, name, region, SIC, tickers, size, state), `official_source_state` (what the bulk
@@ -302,7 +302,7 @@ scheduled run does nothing and an administrator's run ends `not-configured`; the
 person is never replaced. **Share classes with no LEI are grouped by the official company** in the funnel (`IssuerLei ?? company`): GOOG and GOOGL are one company, as are BRK-A and BRK-B. An unlinked company's size is `dei:EntityPublicFloat` (basis `public-float`), else its latest revenue in euros
 (basis `revenue`): never called a market cap, because without an instrument no market cap exists. Stocks with official accounts go to the **end** of Yahoo's accounts queue, so Yahoo's lane is spent where no official source reaches.
 
-**Classification.** SIC maps to the taxonomy through `sic-map.json`; the order of authority is manual, Yahoo, **SIC**, Wikidata (INV-5 part B). A person's correction is never overwritten.
+**Classification.** SIC maps to the taxonomy through `sic-map.json`; the order of authority is manual, Yahoo, **SIC**, Wikidata (INV-5 part B, section 15). A person's correction is never overwritten.
 
 **Report text.** The latest **two** annual filings of each *linked* company, cut into 10-K Items 1 (business), 1A (risk factors) and 7 (management's discussion) by the longest stretch after each item line (`TenKSections`), as plain text (`HtmlToText`, streamed, never rendered). A 20-F or 40-F has no such items and says so. Older filings are deleted. The text is third-party text, untrusted wherever it
 travels (below).
@@ -329,4 +329,39 @@ select source, count(*) as companies, count(*) filter (where in_universe) as in_
 select source, count(distinct company_id) as companies, count(*) filter (where superseded_at is null) as current_rows from market_fundamental_years where company_id is not null group by 1;
 select kind, status, total, ok, failed, error_code from market_refresh_runs where kind = 'Sec' order by created_at desc limit 10;
 select pg_size_pretty(pg_total_relation_size('filing_sections')) as text_size, pg_size_pretty(pg_total_relation_size('market_fundamental_years')) as years_size;
+```
+
+## 15. Official accounts: Europe, ESEF and Wikidata (INV-5, part B)
+
+Part B reuses everything part A built (company-keyed rows, the builder that replays facts filing by filing, the store, the readers, the page and MCP) and adds the European register, **filings.xbrl.org**, which publishes every ESEF annual report of the EU/EEA issuers as xBRL-JSON. No key and no contact are needed. Germany and Switzerland are **not on the register** until ESAP (July 2027): they stay on Yahoo and `/admin` says so per country.
+
+**The register.** `IEuropeanFilingsSource` (`FilingsXbrlOrgSource`, lane `xbrl-org`, 120 a minute; GET only; never logs a URL): the JSON:API index (`/api/filings`, `include=entity`, `sort=date_added`, filter operator **`ge`** on `date_added`, pages of up to 1,000) and one report at a time. A report is read forward-only with `Utf8JsonReader` over a pooled buffer (`PooledBody`: size counted by bytes read, `Market:Esef:MaxReportBytes` 96 MiB, never written to disk); only non-dimensional facts of mapped concepts and the tagged note blocks are kept. Index entries carry the report path, which `EsefUrls` accepts only as a plain path on the register's own host (anything else is dropped, so an address built from the register's data can never point elsewhere).
+
+**Reading the facts.** xBRL-JSON period convention: the end is exclusive, an instant is written as the next day and a `00:00` time subtracts one day; units `iso4217:EUR` → `EUR`, `iso4217:EUR/xbrli:shares` → `EUR/shares`, `xbrli:shares` → `shares`. The concept map is `ifrs-concepts.json` (embedded) with the same figure names as the US map: **debt** = non-current + current borrowings, **leases apart** (`debt_includes_leases = false`), plain depreciation flagged `depreciation-only`. Company extensions are never guessed: `esef-extension-map.json` (embedded, **empty on purpose**, keyed by LEI) is where a person maps a large issuer's own concept. Flagged fallbacks, all labelled in `figure_notes`: operating income = profit before tax + finance costs (`fallback`, `derived`); diluted shares = net income of the owners / diluted EPS (`derived`, `net-income-over-eps`). **IFRS 18** replaces the income statement for fiscal years from 2027: those rows carry `ifrs18-break` until the map is revisited.
+
+**Publication date.** `date_basis` is `published` when the report says when its issuer published it, else the **conservative** `date-added` (the day the register received it). The accession is `esef:{report id}`. Every ESEF report holds two columns, so a report read on its own would repeat the previous year's figures: **the store skips a version identical to the stored previous one**, and reports are built and stored one at a time per company in ascending order.
+
+**The run.** `EsefJob` (`MarketRunKind.Esef`, nightly 04:10 Madrid, `Market:Esef:RunTimeBudget` 60 min, resumable; `official_source_state.index_cursor_at` is the index position, `official_reports` one row per report with its attempts): **index** (walk from the cursor, dedupe by report id, bump the cursor by a microsecond when a full page stays on one instant), **link** (company ↔ stock by **LEI** through the stock's `issuer_lei`; origin `Lei`; never an instrument created from the register), **reports** (linked companies first, by Yahoo market cap descending, then the rest by newest report; `ReportsPerRun` 400, `ReportsPerCompany` 6, failed reports wait `FailureBackoff` 2 days and are dropped after `MaxAttempts` 4). Unlinked companies are sized by revenue, labelled `revenue`, never "market cap". Events **7114–7116** (phase counts, stop code, link counts: ids, counts and codes only). Options: `Market:Esef:{RunTimeBudget,IndexPageSize,IndexMaxAge,ReportsPerRun,ReportsPerCompany,TextReportsPerCompany,MaxReportBytes,FailureBackoff,MaxAttempts}`.
+
+**Measured** (`dotnet run --project tools/Mottainai.MarketTools -- measure-official esef`, eight real reports read from the laptop): 214–861 facts per report, two fiscal years each, 12–17 figures, 0–15 notes, **5–30 s per report; peak working set 140 MiB; temp-folder growth 0 KiB** (nothing touches the disk). At about 15–20 s a report the bootstrap of the register takes **many nights**; the run is resumable and linked companies go first, so what matters reaches the page within the first nights. A bigger `ReportsPerRun` only helps if the budget allows it.
+
+**Report text.** ESEF tags the **notes**, not the management report, so Europe has no "business / risks / outlook" promise. The 16 standard `ifrs-full` text-block concepts are stored as sections with fixed application labels (`EsefNotes`: `activities`, `risk-management`, `segments`, …); the latest two reports of each *linked* company (`TextReportsPerCompany`), caps of 120,000 characters per section, 600,000 per report. `get_filing_sections` serves them like the US text (untrusted `FilingText`, label from `SectionLabel`, never the report's own heading) and says when a report has no tagged note. Budget: text is the one table that can grow; check `pg_total_relation_size('filing_sections')` (the plan's budget is 0.3–1 GB).
+
+**Classification: Wikidata.** `WikidataJob` (`MarketRunKind.Wikidata`, Sundays 05:00 Madrid, lane `wikidata-query` 12 a minute, SPARQL GET by ISIN in batches of 100, at most 60 batches a run, **only European stocks no better source classified**). `wikidata-industry-map.json` (embedded) maps an industry item to a taxonomy key; `InstrumentClassifier.FromWikidata` **votes**: the sector is the majority, a tie goes to the sector that has an item with an industry, then to the key; the **industry is set only when two distinct items agree**. It has the lowest authority (manual, Yahoo, SIC, Wikidata) and a person's correction is never overwritten. Events 7117–7118.
+
+**SEC filers in IFRS.** A 20-F company that reports `ifrs-full` to the SEC (and no US GAAP) is read with the IFRS map instead of waiting for it (`ConceptMap.SecReading` / `ConceptMap.For`).
+
+**`/admin`, tab Company accounts.** **Refresh ESEF accounts** and **Refresh Wikidata** buttons, the ESEF progress line ("index read through …"), and a **per-country table**: stocks, linked, with official years, with four or more, on Yahoo only, and "not on the register" for Germany and Switzerland (country names in the person's language).
+
+**What this changes in the funnel** (results, not rules): European companies with an ESEF history can have up to ten official years in place of Yahoo's four. Proposals for the person (no rule is touched): `MinYears` 5 for companies with official data, a cap on the EPS look-back now that ten years exist, flipping SIC and Wikidata above Yahoo once the chain test supports it, and comparing the `Data` drops before and after the next Monday run.
+
+**Fixtures** are invented (`tests/fixtures/fundamentals/esef/`, the e2e fake register under `/xbrl/` in `e2e/scripts/fake-market.mjs`). Never commit a register response, a company list, a figure or report text.
+
+**Status**: part B implemented and tested locally. ✅ only once, in production, the first nights of `Esef` have run, `/admin` shows the per-country coverage and a linked European stock's page shows ESEF years with their publication date:
+
+```sql
+select source, count(*) as companies from official_companies group by 1;
+select status, count(*) from official_reports group by 1;
+select kind, status, total, ok, failed, error_code from market_refresh_runs where kind in ('Esef','Wikidata') order by created_at desc limit 10;
+select pg_size_pretty(pg_total_relation_size('filing_sections')) as text_size;
 ```
