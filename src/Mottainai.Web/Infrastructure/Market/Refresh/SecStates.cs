@@ -4,15 +4,15 @@ using Mottainai.Web.Infrastructure.Persistence;
 
 namespace Mottainai.Web.Infrastructure.Market.Refresh;
 
-/// <summary>The row that says what the bulk source has done (<c>official_source_state</c>), created on first use.</summary>
+/// <summary>The row that says what an official source has done (<c>official_source_state</c>; the SEC's by default, the ESEF register's by name), created on first use.</summary>
 public static class SecStates
 {
-    public static async Task<OfficialSourceState> LoadAsync(MottainaiDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
+    public static async Task<OfficialSourceState> LoadAsync(MottainaiDbContext db, DateTimeOffset now, CancellationToken cancellationToken, string source = MarketSources.Sec)
     {
-        var state = await db.OfficialSourceStates.FirstOrDefaultAsync(s => s.Source == MarketSources.Sec, cancellationToken);
+        var state = await db.OfficialSourceStates.FirstOrDefaultAsync(s => s.Source == source, cancellationToken);
         if (state is null)
         {
-            state = new OfficialSourceState { Source = MarketSources.Sec, UpdatedAt = now };
+            state = new OfficialSourceState { Source = source, UpdatedAt = now };
             db.OfficialSourceStates.Add(state);
         }
 

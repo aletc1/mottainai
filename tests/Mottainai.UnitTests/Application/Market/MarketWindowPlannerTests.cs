@@ -91,6 +91,15 @@ public class MarketWindowPlannerTests
     }
 
     [Fact]
+    public void TheEsefRun_IsNightlyAt0410Madrid_InWinterAndInSummer()
+    {
+        // 04:10 CET = 03:10 UTC in winter, 04:10 CEST = 02:10 UTC in summer
+        Planner.Due(Utc(1, 14, 3, 15)).ShouldContain(new PlannedWindow(MarketRunKind.Esef, "*", Utc(1, 14, 3, 10)));
+        Planner.Due(Utc(7, 14, 2, 15)).ShouldContain(new PlannedWindow(MarketRunKind.Esef, "*", Utc(7, 14, 2, 10)));
+        Planner.Due(Utc(1, 14, 3, 0)).Where(w => w.Kind == MarketRunKind.Esef && w.WindowAt == Utc(1, 14, 3, 10)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public void TheSecRun_IsNightlyAt0305Madrid_InWinterAndInSummer()
     {
         // 03:05 CET = 02:05 UTC in winter, 03:05 CEST = 01:05 UTC in summer

@@ -14,6 +14,9 @@ public static partial class MarketAlerts
     public const int SecStoppedId = 7111;
     public const int SecNotConfiguredId = 7112;
     public const int SecCompanyFailedId = 7113;
+    public const int EsefPhaseId = 7114;
+    public const int EsefStoppedId = 7115;
+    public const int EsefReportFailedId = 7116;
 
     [LoggerMessage(EventId = RunFailedId, EventName = "MarketRunFailed", Level = LogLevel.Error, Message = "Market run {RunId} ({Kind} {Scope}) failed: {Code}")]
     public static partial void RunFailed(this ILogger logger, Guid runId, string kind, string scope, string code);
@@ -47,4 +50,13 @@ public static partial class MarketAlerts
 
     [LoggerMessage(EventId = SecCompanyFailedId, EventName = "SecCompanyFailed", Level = LogLevel.Warning, Message = "A company of the SEC pass could not be stored: {Code}")]
     public static partial void SecCompanyFailed(this ILogger logger, string code);
+
+    [LoggerMessage(EventId = EsefPhaseId, EventName = "EsefPhase", Level = LogLevel.Information, Message = "ESEF run {RunId}, phase {Phase}: {Total} considered, {Ok} done, {Failed} failed")]
+    public static partial void EsefPhase(this ILogger logger, Guid runId, string phase, int total, int ok, int failed);
+
+    [LoggerMessage(EventId = EsefStoppedId, EventName = "EsefStopped", Level = LogLevel.Warning, Message = "ESEF run {RunId} stopped in phase {Phase}: {Code}")]
+    public static partial void EsefStopped(this ILogger logger, Guid runId, string phase, string code);
+
+    [LoggerMessage(EventId = EsefReportFailedId, EventName = "EsefReportFailed", Level = LogLevel.Warning, Message = "A report of the ESEF pass could not be read or stored: {Code}")]
+    public static partial void EsefReportFailed(this ILogger logger, string code);
 }

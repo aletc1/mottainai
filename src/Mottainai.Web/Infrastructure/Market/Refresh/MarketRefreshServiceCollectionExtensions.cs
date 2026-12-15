@@ -41,6 +41,10 @@ public static class MarketRefreshServiceCollectionExtensions
         services.AddSingleton<SecLinkPhase>();
         services.AddSingleton<SecTextPhase>();
         services.AddSingleton<IMarketRefreshJob, SecJob>();
+        services.AddSingleton<EsefIndexPhase>();
+        services.AddSingleton<EsefLinkPhase>();
+        services.AddSingleton<EsefReportsPhase>();
+        services.AddSingleton<IMarketRefreshJob, EsefJob>();
 
         if (schedulerEnabled)
         {

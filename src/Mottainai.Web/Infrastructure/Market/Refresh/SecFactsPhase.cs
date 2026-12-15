@@ -215,7 +215,7 @@ public sealed class SecFactsPhase(IServiceScopeFactory scopes, ISecFilingsSource
             company.FactsFiledThrough = accounts.Versions.Max(v => v.FiledOn);
         }
 
-        SetSize(company, accounts, fx);
+        OfficialSize.Set(company, accounts, fx);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -224,21 +224,6 @@ public sealed class SecFactsPhase(IServiceScopeFactory scopes, ISecFilingsSource
         {
             // Another replica stored the same company first: what it wrote is the same.
         }
-    }
-
-    /// <summary>The size of a company nothing prices: its public float, else its latest revenue, in euros at the rate of that date; unknown when the currency has no rate. Never called a market cap.</summary>
-    private static void SetSize(OfficialCompany company, OfficialAccounts accounts, FxTable fx)
-    {
-        (decimal Value, string Currency, DateOnly Date, string Basis)? size = accounts.PublicFloat is { } pf
-            ? (pf.Value, pf.Currency, pf.AsOf, "public-float")
-            : accounts.Current.LastOrDefault(v => v.Figures.ContainsKey(FundamentalFigures.Revenue)) is { } year ? (year.Figures[FundamentalFigures.Revenue], year.Currency, year.PeriodEnd, "revenue") : null;
-        if (size is not { } s)
-        {
-            return;
-        }
-
-        (company.SizeValue, company.SizeBasis, company.SizeCurrency) = (s.Value, s.Basis, s.Currency);
-        company.SizeEur = fx.Convert(s.Value, s.Currency, "EUR", s.Date);
     }
 
     private async Task SaveStateAsync(Action<OfficialSourceState> change, CancellationToken cancellationToken)
