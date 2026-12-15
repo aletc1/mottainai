@@ -203,7 +203,7 @@ public partial class ChecksHttpTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task TheExplorerFilter_MeetsTheInitialScreen_KeepsOnlyStocksWithNothingNotMetAndNothingWithoutData_AndNeverTouchesTheAlertFilters()
+    public async Task TheExplorerFilter_MeetsTheInitialScreen_KeepsOnlyStocksWithAllNineMet_AndNeverTouchesTheAlertFilters()
     {
         await using var host = await AuthTestHost.CreateAsync(postgres);
         await RunBothAsync(host);
@@ -215,9 +215,11 @@ public partial class ChecksHttpTests(PostgresFixture postgres)
         Guid chosen;
         await using (var db = host.Database.NewContext())
         {
-            var row = await db.InstrumentScreens.OrderBy(s => s.InstrumentId).FirstAsync(Ct);
-            (row.Met, row.NotMet, row.NoData, row.NotApplicable) = (9, 0, 0, 0);
-            chosen = row.InstrumentId;
+            var rows = await db.InstrumentScreens.OrderBy(s => s.InstrumentId).Take(2).ToListAsync(Ct);
+            (rows[0].Met, rows[0].NotMet, rows[0].NoData, rows[0].NotApplicable) = (9, 0, 0, 0);
+            // A bank-shaped row (five met, four that do not apply) is never "met": the method is not made for banks and insurers.
+            (rows[1].Met, rows[1].NotMet, rows[1].NoData, rows[1].NotApplicable) = (5, 0, 0, 4);
+            chosen = rows[0].InstrumentId;
             await db.SaveChangesAsync(Ct);
         }
 

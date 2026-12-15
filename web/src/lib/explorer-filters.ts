@@ -5,7 +5,7 @@ export interface ExplorerFilterValues {
   noAlerts: boolean;
   noDebtAlerts: boolean;
   inFocus: boolean;
-  /** Meets the initial screen (INV-7b): every criterion that applies is met. */
+  /** Meets the initial screen (INV-7b): all nine criteria met. */
   screen: boolean;
   region?: string;
   sector?: string;

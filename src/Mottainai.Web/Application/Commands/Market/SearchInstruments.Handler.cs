@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Mottainai.Web.Application.Commands.Market.Checks;
 using Mottainai.Web.Application.Common;
+using Mottainai.Web.Application.Market.Checks;
 using Mottainai.Web.Application.Market.Classification;
 using Mottainai.Web.Application.Market.Funnel;
 using Mottainai.Web.Application.Investment;
@@ -102,10 +103,10 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db, TimeProvider cloc
             query = query.Where(i => !db.InstrumentChecks.Any(c => c.InstrumentId == i.Id && c.Level == CheckSummaries.AlertLevel && CheckSummaries.DebtKeys.Contains(c.CheckKey)));
         }
 
-        // "Meets the initial screen" (INV-7b): every criterion that applies is met. It reads the screen's own table, so it never touches what counts as an alert above.
+        // "Meets the initial screen" (INV-7b): all nine criteria met (the method is not meant for banks and insurers, which have criteria that do not apply, so they never pass). It reads the screen's own table, so it never touches what counts as an alert above.
         if (request.Screen == ScreenFilter)
         {
-            query = query.Where(i => db.InstrumentScreens.Any(s => s.InstrumentId == i.Id && s.NotMet == 0 && s.NoData == 0));
+            query = query.Where(i => db.InstrumentScreens.Any(s => s.InstrumentId == i.Id && s.Met == ScreenKeys.All.Count));
         }
 
         if (region is { } wanted)
