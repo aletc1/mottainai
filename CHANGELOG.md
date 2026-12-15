@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/aletc1/mottainai/compare/v0.7.0...v0.8.0) (2026-12-15)
+
+
+### Funcionalidades
+
+* **mercado:** abrir la ficha de una acción con el precio y el simulador ([#74](https://github.com/aletc1/mottainai/issues/74)) ([447dc75](https://github.com/aletc1/mottainai/commit/447dc752fbf33c6989ef620881e05f567ecde3e5))
+
 ## [0.7.0](https://github.com/aletc1/mottainai/compare/v0.6.0...v0.7.0) (2026-12-15)
 
 
