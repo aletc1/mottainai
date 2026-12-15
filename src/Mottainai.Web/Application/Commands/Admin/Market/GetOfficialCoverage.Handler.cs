@@ -48,7 +48,29 @@ public sealed class GetOfficialCoverageHandler(IAppDbContext db) : IRequestHandl
         var progress = await db.OfficialSourceStates.AsNoTracking().OrderBy(s => s.Source)
             .Select(s => new OfficialSourceProgressDto(s.Source, s.BulkReadAt, s.BulkStartedAt != null, s.IndexThrough)).ToListAsync(cancellationToken);
 
-        return new OfficialCoverageDto(rows, unlinked, progress, await CompareAsync(linked.Select(l => (l.Id, l.Key, l.CompanyId)).ToList(), official, cancellationToken));
+        return new OfficialCoverageDto(rows, unlinked, progress, await CompareAsync(linked.Select(l => (l.Id, l.Key, l.CompanyId)).ToList(), official, cancellationToken), await CountriesAsync(official, cancellationToken));
+    }
+
+    /// <summary>The European stocks by country: how many reach an official company and its years, and how many rest on Yahoo alone (the countries the register does not list are marked).</summary>
+    private async Task<IReadOnlyList<CountryCoverageDto>> CountriesAsync(Dictionary<Guid, List<MarketFundamentalYear>> official, CancellationToken cancellationToken)
+    {
+        var stocks = await db.MarketInstruments.AsNoTracking().Where(i => i.IsActive && i.AssetClass == AssetClass.Stock && i.Region == HomeRegion.Europe)
+            .Select(i => new { i.Id, i.Country, i.OfficialCompanyId }).ToListAsync(cancellationToken);
+        var yahoo = (await db.FundamentalYears.AsNoTracking().Where(y => y.SupersededAt == null && y.InstrumentId != null && y.Source == AccountSources.Yahoo).Select(y => y.InstrumentId!.Value).Distinct().ToListAsync(cancellationToken)).ToHashSet();
+
+        return [.. stocks.GroupBy(s => s.Country ?? string.Empty).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
+        {
+            int Years(Guid? company) => company is { } id && official.TryGetValue(id, out var list) ? list.Count : 0;
+
+            return new CountryCoverageDto(
+                g.Key,
+                g.Count(),
+                g.Count(s => s.OfficialCompanyId is not null),
+                g.Count(s => Years(s.OfficialCompanyId) >= 1),
+                g.Count(s => Years(s.OfficialCompanyId) >= 4),
+                g.Count(s => Years(s.OfficialCompanyId) == 0 && yahoo.Contains(s.Id)),
+                EsefCountries.NotOnTheRegister.Contains(g.Key));
+        })];
     }
 
     private async Task<SourceComparisonDto> CompareAsync(

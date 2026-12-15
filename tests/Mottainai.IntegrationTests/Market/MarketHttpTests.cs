@@ -163,6 +163,45 @@ public class MarketHttpTests(PostgresFixture postgres)
         (worst.GetProperty("instrumentKey").GetString(), worst.GetProperty("fiscalYear").GetInt32(), worst.GetProperty("relative").GetDecimal()).ShouldBe(("US0000000001", 2025, 0.5m));
     }
 
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TheAdmin_SeesTheEuropeanCoveragePerCountry_WithGermanyAndSwitzerlandMarkedAsNotOnTheRegister()
+    {
+        await using var host = await AuthTestHost.CreateAsync(postgres);
+        await AddInstrumentAsync(host, "ES0000000001", "Acme SA", AssetClass.Stock);
+        await AddInstrumentAsync(host, "ES0000000002", "Beta SA", AssetClass.Stock);
+        await AddInstrumentAsync(host, "DE0000000003", "Gamma AG", AssetClass.Stock);
+        var now = DateTimeOffset.UtcNow;
+        await using (var db = host.Database.NewContext())
+        {
+            foreach (var stock in await db.MarketInstruments.ToListAsync(Ct))
+            {
+                (stock.Region, stock.Country) = (HomeRegion.Europe, stock.Key[..2]);
+            }
+
+            var company = new OfficialCompany { Source = "esef", Identifier = "AAAAAAAAAAAAAAAAAA01", Name = "Acme", Region = HomeRegion.Europe, Country = "ES", InUniverse = true };
+            db.OfficialCompanies.Add(company);
+            (await db.MarketInstruments.SingleAsync(i => i.Key == "ES0000000001", Ct)).OfficialCompanyId = company.Id;
+            for (var fy = 2022; fy <= 2025; fy++)
+            {
+                db.FundamentalYears.Add(new MarketFundamentalYear { CompanyId = company.Id, FiscalYear = fy, PeriodEnd = new DateOnly(fy, 12, 31), Currency = "EUR", Source = "esef", FetchedAt = now, LastConfirmedAt = now, Revenue = 100m });
+            }
+
+            db.FundamentalYears.Add(new MarketFundamentalYear { InstrumentId = (await db.MarketInstruments.SingleAsync(i => i.Key == "DE0000000003", Ct)).Id, FiscalYear = 2025, PeriodEnd = new DateOnly(2025, 12, 31), Currency = "EUR", Source = "yahoo-fundamentals", FetchedAt = now, LastConfirmedAt = now, Revenue = 5m });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var admin = await SignInAdminAsync(host);
+        var json = await TestBrowser.ReadJsonAsync(await admin.GetAsync("/api/admin/market/official"));
+
+        var countries = json.GetProperty("countries").EnumerateArray().ToDictionary(c => c.GetProperty("country").GetString()!);
+        var es = countries["ES"];
+        (es.GetProperty("stocks").GetInt32(), es.GetProperty("linked").GetInt32(), es.GetProperty("withOfficialYears").GetInt32(), es.GetProperty("withFourOfficialYears").GetInt32(), es.GetProperty("yahooOnly").GetInt32(), es.GetProperty("notOnRegister").GetBoolean())
+            .ShouldBe((2, 1, 1, 1, 0, false));
+        var de = countries["DE"];
+        (de.GetProperty("stocks").GetInt32(), de.GetProperty("linked").GetInt32(), de.GetProperty("yahooOnly").GetInt32(), de.GetProperty("notOnRegister").GetBoolean()).ShouldBe((1, 0, 1, true));
+    }
+
     [Theory]
     [Trait("Category", "Integration")]
     [InlineData("/api/market/instruments/not%20a%20key")]

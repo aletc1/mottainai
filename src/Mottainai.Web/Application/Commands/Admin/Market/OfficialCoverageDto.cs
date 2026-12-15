@@ -15,8 +15,15 @@ public sealed record FigureDifferenceDto(string InstrumentKey, int FiscalYear, s
 /// <summary>Yahoo against the official accounts for the stocks that have both: per figure the pairs and how many are within <c>Tolerance</c> (a fraction), and the worst differences.</summary>
 public sealed record SourceComparisonDto(decimal Tolerance, IReadOnlyList<FigureAgreementDto> Figures, IReadOnlyList<FigureDifferenceDto> Worst);
 
+/// <summary>
+/// One country's stocks (Europe) and how far the official accounts reach them: active stocks, how many are tied to an official company, how many have at least one and at least four official years, and how
+/// many have only Yahoo's accounts. <c>NotOnRegister</c> marks the countries the register does not list today (Germany, Switzerland): their accounts stay with Yahoo until the single access point opens (ESAP, July 2027).
+/// </summary>
+public sealed record CountryCoverageDto(string Country, int Stocks, int Linked, int WithOfficialYears, int WithFourOfficialYears, int YahooOnly, bool NotOnRegister);
+
 public sealed record OfficialCoverageDto(
     IReadOnlyList<OfficialCoverageRowDto> Rows,
     IReadOnlyList<UnlinkedCompanyDto> Unlinked,
     IReadOnlyList<OfficialSourceProgressDto> Progress,
-    SourceComparisonDto Comparison);
+    SourceComparisonDto Comparison,
+    IReadOnlyList<CountryCoverageDto> Countries);
