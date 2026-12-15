@@ -129,7 +129,7 @@ public sealed class EsefReportsPhase(IServiceScopeFactory scopes, IEuropeanFilin
         await OfficialAccountsStore.ApplyAsync(db, entity, MarketSources.Esef, accounts, now, cancellationToken);
         if (report.WithNotes)
         {
-            await EsefTextStore.ApplyAsync(db, entity, reference, report.PeriodEnd, report.ReportUrl is { Length: > 0 } url ? $"{baseUrl}{url}" : baseUrl, read, now, cancellationToken);
+            await EsefTextStore.ApplyAsync(db, entity, reference, report.PeriodEnd, EsefUrls.OrNull(report.ReportUrl) is { } url ? $"{baseUrl}{url}" : baseUrl, read, now, cancellationToken);
         }
 
         (entity.FactsFetchedAt, entity.LastAttemptAt, entity.UpdatedAt, entity.LastErrorCode) = (now, now, now, null);

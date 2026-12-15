@@ -47,7 +47,7 @@ public static partial class EsefIndexReader
                     continue;
                 }
 
-                entries.Add(new EsefIndexEntry(reportId, entity.Lei, entity.Name.Length > 200 ? entity.Name[..200] : entity.Name, Country(Text(attributes, "country")), periodEnd, added, Moment(attributes, "published"), Text(attributes, "json_url"), Text(attributes, "report_url")));
+                entries.Add(new EsefIndexEntry(reportId, entity.Lei, entity.Name.Length > 200 ? entity.Name[..200] : entity.Name, Country(Text(attributes, "country")), periodEnd, added, Moment(attributes, "published"), EsefUrls.OrNull(Text(attributes, "json_url")), EsefUrls.OrNull(Text(attributes, "report_url"))));
             }
 
             return new EsefIndexPage(entries, total);

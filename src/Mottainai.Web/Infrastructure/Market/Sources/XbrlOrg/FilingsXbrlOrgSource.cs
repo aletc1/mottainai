@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Mottainai.Web.Application.Market;
 using Mottainai.Web.Application.Market.Official;
@@ -11,7 +10,7 @@ namespace Mottainai.Web.Infrastructure.Market.Sources.XbrlOrg;
 /// filings.xbrl.org (INV-5 part B): the index of European annual reports (JSON:API) and each report's xBRL-JSON. No key and no contact are asked; the lane is paced at two requests a second and only GET is
 /// used. The address of a report comes from the register's own index but goes into a path, so only its characters are let through. Nothing in a log or an exception carries a url.
 /// </summary>
-public sealed partial class FilingsXbrlOrgSource(HttpClient http, IOptions<MarketOptions> options) : IEuropeanFilingsSource
+public sealed class FilingsXbrlOrgSource(HttpClient http, IOptions<MarketOptions> options) : IEuropeanFilingsSource
 {
     private const int MaxIndexBytes = 24 * 1024 * 1024;
 
@@ -31,7 +30,7 @@ public sealed partial class FilingsXbrlOrgSource(HttpClient http, IOptions<Marke
 
     public async Task<EsefReportRead?> ReadReportAsync(string jsonUrl, ConceptMap map, EsefReportRef report, bool withNotes, CancellationToken cancellationToken)
     {
-        if (!ReportPath().IsMatch(jsonUrl))
+        if (!EsefUrls.IsRegisterPath(jsonUrl))
         {
             throw new MarketSourceException(MarketSources.XbrlOrg, "invalid-url");
         }
@@ -74,8 +73,4 @@ public sealed partial class FilingsXbrlOrgSource(HttpClient http, IOptions<Marke
             throw new MarketSourceException(MarketSources.XbrlOrg, "timeout");
         }
     }
-
-    /// <summary>The register's own layout: <c>/{LEI}/{date}/ESEF/{country}/{n}/{file}.json</c>, nothing else.</summary>
-    [GeneratedRegex(@"^/[A-Za-z0-9._\-]{1,80}(/[A-Za-z0-9._\-]{1,80}){1,6}\.json$", RegexOptions.CultureInvariant)]
-    private static partial Regex ReportPath();
 }
