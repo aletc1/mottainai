@@ -24,7 +24,8 @@ public sealed class InstrumentDataLoader(
     ExchangeCalendar calendar,
     MarketSeed seed,
     IOptions<MarketOptions> options,
-    TimeProvider clock) : IInstrumentDataLoader
+    TimeProvider clock,
+    ICheckRecomputer? checks = null) : IInstrumentDataLoader
 {
     private const string YahooProvider = "yahoo";
     private static readonly TimeSpan HistoryRetryAfter = TimeSpan.FromMinutes(30);
@@ -120,6 +121,12 @@ public sealed class InstrumentDataLoader(
         instrument.Currency ??= history.Currency;
         instrument.Venue ??= YahooSymbolMapper.VenueOf(symbol);
         await db.SaveChangesAsync();
+
+        // The history is what the checks of a stock read (the price-to-earnings average, the fall, the volatility, the 12-month moves): they are recomputed now, not at tonight's run.
+        if (checks is not null && instrument.AssetClass == AssetClass.Stock)
+        {
+            await checks.RecomputeAsync(id, CancellationToken.None);
+        }
     }
 
     /// <summary>The stored symbol, or the OpenFIGI listings of the ISIN tried one after the other: a listing whose Yahoo symbol does not exist (not found) is skipped and the one that works is remembered.</summary>

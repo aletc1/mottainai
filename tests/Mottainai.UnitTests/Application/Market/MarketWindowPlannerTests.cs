@@ -124,4 +124,13 @@ public class MarketWindowPlannerTests
         Planner.Due(Utc(1, 12, 4, 30)).Where(w => w.Kind == MarketRunKind.Funnel).ShouldBeEmpty(); // not yet
         Planner.Due(Utc(1, 14, 5, 30)).Where(w => w.Kind == MarketRunKind.Funnel).ShouldBeEmpty(); // a Wednesday
     }
+
+    [Fact]
+    public void TheChecks_RunNightlyAt2330Madrid_InWinterAndInSummer()
+    {
+        // 23:30 CET = 22:30 UTC in winter, 23:30 CEST = 21:30 UTC in summer; after New York's end-of-day window (22:00 Madrid time plus the delay).
+        Planner.Due(Utc(1, 14, 22, 45)).ShouldContain(new PlannedWindow(MarketRunKind.Checks, "*", Utc(1, 14, 22, 30)));
+        Planner.Due(Utc(7, 14, 21, 45)).ShouldContain(new PlannedWindow(MarketRunKind.Checks, "*", Utc(7, 14, 21, 30)));
+        Planner.Due(Utc(1, 14, 22, 0)).Where(w => w.Kind == MarketRunKind.Checks && w.WindowAt == Utc(1, 14, 22, 30)).ShouldBeEmpty();
+    }
 }

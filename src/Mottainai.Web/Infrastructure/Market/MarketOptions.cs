@@ -1,3 +1,4 @@
+using Mottainai.Web.Application.Market.Checks;
 using Mottainai.Web.Application.Market.Funnel;
 using System.Globalization;
 using Mottainai.Web.Application.Market;
@@ -73,6 +74,9 @@ public sealed class MarketOptions
 
     /// <summary><c>Market:Funnel</c> (INV-6): the numbers of the weekly screen. They are stored with each run, and a change between two runs is recorded.</summary>
     public FunnelParameters Funnel { get; set; } = new();
+
+    /// <summary><c>Market:Checks</c> (INV-7): the thresholds of the warning checks. They are stored with each run, and a change between two runs is recorded.</summary>
+    public CheckParameters Checks { get; set; } = new();
 
     public Dictionary<string, ExchangeOptions> Exchanges { get; set; } = new(StringComparer.Ordinal);
 

@@ -47,7 +47,7 @@ public sealed class MarketRefreshService(IServiceScopeFactory scopes, MarketWind
     }
 
     /// <summary>An administrator's "refresh now": one run, no window. <c>false</c> when a run of the same kind and scope is already queued or running.</summary>
-    public async Task<bool> QueueAsync(MarketRunKind kind, string scope, CancellationToken cancellationToken)
+    public async Task<bool> QueueAsync(MarketRunKind kind, string scope, CancellationToken cancellationToken, MarketRunTrigger trigger = MarketRunTrigger.Admin)
     {
         await using var services = scopes.CreateAsyncScope();
         var db = services.ServiceProvider.GetRequiredService<MottainaiDbContext>();
@@ -56,7 +56,7 @@ public sealed class MarketRefreshService(IServiceScopeFactory scopes, MarketWind
             return false;
         }
 
-        db.MarketRefreshRuns.Add(new MarketRefreshRun { Kind = kind, Scope = scope, Trigger = MarketRunTrigger.Admin, Status = MarketRunStatus.Queued, CreatedAt = clock.GetUtcNow() });
+        db.MarketRefreshRuns.Add(new MarketRefreshRun { Kind = kind, Scope = scope, Trigger = trigger, Status = MarketRunStatus.Queued, CreatedAt = clock.GetUtcNow() });
         await db.SaveChangesAsync(cancellationToken);
         signal.Wake();
 

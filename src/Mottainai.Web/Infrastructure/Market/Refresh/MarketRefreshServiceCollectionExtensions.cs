@@ -36,6 +36,8 @@ public static class MarketRefreshServiceCollectionExtensions
         services.AddSingleton<IMarketRefreshJob, FundamentalsJob>();
         services.AddSingleton<IMarketRefreshJob, GleifJob>();
         services.AddSingleton<IMarketRefreshJob, FunnelJob>();
+        services.AddSingleton<IMarketRefreshJob, CheckJob>();
+        services.AddSingleton<ICheckRecomputer, CheckRecomputer>();
         services.AddSingleton<SecUniversePhase>();
         services.AddSingleton<SecFactsPhase>();
         services.AddSingleton<SecLinkPhase>();

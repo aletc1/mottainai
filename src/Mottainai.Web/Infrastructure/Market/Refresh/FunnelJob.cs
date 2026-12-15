@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Mottainai.Web.Application.Market;
 using Mottainai.Web.Application.Market.Funnel;
 using Mottainai.Web.Domain.Market;
 using Mottainai.Web.Infrastructure.Persistence;
@@ -11,7 +12,7 @@ namespace Mottainai.Web.Infrastructure.Market.Refresh;
 /// Weekly (Monday 06:00 Madrid) and on demand from /admin: runs the screen over the stored data of the ranked regions and publishes the result as an immutable snapshot with its movements against the previous run.
 /// It reads the tables only and calls no source. The as-of instant is the run's window (or its creation for a manual run), never the clock, so the same stored data and parameters always give the same ranks.
 /// </summary>
-public sealed class FunnelJob(IServiceScopeFactory scopes, IOptions<MarketOptions> options, TimeProvider clock, ILogger<FunnelJob> logger) : IMarketRefreshJob
+public sealed class FunnelJob(IServiceScopeFactory scopes, IOptions<MarketOptions> options, TimeProvider clock, ILogger<FunnelJob> logger, IMarketRefreshTrigger? trigger = null) : IMarketRefreshJob
 {
     public MarketRunKind Kind => MarketRunKind.Funnel;
 
@@ -84,6 +85,12 @@ public sealed class FunnelJob(IServiceScopeFactory scopes, IOptions<MarketOption
             {
                 await FunnelPublisher.TrimMetricsAsync(db, p.MetricsRetentionRuns, cancellationToken);
                 logger.FunnelPublished(row.Id, evaluations.Count, scored, movements.Count, row.ParamsVersion, row.DurationMs);
+
+                // INV-7: the checks read this run's valuations and percentiles, so they are queued once it is published (also for a manual run). A run already queued or running is enough.
+                if (trigger is not null)
+                {
+                    await trigger.QueueAsync(MarketRunKind.Checks, "*", cancellationToken, MarketRunTrigger.Scheduled);
+                }
             }
         }
 
