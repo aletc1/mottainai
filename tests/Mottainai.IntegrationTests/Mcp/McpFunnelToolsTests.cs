@@ -66,6 +66,8 @@ public partial class McpFunnelToolsTests(PostgresFixture postgres)
         global.GetProperty("scope").GetString().ShouldBe("global");
         global.GetProperty("run").GetProperty("paramsVersion").GetInt32().ShouldBe(1);
         global.GetProperty("note").GetString()!.ShouldContain("not a recommendation");
+        // Claude can point to the page: the scope and the week are in the address.
+        global.GetProperty("appLink").GetString()!.ShouldEndWith($"/market/focus?scope=global&run={global.GetProperty("run").GetProperty("run").GetGuid()}");
         var columns = global.GetProperty("columns").EnumerateArray().Select(c => c.GetString()).ToList();
         var items = global.GetProperty("items");
         items.GetArrayLength().ShouldBe(20);
@@ -80,6 +82,7 @@ public partial class McpFunnelToolsTests(PostgresFixture postgres)
         europe.GetProperty("previousRun").ValueKind.ShouldBe(JsonValueKind.Null);
         europe.GetProperty("movements").EnumerateArray().ShouldAllBe(m => m[0].GetString() == "Entered");
         europe.GetProperty("reasons").GetString().ShouldNotBeNullOrEmpty();
+        europe.GetProperty("appLink").GetString()!.ShouldContain("/market/focus?scope=region%3AEurope&run=");
     }
 
     [Fact]

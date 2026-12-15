@@ -90,6 +90,7 @@ public static class McpRefusals
         ["invalid-scope"] = "Unknown scope. Use global, region:US, region:Europe, sector:<key>, industry:<key>, region:<R>,sector:<key> or index:<key> (keys as in get_funnel_status).",
         ["no-funnel-run"] = "The weekly screen has not run yet, so there is nothing to show. Try again after the next Monday run.",
         ["run-not-found"] = "There is no such run. Leave the run out for the latest one.",
+        ["region-not-ranked"] = "The weekly screen does not rank this stock's region yet, so it has no rank or valuation range. Use get_fundamentals for its accounts.",
         ["not-evaluated"] = "The latest run did not evaluate this asset (it is not a stock in a ranked region). Use get_fundamentals for its accounts.",
 
         // The warning checks (INV-7)

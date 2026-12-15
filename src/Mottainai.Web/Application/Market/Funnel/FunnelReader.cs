@@ -15,6 +15,20 @@ public static class FunnelReader
 
     public static FunnelRunInfoDto Info(MarketFunnelRun run) => new(run.Id, run.AsOf, run.ParamsVersion, run.ParamsHash);
 
+    /// <summary>How old the data behind a run was in each region, the regions it ranks (the stored list, or US and Europe when it was empty) and the parameters a sentence quotes.</summary>
+    public static FunnelRunDataDto Data(MarketFunnelRun run)
+    {
+        var p = ParametersOf(run);
+
+        return new FunnelRunDataDto(
+            FunnelJson.Read<SortedDictionary<string, RegionAsOf>>(run.FundamentalsAsOf) ?? [],
+            FunnelJson.Read<SortedDictionary<string, RegionAsOf>>(run.PricesAsOf) ?? [],
+            [.. p.RankedRegions.Select(r => r.ToString())],
+            new FunnelQuotedParametersDto(
+                p.MinMarketCapEur, p.MinYears, p.MaxPriceAgeDays, p.MaxAccountsAgeMonths, p.FcfWindow, p.FcfPositiveYears, p.MaxNetDebtToEbitda, p.MaxShareGrowth,
+                p.ShareGrowthYears, p.MinPeers, p.FocusSize, p.MaxPerSectorGlobal, p.DiscountRate, p.ValuationYears, p.MinEpsYears));
+    }
+
     public static FunnelParameters ParametersOf(MarketFunnelRun run) => FunnelJson.Read<FunnelParameters>(run.Params) ?? new FunnelParameters();
 
     /// <summary>Every evaluation of a run reduced to what a list needs, with the instrument's key.</summary>

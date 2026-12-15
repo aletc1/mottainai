@@ -30,7 +30,7 @@ const queryClient: QueryClient = new QueryClient({
   mutationCache: new MutationCache({ onError: onApiError }),
   defaultOptions: {
     queries: {
-      // Financial data is fetched fresh; nothing is persisted on the device (see the PWA config in vite.config.ts).
+      // Financial data is fetched fresh; the query cache is never persisted. The one thing kept on the device is the last public list of "En el foco" (lib/stored-focus.ts), written by that page itself.
       retry: 1,
       refetchOnWindowFocus: false
     }

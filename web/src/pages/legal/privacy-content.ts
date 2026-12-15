@@ -67,7 +67,7 @@ export const privacyContent: LegalDocumentContent = {
         heading: 'Cookies and local storage',
         paragraphs: [
           'Only strictly necessary cookies are used, to keep you signed in and to protect requests against forgery. There are no analytics, advertising or tracking cookies, so there is no cookie banner.',
-          'Your browser also keeps up to two settings on your device, in its local storage: the language you chose for the application and, if you use the market explorer, the currency (euro or dollar) you chose to see prices in. They are never sent to the server and hold no personal data; clearing the site data removes them.'
+          'Your browser also keeps up to three things on your device, in its local storage: the language you chose for the application, if you use the market explorer, the currency (euro or dollar) you chose to see prices in, and, if you open the “En el foco” page, the last weekly list you loaded (public market data, the same for everyone, with the date you loaded it) so it can be shown when you are offline. They are never sent to the server and hold no family or bank data; the stored list is removed when you sign out, and clearing the site data removes all of them.'
         ]
       },
       {
@@ -145,7 +145,7 @@ export const privacyContent: LegalDocumentContent = {
         heading: 'Cookies y almacenamiento local',
         paragraphs: [
           'Solo se usan cookies estrictamente necesarias, para mantener tu sesión y proteger las peticiones frente a falsificaciones. No hay cookies de analítica, publicidad ni seguimiento, por lo que no hay banner de cookies.',
-          'Tu navegador guarda además hasta dos ajustes en tu dispositivo, en su almacenamiento local: el idioma que elegiste para la aplicación y, si usas el explorador de mercado, la divisa (euro o dólar) en la que elegiste ver los precios. Nunca se envían al servidor ni contienen datos personales; se eliminan al borrar los datos del sitio.'
+          'Tu navegador guarda además hasta tres cosas en tu dispositivo, en su almacenamiento local: el idioma que elegiste para la aplicación, si usas el explorador de mercado, la divisa (euro o dólar) en la que elegiste ver los precios, y, si abres la página «En el foco», la última lista semanal que cargaste (datos públicos de mercado, iguales para todos, con la fecha en que la cargaste) para poder mostrarla sin conexión. Nunca se envían al servidor ni contienen datos de la familia ni bancarios; la lista guardada se borra al cerrar la sesión, y todo se elimina al borrar los datos del sitio.'
         ]
       },
       {

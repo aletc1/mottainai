@@ -1,7 +1,9 @@
 import { checks } from './marketChecks';
+import { focus } from './marketFocus';
 
 export const market = {
   checks,
+  focus,
   explorer: {
     title: 'Explore the market',
     leadEmpty: 'Stocks, ETFs, crypto, indices and commodities.',

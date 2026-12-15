@@ -1,15 +1,6 @@
-import { CircleHelp, CircleCheck, Info, OctagonX, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { CheckLevel } from '@/hooks/data/market';
 import { useT } from '@/lib/i18n/use-t';
-
-const STYLES: Record<CheckLevel, { icon: LucideIcon; className: string }> = {
-  Ok: { icon: CircleCheck, className: 'text-emerald-700 dark:text-emerald-400' },
-  Warn: { icon: TriangleAlert, className: 'text-amber-700 dark:text-amber-400' },
-  Alert: { icon: OctagonX, className: 'text-destructive' },
-  Info: { icon: Info, className: 'text-muted-foreground' },
-  NoData: { icon: CircleHelp, className: 'text-muted-foreground' },
-  NotApplicable: { icon: Info, className: 'text-muted-foreground' }
-};
+import { STYLES } from '@/pages/market/checks/check-level-styles';
 
 /** The mark of a level: an icon and its word for a screen reader, so the colour is never the only cue. */
 export function CheckLevelMark({ level }: { level: CheckLevel }) {

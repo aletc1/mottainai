@@ -44,11 +44,11 @@ public class CatalogueFrankfurtTests(PostgresFixture postgres)
 
         foreach (var term in new[] { "spacex", "space x", "exploration technologies", "space expl", "SPX", "XX0000000022" })
         {
-            var found = await new SearchInstrumentsHandler(harness.NewContext(), harness.Clock).Handle(new SearchInstruments(term, null, false, 1, 10), Ct);
+            var found = await new SearchInstrumentsHandler(harness.NewContext(), harness.Clock, harness.Cache).Handle(new SearchInstruments(term, null, false, 1, 10), Ct);
             found.Value!.Items.Select(i => i.Key).ShouldBe(["XX0000000022"], term);
         }
 
-        var tokyo = await new SearchInstrumentsHandler(harness.NewContext(), harness.Clock).Handle(new SearchInstruments("tokyo", null, false, 1, 10), Ct);
+        var tokyo = await new SearchInstrumentsHandler(harness.NewContext(), harness.Clock, harness.Cache).Handle(new SearchInstruments("tokyo", null, false, 1, 10), Ct);
         tokyo.Value!.Items.Select(i => i.Key).ShouldBe(["XX0000000021"]);
     }
 }

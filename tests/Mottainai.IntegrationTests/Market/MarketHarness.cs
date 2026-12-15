@@ -37,6 +37,9 @@ internal sealed class MarketHarness : IAsyncDisposable
 
     public MutableClock Clock { get; }
 
+    /// <summary>A cache of its own, for the handlers a test builds by hand (the application's is in the host).</summary>
+    public Microsoft.Extensions.Caching.Memory.IMemoryCache Cache { get; } = new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+
     public FakeMarketData Data { get; }
 
     public FakeFigi Figi { get; }
@@ -150,5 +153,10 @@ internal sealed class MarketHarness : IAsyncDisposable
     public static List<DailyBar> Bars(DateOnly first, int count, decimal close, decimal adjFactor = 1m) =>
         [.. Enumerable.Range(0, count).Select(i => new DailyBar(first.AddDays(i), close, close + 1, close - 1, close + i, (close + i) * adjFactor, 1000))];
 
-    public ValueTask DisposeAsync() => new(Task.WhenAll(_services.DisposeAsync().AsTask(), _database.DisposeAsync().AsTask()));
+    public ValueTask DisposeAsync()
+    {
+        Cache.Dispose();
+
+        return new(Task.WhenAll(_services.DisposeAsync().AsTask(), _database.DisposeAsync().AsTask()));
+    }
 }

@@ -60,7 +60,9 @@ describe('ExplorerPage', () => {
     });
     renderAt(<ExplorerPage />, '/market');
 
-    expect(await screen.findByText('Industrials')).toBeInTheDocument();
+    // The sector is also an option of the explorer's filter, so look inside the card.
+    const alfa = await screen.findByRole('link', { name: /Alfa AG/ });
+    expect(within(alfa).getByText('Industrials')).toBeInTheDocument();
     expect(screen.queryByText('Alemania')).not.toBeInTheDocument(); // the sector replaces the country line
     expect(screen.getByText('Un fondo')).toBeInTheDocument();
   });

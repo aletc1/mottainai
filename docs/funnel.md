@@ -1,7 +1,7 @@
 # The weekly funnel: global rank, valuation range and focus movements (INV-6)
 
 The sixth session of the investment path. A **deterministic weekly screen** turns the accounts, prices and sectors INV-4 keeps into a **global rank**, the **"En el foco" lists** (the best 30 per scope) with their **movements** from week to week, and
-a **valuation range** per stock. It is information, not advice: the same rules for everyone, no family data, no model in the app (Claude reads the results over MCP, [mcp.md](mcp.md)). The page for it is INV-8 and the warning checks are INV-7: this
+a **valuation range** per stock. It is information, not advice: the same rules for everyone, no family data, no model in the app (Claude reads the results over MCP, [mcp.md](mcp.md)). The page for it is INV-8 (section 13) and the warning checks are INV-7: this
 session delivers the engine, its tables, the run, the API, five MCP tools and an administrator's view. The tables are global reference data ([ADR 0017](decisions/0017-market-data-global-reference.md)).
 
 ## 1. What was decided
@@ -112,14 +112,16 @@ All answers carry the run they come from and its **parameters version**. Names: 
 
 | Endpoint (any signed-in member; global data) | |
 |---|---|
-| `GET /api/market/focus?scope=&run=` | The list: rank in the scope and globally, company, region, sector, score, percentiles, where the price sits in the valuation range, the implied return, the movement and the standing (since, runs in a row, times entered) in the global list and in its region's. `400 invalid-scope`, `404 no-funnel-run`, `404 run-not-found` |
+| `GET /api/market/focus?scope=&run=&noAlerts=&noDebtAlerts=` | The list: rank in the scope and globally, company (key, name, ISIN, **ticker, logo**), region, country, sector, score, percentiles, where the price sits in the valuation range, **the range itself (`range`: low, base, high and today's price, in the accounts' currency) and the date of the price (`priceAt`, null once the run's inputs are past retention)**, the implied return, the movement and the standing (since, runs in a row, times entered) in the global list and in its region's, the checks' counts and **the family's own "analysed on" mark (`analysis`, only for the app: MCP's tools never read it)**. The answer carries `data`: the age of the stored accounts and prices per region, **the regions the run ranks** (the page never guesses them) and the parameters a sentence quotes. `400 invalid-scope`, `404 no-funnel-run`, `404 run-not-found` |
 | `GET /api/market/focus/changes?scope=&run=` | The movements against the previous run |
-| `GET /api/market/runs` | The published runs, newest first |
-| `GET /api/market/instruments/{key}/funnel?run=` | The stage and why, the ratios and percentiles, the valuation range, the inputs with their years, the standing and the path through the last 12 runs. The asset page's own DTO is not changed here (INV-8) |
+| `GET /api/market/runs` | `{runs, lastAttempt, indexKeys}`: the published runs, newest first; the status and time of the latest attempt to run the screen (a failed run publishes nothing, so this is what tells "failed" from "never ran"; never an error text); and the indexes that have members (the page hides the index scope while there are none) |
+| `GET /api/market/instruments/{key}/funnel?run=` | The stage and why, the ratios and percentiles, the valuation range, the inputs with their years, the standing and the path through the last 12 runs, and the run's `data`. `404 region-not-ranked` for a stock whose region the run does not rank (a typed answer for the page; MCP refuses it with its own text), `404 not-evaluated` otherwise. The asset page loads it from its own block `funnel`, right after `checks` |
 | `GET /api/admin/market/funnel?run=` (platform administrator) | The runs, the parameters and their version (and whether they changed), the age of the data per region, the counts per stage and region, why the dropped were dropped (**`Data` first: the coverage to fix**), the top five of each region |
 
 **MCP** (`market.read`, [mcp.md](mcp.md)): `get_funnel_status(key)`, `get_valuation(key)`, `get_focus_list(scope, run?)`, `get_focus_changes(scope, run?)`, `compare_with_sector(key)` (the company's figures against its sector's median and quartiles in the same run). Compact and columnar, each with the run date,
 the parameters version and the line "a deterministic screen with fixed rules, not a recommendation"; none opens a source or reads bank data. The `analyze_asset` prompt tells Claude to use them for a stock.
+
+`get_focus_list` and `get_focus_changes` also return `appLink`, `/market/focus?scope=…&run=…`, so Claude can point to the page (a top-level field: the tests read the rows by position).
 
 `/admin` has the funnel under "Market data": the run to look at, its parameters, the stages by region, the drops by rule, the freshness of the data and the top of each region, and the **"Run the weekly funnel"** button.
 
@@ -149,7 +151,7 @@ the parameters version and the line "a deterministic screen with fixed rules, no
 
 ## 11. What is not here
 
-- The page (INV-8) and the asset page's funnel block. The warning checks (INV-7, [checks.md](checks.md)) are done: they read this screen's valuation range, quality percentile and rule outcomes from the latest run and never change them (their thresholds are a record of their own, so the funnel's parameters hash is untouched), and the funnel job queues a `Checks` run when it publishes.
+- The warning checks (INV-7, [checks.md](checks.md)) are done: they read this screen's valuation range, quality percentile and rule outcomes from the latest run and never change them (their thresholds are a record of their own, so the funnel's parameters hash is untouched), and the funnel job queues a `Checks` run when it publishes.
 - Japan, Asia-Pacific, Canada and Other are not ranked (section 1). Widening is one setting; the first run says which regions pass.
 - The index lists are empty: nothing writes `index_memberships`. When something does, `index_memberships` is not versioned, so the movements of an index scope compare the previous run's ranks with today's membership: a company added to or dropped from the index shows as a score movement until the memberships carry their own history.
 - Replaying the funnel "as it was known": official rows (INV-5) now carry `filed_on` and every version is kept, so the data to do it exists, but the run still reads the current rows only. What INV-5 part A changed in the results (not in the rules): a company can now have up to ten official fiscal years instead of Yahoo's four, and **share classes with no LEI are grouped by the official company they read** (`IssuerLei ?? company`), so GOOG/GOOGL and BRK-A/BRK-B are one company. The parameters are untouched. INV-5 part B adds the same for Europe: a company with ESEF reports can have up to ten official years, and the per-country coverage is on `/admin` (Germany and Switzerland stay on Yahoo until ESAP).
@@ -157,10 +159,26 @@ the parameters version and the line "a deterministic screen with fixed rules, no
 - **The ranking rests on the draft Yahoo industry map** (INV-4 §9.6): measure it (`probe-fundamentals taxonomy`) before relying on sector percentiles. A person's correction wins.
 - Accounts from Yahoo are for personal use: with `Market:AllowPersonalUseSources` off nothing is refreshed, but the stored data still ranks; the answers say the source.
 
+## 13. The pages (INV-8)
+
+Mostly frontend: no rule, source or parameter changed. The code is in `web/src/pages/market/focus/`, `blocks/funnel-block.tsx` and `explorer-filters.tsx`; the texts in `marketFocus.ts` (en, es).
+
+**`/market/focus`, "En el foco".** Tabs "Explorar | En el foco". Top to bottom: the core/satellite reminder (5–10 % in individual stocks); the **scope** as selectors (region, sector, industry narrowed to the sector, and the index only when `indexKeys` is not empty; a sector and an industry are never together); the **week** (previous and next, a list of past runs, "Embudo del {date}", the parameters version, the age of the accounts and prices per region of the scope, an (i) of three sentences and a "How it is calculated" dialog with the five steps and the run's own numbers); the two **filters** ("Sin alertas ⛔", "Sin alertas de deuda"; they hide, the ranks do not change, "N hidden by the filter"); the **list** (a table with caption and column headers on a desktop, cards on a phone: rank, global rank when the scope is not global, movement ↑/↓/Nueva in grey with the words for a screen reader, logo, name, ticker, region and country, sector, the checks' counts, the score with its (i), the price against the valuation range as a neutral bar with an accessible sentence, the implied return, "in focus since" and weeks in a row (the region's standing in a plain regional list, the global one elsewhere, and it says which), the price with its date and the analysis mark); the **movements of the week** (entered, left with the reason in plain words, the five biggest moves; stored for the global list and each region, worked out for the others, and it says which); the fixed notes. The address holds `scope`, `run`, `noAlerts=1`, `noDebtAlerts=1`, so a link shows the other member the same view.
+
+**States.** No run: "El primer embudo se calcula el lunes a las 06:00"; the last attempt failed: that, or "the previous one is shown" when there is a published run; a region the run does not rank: "Esta región aún no entra en el embudo" instead of a table; fewer than a full list: how many meet the rules; an invalid scope or week: refused without a request; offline: the last list that loaded, from `localStorage` (public data, without the family's marks, removed on sign-out), with its date.
+
+**Reasons in words.** A movement's `reason` and `detail` become a sentence in `reasons.ts` (a `Params` detail is `reason:detail`, told inside "the screen's parameters changed (…)"): "bajó su puntuación", "ya no cumple: su deuda neta es superior a 3 veces su EBITDA", "faltan datos de caja libre", "el límite de 5 por sector la dejó fuera". The numbers come from the run's `data.parameters`. A test reads every rule code from `FunnelEngine.cs` and every valuation reason from `ValuationCalculator.cs` and fails until both dictionaries have a sentence.
+
+**The asset page's block "Embudo y fundamentales"** (stocks, after the checks): where it stands ("Puesto 12 de 1.834", since when it is in focus of the global list and of its region), or why it is not ranked (the step and the rule in words; missing data says what); the percentile sentences (compared with all the companies when the sector had too few) and the ratios with fiscal year, currency, source and how they were got (derived, inferred); the valuation range as a bar with today's price, the implied return and where the exit ratio came from, with "a range calculated with fixed rules, not a target price" and an (i) with the formula; or the reason there is no range; and its rank over the last 12 runs (a chart with a gap where it was not ranked, and the table of the same numbers). A region the run does not rank says so.
+
+**The explorer's filters** are in [market-data.md](market-data.md) section 6: chips and selects on a desktop, a "Filters (n)" sheet on a phone, all in the address; stock cards show the checks' counts and "En el foco · #12".
+
+**Timing.** Every view above (the lists of a global, region, sector and region-and-sector scope, the movements of a stored and a computed scope, a stock's funnel, the runs and the searches by region, sector, industry and in focus) answers in under a second over the 15,000-company synthetic universe (`FunnelPerformanceTests`). The list of "in focus" for the explorer is built once per run and kept in memory.
+
 ## 12. Status and what to check in production
 
 Implemented and tested locally. ✅ only once, in production, the first two weekly runs have completed on their own, `/admin` shows the counts per stage and region, the second run has movements with reasons, and from Claude `get_focus_list("global")` and
-`get_focus_changes("region:Europe")` answer; and five companies of the global top 30 can be explained with `get_funnel_status`.
+`get_focus_changes("region:Europe")` answer; and five companies of the global top 30 can be explained with `get_funnel_status`. INV-8 adds: on a phone and on a desktop, both members open `/market/focus`, read the global and a regional list of the latest Monday with its movements and reasons, use the filters, and open an asset page whose funnel block explains why the stock is, or is not, in the ranking.
 
 ```sql
 select started_at, evaluated, scored, params_version, duration_ms from funnel_runs order by as_of desc limit 5;

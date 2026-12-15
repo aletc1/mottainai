@@ -72,7 +72,10 @@ public partial class FunnelHttpTests(PostgresFixture postgres)
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await TestBrowser.ReadJsonAsync(response)).GetProperty("title").GetString().ShouldBe("no-funnel-run");
-        (await TestBrowser.ReadJsonAsync(await member.GetAsync("/api/market/runs"))).GetArrayLength().ShouldBe(0);
+        var runs = await TestBrowser.ReadJsonAsync(await member.GetAsync("/api/market/runs"));
+        runs.GetProperty("runs").GetArrayLength().ShouldBe(0);
+        runs.GetProperty("lastAttempt").ValueKind.ShouldBe(JsonValueKind.Null);
+        runs.GetProperty("indexKeys").GetArrayLength().ShouldBe(0);
     }
 
     [Fact]
@@ -159,7 +162,7 @@ public partial class FunnelHttpTests(PostgresFixture postgres)
         var computed = await TestBrowser.ReadJsonAsync(await member.GetAsync("/api/market/focus/changes?scope=sector:industrials"));
         computed.GetProperty("movements").EnumerateArray().Count(m => m.GetProperty("change").GetString() == "Exited" && m.GetProperty("key").GetString() == sector).ShouldBeLessThanOrEqualTo(1);
 
-        var runs = await TestBrowser.ReadJsonAsync(await member.GetAsync("/api/market/runs"));
+        var runs = (await TestBrowser.ReadJsonAsync(await member.GetAsync("/api/market/runs"))).GetProperty("runs");
         runs.GetArrayLength().ShouldBe(2);
         var firstRun = runs[1].GetProperty("id").GetGuid();
         (await member.GetAsync($"/api/market/focus?run={firstRun}")).StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -219,7 +222,7 @@ public partial class FunnelHttpTests(PostgresFixture postgres)
         var member = await SignInMemberAsync(host);
         var top = (await TestBrowser.ReadJsonAsync(await member.GetAsync("/api/market/focus"))).GetProperty("items")[0].GetProperty("key").GetString();
 
-        foreach (var path in new[] { "/api/market/focus", "/api/market/focus/changes", "/api/market/runs", $"/api/market/instruments/{top}/funnel" })
+        foreach (var path in new[] { "/api/market/focus", "/api/market/focus/changes", "/api/market/runs", "/api/market/instruments?inFocus=true", $"/api/market/instruments/{top}/funnel" })
         {
             var text = await (await member.GetAsync(path)).Content.ReadAsStringAsync(Ct);
             Advice().IsMatch(text).ShouldBeFalse(path);

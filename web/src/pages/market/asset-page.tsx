@@ -14,6 +14,7 @@ import { classLabel, describeNotice, isMarketKey } from '@/lib/market';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
 import { AboutBlock } from '@/pages/market/blocks/about-block';
 import { AnalysisBlock } from '@/pages/market/blocks/analysis-block';
+import { FunnelBlock } from '@/pages/market/blocks/funnel-block';
 import { ChecksBlock } from '@/pages/market/blocks/checks-block';
 import { CatalogueBlock } from '@/pages/market/blocks/catalogue-block';
 import { DividendsBlock } from '@/pages/market/blocks/dividends-block';
@@ -71,6 +72,8 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
     switch (block) {
       case 'checks':
         return <ChecksBlock instrumentKey={instrumentKey} blocks={detail.blocks} />;
+      case 'funnel':
+        return <FunnelBlock instrumentKey={instrumentKey} />;
       case 'chart':
         return (
           <PriceChart
