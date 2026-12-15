@@ -14,6 +14,7 @@ import { classLabel, describeNotice, isMarketKey } from '@/lib/market';
 import { NotFoundPage } from '@/pages/not-found/not-found-page';
 import { AboutBlock } from '@/pages/market/blocks/about-block';
 import { AnalysisBlock } from '@/pages/market/blocks/analysis-block';
+import { ChecksBlock } from '@/pages/market/blocks/checks-block';
 import { CatalogueBlock } from '@/pages/market/blocks/catalogue-block';
 import { DividendsBlock } from '@/pages/market/blocks/dividends-block';
 import { AnnualAccountsBlock } from '@/pages/market/blocks/annual-accounts-block';
@@ -66,6 +67,60 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
   const priced = has('chart');
   const metrics = detail.risk[basis];
 
+  const renderBlock = (block: PageBlock) => {
+    switch (block) {
+      case 'checks':
+        return <ChecksBlock instrumentKey={instrumentKey} blocks={detail.blocks} />;
+      case 'chart':
+        return (
+          <PriceChart
+            instrumentKey={instrumentKey}
+            range={range}
+            onRange={setRange}
+            basis={basis}
+            currency={currency}
+            marketOpen={detail.quote?.marketOpen ?? false}
+          />
+        );
+      case 'quote':
+        return <QuoteBlock quote={detail.quote} />;
+      case 'risk':
+        return <RiskBlock metrics={metrics} basis={basis} source="yahoo" fetchedAt={metrics?.computedAt ?? null} />;
+      case 'simulator':
+        return (
+          <SimulatorBlock
+            instrumentKey={instrumentKey}
+            basis={basis}
+            currency={currency}
+            cannotBeBought={detail.cannotBeBought}
+          />
+        );
+      case 'dividends':
+        return <DividendsBlock dividends={detail.dividends} />;
+      case 'keyData':
+        return <KeyDataBlock data={detail.keyData} />;
+      case 'annualAccounts':
+        return (
+          <AnnualAccountsBlock
+            accounts={detail.annualAccounts}
+            personalUseOff={detail.notices.includes('fundamentals:personal-use-disabled')}
+          />
+        );
+      case 'about':
+        return <AboutBlock about={detail.about} />;
+      case 'analysis':
+        return (
+          <AnalysisBlock
+            instrumentKey={instrumentKey}
+            name={detail.header.name}
+            reference={detail.header.isin ?? detail.header.ticker ?? instrumentKey}
+          />
+        );
+      case 'catalogue':
+        return <CatalogueBlock catalogue={detail.catalogue} />;
+    }
+  };
+
   return (
     <div className="space-y-5">
       <Header detail={detail} logo={detail.header.logoUrl} />
@@ -105,69 +160,11 @@ function Blocks({ detail, instrumentKey }: { detail: InstrumentDetail; instrumen
         </div>
       )}
 
-      {detail.blocks.map((block) => {
-        switch (block) {
-          case 'chart':
-            return (
-              <PriceChart
-                key={block}
-                instrumentKey={instrumentKey}
-                range={range}
-                onRange={setRange}
-                basis={basis}
-                currency={currency}
-                marketOpen={detail.quote?.marketOpen ?? false}
-              />
-            );
-          case 'quote':
-            return <QuoteBlock key={block} quote={detail.quote} />;
-          case 'risk':
-            return (
-              <RiskBlock
-                key={block}
-                metrics={metrics}
-                basis={basis}
-                source="yahoo"
-                fetchedAt={metrics?.computedAt ?? null}
-              />
-            );
-          case 'simulator':
-            return (
-              <SimulatorBlock
-                key={block}
-                instrumentKey={instrumentKey}
-                basis={basis}
-                currency={currency}
-                cannotBeBought={detail.cannotBeBought}
-              />
-            );
-          case 'dividends':
-            return <DividendsBlock key={block} dividends={detail.dividends} />;
-          case 'keyData':
-            return <KeyDataBlock key={block} data={detail.keyData} />;
-          case 'annualAccounts':
-            return (
-              <AnnualAccountsBlock
-                key={block}
-                accounts={detail.annualAccounts}
-                personalUseOff={detail.notices.includes('fundamentals:personal-use-disabled')}
-              />
-            );
-          case 'about':
-            return <AboutBlock key={block} about={detail.about} />;
-          case 'analysis':
-            return (
-              <AnalysisBlock
-                key={block}
-                instrumentKey={instrumentKey}
-                name={detail.header.name}
-                reference={detail.header.isin ?? detail.header.ticker ?? instrumentKey}
-              />
-            );
-          case 'catalogue':
-            return <CatalogueBlock key={block} catalogue={detail.catalogue} />;
-        }
-      })}
+      {detail.blocks.map((block) => (
+        <div key={block} id={`block-${block}`} className="scroll-mt-4">
+          {renderBlock(block)}
+        </div>
+      ))}
     </div>
   );
 }

@@ -26,6 +26,8 @@ export interface InstrumentSummary {
     fetchedAt: string;
   } | null;
   analysis?: { savedAt: string; outOfDate: boolean } | null;
+  /** Stocks only, and only in the explorer's answers: how many of the stock's warning checks are at each level. */
+  checks?: CheckSummary | null;
 }
 
 export interface InstrumentPage {
@@ -161,6 +163,7 @@ export interface CatalogueData {
 }
 
 export type PageBlock =
+  | 'checks'
   | 'chart'
   | 'quote'
   | 'risk'
@@ -380,5 +383,64 @@ export function useDeleteInstrumentAnalysis(key: string) {
       // The explorer's marks come from the same data.
       await queryClient.invalidateQueries({ queryKey: ['market'] });
     }
+  );
+}
+
+/** The levels of a warning check. `NoData` is "Sin datos" and is never good news; `NotApplicable` is a check that does not apply to this company. */
+export type CheckLevel = 'Ok' | 'Warn' | 'Alert' | 'Info' | 'NoData' | 'NotApplicable';
+export type CheckQuestion = 'expensive' | 'business' | 'debt' | 'risk' | 'data';
+
+/** One check: the facts a sentence is made of (figures with the thresholds that applied, dates, sources, notes). The page writes the sentence. */
+export interface CheckLine {
+  key: string;
+  question: CheckQuestion;
+  level: CheckLevel;
+  reason: string | null;
+  figures: Record<string, number>;
+  labels: Record<string, string>;
+  notes: string[];
+}
+
+/** A line of "Before you place an order", computed live from the market's hours. */
+export interface OrderLine {
+  key: string;
+  level: CheckLevel;
+  figures: Record<string, number>;
+  labels: Record<string, string>;
+}
+
+export interface CheckCounts {
+  alerts: number;
+  warnings: number;
+  ok: number;
+  info: number;
+  noData: number;
+}
+
+export interface CheckSummary {
+  total: CheckCounts;
+  perQuestion: Record<CheckQuestion, CheckCounts>;
+}
+
+export interface InstrumentChecks {
+  key: string;
+  name: string;
+  checks: CheckLine[];
+  summary: CheckSummary;
+  beforeOrder: OrderLine[];
+  market: string | null;
+  computedAt: string | null;
+  paramsVersion: number | null;
+  funnelRun: string | null;
+  funnelAsOf: string | null;
+  reference: { rate: number; label: string; asOf: string } | null;
+}
+
+/** The warning checks of a stock, from their own endpoint so the page does not wait for them. */
+export function useInstrumentChecks(key: string | undefined, enabled: boolean) {
+  return useGet<InstrumentChecks>(
+    ['market', 'checks', key],
+    `/api/market/instruments/${encodeURIComponent(key ?? '')}/checks`,
+    { enabled }
   );
 }

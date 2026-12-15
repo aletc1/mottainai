@@ -186,6 +186,7 @@ export function useQueueMarketRun() {
     async () => {
       await queryClient.invalidateQueries({ queryKey: [...root, 'runs'] });
       await queryClient.invalidateQueries({ queryKey: [...root, 'funnel'] });
+      await queryClient.invalidateQueries({ queryKey: [...root, 'checks'] });
     }
   );
 }
@@ -250,5 +251,47 @@ export function useSetInstrumentIssuer() {
         body: { lei, sameAsKey }
       }),
     () => refreshMarket(queryClient)
+  );
+}
+
+export interface CheckReferenceRate {
+  rate: number;
+  label: string;
+  asOf: string;
+}
+
+export interface ChecksAdmin {
+  parameters: Record<string, number>;
+  paramsHash: string;
+  paramsVersion: number | null;
+  paramsChanged: boolean;
+  reference: CheckReferenceRate | null;
+  previousReferences: CheckReferenceRate[];
+  runs: {
+    id: string;
+    asOf: string;
+    paramsVersion: number;
+    evaluated: number;
+    changed: number;
+    durationMs: number;
+    funnelRun: string | null;
+  }[];
+  counts: { check: string; region: string | null; level: string; count: number }[];
+  noDataReasons: { check: string; reason: string; count: number }[];
+  mostAffected: { key: string; name: string; region: string | null; noDataChecks: number; checks: string[] }[];
+}
+
+export function useChecksAdmin() {
+  return useGet<ChecksAdmin>([...root, 'checks'], '/api/admin/market/checks');
+}
+
+export function useSetCheckReference() {
+  const queryClient = useQueryClient();
+  return useApiMutation(
+    (variables: { rate: number; label: string; asOf: string }) =>
+      apiRequest<void>('PUT', '/api/admin/market/checks/reference', { body: variables }),
+    async () => {
+      await queryClient.invalidateQueries({ queryKey: [...root, 'checks'] });
+    }
   );
 }

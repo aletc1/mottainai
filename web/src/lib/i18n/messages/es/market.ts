@@ -1,6 +1,8 @@
 import type { Messages } from '../types';
+import { checks } from './marketChecks';
 
 export const market: Messages['market'] = {
+  checks,
   explorer: {
     title: 'Explora el mercado',
     leadEmpty: 'Acciones, ETFs, cripto, índices y materias primas.',
