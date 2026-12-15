@@ -158,6 +158,55 @@ function sendRanged(request, response, body, type) {
   response.end(body.subarray(start, finish + 1));
 }
 
+// INV-5 part B: a fake European register (filings.xbrl.org): one invented Spanish company with two annual reports of two years each (so three fiscal years), in the register's JSON:API index and xBRL-JSON.
+// The dates follow the clock so the reports are always in the past and in order. Nothing here is a real report.
+const esefLei = 'AAAAAAAAAAAAAAAAAA42';
+const esefPublished2 = new Date(Date.now() - 30 * 864e5);
+const esefP2 = esefPublished2.getUTCFullYear() - 1;
+const esefP1 = esefP2 - 1;
+const stamp = (date, time = '00:00:00') => `${date.toISOString().slice(0, 10)} ${time}`;
+const esefReports = [
+  { id: '90001', period: esefP1, published: new Date(`${esefP2}-03-01T00:00:00Z`), years: [[esefP1, 800], [esefP1 - 1, 700]] },
+  { id: '90002', period: esefP2, published: esefPublished2, years: [[esefP2, 900], [esefP1, 800]] }
+].map((r) => ({ ...r, added: new Date(r.published.getTime() + 5 * 864e5), path: `/${esefLei}/${r.period}-12-31/ESEF/ES/0/${esefLei}-${r.period}-12-31-1-es` }));
+const esefFact = (n, concept, period, unit, value) => [`f-${n}`, { value, decimals: -3, dimensions: { concept, entity: `scheme:${esefLei}`, period, ...(unit ? { unit } : {}) } }];
+function esefReportJson(report) {
+  const facts = [];
+  let n = 0;
+  for (const [year, revenue] of report.years) {
+    const flow = `${year}-01-01T00:00:00/${year + 1}-01-01T00:00:00`;
+    facts.push(esefFact(n++, 'ifrs-full:Revenue', flow, 'iso4217:EUR', String(revenue * 1e6)));
+    facts.push(esefFact(n++, 'ifrs-full:ProfitLoss', flow, 'iso4217:EUR', String(revenue * 1e5)));
+    facts.push(esefFact(n++, 'ifrs-full:Assets', `${year + 1}-01-01T00:00:00`, 'iso4217:EUR', String(revenue * 4e6)));
+  }
+  const latest = report.years[0][0];
+  facts.push([`f-${n++}`, { value: `<div><p>Two invented segments sell invented things.</p></div>`, dimensions: { concept: 'ifrs-full:DisclosureOfEntitysReportableSegmentsExplanatory', entity: `scheme:${esefLei}`, period: `${latest}-01-01T00:00:00/${latest + 1}-01-01T00:00:00`, language: 'es' } }]);
+  return JSON.stringify({ documentInfo: { documentType: 'https://xbrl.org/2021/xbrl-json' }, facts: Object.fromEntries(facts) });
+}
+function esefIndex(url) {
+  let since = null;
+  try {
+    const filter = JSON.parse(url.searchParams.get('filter') ?? '[]');
+    const clause = filter.find((c) => c.name === 'date_added' && c.op === 'ge');
+    since = clause ? new Date(`${clause.val.replace(' ', 'T')}Z`) : null;
+  } catch {
+    since = null;
+  }
+  const rows = esefReports.filter((r) => !since || r.added >= since).sort((a, b) => a.added - b.added);
+  return {
+    data: rows.map((r) => ({
+      type: 'filing', id: r.id,
+      attributes: {
+        period_end: `${r.period}-12-31`, country: 'ES', date_added: stamp(r.added, '10:00:00.000000'), published: stamp(r.published),
+        json_url: `${r.path}.json`, report_url: `${r.path}.html`
+      },
+      relationships: { entity: { data: { type: 'entity', id: 'e1' } } }
+    })),
+    included: [{ type: 'entity', id: 'e1', attributes: { identifier: esefLei, name: 'GAMMA FARMA NV' } }],
+    meta: { count: esefReports.length }
+  };
+}
+
 const counts = {};
 const count = (source) => (counts[source] = (counts[source] ?? 0) + 1);
 
@@ -385,6 +434,16 @@ createServer(async (request, response) => {
   if (path.startsWith('/sec-')) {
     count('sec');
     return send(response, 404, 'not found', 'text/plain');
+  }
+
+  if (path === '/xbrl/api/filings') {
+    count('xbrl');
+    return send(response, 200, esefIndex(url));
+  }
+  if (path.startsWith('/xbrl/') && path.endsWith('.json')) {
+    count('xbrl');
+    const report = esefReports.find((r) => path === `/xbrl${r.path}.json`);
+    return report ? send(response, 200, esefReportJson(report)) : send(response, 404, 'not found', 'text/plain');
   }
 
   if (path === '/yahoo-cookie') {

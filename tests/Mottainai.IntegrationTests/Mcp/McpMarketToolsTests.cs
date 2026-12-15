@@ -214,6 +214,35 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task AEuropeanCompany_HasItsYearsWithTheirSourceAndDateBasis_AndItsTaggedNotesAsLabelledSections()
+    {
+        await using var rig = await RigAsync();
+        await InvestmentSeed.AddEuropeanStockWithNotesAsync(rig.Host.Database);
+
+        var result = await rig.JsonAsync("get_fundamentals", new() { ["key"] = InvestmentSeed.EuropeanStockKey });
+
+        var accounts = result.GetProperty("accounts");
+        var years = accounts.GetProperty("years");
+        years.GetArrayLength().ShouldBe(2);
+        // The year the register only added says so, in words: a later, conservative date, not a publication date.
+        years[0][2].GetString().ShouldBe("ESEF, published");
+        years[1][2].GetString().ShouldBe("ESEF, added (publication date not stated)");
+        accounts.GetProperty("source").GetString().ShouldBe("esef");
+        accounts.GetProperty("flagged").EnumerateArray().ShouldContain(f => f.GetProperty("figure").GetString() == "operatingIncome" && f.GetProperty("flags")[0].GetString() == "fallback");
+
+        var list = await rig.JsonAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.EuropeanStockKey });
+        (list.GetProperty("filing").GetProperty("source").GetString(), list.GetProperty("filing").GetProperty("form").GetString()).ShouldBe(("esef", "ESEF"));
+        list.GetProperty("sections").EnumerateArray().Select(s => s.GetProperty("label").GetString()).ShouldBe(["Reportable segments", "Financial risk management"]);
+        list.GetProperty("note").GetString()!.ShouldContain("not tagged");
+
+        var section = await rig.JsonAsync("get_filing_sections", new() { ["key"] = InvestmentSeed.EuropeanStockKey, ["section"] = "risk-management" });
+        var passage = section.GetProperty("passages")[0];
+        (passage.GetProperty("trust").GetString(), passage.GetProperty("form").GetString()).ShouldBe(("untrusted", "ESEF"));
+        passage.GetProperty("text").GetString()!.ShouldContain("invented price risk");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task FilingSections_ListReadAndSearch_CarryTheirReference_AndTheTextIsUntrusted()
     {
         await using var rig = await RigAsync();

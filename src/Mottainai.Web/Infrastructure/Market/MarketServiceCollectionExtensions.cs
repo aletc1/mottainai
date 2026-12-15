@@ -5,6 +5,7 @@ using Mottainai.Web.Application.Market.Official;
 using Mottainai.Web.Infrastructure.Market.Catalogue;
 using Mottainai.Web.Infrastructure.Market.Sources;
 using Mottainai.Web.Infrastructure.Market.Sources.Sec;
+using Mottainai.Web.Infrastructure.Market.Sources.XbrlOrg;
 using Polly;
 
 namespace Mottainai.Web.Infrastructure.Market;
@@ -41,6 +42,8 @@ public static class MarketServiceCollectionExtensions
         services.AddSource<IFrankfurtInstrumentSource, FrankfurtInstrumentSource>(MarketSources.Frankfurt, absoluteAddresses: true);
         services.AddSource<IIssuerLeiSource, GleifIssuerLeiSource>(MarketSources.Gleif, absoluteAddresses: true);
         services.AddSource<ISecFilingsSource, SecFilingsSource>(MarketSources.Sec, absoluteAddresses: true);
+        services.AddSource<IEuropeanFilingsSource, FilingsXbrlOrgSource>(MarketSources.XbrlOrg);
+        services.AddSource<IWikidataIndustrySource, WikidataIndustrySource>(MarketSources.WikidataQuery);
         services.AddSingleton(MarketSeed.Load());
         services.AddTransient<IBrokerCatalogSource, XetraSeedCatalogueSource>();
 

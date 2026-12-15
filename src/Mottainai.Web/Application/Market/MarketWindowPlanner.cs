@@ -33,6 +33,12 @@ public sealed class MarketWindowPlanner(IReadOnlyList<WindowRule> rules, TimeSpa
         // INV-5: the SEC's official accounts nightly at 03:05, after the fundamentals (01:45, 70 minutes) and cheap when nothing is due; runs are processed one after another, so a long one only delays the next.
         rules.Add(new WindowRule(MarketRunKind.Sec, "*", madrid, new TimeOnly(3, 5), ExchangeSchedules.EveryDay));
 
+        // INV-5 part B: the European register nightly at 04:10, after the SEC's run and the warm-up; it fills its time budget over many nights on the first walk and is short afterwards.
+        rules.Add(new WindowRule(MarketRunKind.Esef, "*", madrid, new TimeOnly(4, 10), ExchangeSchedules.EveryDay));
+
+        // Wikidata's industries for European stocks weekly, on Sunday morning after the issuer codes: it only fills what no better source classified.
+        rules.Add(new WindowRule(MarketRunKind.Wikidata, "*", madrid, new TimeOnly(5, 0), [DayOfWeek.Sunday]));
+
         return new MarketWindowPlanner(rules, catchUp);
     }
 

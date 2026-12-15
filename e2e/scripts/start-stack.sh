@@ -79,6 +79,8 @@ export Market__Sec__ArchivesBaseUrl="http://127.0.0.1:5383/sec-archives"
 export Market__Sources__sec__RequestsPerMinute=6000
 # INV-4: the fundamentals lane is called "yahoo-fundamentals" (a hyphen is not valid in a shell variable name, so these go through env).
 exec env \
+  "Market__Sources__xbrl-org__BaseUrl=http://127.0.0.1:5383/xbrl/" \
+  "Market__Sources__xbrl-org__RequestsPerMinute=6000" \
   "Market__Sources__yahoo-fundamentals__RequestsPerMinute=6000" \
   "Market__Sources__yahoo-fundamentals__BaseUrl=http://127.0.0.1:5383/yahoo/" \
   "Market__Sources__yahoo-fundamentals__CookieUrl=http://127.0.0.1:5383/yahoo-cookie" \

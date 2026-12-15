@@ -63,7 +63,7 @@ public static class McpRefusals
         // Market information and analyses (INV-2)
         ["instrument-not-found"] = "That asset does not exist, or has no data of that kind. Use search_instruments to find its key.",
         ["not-a-company"] = "Annual accounts exist only for stocks. Use get_instrument for this asset, or search_instruments with type stock.",
-        ["no-filing"] = "No annual report is stored for this company. Only stocks linked to a US company that files a 10-K have one; use get_fundamentals for its accounts.",
+        ["no-filing"] = "No annual report is stored for this company. Only stocks linked to a US company that files a 10-K, or to a European company that files in ESEF, have one (Germany and Switzerland are not on the register yet); use get_fundamentals for its accounts.",
         ["section-not-found"] = "That section is not in the report. Call get_filing_sections with the key only to list the sections it has.",
         ["invalid-part"] = "part must be 1 or more and at most the number of parts the section has (the section list says how many).",
         ["invalid-query"] = "The query needs at least one word of three letters or more, and at most 200 characters.",

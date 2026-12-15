@@ -13,4 +13,5 @@ public sealed record OfficialYearVersion(
     DateOnly FiledOn,
     string Accession,
     string Form,
-    IReadOnlyDictionary<string, FigureNote> Notes);
+    IReadOnlyDictionary<string, FigureNote> Notes,
+    string DateBasis = "filed");

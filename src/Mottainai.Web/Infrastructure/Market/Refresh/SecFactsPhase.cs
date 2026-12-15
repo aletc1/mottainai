@@ -63,7 +63,7 @@ public sealed class SecFactsPhase(IServiceScopeFactory scopes, ISecFilingsSource
         var (total, ok, failed, consecutive) = (universe.Count(c => c.Value.FetchedAt is null || c.Value.FetchedAt < startedAt), 0, 0, 0);
         var stoppedBy = (string?)null;
         var completed = await source.ReadBulkCompanyFactsAsync(
-            ConceptMap.UsGaap,
+            ConceptMap.SecReading,
             cik => universe.TryGetValue(cik, out var company) && (company.FetchedAt is null || company.FetchedAt < startedAt),
             async (cik, facts) =>
             {
@@ -162,7 +162,7 @@ public sealed class SecFactsPhase(IServiceScopeFactory scopes, ISecFilingsSource
 
             try
             {
-                var facts = await source.GetCompanyFactsAsync(cik, ConceptMap.UsGaap, cancellationToken);
+                var facts = await source.GetCompanyFactsAsync(cik, ConceptMap.SecReading, cancellationToken);
                 var submission = await source.GetSubmissionAsync(cik, cancellationToken);
                 await StoreAsync(id, facts ?? CompanyFacts.Empty, fx, cancellationToken, submission, facts is null);
                 (ok, consecutive) = (ok + 1, 0);
@@ -205,7 +205,7 @@ public sealed class SecFactsPhase(IServiceScopeFactory scopes, ISecFilingsSource
             SecProfile.Apply(company, submission, DateOnly.FromDateTime(now.UtcDateTime), now);
         }
 
-        var accounts = OfficialYearsBuilder.Build(facts, ConceptMap.UsGaap, fx);
+        var accounts = OfficialYearsBuilder.Build(facts, ConceptMap.For(facts), fx);
         await OfficialAccountsStore.ApplyAsync(db, company, MarketSources.Sec, accounts, now, cancellationToken);
         (company.FactsFetchedAt, company.LastAttemptAt, company.UpdatedAt) = (now, now, now);
         company.LastErrorCode = noFacts ? "no-facts" : null;
@@ -215,7 +215,7 @@ public sealed class SecFactsPhase(IServiceScopeFactory scopes, ISecFilingsSource
             company.FactsFiledThrough = accounts.Versions.Max(v => v.FiledOn);
         }
 
-        SetSize(company, accounts, fx);
+        OfficialSize.Set(company, accounts, fx);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -224,21 +224,6 @@ public sealed class SecFactsPhase(IServiceScopeFactory scopes, ISecFilingsSource
         {
             // Another replica stored the same company first: what it wrote is the same.
         }
-    }
-
-    /// <summary>The size of a company nothing prices: its public float, else its latest revenue, in euros at the rate of that date; unknown when the currency has no rate. Never called a market cap.</summary>
-    private static void SetSize(OfficialCompany company, OfficialAccounts accounts, FxTable fx)
-    {
-        (decimal Value, string Currency, DateOnly Date, string Basis)? size = accounts.PublicFloat is { } pf
-            ? (pf.Value, pf.Currency, pf.AsOf, "public-float")
-            : accounts.Current.LastOrDefault(v => v.Figures.ContainsKey(FundamentalFigures.Revenue)) is { } year ? (year.Figures[FundamentalFigures.Revenue], year.Currency, year.PeriodEnd, "revenue") : null;
-        if (size is not { } s)
-        {
-            return;
-        }
-
-        (company.SizeValue, company.SizeBasis, company.SizeCurrency) = (s.Value, s.Basis, s.Currency);
-        company.SizeEur = fx.Convert(s.Value, s.Currency, "EUR", s.Date);
     }
 
     private async Task SaveStateAsync(Action<OfficialSourceState> change, CancellationToken cancellationToken)

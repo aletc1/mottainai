@@ -1,0 +1,684 @@
+{
+ "version": "1",
+ "note": "Wikidata industry (P452) items mapped to the taxonomy by reading the labels of the explorer's stocks (probe-taxonomy --collect-wikidata, the 50 labelled companies left out). The Q-ids are the items, the labels are Wikidata's own English labels. An item with no industry is a sector-only answer.",
+ "entries": [
+  {
+   "qid": "Q837171",
+   "label": "financial services",
+   "sector": "financials",
+   "industry": "diversified_financials"
+  },
+  {
+   "qid": "Q507443",
+   "label": "pharmaceutical industry",
+   "sector": "health",
+   "industry": "pharmaceuticals"
+  },
+  {
+   "qid": "Q57774188",
+   "label": "financial sector",
+   "sector": "financials",
+   "industry": null
+  },
+  {
+   "qid": "Q126793",
+   "label": "retail",
+   "sector": "consumer_discretionary",
+   "industry": "retail_specialty"
+  },
+  {
+   "qid": "Q880371",
+   "label": "software industry",
+   "sector": "technology",
+   "industry": "software"
+  },
+  {
+   "qid": "Q862571",
+   "label": "petroleum industry",
+   "sector": "energy",
+   "industry": null
+  },
+  {
+   "qid": "Q207652",
+   "label": "chemical industry",
+   "sector": "materials",
+   "industry": "chemicals"
+  },
+  {
+   "qid": "Q190117",
+   "label": "automotive industry",
+   "sector": "consumer_discretionary",
+   "industry": "automobiles"
+  },
+  {
+   "qid": "Q187939",
+   "label": "industrial manufacturing",
+   "sector": "industrials",
+   "industry": null
+  },
+  {
+   "qid": "Q43183",
+   "label": "insurance",
+   "sector": "financials",
+   "industry": "insurance"
+  },
+  {
+   "qid": "Q7108",
+   "label": "biotechnology",
+   "sector": "health",
+   "industry": "biotechnology"
+  },
+  {
+   "qid": "Q806718",
+   "label": "economics of banking",
+   "sector": "financials",
+   "industry": "banks"
+  },
+  {
+   "qid": "Q2986369",
+   "label": "semiconductor industry",
+   "sector": "technology",
+   "industry": "semiconductors"
+  },
+  {
+   "qid": "Q2401742",
+   "label": "telecommunications industry",
+   "sector": "communication",
+   "industry": "telecom"
+  },
+  {
+   "qid": "Q3477363",
+   "label": "aerospace industry",
+   "sector": "industrials",
+   "industry": "aerospace_defense"
+  },
+  {
+   "qid": "Q44497",
+   "label": "mining",
+   "sector": "materials",
+   "industry": "metals_mining"
+  },
+  {
+   "qid": "Q2151621",
+   "label": "energy industry",
+   "sector": "energy",
+   "industry": null
+  },
+  {
+   "qid": "Q540912",
+   "label": "food industry",
+   "sector": "consumer_staples",
+   "industry": "food_products"
+  },
+  {
+   "qid": "Q385378",
+   "label": "construction",
+   "sector": "industrials",
+   "industry": "construction_engineering"
+  },
+  {
+   "qid": "Q2518196",
+   "label": "insurance industry",
+   "sector": "financials",
+   "industry": "insurance"
+  },
+  {
+   "qid": "Q29584334",
+   "label": "financial service activities, except insurance and pension funding",
+   "sector": "financials",
+   "industry": "diversified_financials"
+  },
+  {
+   "qid": "Q11661",
+   "label": "information technology",
+   "sector": "technology",
+   "industry": null
+  },
+  {
+   "qid": "Q392933",
+   "label": "arms industry",
+   "sector": "industrials",
+   "industry": "aerospace_defense"
+  },
+  {
+   "qid": "Q101333",
+   "label": "mechanical engineering",
+   "sector": "industrials",
+   "industry": "machinery"
+  },
+  {
+   "qid": "Q177777",
+   "label": "logistics",
+   "sector": "industrials",
+   "industry": "logistics_infrastructure"
+  },
+  {
+   "qid": "Q484847",
+   "label": "e-commerce",
+   "sector": "consumer_discretionary",
+   "industry": "retail_internet"
+  },
+  {
+   "qid": "Q2285982",
+   "label": "iron and steel industry",
+   "sector": "materials",
+   "industry": "steel"
+  },
+  {
+   "qid": "Q1326885",
+   "label": "electrical industry",
+   "sector": "industrials",
+   "industry": "electrical_equipment"
+  },
+  {
+   "qid": "Q11650",
+   "label": "electronics",
+   "sector": "technology",
+   "industry": "electronic_components"
+  },
+  {
+   "qid": "Q1660132",
+   "label": "real estate industry",
+   "sector": "real_estate",
+   "industry": "real_estate_management"
+  },
+  {
+   "qid": "Q31207",
+   "label": "health care",
+   "sector": "health",
+   "industry": null
+  },
+  {
+   "qid": "Q11828862",
+   "label": "clothing industry",
+   "sector": "consumer_discretionary",
+   "industry": "apparel_luxury"
+  },
+  {
+   "qid": "Q3510521",
+   "label": "computer security",
+   "sector": "technology",
+   "industry": "software"
+  },
+  {
+   "qid": "Q5358497",
+   "label": "electronics industry",
+   "sector": "technology",
+   "industry": "electronic_components"
+  },
+  {
+   "qid": "Q12303494",
+   "label": "biotechnology industry",
+   "sector": "health",
+   "industry": "biotechnology"
+  },
+  {
+   "qid": "Q16319025",
+   "label": "fintech",
+   "sector": "financials",
+   "industry": "consumer_finance"
+  },
+  {
+   "qid": "Q4899370",
+   "label": "beverage industry",
+   "sector": "consumer_staples",
+   "industry": "beverages"
+  },
+  {
+   "qid": "Q778575",
+   "label": "conglomerate",
+   "sector": "industrials",
+   "industry": "conglomerates"
+  },
+  {
+   "qid": "Q1341477",
+   "label": "energy supply",
+   "sector": "utilities",
+   "industry": null
+  },
+  {
+   "qid": "Q15067276",
+   "label": "health care industry",
+   "sector": "health",
+   "industry": null
+  },
+  {
+   "qid": "Q107597925",
+   "label": "machinery industry and plant construction",
+   "sector": "industrials",
+   "industry": "machinery"
+  },
+  {
+   "qid": "Q132898730",
+   "label": "computer hardware industry",
+   "sector": "technology",
+   "industry": "hardware_equipment"
+  },
+  {
+   "qid": "Q107601756",
+   "label": "food and tobacco industry",
+   "sector": "consumer_staples",
+   "industry": null
+  },
+  {
+   "qid": "Q638608",
+   "label": "software development",
+   "sector": "technology",
+   "industry": "software"
+  },
+  {
+   "qid": "Q1495452",
+   "label": "hospitality industry",
+   "sector": "consumer_discretionary",
+   "industry": "hotels_restaurants_leisure"
+  },
+  {
+   "qid": "Q1519843",
+   "label": "medical technology",
+   "sector": "health",
+   "industry": "medtech"
+  },
+  {
+   "qid": "Q12752882",
+   "label": "cosmetics industry",
+   "sector": "consumer_staples",
+   "industry": "household_personal_products"
+  },
+  {
+   "qid": "Q1875606",
+   "label": "aircraft industry",
+   "sector": "industrials",
+   "industry": "aerospace_defense"
+  },
+  {
+   "qid": "Q63383285",
+   "label": "medical technology industry",
+   "sector": "health",
+   "industry": "medtech"
+  },
+  {
+   "qid": "Q607081",
+   "label": "textile industry",
+   "sector": "consumer_discretionary",
+   "industry": "apparel_luxury"
+  },
+  {
+   "qid": "Q3972943",
+   "label": "publishing",
+   "sector": "communication",
+   "industry": "media_entertainment"
+  },
+  {
+   "qid": "Q483639",
+   "label": "cloud computing",
+   "sector": "technology",
+   "industry": "software"
+  },
+  {
+   "qid": "Q1951366",
+   "label": "public utility",
+   "sector": "utilities",
+   "industry": null
+  },
+  {
+   "qid": "Q16955053",
+   "label": "defence industry",
+   "sector": "industrials",
+   "industry": "aerospace_defense"
+  },
+  {
+   "qid": "Q1187656",
+   "label": "fast-moving consumer goods",
+   "sector": "consumer_staples",
+   "industry": null
+  },
+  {
+   "qid": "Q56598901",
+   "label": "mobile phone industry",
+   "sector": "technology",
+   "industry": "hardware_equipment"
+  },
+  {
+   "qid": "Q7590",
+   "label": "transport",
+   "sector": "industrials",
+   "industry": null
+  },
+  {
+   "qid": "Q2283886",
+   "label": "pulp and paper industry",
+   "sector": "materials",
+   "industry": "paper_forest"
+  },
+  {
+   "qid": "Q2729047",
+   "label": "space industry",
+   "sector": "industrials",
+   "industry": "aerospace_defense"
+  },
+  {
+   "qid": "Q3477381",
+   "label": "automotive supplier",
+   "sector": "consumer_discretionary",
+   "industry": "auto_parts"
+  },
+  {
+   "qid": "Q765633",
+   "label": "aviation",
+   "sector": "industrials",
+   "industry": null
+  },
+  {
+   "qid": "Q474200",
+   "label": "shipbuilding",
+   "sector": "industrials",
+   "industry": "machinery"
+  },
+  {
+   "qid": "Q1481411",
+   "label": "IT service management",
+   "sector": "technology",
+   "industry": "it_services"
+  },
+  {
+   "qid": "Q907703",
+   "label": "tobacco industry",
+   "sector": "consumer_staples",
+   "industry": "tobacco"
+  },
+  {
+   "qid": "Q383973",
+   "label": "electricity generation",
+   "sector": "utilities",
+   "industry": null
+  },
+  {
+   "qid": "Q112166054",
+   "label": "research and development in biotechnology",
+   "sector": "health",
+   "industry": "biotechnology"
+  },
+  {
+   "qid": "Q110702998",
+   "label": "information technology industry",
+   "sector": "technology",
+   "industry": null
+  },
+  {
+   "qid": "Q56611639",
+   "label": "media industry",
+   "sector": "communication",
+   "industry": "media_entertainment"
+  },
+  {
+   "qid": "Q220695",
+   "label": "wholesale",
+   "sector": "industrials",
+   "industry": "trading_distribution"
+  },
+  {
+   "qid": "Q1326594",
+   "label": "electric power generation, transmission and distribution",
+   "sector": "utilities",
+   "industry": "electric_utilities"
+  },
+  {
+   "qid": "Q11451",
+   "label": "agriculture",
+   "sector": "consumer_staples",
+   "industry": "food_products"
+  },
+  {
+   "qid": "Q13405640",
+   "label": "construction industry",
+   "sector": "industrials",
+   "industry": "construction_engineering"
+  },
+  {
+   "qid": "Q418",
+   "label": "telecommunications",
+   "sector": "communication",
+   "industry": "telecom"
+  },
+  {
+   "qid": "Q1957908",
+   "label": "manufacture of machinery and equipment",
+   "sector": "industrials",
+   "industry": "machinery"
+  },
+  {
+   "qid": "Q1924906",
+   "label": "metal industry",
+   "sector": "materials",
+   "industry": null
+  },
+  {
+   "qid": "Q43015",
+   "label": "finance",
+   "sector": "financials",
+   "industry": null
+  },
+  {
+   "qid": "Q11023",
+   "label": "engineering",
+   "sector": "industrials",
+   "industry": null
+  },
+  {
+   "qid": "Q11660",
+   "label": "artificial intelligence",
+   "sector": "technology",
+   "industry": "software"
+  },
+  {
+   "qid": "Q11033",
+   "label": "mass media",
+   "sector": "communication",
+   "industry": "media_entertainment"
+  },
+  {
+   "qid": "Q9323634",
+   "label": "tourism industry",
+   "sector": "consumer_discretionary",
+   "industry": "hotels_restaurants_leisure"
+  },
+  {
+   "qid": "Q2316331",
+   "label": "electric power industry",
+   "sector": "utilities",
+   "industry": "electric_utilities"
+  },
+  {
+   "qid": "Q1540863",
+   "label": "information technology consulting",
+   "sector": "technology",
+   "industry": "it_services"
+  },
+  {
+   "qid": "Q3798668",
+   "label": "aerospace engineering",
+   "sector": "industrials",
+   "industry": "aerospace_defense"
+  },
+  {
+   "qid": "Q180388",
+   "label": "waste management",
+   "sector": "industrials",
+   "industry": "commercial_services"
+  },
+  {
+   "qid": "Q11707",
+   "label": "restaurant",
+   "sector": "consumer_discretionary",
+   "industry": "hotels_restaurants_leisure"
+  },
+  {
+   "qid": "Q1326624",
+   "label": "electricity supply company",
+   "sector": "utilities",
+   "industry": "electric_utilities"
+  },
+  {
+   "qid": "Q170978",
+   "label": "robotics",
+   "sector": "industrials",
+   "industry": "machinery"
+  },
+  {
+   "qid": "Q73768396",
+   "label": "consumer electronics industry",
+   "sector": "consumer_discretionary",
+   "industry": "household_durables"
+  },
+  {
+   "qid": "Q1056396",
+   "label": "human resource management",
+   "sector": "industrials",
+   "industry": "commercial_services"
+  },
+  {
+   "qid": "Q12705",
+   "label": "renewable energy",
+   "sector": "utilities",
+   "industry": "independent_power_renewables"
+  },
+  {
+   "qid": "Q291240",
+   "label": "car rental company",
+   "sector": "industrials",
+   "industry": "commercial_services"
+  },
+  {
+   "qid": "Q10932402",
+   "label": "food delivery",
+   "sector": "consumer_discretionary",
+   "industry": "retail_internet"
+  },
+  {
+   "qid": "Q11016",
+   "label": "technology",
+   "sector": "technology",
+   "industry": null
+  },
+  {
+   "qid": "Q155930",
+   "label": "water transport",
+   "sector": "industrials",
+   "industry": "transport_shipping"
+  },
+  {
+   "qid": "Q112165989",
+   "label": "other monetary intermediations",
+   "sector": "financials",
+   "industry": "banks"
+  },
+  {
+   "qid": "Q867147",
+   "label": "product distribution",
+   "sector": "industrials",
+   "industry": "trading_distribution"
+  },
+  {
+   "qid": "Q48767813",
+   "label": "renewable energy industry",
+   "sector": "utilities",
+   "industry": "independent_power_renewables"
+  },
+  {
+   "qid": "Q3246832",
+   "label": "personal care product",
+   "sector": "consumer_staples",
+   "industry": "household_personal_products"
+  },
+  {
+   "qid": "Q189900",
+   "label": "information security",
+   "sector": "technology",
+   "industry": "software"
+  },
+  {
+   "qid": "Q97466005",
+   "label": "mobile payment industry",
+   "sector": "financials",
+   "industry": "consumer_finance"
+  },
+  {
+   "qid": "Q5268834",
+   "label": "information and communications technology",
+   "sector": "technology",
+   "industry": null
+  },
+  {
+   "qid": "Q1067601",
+   "label": "computer industry",
+   "sector": "technology",
+   "industry": "hardware_equipment"
+  },
+  {
+   "qid": "Q4290",
+   "label": "investment",
+   "sector": "financials",
+   "industry": "capital_markets"
+  },
+  {
+   "qid": "Q1798773",
+   "label": "heating, ventilation, and air conditioning",
+   "sector": "industrials",
+   "industry": "building_products"
+  },
+  {
+   "qid": "Q2516512",
+   "label": "transport industry",
+   "sector": "industrials",
+   "industry": null
+  },
+  {
+   "qid": "Q97466003",
+   "label": "business software industry",
+   "sector": "technology",
+   "industry": "software"
+  },
+  {
+   "qid": "Q1318054",
+   "label": "enterprise software",
+   "sector": "technology",
+   "industry": "software"
+  },
+  {
+   "qid": "Q485396",
+   "label": "analytics",
+   "sector": "technology",
+   "industry": "software"
+  },
+  {
+   "qid": "Q1254596",
+   "label": "software as a service",
+   "sector": "technology",
+   "industry": "software"
+  },
+  {
+   "qid": "Q941594",
+   "label": "video game industry",
+   "sector": "communication",
+   "industry": "media_entertainment"
+  },
+  {
+   "qid": "Q29585019",
+   "label": "manufacture of cocoa, chocolate and sugar confectionery",
+   "sector": "consumer_staples",
+   "industry": "food_products"
+  },
+  {
+   "qid": "Q12144907",
+   "label": "construction materials industry",
+   "sector": "materials",
+   "industry": "construction_materials"
+  },
+  {
+   "qid": "Q56611700",
+   "label": "Internet industry",
+   "sector": "communication",
+   "industry": "interactive_media"
+  }
+ ]
+}

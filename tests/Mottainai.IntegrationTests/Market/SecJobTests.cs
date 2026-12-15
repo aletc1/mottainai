@@ -123,6 +123,35 @@ public class SecJobTests(PostgresFixture postgres)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task ATwentyFFiler_ReportingInIfrs_GetsItsYearsFromTheIfrsMap_NotPendingAnyMore()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Night);
+        await SeedAsync(harness);
+        const string foreign = "0000000007";
+        harness.Sec.Tickers.Add(new SecTicker(foreign, "Foreign Plc", "FRN", "NYSE"));
+        harness.Sec.Submissions[foreign] = new SecSubmission(foreign, "Foreign Plc", "3674", "operating", ["FRN"], ["NYSE"], [new SecFilingRef("0000000007-26-000001", "20-F", D(2026, 3, 20), D(2025, 12, 31), "frn-20f.htm")]);
+        var facts = new Dictionary<string, List<OfficialFact>>(StringComparer.Ordinal);
+        foreach (var year in new[] { 2023, 2024, 2025 })
+        {
+            var accession = $"0000000007-{year - 1999}-000001";
+            var filed = D(year + 1, 3, 20);
+            facts["ifrs-full:Revenue"] = [.. facts.GetValueOrDefault("ifrs-full:Revenue") ?? [], new OfficialFact(D(year, 1, 1), D(year, 12, 31), 100m * (year - 2022), "EUR", accession, "20-F", filed)];
+            facts["ifrs-full:Assets"] = [.. facts.GetValueOrDefault("ifrs-full:Assets") ?? [], new OfficialFact(null, D(year, 12, 31), 900m, "EUR", accession, "20-F", filed)];
+        }
+
+        harness.Sec.Facts[foreign] = new CompanyFacts(facts.ToDictionary(f => f.Key, f => (IReadOnlyList<OfficialFact>)f.Value, StringComparer.Ordinal), false, true);
+
+        await RunAsync(harness);
+
+        await using var read = harness.NewContext();
+        var company = await read.OfficialCompanies.SingleAsync(c => c.Identifier == foreign, TestContext.Current.CancellationToken);
+        company.PendingIfrsMap.ShouldBeFalse();
+        var years = await read.FundamentalYears.Where(y => y.CompanyId == company.Id && y.SupersededAt == null).OrderBy(y => y.FiscalYear).ToListAsync(TestContext.Current.CancellationToken);
+        years.Select(y => (y.FiscalYear, y.Revenue, y.Currency, y.Form)).ShouldBe([(2023, 100m, "EUR", "20-F"), (2024, 200m, "EUR", "20-F"), (2025, 300m, "EUR", "20-F")]);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task TheLogsOfTheRun_CarryCountsAndCodesOnly()
     {
         await using var harness = await MarketHarness.CreateAsync(postgres, Night);

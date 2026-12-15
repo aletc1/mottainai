@@ -3837,6 +3837,77 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.ToTable("official_filings", (string)null);
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.OfficialReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("JsonUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("json_url");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("last_error_code");
+
+                    b.Property<DateOnly>("PeriodEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("period_end");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<string>("ReportId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("report_id");
+
+                    b.Property<string>("ReportUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("report_url");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_official_reports");
+
+                    b.HasIndex("ReadAt")
+                        .HasDatabaseName("ix_official_reports_read_at");
+
+                    b.HasIndex("ReportId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_official_reports_report_id");
+
+                    b.HasIndex("CompanyId", "PeriodEnd")
+                        .HasDatabaseName("ix_official_reports_company_id_period_end");
+
+                    b.ToTable("official_reports", (string)null);
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Market.OfficialSourceState", b =>
                 {
                     b.Property<string>("Source")
@@ -3851,6 +3922,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("BulkStartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("bulk_started_at");
+
+                    b.Property<DateTimeOffset?>("IndexCursorAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("index_cursor_at");
 
                     b.Property<DateOnly?>("IndexThrough")
                         .HasColumnType("date")
@@ -5128,6 +5203,16 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_official_filings_official_companies_company_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.OfficialReport", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Market.OfficialCompany", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_official_reports_official_companies_company_id");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Infrastructure.Identity.AuthSession", b =>

@@ -182,7 +182,7 @@ public sealed partial class SecFilingsSource(HttpClient http, IOptions<MarketOpt
     }
 
     /// <summary>One GET into a rented buffer. A 404 is "no such file" (null); so is a 403 where the caller says a missing file is expected (the SEC answers 403 for a day with no index). Anywhere else a 403 is the SEC refusing us (rate or agent), and it stops the run.</summary>
-    private async Task<Body?> GetAsync(Uri uri, bool missingIsExpected, int maxBytes, CancellationToken cancellationToken)
+    private async Task<PooledBody?> GetAsync(Uri uri, bool missingIsExpected, int maxBytes, CancellationToken cancellationToken)
     {
         EnsureConfigured();
         try
@@ -200,47 +200,9 @@ public sealed partial class SecFilingsSource(HttpClient http, IOptions<MarketOpt
                 throw new MarketSourceException(MarketSources.Sec, code);
             }
 
-            if (response.Content.Headers.ContentLength > maxBytes)
-            {
-                throw new MarketSourceException(MarketSources.Sec, "too-large");
-            }
-
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            var buffer = ArrayPool<byte>.Shared.Rent((int)Math.Min(response.Content.Headers.ContentLength ?? 256 * 1024, maxBytes));
-            var length = 0;
-            try
-            {
-                while (true)
-                {
-                    if (length == buffer.Length)
-                    {
-                        if (buffer.Length >= maxBytes)
-                        {
-                            throw new MarketSourceException(MarketSources.Sec, "too-large");
-                        }
 
-                        var bigger = ArrayPool<byte>.Shared.Rent((int)Math.Min((long)buffer.Length * 2, maxBytes));
-                        Buffer.BlockCopy(buffer, 0, bigger, 0, length);
-                        ArrayPool<byte>.Shared.Return(buffer);
-                        buffer = bigger;
-                    }
-
-                    var read = await stream.ReadAsync(buffer.AsMemory(length), cancellationToken);
-                    if (read == 0)
-                    {
-                        break;
-                    }
-
-                    length += read;
-                }
-            }
-            catch
-            {
-                ArrayPool<byte>.Shared.Return(buffer);
-                throw;
-            }
-
-            return new Body(buffer, length);
+            return await PooledBody.ReadAsync(stream, response.Content.Headers.ContentLength, maxBytes, MarketSources.Sec, cancellationToken);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException)
         {
@@ -274,16 +236,4 @@ public sealed partial class SecFilingsSource(HttpClient http, IOptions<MarketOpt
 
     [GeneratedRegex(@"^[A-Za-z0-9._\-]{1,150}$", RegexOptions.CultureInvariant)]
     private static partial Regex DocumentShape();
-
-    /// <summary>A rented buffer and the length read into it; returned to the pool when disposed.</summary>
-    private sealed class Body(byte[] buffer, int length) : IDisposable
-    {
-        public byte[] Buffer { get; } = buffer;
-
-        public int Length { get; } = length;
-
-        public ReadOnlyMemory<byte> Memory => Buffer.AsMemory(0, Length);
-
-        public void Dispose() => ArrayPool<byte>.Shared.Return(Buffer);
-    }
 }

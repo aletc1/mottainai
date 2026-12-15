@@ -56,6 +56,19 @@ export interface OfficialSourceProgress {
   bulkReadAt: string | null;
   bulkInProgress: boolean;
   indexThrough: string | null;
+  /** The European register: the newest day a report was added that the index walk has taken. */
+  indexCursorAt: string | null;
+}
+
+/** European stocks of one country and how far the official accounts reach them; `notOnRegister` is Germany and Switzerland, on Yahoo until ESAP. */
+export interface CountryCoverage {
+  country: string;
+  stocks: number;
+  linked: number;
+  withOfficialYears: number;
+  withFourOfficialYears: number;
+  yahooOnly: number;
+  notOnRegister: boolean;
 }
 
 /** Yahoo against the official figures: `relative` and `tolerance` are fractions. */
@@ -70,6 +83,7 @@ export interface OfficialCoverage {
   unlinked: UnlinkedCompany[];
   progress: OfficialSourceProgress[];
   comparison: SourceComparison;
+  countries: CountryCoverage[];
 }
 
 export interface MarketRun {

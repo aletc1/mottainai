@@ -32,6 +32,14 @@ public static class OfficialAccountsStore
                     continue;
                 }
 
+                // A filing that states a year again with the very same values (an ESEF report's comparative column, read on its own) adds nothing: the version it repeats stays the one known.
+                var key = (version.FiledOn, version.Accession);
+                if (rows.Where(r => PointInTime.Compare((r.FiledOn ?? DateOnly.MinValue, r.Accession ?? string.Empty), key) < 0)
+                        .OrderBy(r => (r.FiledOn ?? DateOnly.MinValue, r.Accession ?? string.Empty), PointInTime.KeyComparer).LastOrDefault() is { } before && Same(before, version))
+                {
+                    continue;
+                }
+
                 // A version stored under the same filing with other values (the concept map or the rules changed) is replaced, not edited: the old row stays as history.
                 foreach (var old in rows.Where(r => r.FiledOn == version.FiledOn && r.Accession == version.Accession && r.SupersededAt is null))
                 {
@@ -69,7 +77,7 @@ public static class OfficialAccountsStore
         var row = new MarketFundamentalYear
         {
             CompanyId = company.Id, FiscalYear = version.FiscalYear, PeriodEnd = version.PeriodEnd, Currency = version.Currency, DebtIncludesLeases = version.DebtIncludesLeases,
-            Source = source, FiledOn = version.FiledOn, Accession = version.Accession, Form = version.Form, DateBasis = "filed",
+            Source = source, FiledOn = version.FiledOn, Accession = version.Accession, Form = version.Form, DateBasis = version.DateBasis,
             FigureNotes = JsonSerializer.Serialize(version.Notes, Json), FetchedAt = now, LastConfirmedAt = now,
         };
         foreach (var (name, value) in version.Figures)

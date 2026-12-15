@@ -1,0 +1,5 @@
+{
+ "version": "1",
+ "note": "The manual map of an issuer's own (extension) concepts for the figures its report does not tag with a standard concept, for the largest issuers (INV-5 part B). One entry per issuer and figure: the issuer's LEI, the figure name of ifrs-concepts.json and the concept as the report writes it (prefix:Name). The concept is read from the report and tried before the standard ones, flagged 'extension'. Empty until the coverage per country in /admin says which issuers need one: never guess a concept from its name.",
+ "entries": []
+}

@@ -18,6 +18,10 @@ public static class ClassificationStore
     public static async Task<bool> ApplySicAsync(MottainaiDbContext db, Guid instrumentId, string? sic, DateTimeOffset now, CancellationToken cancellationToken) =>
         await ApplyAsync(db, instrumentId, InstrumentClassifier.FromSic(sic, Taxonomy.Current, SicMap.Current), now, cancellationToken);
 
+    /// <summary>Classifies from the industries Wikidata states (INV-5 part B), by vote. The lowest rank: it fills what nothing else has and refreshes its own.</summary>
+    public static async Task<bool> ApplyWikidataAsync(MottainaiDbContext db, Guid instrumentId, IEnumerable<string> industryQids, DateTimeOffset now, CancellationToken cancellationToken) =>
+        await ApplyAsync(db, instrumentId, InstrumentClassifier.FromWikidata(industryQids, Taxonomy.Current, WikidataIndustryMap.Current), now, cancellationToken);
+
     private static async Task<bool> ApplyAsync(MottainaiDbContext db, Guid instrumentId, ClassificationResult? result, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (result is null)

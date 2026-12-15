@@ -12,4 +12,6 @@ public enum MarketRunKind
     Gleif,
     Funnel,
     Sec,
+    Esef,
+    Wikidata,
 }
