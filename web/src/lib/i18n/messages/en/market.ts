@@ -410,7 +410,9 @@ export const market = {
         dividendsPaid: 'Dividends paid',
         totalAssets: 'Total assets',
         equity: 'Equity',
-        interestExpense: 'Interest expense'
+        interestExpense: 'Interest expense',
+        pretaxIncome: 'Pre-tax income',
+        incomeTaxExpense: 'Income tax'
       } as Record<string, string>,
       caption: 'Official accounts per source and home region',
       source: 'Source',

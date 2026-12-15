@@ -15,7 +15,7 @@ public static class FundamentalYearQueries
             Revenue = y.Revenue, GrossProfit = y.GrossProfit, OperatingIncome = y.OperatingIncome, Ebitda = y.Ebitda, DepreciationAmortization = y.DepreciationAmortization, NetIncome = y.NetIncome,
             EpsDiluted = y.EpsDiluted, OperatingCashFlow = y.OperatingCashFlow, Capex = y.Capex, FreeCashFlow = y.FreeCashFlow, TotalDebt = y.TotalDebt, DebtIncludesLeases = y.DebtIncludesLeases,
             LeaseObligations = y.LeaseObligations, Cash = y.Cash, NetDebt = y.NetDebt, DilutedShares = y.DilutedShares, SharesOutstanding = y.SharesOutstanding, DividendsPaid = y.DividendsPaid,
-            TotalAssets = y.TotalAssets, Equity = y.Equity, InterestExpense = y.InterestExpense, FiledOn = y.FiledOn, Accession = y.Accession, Form = y.Form, DateBasis = y.DateBasis,
+            TotalAssets = y.TotalAssets, Equity = y.Equity, InterestExpense = y.InterestExpense, PretaxIncome = y.PretaxIncome, IncomeTaxExpense = y.IncomeTaxExpense, FiledOn = y.FiledOn, Accession = y.Accession, Form = y.Form, DateBasis = y.DateBasis,
             FetchedAt = y.FetchedAt, LastConfirmedAt = y.LastConfirmedAt, SupersededAt = y.SupersededAt,
         });
 }

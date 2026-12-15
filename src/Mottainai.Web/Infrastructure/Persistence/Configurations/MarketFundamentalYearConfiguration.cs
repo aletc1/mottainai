@@ -22,6 +22,7 @@ public sealed class MarketFundamentalYearConfiguration : IEntityTypeConfiguratio
             nameof(MarketFundamentalYear.FreeCashFlow), nameof(MarketFundamentalYear.TotalDebt), nameof(MarketFundamentalYear.LeaseObligations), nameof(MarketFundamentalYear.Cash),
             nameof(MarketFundamentalYear.NetDebt), nameof(MarketFundamentalYear.DilutedShares), nameof(MarketFundamentalYear.SharesOutstanding), nameof(MarketFundamentalYear.DividendsPaid),
             nameof(MarketFundamentalYear.TotalAssets), nameof(MarketFundamentalYear.Equity), nameof(MarketFundamentalYear.InterestExpense),
+            nameof(MarketFundamentalYear.PretaxIncome), nameof(MarketFundamentalYear.IncomeTaxExpense),
         })
         {
             builder.Property(property).HasPrecision(18, 2);

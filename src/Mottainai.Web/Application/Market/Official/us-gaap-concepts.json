@@ -304,6 +304,29 @@
    ]
   },
   {
+   "figure": "pretaxIncome",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+    },
+    {
+     "concept": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"
+    }
+   ]
+  },
+  {
+   "figure": "incomeTaxExpense",
+   "period": "duration",
+   "unit": "USD",
+   "candidates": [
+    {
+     "concept": "us-gaap:IncomeTaxExpenseBenefit"
+    }
+   ]
+  },
+  {
    "figure": "interestExpense",
    "period": "duration",
    "unit": "USD",

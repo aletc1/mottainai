@@ -412,7 +412,9 @@ export const market: Messages['market'] = {
         dividendsPaid: 'Dividendos pagados',
         totalAssets: 'Activos totales',
         equity: 'Patrimonio neto',
-        interestExpense: 'Gastos financieros'
+        interestExpense: 'Gastos financieros',
+        pretaxIncome: 'Resultado antes de impuestos',
+        incomeTaxExpense: 'Impuesto sobre beneficios'
       } as Record<string, string>,
       caption: 'Cuentas oficiales por fuente y región de origen',
       source: 'Fuente',

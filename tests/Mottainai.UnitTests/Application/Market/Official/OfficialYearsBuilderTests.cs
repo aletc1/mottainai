@@ -1,4 +1,4 @@
-using Mottainai.Web.Application.Market;
+﻿using Mottainai.Web.Application.Market;
 using Mottainai.Web.Application.Market.Official;
 using Mottainai.Web.Domain.Market;
 
@@ -19,12 +19,26 @@ public class OfficialYearsBuilderTests
     [Fact]
     public void TheConceptMap_HasEveryFigureTheBuilderReads_AndEveryDebtPiece()
     {
-        foreach (var name in new[] { "revenue", "grossProfit", "operatingIncome", "netIncome", "epsDiluted", "operatingCashFlow", "capex", "cash", "dilutedShares", "sharesOutstanding", "totalAssets", "equity", "interestExpense", "depreciationAmortization", "dividendsPaid", "debtNoncurrent", "debtCurrentTotal", "debtCurrentPart", "shortTermBorrowings", "debtTotalFallback", "debtWithLeasesFallback", "operatingLeaseLiability", "financeLeaseLiability", "publicFloat" })
+        foreach (var name in new[] { "revenue", "grossProfit", "operatingIncome", "netIncome", "epsDiluted", "operatingCashFlow", "capex", "cash", "dilutedShares", "sharesOutstanding", "totalAssets", "equity", "interestExpense", "pretaxIncome", "incomeTaxExpense", "depreciationAmortization", "dividendsPaid", "debtNoncurrent", "debtCurrentTotal", "debtCurrentPart", "shortTermBorrowings", "debtTotalFallback", "debtWithLeasesFallback", "operatingLeaseLiability", "financeLeaseLiability", "publicFloat" })
         {
             Map.Figure(name).Candidates.ShouldNotBeEmpty(name);
         }
 
         Map.Figure("depreciationAmortization").Candidates[^1].Flag.ShouldBe("depreciation-only");
+    }
+
+    [Fact]
+    public void PretaxIncomeAndIncomeTax_AreReadFromTheirConcepts_SoTheEffectiveRateCanBeWorkedOut()
+    {
+        var facts = new FactBuilder()
+            .Flow(Revenue, D(2023, 12, 31), 1000m, "0001-24-000001", "2024-02-20")
+            .Flow("us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", D(2023, 12, 31), 200m, "0001-24-000001", "2024-02-20")
+            .Flow("us-gaap:IncomeTaxExpenseBenefit", D(2023, 12, 31), 44m, "0001-24-000001", "2024-02-20");
+
+        var year = Build(facts).Current.Single();
+
+        year.Figures[FundamentalFigures.PretaxIncome].ShouldBe(200m);
+        year.Figures[FundamentalFigures.IncomeTaxExpense].ShouldBe(44m);
     }
 
     [Fact]

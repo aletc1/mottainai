@@ -167,6 +167,7 @@ public static class OfficialYearsBuilder
             FundamentalFigures.Revenue, FundamentalFigures.GrossProfit, FundamentalFigures.OperatingIncome, FundamentalFigures.NetIncome, FundamentalFigures.EpsDiluted,
             FundamentalFigures.OperatingCashFlow, FundamentalFigures.Capex, FundamentalFigures.Cash, FundamentalFigures.DilutedShares, FundamentalFigures.SharesOutstanding,
             FundamentalFigures.TotalAssets, FundamentalFigures.Equity, FundamentalFigures.InterestExpense, FundamentalFigures.DepreciationAmortization, FundamentalFigures.DividendsPaid,
+            FundamentalFigures.PretaxIncome, FundamentalFigures.IncomeTaxExpense,
         })
         {
             PutPicked(name, Pick(name));

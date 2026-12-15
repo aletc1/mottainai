@@ -26,11 +26,14 @@ public static class FundamentalFigures
     public const string TotalAssets = "totalAssets";
     public const string Equity = "equity";
     public const string InterestExpense = "interestExpense";
+    public const string PretaxIncome = "pretaxIncome";
+    public const string IncomeTaxExpense = "incomeTaxExpense";
 
     public static readonly IReadOnlyList<string> All =
     [
         Revenue, GrossProfit, OperatingIncome, Ebitda, DepreciationAmortization, NetIncome, EpsDiluted, OperatingCashFlow, Capex, FreeCashFlow,
         TotalDebt, LeaseObligations, Cash, NetDebt, DilutedShares, SharesOutstanding, DividendsPaid, TotalAssets, Equity, InterestExpense,
+        PretaxIncome, IncomeTaxExpense,
     ];
 
     /// <summary>Decimal places each figure is stored with (the column's scale): the comparison of an old and a new value is made after rounding to it, so a value does not look "changed" only because of the database's rounding.</summary>

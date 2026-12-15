@@ -3055,6 +3055,11 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("gross_profit");
 
+                    b.Property<decimal?>("IncomeTaxExpense")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("income_tax_expense");
+
                     b.Property<Guid?>("InstrumentId")
                         .HasColumnType("uuid")
                         .HasColumnName("instrument_id");
@@ -3096,6 +3101,11 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("PeriodEnd")
                         .HasColumnType("date")
                         .HasColumnName("period_end");
+
+                    b.Property<decimal?>("PretaxIncome")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("pretax_income");
 
                     b.Property<decimal?>("Revenue")
                         .HasPrecision(18, 2)
