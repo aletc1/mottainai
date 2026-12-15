@@ -251,31 +251,24 @@ public static class FunnelEngine
         var window = w.Years.TakeLast(p.FcfWindow).ToList();
         var required = Math.Max(1, p.FcfPositiveYears - (p.FcfWindow - window.Count));
         w.FcfRule = $"{required}/{window.Count}";
-        var fcf = window.Select(FunnelAccounts.Fcf).ToList();
-        var known = fcf.Count(v => v is not null);
+        var (fcf, known, positives) = FunnelAccounts.FcfWindow(w.Years, p.FcfWindow);
         if (known < required)
         {
             return new Failure(FunnelReason.Data, "free-cash-flow", $"{known} of {window.Count} years");
         }
 
         w.FcfCv = CoefficientOfVariation(fcf.Where(v => v is not null).Select(v => v!.Value).ToList());
-        var positives = fcf.Count(v => v > 0);
         if (positives < required)
         {
             return new Failure(FunnelReason.Filter, "fcf-positive", $"{positives} of {window.Count} (needs {required})");
         }
 
         // Net debt over EBITDA below the limit; net cash passes whatever the EBITDA is.
-        (w.NetDebt, w.NetDebtBasis) = FunnelAccounts.NetDebt(w.Latest);
-        (w.Ebitda, w.EbitdaBasis) = FunnelAccounts.Ebitda(w.Latest);
+        var leverage = FunnelAccounts.Leverage(w.Latest);
+        (w.NetDebt, w.NetDebtBasis, w.Ebitda, w.EbitdaBasis, w.NetDebtEbitda) = (leverage.NetDebt, leverage.NetDebtBasis, leverage.Ebitda, leverage.EbitdaBasis, leverage.Ratio);
         if (w.NetDebt is not { } netDebt)
         {
             return new Failure(FunnelReason.Data, "net-debt", null);
-        }
-
-        if (w.Ebitda is > 0 and var ebitda)
-        {
-            w.NetDebtEbitda = Math.Round(netDebt / ebitda, 6, MidpointRounding.AwayFromZero);
         }
 
         if (netDebt > 0)
@@ -297,20 +290,13 @@ public static class FunnelEngine
         }
 
         // The share count must not grow faster than the limit a year over the window.
-        var earlier = w.Years.FirstOrDefault(y => y.FiscalYear == w.Latest.FiscalYear - p.ShareGrowthYears);
-        if (earlier is null || FunnelAccounts.SharePair(w.Latest, earlier) is not { } shares)
+        if (FunnelAccounts.ShareGrowth(w.Years, w.Latest, p.ShareGrowthYears) is not { } shares)
         {
             return new Failure(FunnelReason.Data, "shares", null);
         }
 
         w.SharesBasis = shares.Basis;
-        var growth = DecimalMath.Root(shares.Latest / shares.Earlier, p.ShareGrowthYears) - 1m;
-        if (growth is not { } g)
-        {
-            return new Failure(FunnelReason.Data, "shares", null);
-        }
-
-        w.ShareGrowth = Math.Round(g, 6, MidpointRounding.AwayFromZero);
+        w.ShareGrowth = shares.Growth;
 
         return w.ShareGrowth > p.MaxShareGrowth ? new Failure(FunnelReason.Filter, "dilution", Num(w.ShareGrowth.Value)) : null;
     }
@@ -432,17 +418,7 @@ public static class FunnelEngine
         return new PriceRanks(percentiles, stopped);
     }
 
-    /// <summary>The market cap and the price in the currency of the accounts, at the ECB rate of the price's date; null when either currency has no rate.</summary>
-    private static (decimal? Cap, decimal? Price) InAccountsCurrency(CompanyWork w, FxTable fx)
-    {
-        var c = w.Company;
-        var date = DateOnly.FromDateTime((c.PriceAt ?? c.MarketCapAt ?? DateTimeOffset.MinValue).UtcDateTime);
-        var quote = c.MarketCapCurrency;
-        decimal? cap = c.MarketCap is { } mc && quote is not null ? fx.Convert(mc, quote, w.Currency, date) : c.MarketCapEur is { } eur ? fx.Convert(eur, "EUR", w.Currency, date) : null;
-        decimal? price = c.Price is { } pr && quote is not null ? fx.Convert(pr, quote, w.Currency, date) : null;
-
-        return (cap, price);
-    }
+    private static (decimal? Cap, decimal? Price) InAccountsCurrency(CompanyWork w, FxTable fx) => FunnelPricing.InAccountsCurrency(w.Company, w.Currency, fx);
 
     // ---------------------------------------------------------------- valuation and metrics
 
