@@ -77,10 +77,13 @@ An administrator can queue a run from `/admin` ("Market data"): `POST /api/admin
 
 | Class | Blocks |
 |---|---|
-| Stock, ETP | chart, quote, risk, simulator, dividends, key data, about, catalogue (an accumulating fund says so instead of showing dividend figures) |
+| Stock | chart, simulator, **checks, funnel**, quote, risk, dividends, key data, annual accounts, about, analysis, catalogue |
+| ETP | chart, simulator, quote, risk, dividends, key data, about, analysis, catalogue (an accumulating fund says so instead of showing dividend figures) |
 | Crypto, index, commodity | the same without dividends (an index also says it cannot be bought) |
 | Cash | about, catalogue (the text is the seed's own: rate and conditions) |
 | Other | about, catalogue |
+
+**Layout.** Every priced class opens with the price history and, right below it, the simulator ("¿Cuánto tendrías hoy?"): the API's order says so, and a test holds it. Under the header a **sticky bar** ("Cifras clave") keeps the price and its change, the open or closed market, the 52-week range and, for a stock, the checks' counts (alerts, warnings, fine: counts only, a link to the checks) in view while the page scrolls; it shows no check counts while they load. From the `xl` breakpoint (1280 px: below it the shell's navigation leaves too little room) a stock splits into a main column of about 60 % (chart, simulator, then the rest of the blocks) and a side column of about 40 % with the checks and the funnel; the side column scrolls with the page. On a phone, and in the DOM, the order is chart, simulator, checks, funnel, the rest. Pages without a checks or funnel block stay in one column, in the API's order.
 
 ## 5. Metric definitions
 
