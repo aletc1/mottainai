@@ -2,7 +2,7 @@
 
 The seventh session of the investment path. For every stock, **short sentences with ✅ / ⚠️ / ⛔ / ⓘ under five questions**, each with its figure, its threshold, the date and source it rests on and a "why it matters" that a person without financial training can read in seconds. They are
 information, not advice: **no overall grade, no "suitable", no "buy", no colour on the company's name**. They are computed by code, the same for everybody, from stored data only (no family data, no model in the app, no source call). Claude reads them over MCP and explains them
-([mcp.md](mcp.md)). The tables are global reference data ([ADR 0017](decisions/0017-market-data-global-reference.md)). The "En el foco" page and the explorer filters in the UI are INV-8.
+([mcp.md](mcp.md)). The tables are global reference data ([ADR 0017](decisions/0017-market-data-global-reference.md)). The "En el foco" page and the explorer filters in the UI are INV-8 ([funnel.md](funnel.md) section 13).
 
 ## 1. What was decided
 

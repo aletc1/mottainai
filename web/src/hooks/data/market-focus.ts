@@ -1,4 +1,4 @@
-import { useGet } from '@/hooks/core';
+import { ApiError, useGet } from '@/hooks/core';
 import type { CheckSummary, InstrumentSummary } from '@/hooks/data/market';
 
 /** What a run says about itself: when it is from and the version of the parameters it ran with (a new one whenever they changed). */
@@ -142,6 +142,10 @@ export interface FunnelRuns {
   indexKeys: string[];
 }
 
+/** A 4xx with a code is the server's settled answer (no run yet, not evaluated, region not ranked): asking again only makes the page wait, and an invalidation of the market's queries wait with it. */
+const retryUnlessAnswered = (failures: number, error: Error) =>
+  failures < 1 && !(error instanceof ApiError && error.status >= 400 && error.status < 500);
+
 export interface FocusFilters {
   noAlerts: boolean;
   noDebtAlerts: boolean;
@@ -172,7 +176,8 @@ export function useFocusChanges(scope: string, run: string | null, enabled = tru
   const params = new URLSearchParams({ scope });
   if (run) params.set('run', run);
   return useGet<FocusChanges>(['market', 'focus-changes', scope, run], `/api/market/focus/changes?${params}`, {
-    enabled
+    enabled,
+    retry: retryUnlessAnswered
   });
 }
 
@@ -283,7 +288,7 @@ export function useInstrumentFunnel(key: string | undefined, enabled: boolean) {
   return useGet<InstrumentFunnel>(
     ['market', 'funnel', key],
     `/api/market/instruments/${encodeURIComponent(key ?? '')}/funnel`,
-    { enabled }
+    { enabled, retry: retryUnlessAnswered }
   );
 }
 
