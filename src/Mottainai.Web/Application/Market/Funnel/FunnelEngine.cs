@@ -14,7 +14,7 @@ public static class FunnelEngine
     public static FunnelScreen Screen(IReadOnlyList<FunnelCompany> companies, FunnelParameters p, DateTimeOffset asOf)
     {
         var ordered = companies.OrderBy(c => c.Key, StringComparer.Ordinal).ToList();
-        var normalised = ordered.ToDictionary(c => c.InstrumentId, c => NormaliseYears(c.Years));
+        var normalised = ordered.ToDictionary(c => c.InstrumentId, c => FunnelAccounts.Normalise(c.Years));
         var classRule = ordered.ToDictionary(c => c.InstrumentId, c => ClassRule(c, p));
         var notRepresentative = ShareClasses(ordered, classRule, normalised, p, asOf);
 
@@ -210,20 +210,6 @@ public static class FunnelEngine
         }
 
         return string.IsNullOrWhiteSpace(c.SectorKey) ? new Failure(FunnelReason.Data, "no-sector", null) : null;
-    }
-
-    /// <summary>One row per fiscal year (the first, as the caller gives them in order of preference), oldest first, and only the years in the currency of the latest one: a company that changed its reporting currency is compared in the new one.</summary>
-    private static List<MarketFundamentalYear> NormaliseYears(IReadOnlyList<MarketFundamentalYear> years)
-    {
-        var perYear = years.Where(y => y.SupersededAt is null).GroupBy(y => y.FiscalYear).Select(g => g.First()).OrderBy(y => y.FiscalYear).ToList();
-        if (perYear.Count == 0)
-        {
-            return perYear;
-        }
-
-        var currency = perYear[^1].Currency;
-
-        return perYear.Where(y => string.Equals(y.Currency, currency, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
     // ---------------------------------------------------------------- stage 1

@@ -75,4 +75,18 @@ public static class FunnelAccounts
 
         return (values, values.Count(v => v is not null), values.Count(v => v > 0));
     }
+
+    /// <summary>One row per fiscal year (the first, as the caller gives them in order of preference), oldest first, and only the years in the currency of the latest one: a company that changed its reporting currency is compared in the new one.</summary>
+    public static List<MarketFundamentalYear> Normalise(IReadOnlyList<MarketFundamentalYear> years)
+    {
+        var perYear = years.Where(y => y.SupersededAt is null).GroupBy(y => y.FiscalYear).Select(g => g.First()).OrderBy(y => y.FiscalYear).ToList();
+        if (perYear.Count == 0)
+        {
+            return perYear;
+        }
+
+        var currency = perYear[^1].Currency;
+
+        return perYear.Where(y => string.Equals(y.Currency, currency, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
 }
