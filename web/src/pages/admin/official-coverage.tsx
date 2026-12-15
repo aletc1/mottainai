@@ -2,6 +2,7 @@ import { ErrorNotice } from '@/components/error-notice';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOfficialCoverage, type OfficialCoverage } from '@/hooks/data/market-admin';
 import { formatDate } from '@/lib/format';
+import { getLanguage } from '@/lib/i18n/language';
 import { useT } from '@/lib/i18n/use-t';
 import { sourceName } from '@/lib/market';
 
@@ -14,11 +15,13 @@ function Progress({ coverage }: { coverage: OfficialCoverage }) {
     <ul className="space-y-0.5 text-xs text-muted-foreground">
       {coverage.progress.map((p) => (
         <li key={p.source}>
-          {o.progress(
-            sourceName(p.source),
-            p.bulkInProgress ? o.progressRunning : p.bulkReadAt ? formatDate(p.bulkReadAt) : o.never,
-            p.indexThrough ? formatDate(p.indexThrough) : o.never
-          )}
+          {p.source === 'esef'
+            ? o.progressEsef(sourceName(p.source), p.indexCursorAt ? formatDate(p.indexCursorAt) : o.never)
+            : o.progress(
+                sourceName(p.source),
+                p.bulkInProgress ? o.progressRunning : p.bulkReadAt ? formatDate(p.bulkReadAt) : o.never,
+                p.indexThrough ? formatDate(p.indexThrough) : o.never
+              )}
         </li>
       ))}
     </ul>
@@ -107,6 +110,64 @@ function Coverage({ coverage }: { coverage: OfficialCoverage }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function Countries({ coverage }: { coverage: OfficialCoverage }) {
+  const o = useT().market.admin.official;
+  if (coverage.countries.length === 0) return null;
+  const names = new Intl.DisplayNames([getLanguage()], { type: 'region' });
+  const name = (code: string) => {
+    try {
+      return code ? names.of(code) : '—';
+    } catch {
+      return code;
+    }
+  };
+
+  return (
+    <div className="space-y-1">
+      <h4 className="text-sm font-medium">{o.countriesTitle}</h4>
+      <p className="text-xs text-muted-foreground">{o.countriesNote}</p>
+      <div className="max-h-80 overflow-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{o.countriesCaption}</caption>
+          <thead className="sticky top-0 bg-background">
+            <tr className="border-b text-left text-muted-foreground">
+              <th scope="col" className="py-1.5 pr-3 font-medium">
+                {o.country}
+              </th>
+              {[o.countryStocks, o.countryLinked, o.countryWithYears, o.countryWithFourYears, o.countryYahooOnly].map(
+                (label) => (
+                  <th key={label} scope="col" className="py-1.5 pl-3 text-right font-medium">
+                    {label}
+                  </th>
+                )
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {coverage.countries.map((row) => (
+              <tr key={row.country || 'none'} className="border-b last:border-0">
+                <th scope="row" className="py-1.5 pr-3 text-left font-normal">
+                  {name(row.country)}
+                  {row.notOnRegister && (
+                    <span className="ml-2 text-xs text-muted-foreground">({o.countryNotOnRegister})</span>
+                  )}
+                </th>
+                {[row.stocks, row.linked, row.withOfficialYears, row.withFourOfficialYears, row.yahooOnly].map(
+                  (value, index) => (
+                    <td key={index} className="py-1.5 pl-3 text-right tabular-nums">
+                      {value}
+                    </td>
+                  )
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -260,6 +321,7 @@ export function OfficialCoverageSection() {
           <>
             <Progress coverage={coverage.data} />
             {coverage.data.rows.length > 0 && <Coverage coverage={coverage.data} />}
+            <Countries coverage={coverage.data} />
             <Unlinked coverage={coverage.data} />
             <Comparison coverage={coverage.data} />
           </>

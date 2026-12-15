@@ -40,12 +40,47 @@ const official = {
       sizeEur: 9_000_000_000
     }
   ],
-  progress: [{ source: 'sec', bulkReadAt: '2026-12-10T03:00:00Z', bulkInProgress: false, indexThrough: '2026-12-07' }],
+  progress: [
+    {
+      source: 'sec',
+      bulkReadAt: '2026-12-10T03:00:00Z',
+      bulkInProgress: false,
+      indexThrough: '2026-12-07',
+      indexCursorAt: null
+    },
+    {
+      source: 'esef',
+      bulkReadAt: null,
+      bulkInProgress: false,
+      indexThrough: null,
+      indexCursorAt: '2026-12-14T10:00:00Z'
+    }
+  ],
   comparison: {
     tolerance: 0.02,
     figures: [{ figure: 'netIncome', pairs: 20, within: 15 }],
     worst: [{ instrumentKey: 'US0000000001', fiscalYear: 2025, figure: 'netIncome', relative: 0.5 }]
-  }
+  },
+  countries: [
+    {
+      country: 'ES',
+      stocks: 30,
+      linked: 28,
+      withOfficialYears: 27,
+      withFourOfficialYears: 25,
+      yahooOnly: 2,
+      notOnRegister: false
+    },
+    {
+      country: 'DE',
+      stocks: 400,
+      linked: 0,
+      withOfficialYears: 0,
+      withFourOfficialYears: 0,
+      yahooOnly: 380,
+      notOnRegister: true
+    }
+  ]
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -108,5 +143,11 @@ describe('AdminPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('75 %')).toBeInTheDocument();
     expect(screen.getByText('US0000000001')).toBeInTheDocument();
+    // The European stocks per country: Germany is marked as not on the register.
+    expect(await screen.findByRole('button', { name: 'Refresh ESEF accounts' })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Reach of the official accounts per country' })).toBeInTheDocument();
+    expect(screen.getByText('Germany')).toBeInTheDocument();
+    expect(screen.getByText('(Not on the register)')).toBeInTheDocument();
+    expect(screen.getByText(/ESEF: index read through/)).toBeInTheDocument();
   });
 });

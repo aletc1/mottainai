@@ -380,6 +380,8 @@ export const market = {
     refreshFundamentals: 'Refresh company accounts',
     refreshIssuers: 'Refresh issuer codes',
     refreshSec: 'Refresh SEC accounts',
+    refreshEsef: 'Refresh ESEF accounts',
+    refreshWikidata: 'Classify European stocks (Wikidata)',
     official: {
       title: 'Official accounts',
       figures: {
@@ -414,6 +416,18 @@ export const market = {
       progress: (source: string, bulk: string, index: string) =>
         `${source}: full read ${bulk}, daily index read through ${index}`,
       progressRunning: 'in progress',
+      progressEsef: (source: string, cursor: string) => `${source}: index read through ${cursor}`,
+      countriesTitle: 'European stocks by country',
+      countriesNote:
+        'Germany and Switzerland are not on the register today: their accounts come from Yahoo until the EU single access point (ESAP) opens, due by July 2027.',
+      countriesCaption: 'Reach of the official accounts per country',
+      country: 'Country',
+      countryStocks: 'Stocks',
+      countryLinked: 'Linked to a company',
+      countryWithYears: 'With official accounts',
+      countryWithFourYears: 'With 4+ official years',
+      countryYahooOnly: 'Yahoo only',
+      countryNotOnRegister: 'Not on the register',
       never: 'never',
       figuresTitle: 'Companies with each figure in their latest year',
       figureHeader: 'Figure',

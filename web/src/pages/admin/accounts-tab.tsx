@@ -72,6 +72,8 @@ export function AccountsTab() {
   const actions = [
     { kind: 'Fundamentals', label: a.refreshFundamentals },
     { kind: 'Sec', label: a.refreshSec },
+    { kind: 'Esef', label: a.refreshEsef },
+    { kind: 'Wikidata', label: a.refreshWikidata },
     { kind: 'Gleif', label: a.refreshIssuers }
   ];
 

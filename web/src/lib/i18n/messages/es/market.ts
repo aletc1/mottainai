@@ -383,6 +383,8 @@ export const market: Messages['market'] = {
     refreshFundamentals: 'Actualizar cuentas de empresas',
     refreshIssuers: 'Actualizar códigos de emisor',
     refreshSec: 'Actualizar cuentas de la SEC',
+    refreshEsef: 'Actualizar cuentas de ESEF',
+    refreshWikidata: 'Clasificar acciones europeas (Wikidata)',
     official: {
       title: 'Cuentas oficiales',
       figures: {
@@ -416,6 +418,18 @@ export const market: Messages['market'] = {
       years: (n) => `${n}+ años`,
       progress: (source, bulk, index) => `${source}: lectura completa ${bulk}, índice diario leído hasta ${index}`,
       progressRunning: 'en curso',
+      progressEsef: (source, cursor) => `${source}: índice leído hasta ${cursor}`,
+      countriesTitle: 'Acciones europeas por país',
+      countriesNote:
+        'Alemania y Suiza no están hoy en el registro: sus cuentas vienen de Yahoo hasta que abra el punto de acceso único europeo (ESAP), previsto para julio de 2027.',
+      countriesCaption: 'Alcance de las cuentas oficiales por país',
+      country: 'País',
+      countryStocks: 'Acciones',
+      countryLinked: 'Enlazadas a una empresa',
+      countryWithYears: 'Con cuentas oficiales',
+      countryWithFourYears: 'Con 4+ años oficiales',
+      countryYahooOnly: 'Solo Yahoo',
+      countryNotOnRegister: 'Fuera del registro',
       never: 'nunca',
       figuresTitle: 'Empresas con cada cifra en su último año',
       figureHeader: 'Cifra',

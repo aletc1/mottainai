@@ -46,7 +46,7 @@ public sealed class GetOfficialCoverageHandler(IAppDbContext db) : IRequestHandl
             .Select(c => new UnlinkedCompanyDto(c.Source, Region(c.Region), c.Name, c.Identifier, c.SizeBasis, c.SizeEur)).ToList();
 
         var progress = await db.OfficialSourceStates.AsNoTracking().OrderBy(s => s.Source)
-            .Select(s => new OfficialSourceProgressDto(s.Source, s.BulkReadAt, s.BulkStartedAt != null, s.IndexThrough)).ToListAsync(cancellationToken);
+            .Select(s => new OfficialSourceProgressDto(s.Source, s.BulkReadAt, s.BulkStartedAt != null, s.IndexThrough, s.IndexCursorAt)).ToListAsync(cancellationToken);
 
         return new OfficialCoverageDto(rows, unlinked, progress, await CompareAsync(linked.Select(l => (l.Id, l.Key, l.CompanyId)).ToList(), official, cancellationToken), await CountriesAsync(official, cancellationToken));
     }

@@ -6,7 +6,8 @@ public sealed record OfficialCoverageRowDto(string Source, string Region, int Co
 /// <summary>A company with official accounts and no instrument, by size (<c>SizeBasis</c> says whether that is a public float or a revenue, never a market cap).</summary>
 public sealed record UnlinkedCompanyDto(string Source, string Region, string Name, string Identifier, string? SizeBasis, decimal? SizeEur);
 
-public sealed record OfficialSourceProgressDto(string Source, DateTimeOffset? BulkReadAt, bool BulkInProgress, DateOnly? IndexThrough);
+/// <summary>What a source has done: the SEC's bulk read and daily index, or how far the European register's index has been read (<c>IndexCursorAt</c>, the newest day a report was added).</summary>
+public sealed record OfficialSourceProgressDto(string Source, DateTimeOffset? BulkReadAt, bool BulkInProgress, DateOnly? IndexThrough, DateTimeOffset? IndexCursorAt);
 
 public sealed record FigureAgreementDto(string Figure, int Pairs, int Within);
 
