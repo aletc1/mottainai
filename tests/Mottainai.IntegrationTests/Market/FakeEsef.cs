@@ -21,7 +21,10 @@ internal sealed class FakeEsef : IEuropeanFilingsSource
 
     public string? FailIndexWith { get; set; }
 
-    public Task<EsefIndexPage> GetIndexAsync(DateTimeOffset? since, int pageSize, CancellationToken cancellationToken)
+    /// <summary>Report id → the code its read fails with.</summary>
+    public Dictionary<string, string> FailReports { get; } = new(StringComparer.Ordinal);
+
+    public Task<EsefIndexPage> GetIndexAsync(DateTimeOffset? since, int pageSize, int pageNumber, CancellationToken cancellationToken)
     {
         Calls.Add("index");
         if (FailIndexWith is { } code)
@@ -29,7 +32,7 @@ internal sealed class FakeEsef : IEuropeanFilingsSource
             throw new MarketSourceException("xbrl-org", code);
         }
 
-        var page = Index.Where(e => since is null || e.AddedAt >= since).OrderBy(e => e.AddedAt).ThenBy(e => e.ReportId, StringComparer.Ordinal).Take(pageSize).ToList();
+        var page = Index.Where(e => since is null || e.AddedAt >= since).OrderBy(e => e.AddedAt).ThenBy(e => e.ReportId, StringComparer.Ordinal).Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
 
         return Task.FromResult(new EsefIndexPage(page, Index.Count));
     }
@@ -38,6 +41,11 @@ internal sealed class FakeEsef : IEuropeanFilingsSource
     {
         Calls.Add($"report:{report.ReportId}:{(withNotes ? "notes" : "figures")}");
         OnRead?.Invoke(report.ReportId);
+        if (FailReports.TryGetValue(report.ReportId, out var failure))
+        {
+            throw new MarketSourceException("xbrl-org", failure);
+        }
+
         if (!Reports.TryGetValue(report.ReportId, out var spec))
         {
             return Task.FromResult<EsefReportRead?>(null);

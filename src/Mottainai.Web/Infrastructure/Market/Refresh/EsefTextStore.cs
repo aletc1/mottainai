@@ -50,12 +50,16 @@ public static class EsefTextStore
             return 0;
         }
 
-        db.OfficialFilings.Add(filing);
-        db.FilingSections.AddRange(sections);
-
-        // Only the latest two stay: the sections of an older filing go first (nothing cascades), then the filing.
+        // Only the latest two stay: a filing older than both stored ones is not added, and the sections of an older stored filing go first (nothing cascades), then the filing.
         var stored = await db.OfficialFilings.Where(f => f.CompanyId == company.Id).ToListAsync(cancellationToken);
         var keep = stored.Append(filing).DistinctBy(f => f.Id).OrderByDescending(f => f.FiledOn).ThenByDescending(f => f.PeriodEnd).Take(KeepFilings).Select(f => f.Id).ToHashSet();
+        if (!keep.Contains(filing.Id))
+        {
+            return 0;
+        }
+
+        db.OfficialFilings.Add(filing);
+        db.FilingSections.AddRange(sections);
         foreach (var old in stored.Where(f => !keep.Contains(f.Id)))
         {
             db.FilingSections.RemoveRange(await db.FilingSections.Where(s => s.FilingId == old.Id).ToListAsync(cancellationToken));

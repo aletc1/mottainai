@@ -14,9 +14,14 @@ public sealed class FilingsXbrlOrgSource(HttpClient http, IOptions<MarketOptions
 {
     private const int MaxIndexBytes = 24 * 1024 * 1024;
 
-    public async Task<EsefIndexPage> GetIndexAsync(DateTimeOffset? since, int pageSize, CancellationToken cancellationToken)
+    public async Task<EsefIndexPage> GetIndexAsync(DateTimeOffset? since, int pageSize, int pageNumber, CancellationToken cancellationToken)
     {
         var query = new List<string> { $"page%5Bsize%5D={Math.Clamp(pageSize, 1, 1000)}", "sort=date_added", "include=entity" };
+        if (pageNumber > 1)
+        {
+            query.Add($"page%5Bnumber%5D={pageNumber}");
+        }
+
         if (since is { } from)
         {
             var filter = $"[{{\"name\":\"date_added\",\"op\":\"ge\",\"val\":\"{from.UtcDateTime:yyyy-MM-dd HH:mm:ss.ffffff}\"}}]";

@@ -70,7 +70,7 @@ internal static class MeasureOfficial
         var count = int.Parse(Commands.Option(args, "--reports") ?? "10", System.Globalization.CultureInfo.InvariantCulture);
         var sinceDays = int.Parse(Commands.Option(args, "--since-days") ?? "60", System.Globalization.CultureInfo.InvariantCulture);
         var source = services.GetRequiredService<IEuropeanFilingsSource>();
-        var page = await source.GetIndexAsync(DateTimeOffset.UtcNow.AddDays(-sinceDays), 1000, cancellationToken);
+        var page = await source.GetIndexAsync(DateTimeOffset.UtcNow.AddDays(-sinceDays), 1000, 1, cancellationToken);
         var entries = page.Entries.Where(e => e.JsonUrl is not null).Take(count).ToList();
         Console.WriteLine($"index: {page.Total} reports since {sinceDays} days ago; reading {entries.Count}");
         var temp = Path.GetTempPath();

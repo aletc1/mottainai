@@ -35,9 +35,17 @@ public static partial class EsefIndexReader
             }
 
             var entries = new List<EsefIndexEntry>();
+            var (raw, oldest, newest) = (0, (DateTimeOffset?)null, (DateTimeOffset?)null);
             foreach (var item in root.GetProperty("data").EnumerateArray())
             {
+                raw++;
                 var attributes = item.GetProperty("attributes");
+                if (Moment(attributes, "date_added") is { } seenAt)
+                {
+                    oldest = oldest is null || seenAt < oldest ? seenAt : oldest;
+                    newest = newest is null || seenAt > newest ? seenAt : newest;
+                }
+
                 var entityId = item.GetProperty("relationships").GetProperty("entity").GetProperty("data").GetProperty("id").GetString();
                 if (entityId is null || !entities.TryGetValue(entityId, out var entity)
                     || !DateOnly.TryParseExact(Text(attributes, "period_end"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var periodEnd)
@@ -50,7 +58,7 @@ public static partial class EsefIndexReader
                 entries.Add(new EsefIndexEntry(reportId, entity.Lei, entity.Name.Length > 200 ? entity.Name[..200] : entity.Name, Country(Text(attributes, "country")), periodEnd, added, Moment(attributes, "published"), EsefUrls.OrNull(Text(attributes, "json_url")), EsefUrls.OrNull(Text(attributes, "report_url"))));
             }
 
-            return new EsefIndexPage(entries, total);
+            return new EsefIndexPage(entries, total) { RawCount = raw, OldestAddedAt = oldest, NewestAddedAt = newest };
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
         {

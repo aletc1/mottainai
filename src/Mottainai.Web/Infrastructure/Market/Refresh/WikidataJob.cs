@@ -29,7 +29,10 @@ public sealed class WikidataJob(IServiceScopeFactory scopes, IWikidataIndustrySo
             var ranked = await db.InstrumentClassifications.AsNoTracking().Where(c => c.Origin != ClassificationOrigin.Wikidata).Select(c => c.InstrumentId).ToListAsync(cancellationToken);
             var rows = await db.MarketInstruments.AsNoTracking().Where(i => i.IsActive && i.AssetClass == AssetClass.Stock && i.Region == HomeRegion.Europe && i.Isin != null && !ranked.Contains(i.Id))
                 .OrderBy(i => i.Key).Select(i => new { i.Id, i.Isin }).ToListAsync(cancellationToken);
-            targets = [.. rows.Select(r => (r.Id, r.Isin!))];
+            // The first MaxBatches batches are asked each week: a stock Wikidata does not know stays unclassified, so the slice moves on by a week's worth every Sunday and the whole list is covered over time.
+            var all = rows.Select(r => (r.Id, r.Isin!)).ToList();
+            var shift = all.Count == 0 ? 0 : (int)((long)DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime).DayNumber / 7 % ((all.Count + BatchSize * MaxBatches - 1) / (BatchSize * MaxBatches)) * BatchSize * MaxBatches);
+            targets = [.. all.Skip(shift), .. all.Take(shift)];
         }
 
         var (ok, failed, stopped) = (0, 0, (string?)null);

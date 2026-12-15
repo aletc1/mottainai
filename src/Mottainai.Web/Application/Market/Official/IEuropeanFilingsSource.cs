@@ -8,9 +8,9 @@ public interface IEuropeanFilingsSource
 {
     /// <summary>
     /// A page of the index in ascending order of the day the register added each report, from <paramref name="since"/> (inclusive: the cursor's own report comes back and is recognised by its id) or
-    /// from the beginning. Walking forward from the newest day already taken reads only what is new, and a walk the time budget cut resumes where it stopped.
+    /// from the beginning. <c>pageNumber</c> (one-based) is only used to read on through a crowd of reports added in one instant, which a single page cannot hold. Walking forward from the newest day already taken reads only what is new, and a walk the time budget cut resumes where it stopped.
     /// </summary>
-    Task<EsefIndexPage> GetIndexAsync(DateTimeOffset? since, int pageSize, CancellationToken cancellationToken);
+    Task<EsefIndexPage> GetIndexAsync(DateTimeOffset? since, int pageSize, int pageNumber, CancellationToken cancellationToken);
 
     /// <summary>
     /// Reads one report's xBRL-JSON with a forward-only reader: only the facts of the concepts <paramref name="map"/> names (and the notes in <see cref="EsefNotes"/> when <paramref name="withNotes"/>) are kept,

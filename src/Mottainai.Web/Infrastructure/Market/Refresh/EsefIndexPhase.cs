@@ -33,20 +33,43 @@ public sealed class EsefIndexPhase(IServiceScopeFactory scopes, IEuropeanFilings
                     return new PhaseResult(seen, added, 0, "time-budget");
                 }
 
-                var page = await source.GetIndexAsync(cursor, esef.IndexPageSize, cancellationToken);
+                var page = await source.GetIndexAsync(cursor, esef.IndexPageSize, 1, cancellationToken);
+                var (rawCount, oldest, newest) = Describe(page, cursor);
                 var stored = await StorePageAsync(page.Entries, cancellationToken);
                 seen += page.Entries.Count;
                 added += stored.Added;
-                var newest = page.Entries.Count == 0 ? cursor : page.Entries.Max(e => e.AddedAt);
-                // The cursor's own report comes back first (the filter is inclusive), so a page that stays on the same instant must still move on, or a crowd of reports added in one instant would be read forever.
-                var next = newest == cursor && page.Entries.Count >= esef.IndexPageSize ? newest?.AddTicks(10) : newest;
+                var full = rawCount >= esef.IndexPageSize;
+                var next = newest;
+                if (full && oldest == newest)
+                {
+                    // More reports were added in this one instant than a page holds, so the cursor cannot move past it until they have all been read, page by page.
+                    for (var number = 2; ; number++)
+                    {
+                        if (clock.GetUtcNow() >= deadline)
+                        {
+                            return new PhaseResult(seen, added, 0, "time-budget");
+                        }
+
+                        var more = await source.GetIndexAsync(cursor, esef.IndexPageSize, number, cancellationToken);
+                        stored = await StorePageAsync(more.Entries, cancellationToken);
+                        seen += more.Entries.Count;
+                        added += stored.Added;
+                        if ((more.RawCount ?? more.Entries.Count) < esef.IndexPageSize)
+                        {
+                            break;
+                        }
+                    }
+
+                    next = newest?.AddTicks(10);
+                }
+
                 if (next != cursor)
                 {
                     await SaveCursorAsync(next, cancellationToken);
                     cursor = next;
                 }
 
-                if (page.Entries.Count < esef.IndexPageSize)
+                if (!full)
                 {
                     return new PhaseResult(seen, added, 0);
                 }
@@ -56,6 +79,15 @@ public sealed class EsefIndexPhase(IServiceScopeFactory scopes, IEuropeanFilings
         {
             return new PhaseResult(seen, added, 0, ex.Code);
         }
+    }
+
+    private static (int Raw, DateTimeOffset? Oldest, DateTimeOffset? Newest) Describe(EsefIndexPage page, DateTimeOffset? cursor)
+    {
+        var raw = page.RawCount ?? page.Entries.Count;
+        var oldest = page.OldestAddedAt ?? (page.Entries.Count == 0 ? null : page.Entries.Min(e => e.AddedAt));
+        var newest = page.NewestAddedAt ?? (page.Entries.Count == 0 ? null : page.Entries.Max(e => e.AddedAt));
+
+        return (raw, oldest, newest ?? cursor);
     }
 
     private async Task<(int Added, int Companies)> StorePageAsync(IReadOnlyList<EsefIndexEntry> entries, CancellationToken cancellationToken)

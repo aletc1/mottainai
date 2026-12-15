@@ -11,8 +11,6 @@ public sealed class EsefOptions
     /// <summary>Reports the index lists per request (the register allows a thousand).</summary>
     public int IndexPageSize { get; set; } = 1000;
 
-    /// <summary>The index is walked again at this age; the first walk, 28 pages, is resumable.</summary>
-    public TimeSpan IndexMaxAge { get; set; } = TimeSpan.FromDays(1);
 
     /// <summary>Reports whose figures are read in one night (about ten seconds each at the measured rate).</summary>
     public int ReportsPerRun { get; set; } = 400;

@@ -14,6 +14,8 @@ namespace Mottainai.Web.Infrastructure.Market.Refresh;
 /// </summary>
 public sealed class EsefReportsPhase(IServiceScopeFactory scopes, IEuropeanFilingsSource source, IOptions<MarketOptions> options, TimeProvider clock, ILogger<EsefReportsPhase> logger)
 {
+    private const int MaxRefusalsInARow = 3;
+
     private static readonly string[] Refusals = ["rate-limited", "unauthorised", "network", "timeout", "source-unavailable"];
 
     private sealed record Work(Guid CompanyId, string Lei, bool Linked, List<ReportWork> Reports);
@@ -33,6 +35,7 @@ public sealed class EsefReportsPhase(IServiceScopeFactory scopes, IEuropeanFilin
             work = await PlanAsync(db, esef, now, cancellationToken);
         }
 
+        var refusalsInARow = 0;
         var (total, ok, failed, budget) = (work.Sum(w => w.Reports.Count(r => r.Unread)), 0, 0, esef.ReportsPerRun);
         var baseUrl = options.Value.Source(MarketSources.XbrlOrg).BaseUrl?.TrimEnd('/') ?? string.Empty;
         foreach (var company in work)
@@ -54,10 +57,21 @@ public sealed class EsefReportsPhase(IServiceScopeFactory scopes, IEuropeanFilin
                 {
                     await ReadOneAsync(company, report, map, fx, baseUrl, cancellationToken);
                     ok++;
+                    refusalsInARow = 0;
                 }
                 catch (MarketSourceException ex) when (Refusals.Contains(ex.Code))
                 {
-                    return new PhaseResult(total, ok, failed, ex.Code);
+                    // A refusal of the whole source (rate limit, credentials) ends the phase and costs the report nothing. A network failure or timeout may be this report's own (a huge file that
+                    // resets the connection), so it counts against it, and the phase ends only after a few in a row: otherwise the same first report would block every later one, every night.
+                    if (ex.Code is "rate-limited" or "unauthorised" || ++refusalsInARow >= MaxRefusalsInARow)
+                    {
+                        return new PhaseResult(total, ok, failed, ex.Code);
+                    }
+
+                    failed++;
+                    logger.EsefReportFailed(ex.Code);
+                    await MarkFailedAsync(report.Id, ex.Code, cancellationToken);
+                    continue;
                 }
                 catch (Exception ex) when (ex is MarketSourceException or DbUpdateException or InvalidOperationException)
                 {
@@ -84,6 +98,7 @@ public sealed class EsefReportsPhase(IServiceScopeFactory scopes, IEuropeanFilin
         var cap = (await db.FundamentalSnapshots.AsNoTracking().Where(s => s.Source == MarketSources.YahooFundamentals && s.MarketCapEur != null).Select(s => new { s.InstrumentId, s.MarketCapEur }).ToListAsync(cancellationToken))
             .ToDictionary(s => s.InstrumentId, s => s.MarketCapEur!.Value);
 
+        var filings = (await db.OfficialFilings.AsNoTracking().Where(f => f.Accession.StartsWith("esef:")).Select(f => new { f.CompanyId, f.Accession }).ToListAsync(cancellationToken)).Select(f => (f.CompanyId, f.Accession)).ToHashSet();
         var plan = new List<(Work Work, decimal? Cap, DateOnly Latest)>();
         foreach (var company in companies)
         {
@@ -91,6 +106,12 @@ public sealed class EsefReportsPhase(IServiceScopeFactory scopes, IEuropeanFilin
             var linked = caps.ContainsKey(company.Id);
             var notesFor = linked ? window.Take(esef.TextReportsPerCompany).Select(r => r.Id).ToHashSet() : [];
             var due = window.Where(r => r.ReadAt is null && r.Attempts < esef.MaxAttempts && (r.LastErrorCode is null || r.UpdatedAt <= now - esef.FailureBackoff)).Select(r => r.Id).ToHashSet();
+            // A stock tied to the company after its reports were read still gets their text: the newest of them are read again for the notes (the figures they add are already stored).
+            foreach (var r in window.Where(r => r.ReadAt is not null && notesFor.Contains(r.Id) && r.Attempts < esef.MaxAttempts && r.LastErrorCode is null && !filings.Contains((company.Id, "esef:" + r.ReportId))))
+            {
+                due.Add(r.Id);
+            }
+
             if (due.Count == 0)
             {
                 continue;
@@ -125,21 +146,24 @@ public sealed class EsefReportsPhase(IServiceScopeFactory scopes, IEuropeanFilin
         }
 
         var entity = await db.OfficialCompanies.FirstAsync(c => c.Id == company.CompanyId, cancellationToken);
+        var notesStored = 0;
         var accounts = OfficialYearsBuilder.Build(read.Facts, map, fx);
         await OfficialAccountsStore.ApplyAsync(db, entity, MarketSources.Esef, accounts, now, cancellationToken);
         if (report.WithNotes)
         {
-            await EsefTextStore.ApplyAsync(db, entity, reference, report.PeriodEnd, EsefUrls.OrNull(report.ReportUrl) is { } url ? $"{baseUrl}{url}" : baseUrl, read, now, cancellationToken);
+            notesStored = await EsefTextStore.ApplyAsync(db, entity, reference, report.PeriodEnd, EsefUrls.OrNull(report.ReportUrl) is { } url ? $"{baseUrl}{url}" : baseUrl, read, now, cancellationToken);
         }
 
         (entity.FactsFetchedAt, entity.LastAttemptAt, entity.UpdatedAt, entity.LastErrorCode) = (now, now, now, null);
-        if (accounts.Versions.Count > 0)
+        // An older report read late (a retry, or one the index listed later) must not move the company's size or its "filed through" date back.
+        if (accounts.Versions.Count > 0 && accounts.Versions.Max(v => v.FiledOn) is var newest && (entity.FactsFiledThrough is null || newest >= entity.FactsFiledThrough))
         {
-            entity.FactsFiledThrough = accounts.Versions.Max(v => v.FiledOn);
+            entity.FactsFiledThrough = newest;
             OfficialSize.Set(entity, accounts, fx);
         }
 
-        (row.ReadAt, row.LastErrorCode) = (now, accounts.Versions.Count == 0 ? "no-facts" : null);
+        // "no-notes" says the notes were asked for and the report had none to keep, so a company tied to a stock later is not read again for nothing.
+        (row.ReadAt, row.LastErrorCode) = (now, accounts.Versions.Count == 0 ? "no-facts" : report.WithNotes && notesStored == 0 ? "no-notes" : null);
         try
         {
             await db.SaveChangesAsync(cancellationToken);

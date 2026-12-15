@@ -240,4 +240,69 @@ public class EsefJobTests(PostgresFixture postgres)
             }
         }
     }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task MoreReportsInOneInstantThanAPageHolds_AreAllIndexed_BeforeTheCursorMovesOn()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Night, configure: o => o.Esef.IndexPageSize = 2);
+        var crowd = At(2026, 6, 1);
+        foreach (var id in new[] { "3001", "3002", "3003", "3004", "3005" })
+        {
+            harness.Esef.Index.Add(Entry(id, LeiB, "Beta Sarl", "FR", 2025, crowd, null));
+        }
+
+        harness.Esef.Index.Add(Entry("3006", LeiB, "Beta Sarl", "FR", 2025, At(2026, 7, 1), null));
+
+        await RunAsync(harness);
+
+        await using var read = harness.NewContext();
+        (await read.OfficialReports.Select(r => r.ReportId).OrderBy(r => r).ToListAsync(TestContext.Current.CancellationToken)).ShouldBe(["3001", "3002", "3003", "3004", "3005", "3006"]);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AReportThatKeepsResettingTheConnection_CostsItsOwnAttempts_AndDoesNotBlockTheOthers()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Night);
+        await SeedAsync(harness);
+        harness.Esef.FailReports["1002"] = "network";
+
+        await RunAsync(harness);
+
+        await using var read = harness.NewContext();
+        var bad = await read.OfficialReports.SingleAsync(r => r.ReportId == "1002", TestContext.Current.CancellationToken);
+        (bad.ReadAt, bad.Attempts, bad.LastErrorCode).ShouldBe((null, 1, "network"));
+        // The rest were still read (the failing one was first only among its company's, and the other company comes after).
+        (await read.OfficialReports.CountAsync(r => r.ReadAt != null, TestContext.Current.CancellationToken)).ShouldBe(3);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AStockTiedAfterItsReportsWereRead_StillGetsTheirNotes()
+    {
+        await using var harness = await MarketHarness.CreateAsync(postgres, Night);
+        var instrument = await SeedAsync(harness);
+        await using (var db = harness.NewContext())
+        {
+            (await db.MarketInstruments.SingleAsync(i => i.Id == instrument, TestContext.Current.CancellationToken)).IssuerLei = null;
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await RunAsync(harness);
+        await using (var db = harness.NewContext())
+        {
+            (await db.OfficialFilings.CountAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
+            (await db.MarketInstruments.SingleAsync(i => i.Id == instrument, TestContext.Current.CancellationToken)).IssuerLei = LeiA;
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        harness.Clock.Now = Night.AddDays(1);
+        await RunAsync(harness);
+
+        await using var read = harness.NewContext();
+        (await read.OfficialFilings.Select(f => f.Accession).OrderBy(a => a).ToListAsync(TestContext.Current.CancellationToken)).ShouldBe(["esef:1002", "esef:1003"]);
+        // Reading them again added no version of the figures.
+        (await read.FundamentalYears.CountAsync(y => y.Accession != null && y.Accession.StartsWith("esef:100") && y.FiscalYear == 2024, TestContext.Current.CancellationToken)).ShouldBe(2);
+    }
 }
