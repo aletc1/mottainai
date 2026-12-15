@@ -92,6 +92,9 @@ public static class McpRefusals
         ["run-not-found"] = "There is no such run. Leave the run out for the latest one.",
         ["not-evaluated"] = "The latest run did not evaluate this asset (it is not a stock in a ranked region). Use get_fundamentals for its accounts.",
 
+        // The warning checks (INV-7)
+        ["checks-not-available"] = "The warning checks exist for stocks only. For anything else use get_instrument.",
+
         // Trees
         ["invalid-name"] = "Check the name: up to 200 characters and no \"/\".",
         ["invalid-node"] = "Give a path (like Housekeeping/Taxes) and, for a new top-level category, optionally its kind.",

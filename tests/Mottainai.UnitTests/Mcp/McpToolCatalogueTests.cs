@@ -20,12 +20,12 @@ public class McpToolCatalogueTests
     private static readonly string[] MayFetch = ["get_instrument", "get_price_history", "get_fundamentals", "simulate_investment"];
 
     private static readonly string[] InvestmentTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "get_filing_sections", "simulate_investment", "get_saved_analysis", "save_instrument_analysis",
-        "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector"];
+        "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector", "get_checks"];
 
     [Fact]
     public void EveryToolHasANameAndAnAccessLevel()
     {
-        Tools.Count.ShouldBe(38);
+        Tools.Count.ShouldBe(39);
         Tools.ShouldAllBe(t => !string.IsNullOrEmpty(t.Name) && t.Access != null);
         Tools.Select(t => t.Name).Distinct().Count().ShouldBe(Tools.Count);
     }
@@ -68,6 +68,7 @@ public class McpToolCatalogueTests
     public void ThePromptsAreClassifiedToo()
     {
         McpCatalogue.Prompts.ShouldContainKeyAndValue("analyze_asset", McpAccess.MarketRead);
+        McpCatalogue.Prompts.ShouldContainKeyAndValue("explain_checks", McpAccess.MarketRead);
     }
 
     [Fact]
@@ -114,7 +115,7 @@ public class McpToolCatalogueTests
                      "market-access-needed", "investment-write-needed", "unknown-prompt", "instrument-not-found", "invalid-range", "intraday-not-available", "invalid-basis", "invalid-currency",
                      "invalid-type", "not-a-company", "invalid-page", "invalid-simulation", "no-history", "analysis-not-found", "analysis-invalid-sections", "analysis-invalid-language", "analysis-unknown-field",
                      "analysis-verdict-field", "analysis-section-missing", "analysis-section-invalid", "analysis-section-too-long", "analysis-too-large", "analysis-save-conflict",
-                     "invalid-scope", "no-funnel-run", "run-not-found", "not-evaluated", "no-filing", "section-not-found", "invalid-part", "invalid-query",
+                     "invalid-scope", "no-funnel-run", "run-not-found", "not-evaluated", "no-filing", "section-not-found", "invalid-part", "invalid-query", "checks-not-available",
                  })
         {
             McpRefusals.Messages.ShouldContainKey(code);
@@ -133,7 +134,7 @@ public class McpToolCatalogueTests
     [Fact]
     public void TheFunnelTools_ReadStoredResultsOnly_AndNeverUseTheWordsOfAdvice()
     {
-        var funnel = new[] { "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector" };
+        var funnel = new[] { "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector", "get_checks" };
         var advice = new System.Text.RegularExpressions.Regex(@"\bbuy\b|\bsell\b|recommended|target|forecast price", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         foreach (var name in funnel)

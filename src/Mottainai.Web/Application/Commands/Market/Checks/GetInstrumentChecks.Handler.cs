@@ -38,6 +38,8 @@ public sealed class GetInstrumentChecksHandler(IAppDbContext db, ICheckRecompute
         var order = OrderTiming.Evaluate(calendar.Session(instrument.HomeMic), instrument.HomeMic, clock.GetUtcNow(), settings.Parameters);
 
         return Result.Ok(new InstrumentChecksDto(
+            instrument.Key,
+            instrument.Name,
             [.. results.Select(CheckMapper.Line)],
             CheckMapper.Summary(CheckSummary.Of(results)),
             [.. order.Select(CheckMapper.Line)],

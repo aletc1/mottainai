@@ -5,6 +5,8 @@ namespace Mottainai.Web.Application.Commands.Market.Checks;
 /// and risk-free reference they used. General information, not advice.
 /// </summary>
 public sealed record InstrumentChecksDto(
+    string Key,
+    string Name,
     IReadOnlyList<CheckLineDto> Checks,
     CheckSummaryDto Summary,
     IReadOnlyList<OrderLineDto> BeforeOrder,
