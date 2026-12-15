@@ -32,6 +32,7 @@ public sealed class GetInstrumentChecksHandler(IAppDbContext db, ICheckRecompute
             rows = await ReadAsync(instrument.Id, cancellationToken);
         }
 
+        var screen = await db.InstrumentScreens.AsNoTracking().FirstOrDefaultAsync(s => s.InstrumentId == instrument.Id, cancellationToken);
         var results = rows.Select(r => CheckDetail.Read(r.CheckKey, r.Level, r.Reason, r.Detail)).OrderBy(r => CheckKeys.All.ToList().IndexOf(r.Key)).ToList();
         var run = await db.CheckRuns.AsNoTracking().OrderByDescending(r => r.AsOf).ThenByDescending(r => r.Id).FirstOrDefaultAsync(cancellationToken);
         var reference = await db.CheckReferenceRates.AsNoTracking().OrderByDescending(r => r.SetAt).ThenByDescending(r => r.Id).FirstOrDefaultAsync(cancellationToken);
@@ -49,7 +50,8 @@ public sealed class GetInstrumentChecksHandler(IAppDbContext db, ICheckRecompute
             rows.Count == 0 ? run?.ParamsVersion : rows.Max(r => r.ParamsVersion),
             run?.FunnelRunId,
             funnelAsOf,
-            reference is null ? null : new CheckReferenceDto(reference.Rate, reference.Label, reference.AsOf)));
+            reference is null ? null : new CheckReferenceDto(reference.Rate, reference.Label, reference.AsOf),
+            screen is null ? null : CheckMapper.Screen(screen)));
     }
 
     private static readonly TimeSpan StaleAfter = TimeSpan.FromDays(2);

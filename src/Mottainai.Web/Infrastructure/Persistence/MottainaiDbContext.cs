@@ -139,6 +139,8 @@ public sealed class MottainaiDbContext(DbContextOptions<MottainaiDbContext> opti
 
     public DbSet<MarketInstrumentCheck> InstrumentChecks => Set<MarketInstrumentCheck>();
 
+    public DbSet<MarketInstrumentScreen> InstrumentScreens => Set<MarketInstrumentScreen>();
+
     public DbSet<MarketCheckChange> CheckChanges => Set<MarketCheckChange>();
 
     public DbSet<MarketCheckReferenceRate> CheckReferenceRates => Set<MarketCheckReferenceRate>();

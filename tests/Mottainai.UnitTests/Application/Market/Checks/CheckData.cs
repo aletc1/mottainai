@@ -60,7 +60,7 @@ internal static class CheckData
         tweak?.Invoke(m);
 
         return new CheckInput(
-            Guid.CreateVersion7(), "stock-1", m.Region, m.RegionRanked, m.Sector, m.Industry, m.Origin, m.Years, m.Price, m.PriceCurrency, m.PriceAt, m.Funnel, m.Closes, m.Risk, m.Moves, m.RegionVolatility, m.Reference, m.Flags);
+            Guid.CreateVersion7(), "stock-1", m.Region, m.RegionRanked, m.Sector, m.Industry, m.Origin, m.Years, m.Price, m.PriceCurrency, m.PriceAt, m.Funnel, m.Closes, m.Risk, m.Moves, m.RegionVolatility, m.Reference, m.Flags, m.MarketCap, m.MarketCapCurrency);
     }
 
     public static CheckResult Check(CheckInput input, string key, CheckParameters? p = null, FxTable? fx = null) =>
@@ -101,5 +101,10 @@ internal static class CheckData
         public CheckReference? Reference { get; set; }
 
         public IReadOnlyDictionary<string, IReadOnlyList<string>> Flags { get; set; } = new Dictionary<string, IReadOnlyList<string>>();
+
+        /// <summary>Ten billion US dollars: over the initial screen's floor with no exchange rate needed.</summary>
+        public decimal? MarketCap { get; set; } = 10_000_000_000m;
+
+        public string? MarketCapCurrency { get; set; } = "USD";
     }
 }

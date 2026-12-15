@@ -39,6 +39,7 @@ describe('the explorer filters in the address', () => {
       noAlerts: true,
       noDebtAlerts: false,
       inFocus: true,
+      screen: false,
       region: 'Europe',
       sector: 'health',
       industry: undefined
@@ -47,6 +48,7 @@ describe('the explorer filters in the address', () => {
       noAlerts: false,
       noDebtAlerts: false,
       inFocus: false,
+      screen: false,
       region: undefined,
       sector: undefined,
       industry: undefined
@@ -62,6 +64,7 @@ describe('the explorer filters in the address', () => {
       noAlerts: '1',
       noDebtAlerts: null,
       inFocus: null,
+      screen: null,
       region: 'US',
       sector: null,
       industry: null
@@ -100,6 +103,35 @@ describe('the explorer with filters', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'In focus this week' })[0]);
     await waitFor(() => expect(calls.some((call) => call.includes('inFocus=true'))).toBe(true));
+  });
+
+  it('asks for the initial screen from its chip and writes it in the address', async () => {
+    const calls = stubApi({ '/api/market/instruments': page });
+    renderAt(<ExplorerPage />, '/market');
+    await screen.findAllByRole('link', { name: /Alfa Salud/ });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Meets the initial screen' })[0]);
+    await waitFor(() => expect(calls.some((call) => call.includes('screen=met'))).toBe(true));
+    expect(screen.getByText(/the initial screen only apply to stocks/)).toBeInTheDocument();
+  });
+
+  it('shows how many criteria of the initial screen a stock meets, in words for a screen reader', async () => {
+    stubApi({
+      '/api/market/instruments': {
+        ...page,
+        items: [
+          stock({ screen: { met: 6, notMet: 1, noData: 2, notApplicable: 0 } }),
+          stock({ key: 'ES0000000002', name: 'Beta', isin: null })
+        ]
+      }
+    });
+    renderAt(<ExplorerPage />, '/market');
+
+    const alfa = await screen.findByRole('link', { name: /Alfa Salud/ });
+    expect(within(alfa).getByLabelText('Initial screen: 6 met, 1 not met, 2 without data')).toHaveTextContent(
+      'Initial screen · 6/9'
+    );
+    expect(within(screen.getByRole('link', { name: /Beta/ })).queryByText(/Initial screen/)).not.toBeInTheDocument();
   });
 
   it('narrows the industries to the sector chosen', async () => {

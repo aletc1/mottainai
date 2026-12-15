@@ -16,6 +16,23 @@ public static class CheckTexts
         [CheckQuestion.Data] = "Is the data reliable?",
     };
 
+    /// <summary>The names of the nine criteria of the initial screen, for a model (INV-7b). The thresholds are in each criterion's figures.</summary>
+    public static readonly IReadOnlyDictionary<string, string> ScreenCriteria = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [ScreenKeys.MarketCap] = "Market capitalisation above a floor, in US dollars",
+        [ScreenKeys.RevenueCagr] = "Revenue growth, compound yearly rate",
+        [ScreenKeys.EpsCagr] = "Earnings per share growth, compound yearly rate",
+        [ScreenKeys.Roic] = "Return on invested capital",
+        [ScreenKeys.Roe] = "Return on equity",
+        [ScreenKeys.NetMargin] = "Net margin",
+        [ScreenKeys.NetDebtEbitda] = "Net debt over EBITDA below a ceiling (net cash passes)",
+        [ScreenKeys.FcfPositive] = "Free cash flow positive in the latest year",
+        [ScreenKeys.PeBand] = "Price-to-earnings within a band",
+    };
+
+    /// <summary>What the initial screen is and is not, said once with it.</summary>
+    public const string ScreenNote = "The initial screen is a deliberately demanding filter to narrow down the companies worth studying; many good companies fail it. A criterion that is not met is a fact about the company, not an alert, and a criterion without data is never counted as met. It is general information computed with fixed rules, not advice.";
+
     public static readonly IReadOnlyDictionary<string, string> WhyItMatters = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         [CheckKeys.PriceVsRange] = "The valuation range comes from fixed rules (earnings per share in five years times a price-to-earnings multiple, discounted at 9 % a year) and is not a forecast. A price above the base value means the market already pays more than the rules' central case.",

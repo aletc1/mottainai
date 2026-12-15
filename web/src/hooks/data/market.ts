@@ -28,8 +28,18 @@ export interface InstrumentSummary {
   analysis?: { savedAt: string; outOfDate: boolean } | null;
   /** Stocks only, and only in the explorer's answers: how many of the stock's warning checks are at each level. */
   checks?: CheckSummary | null;
+  /** Stocks only, in the explorer's answers: how many of the nine criteria of the initial screen are met, not met, without data or not applicable. */
+  screen?: ScreenCounts | null;
   /** Stocks only, in the explorer's answers: the place in this week's global list "En el foco", when it is in it. */
   focus?: { rank: number; runId: string } | null;
+}
+
+/** How many of the nine criteria of the initial screen are met, not met, without data or do not apply: they add up to nine. Only counts, never a grade. */
+export interface ScreenCounts {
+  met: number;
+  notMet: number;
+  noData: number;
+  notApplicable: number;
 }
 
 export interface InstrumentPage {
@@ -239,6 +249,8 @@ export interface SearchFilters {
   sector?: string;
   industry?: string;
   inFocus?: boolean;
+  /** Meets the initial screen (INV-7b). */
+  screen?: boolean;
 }
 
 function searchPath(filters: SearchFilters, page: number, size: number) {
@@ -252,6 +264,7 @@ function searchPath(filters: SearchFilters, page: number, size: number) {
   if (filters.sector) params.set('sector', filters.sector);
   if (filters.industry) params.set('industry', filters.industry);
   if (filters.inFocus) params.set('inFocus', 'true');
+  if (filters.screen) params.set('screen', 'met');
   return `/api/market/instruments?${params}`;
 }
 

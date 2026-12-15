@@ -15,6 +15,7 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db, TimeProvider cloc
     public const int MaxPageSize = 100;
     /// <summary>Keeps the offset far from int overflow (a larger one is never a real scroll).</summary>
     public const int MaxPage = 100_000;
+    public const string ScreenFilter = "met";
     private const int MaxTokens = 5;
     private const int MaxTokenLength = 40;
 
@@ -73,6 +74,11 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db, TimeProvider cloc
             sector = taxonomy.SectorOf(industry);
         }
 
+        if (!string.IsNullOrEmpty(request.Screen) && request.Screen != ScreenFilter)
+        {
+            return Result.Fail<InstrumentPageDto>(ErrorKind.Invalid, "invalid-screen");
+        }
+
         var query = db.MarketInstruments.AsNoTracking().Where(i => i.IsActive);
         foreach (var token in SearchText.Normalise(request.Query).Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(MaxTokens))
         {
@@ -94,6 +100,12 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db, TimeProvider cloc
         if (request.NoDebtAlerts)
         {
             query = query.Where(i => !db.InstrumentChecks.Any(c => c.InstrumentId == i.Id && c.Level == CheckSummaries.AlertLevel && CheckSummaries.DebtKeys.Contains(c.CheckKey)));
+        }
+
+        // "Meets the initial screen" (INV-7b): every criterion that applies is met. It reads the screen's own table, so it never touches what counts as an alert above.
+        if (request.Screen == ScreenFilter)
+        {
+            query = query.Where(i => db.InstrumentScreens.Any(s => s.InstrumentId == i.Id && s.NotMet == 0 && s.NoData == 0));
         }
 
         if (region is { } wanted)
@@ -139,7 +151,9 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db, TimeProvider cloc
         var quotes = await db.MarketQuotes.AsNoTracking().Where(q => ids.Contains(q.InstrumentId)).ToDictionaryAsync(q => q.InstrumentId, cancellationToken);
         var marks = await AnalysisMarks.LoadAsync(db, clock, [.. rows.Select(r => (r.Id, r.AssetClass))], cancellationToken);
         var classes = await db.InstrumentClassifications.AsNoTracking().Where(c => ids.Contains(c.InstrumentId)).ToDictionaryAsync(c => c.InstrumentId, cancellationToken);
-        var checks = await CheckSummaries.LoadAsync(db, rows.Where(r => r.AssetClass == AssetClass.Stock).Select(r => r.Id).ToList(), cancellationToken);
+        var stockIds = rows.Where(r => r.AssetClass == AssetClass.Stock).Select(r => r.Id).ToList();
+        var checks = await CheckSummaries.LoadAsync(db, stockIds, cancellationToken);
+        var screens = await db.InstrumentScreens.AsNoTracking().Where(s => stockIds.Contains(s.InstrumentId)).ToDictionaryAsync(s => s.InstrumentId, cancellationToken);
 
         var items = rows.Select(r =>
         {
@@ -150,6 +164,7 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db, TimeProvider cloc
                 SectorKey = classification?.SectorKey,
                 IndustryKey = classification?.IndustryKey,
                 Checks = checks.GetValueOrDefault(r.Id),
+                Screen = screens.TryGetValue(r.Id, out var screen) ? CheckMapper.ScreenCounts(screen) : null,
                 LastQuote = quote is null ? null : new QuoteSummaryDto(quote.Price, quote.ChangePercent, quote.Currency, quote.Source, quote.FetchedAt, quote.MarketTime),
                 Analysis = marks.GetValueOrDefault(r.Id),
                 Focus = focus is not null && focus.Ranks.TryGetValue(r.Id, out var place) ? new FocusMarkDto(place, focus.RunId) : null,

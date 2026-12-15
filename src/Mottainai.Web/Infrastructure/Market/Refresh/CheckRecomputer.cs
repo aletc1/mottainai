@@ -29,7 +29,9 @@ public sealed class CheckRecomputer(IServiceScopeFactory scopes, IOptions<Market
             var p = options.Value.Checks;
             var latest = await db.CheckRuns.AsNoTracking().OrderByDescending(r => r.AsOf).ThenByDescending(r => r.Id).Select(r => new { r.ParamsVersion, r.ParamsHash }).FirstOrDefaultAsync(cancellationToken);
             var version = latest is null ? 1 : latest.ParamsVersion + (latest.ParamsHash != p.Hash() ? 1 : 0);
-            await CheckStore.StoreAsync(db, [(instrumentId, CheckEngine.Evaluate(inputs[0], p, context.Fx, now))], null, version, now, now, cancellationToken);
+            var results = CheckEngine.Evaluate(inputs[0], p, context.Fx, now);
+            await CheckStore.StoreAsync(db, [(instrumentId, results)], null, version, now, now, cancellationToken);
+            await ScreenStore.StoreAsync(db, [(instrumentId, InitialScreen.Evaluate(inputs[0], results, p, context.Fx, now))], version, now, now, cancellationToken);
         }
         catch (OperationCanceledException)
         {

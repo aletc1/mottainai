@@ -117,6 +117,26 @@ public sealed record CheckParameters
 
     public decimal CoverageAlert { get; init; } = 2m;
 
+    /// <summary>The initial screen (INV-7b), one threshold per criterion. They are the method's own numbers, apart from the checks' bands: the screen is deliberately stricter and is never a check level.</summary>
+    public decimal ScreenMinMarketCapUsd { get; init; } = 5_000_000_000m;
+
+    public decimal ScreenRevenueGrowth { get; init; } = 0.08m;
+
+    public decimal ScreenEpsGrowth { get; init; } = 0.10m;
+
+    public decimal ScreenRoic { get; init; } = 0.15m;
+
+    public decimal ScreenRoe { get; init; } = 0.15m;
+
+    public decimal ScreenNetMargin { get; init; } = 0.10m;
+
+    /// <summary>Net debt over EBITDA must be below this (net cash passes).</summary>
+    public decimal ScreenMaxNetDebtEbitda { get; init; } = 2m;
+
+    public decimal ScreenPeLow { get; init; } = 5m;
+
+    public decimal ScreenPeHigh { get; init; } = 30m;
+
     /// <summary>Minutes at the start and at the end of a session that "Before you place an order" warns about.</summary>
     public int SessionEdgeMinutes { get; init; } = 15;
 
@@ -141,7 +161,9 @@ public sealed record CheckParameters
             N("growthWindow", GrowthWindow), N("growthMinSpan", GrowthMinSpan), N("revenueGrowthOk", RevenueGrowthOk), N("epsGrowthOk", EpsGrowthOk), N("notionalTaxRate", NotionalTaxRate),
             N("roicOk", RoicOk), N("roicWarn", RoicWarn), N("roicVeryHigh", RoicVeryHigh), N("roicGood", RoicGood), N("roicWindow", RoicWindow), N("roicMinYears", RoicMinYears),
             N("roeOk", RoeOk), N("roeWarn", RoeWarn), N("netMarginOk", NetMarginOk), N("peBandLow", PeBandLow), N("peBandHigh", PeBandHigh), N("peBandAlert", PeBandAlert),
-            N("coverageOk", CoverageOk), N("coverageAlert", CoverageAlert));
+            N("coverageOk", CoverageOk), N("coverageAlert", CoverageAlert),
+            N("screenMinMarketCapUsd", ScreenMinMarketCapUsd), N("screenRevenueGrowth", ScreenRevenueGrowth), N("screenEpsGrowth", ScreenEpsGrowth), N("screenRoic", ScreenRoic), N("screenRoe", ScreenRoe),
+            N("screenNetMargin", ScreenNetMargin), N("screenMaxNetDebtEbitda", ScreenMaxNetDebtEbitda), N("screenPeLow", ScreenPeLow), N("screenPeHigh", ScreenPeHigh));
 
     public string Hash() => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical())))[..16];
 

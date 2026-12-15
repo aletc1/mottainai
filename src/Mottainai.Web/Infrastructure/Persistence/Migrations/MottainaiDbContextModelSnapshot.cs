@@ -3633,6 +3633,54 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                     b.ToTable("instrument_checks", (string)null);
                 });
 
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketInstrumentScreen", b =>
+                {
+                    b.Property<Guid>("InstrumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instrument_id");
+
+                    b.Property<DateTimeOffset>("AsOf")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("as_of");
+
+                    b.Property<DateTimeOffset>("ComputedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("computed_at");
+
+                    b.Property<string>("Detail")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("detail");
+
+                    b.Property<int>("Met")
+                        .HasColumnType("integer")
+                        .HasColumnName("met");
+
+                    b.Property<int>("NoData")
+                        .HasColumnType("integer")
+                        .HasColumnName("no_data");
+
+                    b.Property<int>("NotApplicable")
+                        .HasColumnType("integer")
+                        .HasColumnName("not_applicable");
+
+                    b.Property<int>("NotMet")
+                        .HasColumnType("integer")
+                        .HasColumnName("not_met");
+
+                    b.Property<int>("ParamsVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("params_version");
+
+                    b.HasKey("InstrumentId")
+                        .HasName("pk_instrument_screens");
+
+                    b.HasIndex("NotMet", "NoData")
+                        .HasDatabaseName("ix_instrument_screens_not_met_no_data");
+
+                    b.ToTable("instrument_screens", (string)null);
+                });
+
             modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketIntradayCache", b =>
                 {
                     b.Property<Guid>("InstrumentId")
@@ -5439,6 +5487,16 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_instrument_checks_market_instruments_instrument_id");
+                });
+
+            modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketInstrumentScreen", b =>
+                {
+                    b.HasOne("Mottainai.Web.Domain.Market.MarketInstrument", null)
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrument_screens_market_instruments_instrument_id");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Market.MarketIntradayCache", b =>

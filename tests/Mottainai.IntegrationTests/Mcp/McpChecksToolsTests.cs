@@ -93,6 +93,14 @@ public partial class McpChecksToolsTests(PostgresFixture postgres)
         margin.GetProperty("reason").GetString().ShouldBe("no-revenue");
         json.GetProperty("summary").GetProperty("total").GetProperty("noData").GetInt32().ShouldBeGreaterThan(0);
         json.GetProperty("beforeYouPlaceAnOrder").EnumerateArray().Select(l => l.GetProperty("check").GetString()).ShouldContain("core-satellite");
+
+        // The initial screen (INV-7b) is its own block: nine criteria that add up to nine, never counted among the checks, and said not to be advice.
+        var screen = json.GetProperty("initialScreen");
+        screen.GetProperty("criteria").EnumerateArray().Select(c => c.GetProperty("criterion").GetString()).ShouldBe(ScreenKeys.All);
+        (screen.GetProperty("met").GetInt32() + screen.GetProperty("notMet").GetInt32() + screen.GetProperty("noData").GetInt32() + screen.GetProperty("notApplicable").GetInt32()).ShouldBe(9);
+        screen.GetProperty("criteria").EnumerateArray().ShouldAllBe(c => c.GetProperty("name").GetString() != null);
+        screen.GetProperty("note").GetString()!.ShouldContain("not advice");
+        checks.Select(c => c.GetProperty("check").GetString()).ShouldNotContain(ScreenKeys.MarketCap);
     }
 
     [Fact]

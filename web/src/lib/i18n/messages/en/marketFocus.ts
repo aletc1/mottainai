@@ -316,9 +316,15 @@ export const focus = {
     allSectors: 'All sectors',
     allIndustries: 'All industries',
     inFocus: 'In focus this week',
+    screen: 'Meets the initial screen',
     noAlerts: 'No alerts ⛔',
     noDebtAlerts: 'No debt alerts',
-    stocksOnly: 'Region, sector, industry and “in focus” only apply to stocks: the other types drop to zero.',
+    stocksOnly:
+      'Region, sector, industry, “in focus” and the initial screen only apply to stocks: the other types drop to zero.',
+    screenBadge: (s: { met: number; notMet: number; noData: number; notApplicable: number }) =>
+      `Initial screen · ${s.met}/${s.met + s.notMet + s.noData + s.notApplicable}`,
+    screenBadgeLabel: (s: { met: number; notMet: number; noData: number; notApplicable: number }) =>
+      `Initial screen: ${s.met} met, ${s.notMet} not met, ${s.noData} without data${s.notApplicable > 0 ? `, ${s.notApplicable} not applicable` : ''}`,
     focusBadge: (rank: number) => `In focus · #${rank}`,
     focusBadgeLabel: (rank: number) => `In focus this week, place ${rank}`
   }

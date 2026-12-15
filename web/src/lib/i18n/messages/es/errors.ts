@@ -145,6 +145,7 @@ export const errors: Messages['errors'] = {
   'invalid-scope': 'Ese mercado no es válido para este tipo de ejecución.',
   'invalid-symbol': 'Eso no parece un símbolo de Yahoo.',
   'invalid-region': 'Esa región no existe.',
+  'invalid-screen': 'Ese filtro inicial no existe.',
   'invalid-sector': 'Ese sector no existe.',
   'invalid-industry': 'Esa industria no existe o pertenece a otro sector.',
   'no-funnel-run': 'Todavía no se ha calculado el primer embudo.',

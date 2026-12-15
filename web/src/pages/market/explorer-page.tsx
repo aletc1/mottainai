@@ -122,6 +122,7 @@ export function ExplorerPage() {
     noAlerts: filters.noAlerts,
     noDebtAlerts: filters.noDebtAlerts,
     inFocus: filters.inFocus,
+    screen: filters.screen,
     region: filters.region,
     sector: filters.sector,
     industry: filters.industry
