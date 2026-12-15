@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Application.Commands.ChangeSets;
@@ -301,7 +302,9 @@ public class ChangeSetTests(PostgresFixture postgres) : ClassificationTestBase(p
         text.ShouldContain("classification.change-set.undone");
         text.ShouldContain("classification.rule.created");
         text.ShouldContain("\"origin\": \"Ui\"");
-        text.ShouldNotContain("MARIA", Case.Insensitive);
-        text.ShouldNotContain("900");
+        // The ids are random GUIDs and may contain "900" by chance: only what is not an id can leak an amount.
+        var withoutIds = Regex.Replace(text, "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", "");
+        withoutIds.ShouldNotContain("MARIA", Case.Insensitive);
+        withoutIds.ShouldNotContain("900");
     }
 }
