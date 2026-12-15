@@ -12,6 +12,16 @@ public class MarketTimeZonesTests
     [InlineData("Europe/London")]
     [InlineData("America/New_York")]
     [InlineData("America/Chicago")]
+    [InlineData("America/Toronto")]
+    [InlineData("Asia/Tokyo")]
+    [InlineData("Asia/Seoul")]
+    [InlineData("Asia/Hong_Kong")]
+    [InlineData("Asia/Singapore")]
+    [InlineData("Asia/Shanghai")]
+    [InlineData("Asia/Taipei")]
+    [InlineData("Asia/Kolkata")]
+    [InlineData("Australia/Sydney")]
+    [InlineData("Pacific/Auckland")]
     public void TheBuiltInRule_GivesTheSameOffsetAsTheSystemZone_EveryHourOfTwoYears(string id)
     {
         var rule = MarketTimeZones.ByRule(id);
@@ -24,5 +34,5 @@ public class MarketTimeZonesTests
     }
 
     [Fact]
-    public void AnUnknownZone_IsNotInventedByTheRules() => Should.Throw<ArgumentOutOfRangeException>(() => MarketTimeZones.ByRule("Asia/Tokyo"));
+    public void AnUnknownZone_IsNotInventedByTheRules() => Should.Throw<ArgumentOutOfRangeException>(() => MarketTimeZones.ByRule("Asia/Dubai"));
 }

@@ -18,8 +18,18 @@ public static class MarketTimeZones
     // United States: second Sunday of March at 02:00 local to the first Sunday of November at 02:00 local.
     private static readonly Dictionary<string, int> AmericanZones = new(StringComparer.Ordinal)
     {
-        ["America/New_York"] = -5, ["America/Chicago"] = -6,
+        ["America/New_York"] = -5, ["America/Chicago"] = -6, ["America/Toronto"] = -5, ["America/Vancouver"] = -8,
     };
+
+    // Zones that never change their clocks (INV-7: the markets of Asia that "Before you place an order" knows). Base offset of each.
+    private static readonly Dictionary<string, TimeSpan> FixedZones = new(StringComparer.Ordinal)
+    {
+        ["Asia/Tokyo"] = TimeSpan.FromHours(9), ["Asia/Seoul"] = TimeSpan.FromHours(9), ["Asia/Hong_Kong"] = TimeSpan.FromHours(8), ["Asia/Singapore"] = TimeSpan.FromHours(8),
+        ["Asia/Shanghai"] = TimeSpan.FromHours(8), ["Asia/Taipei"] = TimeSpan.FromHours(8), ["Asia/Kolkata"] = TimeSpan.FromHours(5.5),
+    };
+
+    // Southern hemisphere: summer time runs over the new year. Sydney and Auckland.
+    private static readonly string[] SouthernZones = ["Australia/Sydney", "Pacific/Auckland"];
 
     public static TimeZoneInfo Resolve(string id)
     {
@@ -44,6 +54,16 @@ public static class MarketTimeZones
                 return American(id, americanBase);
             }
 
+            if (FixedZones.TryGetValue(id, out var offset))
+            {
+                return TimeZoneInfo.CreateCustomTimeZone(id, offset, id, id);
+            }
+
+            if (SouthernZones.Contains(id))
+            {
+                return Southern(id);
+            }
+
             throw;
         }
     }
@@ -51,9 +71,11 @@ public static class MarketTimeZones
     public static TimeZoneInfo ByRule(string id) =>
         EuropeanZones.TryGetValue(id, out var europeanBase) ? European(id, europeanBase)
         : AmericanZones.TryGetValue(id, out var americanBase) ? American(id, americanBase)
+        : FixedZones.TryGetValue(id, out var offset) ? TimeZoneInfo.CreateCustomTimeZone(id, offset, id, id)
+        : SouthernZones.Contains(id) ? Southern(id)
         : throw new ArgumentOutOfRangeException(nameof(id), id, "No built-in rule for this zone.");
 
-    public static bool HasRule(string id) => EuropeanZones.ContainsKey(id) || AmericanZones.ContainsKey(id);
+    public static bool HasRule(string id) => EuropeanZones.ContainsKey(id) || AmericanZones.ContainsKey(id) || FixedZones.ContainsKey(id) || SouthernZones.Contains(id);
 
     private static TimeZoneInfo European(string id, int baseHours)
     {
@@ -68,6 +90,18 @@ public static class MarketTimeZones
     {
         var start = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 2, DayOfWeek.Sunday);
         var end = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 11, 1, DayOfWeek.Sunday);
+
+        return Build(id, baseHours, start, end);
+    }
+
+    private static TimeZoneInfo Southern(string id)
+    {
+        // Sydney: summer time from the first Sunday of October (02:00) to the first Sunday of April (03:00 summer time). Auckland: from the last Sunday of September (02:00) to the first Sunday of April (03:00).
+        var baseHours = id == "Pacific/Auckland" ? 12 : 10;
+        var start = id == "Pacific/Auckland"
+            ? TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 9, 5, DayOfWeek.Sunday)
+            : TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 10, 1, DayOfWeek.Sunday);
+        var end = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 4, 1, DayOfWeek.Sunday);
 
         return Build(id, baseHours, start, end);
     }
