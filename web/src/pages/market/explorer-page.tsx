@@ -16,7 +16,10 @@ import { useT } from '@/lib/i18n/use-t';
 import { CLASS_CHIPS, isAssetClass, isIsinLike, type AssetClass } from '@/lib/market';
 import { cn } from '@/lib/utils';
 import { InstrumentCard } from '@/pages/market/instrument-card';
+import { explorerFilterParams, readExplorerFilters } from '@/lib/explorer-filters';
+import { ExplorerFilters } from '@/pages/market/explorer-filters';
 import { MarketDisclaimer } from '@/pages/market/market-disclaimer';
+import { MarketTabs } from '@/pages/market/market-tabs';
 
 const SECTION_SIZE = 8;
 type View = 'curated' | 'type';
@@ -113,16 +116,26 @@ export function ExplorerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
 
+  // The filters narrow the explorer to stocks and apply before the counts; they are in the address like the search and the type.
+  const filters = readExplorerFilters(params);
+  const narrow = {
+    noAlerts: filters.noAlerts,
+    noDebtAlerts: filters.noDebtAlerts,
+    inFocus: filters.inFocus,
+    region: filters.region,
+    sector: filters.sector,
+    industry: filters.industry
+  };
   const sections = view === 'type' && type === 'all';
-  const list = useInstrumentList({ q, type, derivatives: false }, !sections);
+  const list = useInstrumentList({ q, type, derivatives: false, ...narrow }, !sections);
   const counts = list.data?.pages[0]?.counts;
-  const firstCounts = useInstrumentList({ q, type: 'all', derivatives: false }, sections);
+  const firstCounts = useInstrumentList({ q, type: 'all', derivatives: false, ...narrow }, sections);
   const chipCounts = counts ?? firstCounts.data?.pages[0]?.counts;
   const visibleChips = CLASS_CHIPS.filter((chip) => chip !== 'other' || (chipCounts?.other ?? 0) > 0);
   const sectionTypes = visibleChips.filter((value) => (chipCounts?.[value] ?? 0) > 0);
   const sectionData = useInstrumentSections(
     sectionTypes,
-    { q, derivatives: false },
+    { q, derivatives: false, ...narrow },
     SECTION_SIZE,
     sections && chipCounts !== undefined
   );
@@ -144,6 +157,7 @@ export function ExplorerPage() {
 
   return (
     <div className="space-y-5">
+      <MarketTabs />
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">{m.explorer.title}</h1>
         <p className="text-sm text-muted-foreground">
@@ -178,6 +192,8 @@ export function ExplorerPage() {
           onChange={(value) => update({ view: value === 'type' ? 'type' : null })}
         />
       </div>
+
+      <ExplorerFilters filters={filters} onChange={(next) => update(explorerFilterParams(next))} />
 
       <div className="flex flex-wrap gap-2" role="group" aria-label={m.explorer.typeGroup}>
         <Chip

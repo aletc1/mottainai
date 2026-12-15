@@ -28,6 +28,8 @@ export interface InstrumentSummary {
   analysis?: { savedAt: string; outOfDate: boolean } | null;
   /** Stocks only, and only in the explorer's answers: how many of the stock's warning checks are at each level. */
   checks?: CheckSummary | null;
+  /** Stocks only, in the explorer's answers: the place in this week's global list "En el foco", when it is in it. */
+  focus?: { rank: number; runId: string } | null;
 }
 
 export interface InstrumentPage {
@@ -164,6 +166,7 @@ export interface CatalogueData {
 
 export type PageBlock =
   | 'checks'
+  | 'funnel'
   | 'chart'
   | 'quote'
   | 'risk'
@@ -229,6 +232,13 @@ export interface SearchFilters {
   q: string;
   type: AssetClass | 'all';
   derivatives: boolean;
+  /** Narrow the explorer to stocks (INV-8). Each applies before the counts, so the chips still add up. */
+  noAlerts?: boolean;
+  noDebtAlerts?: boolean;
+  region?: string;
+  sector?: string;
+  industry?: string;
+  inFocus?: boolean;
 }
 
 function searchPath(filters: SearchFilters, page: number, size: number) {
@@ -236,6 +246,12 @@ function searchPath(filters: SearchFilters, page: number, size: number) {
   if (filters.q) params.set('q', filters.q);
   if (filters.type !== 'all') params.set('type', filters.type);
   if (filters.derivatives) params.set('derivatives', 'true');
+  if (filters.noAlerts) params.set('noAlerts', 'true');
+  if (filters.noDebtAlerts) params.set('noDebtAlerts', 'true');
+  if (filters.region) params.set('region', filters.region);
+  if (filters.sector) params.set('sector', filters.sector);
+  if (filters.industry) params.set('industry', filters.industry);
+  if (filters.inFocus) params.set('inFocus', 'true');
   return `/api/market/instruments?${params}`;
 }
 
@@ -261,7 +277,7 @@ export function useInstrumentSections(
 ) {
   return useQueries({
     queries: types.map((type) => ({
-      queryKey: ['market', 'section', type, filters.q, filters.derivatives, size],
+      queryKey: ['market', 'section', type, filters, size],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         apiRequest<InstrumentPage>('GET', searchPath({ ...filters, type }, 1, size), { signal }),
       enabled

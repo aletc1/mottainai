@@ -73,6 +73,11 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import('@/pages/market/explorer-page')).ExplorerPage })
           },
           {
+            // The weekly lists "En el foco" (INV-8). A static segment wins over `:key`, and `focus` is not a key of any instrument.
+            path: '/market/focus',
+            lazy: async () => ({ Component: (await import('@/pages/market/focus/focus-page')).FocusPage })
+          },
+          {
             path: '/market/:key',
             lazy: async () => ({ Component: (await import('@/pages/market/asset-page')).AssetPage })
           },

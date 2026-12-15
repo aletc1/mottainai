@@ -4,6 +4,7 @@ import type { InstrumentSummary } from '@/hooks/data/market';
 import { useT } from '@/lib/i18n/use-t';
 import { formatDay } from '@/lib/format';
 import { cardSubtitle, classLabel } from '@/lib/market';
+import { ChecksCounts } from '@/pages/market/checks/checks-counts';
 
 /** The logo of a company, or its initials when it has none or the image does not load. The logo host is a third party: no referrer is sent to it. */
 export function InstrumentLogo({ name, url, size = 'md' }: { name: string; url: string | null; size?: 'md' | 'lg' }) {
@@ -61,6 +62,18 @@ export function InstrumentCard({ instrument }: { instrument: InstrumentSummary }
             </Badge>
           )}
         </div>
+        {instrument.focus && (
+          <p>
+            <Badge variant="outline" aria-label={t.market.focus.explorer.focusBadgeLabel(instrument.focus.rank)}>
+              {t.market.focus.explorer.focusBadge(instrument.focus.rank)}
+            </Badge>
+          </p>
+        )}
+        {instrument.checks && (
+          <p>
+            <ChecksCounts summary={instrument.checks} />
+          </p>
+        )}
         {identity && <p className="truncate text-xs text-muted-foreground tabular-nums">{identity}</p>}
       </div>
     </Link>

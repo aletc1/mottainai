@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { useApiMutation } from '@/hooks/core';
 import { ApiError, apiRequest, resetCsrfToken } from '@/lib/api';
+import { clearStoredFocus } from '@/lib/stored-focus';
 
 export type Role = 'Owner' | 'Member';
 export type Provider = 'google' | 'microsoft';
@@ -49,6 +50,7 @@ function useForgetSession() {
   const navigate = useNavigate();
   return () => {
     resetCsrfToken();
+    clearStoredFocus();
     queryClient.clear();
     queryClient.setQueryData(sessionKey, null);
     void navigate('/login', { replace: true });
