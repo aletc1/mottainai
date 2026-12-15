@@ -89,7 +89,15 @@ public sealed class FunnelJob(IServiceScopeFactory scopes, IOptions<MarketOption
                 // INV-7: the checks read this run's valuations and percentiles, so they are queued once it is published (also for a manual run). A run already queued or running is enough.
                 if (trigger is not null)
                 {
-                    await trigger.QueueAsync(MarketRunKind.Checks, "*", cancellationToken, MarketRunTrigger.Scheduled);
+                    try
+                    {
+                        await trigger.QueueAsync(MarketRunKind.Checks, "*", cancellationToken, MarketRunTrigger.Scheduled);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        // The snapshot is published; the nightly window will run the checks. A code, never the exception's text.
+                        logger.FunnelRefused(run.Id, "checks-not-queued");
+                    }
                 }
             }
         }

@@ -4,6 +4,7 @@ using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Application.Market;
 using Mottainai.Web.Application.Market.Checks;
 using Mottainai.Web.Domain.Market;
+using Mottainai.Web.Infrastructure.Market;
 using Mottainai.Web.Infrastructure.Market.Refresh;
 using static Mottainai.IntegrationTests.Market.FunnelHarness;
 
@@ -120,6 +121,48 @@ public class CheckJobTests(PostgresFixture postgres)
         second.ReferenceRate.ShouldBe(0.025m);
         second.ReferenceLabel.ShouldBe("T-bills 12m");
         System.Text.Json.JsonDocument.Parse(second.Params).RootElement.GetProperty("debtAlert").GetDecimal().ShouldBe(4m);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task TwoShareClassesOfOneOfficialCompany_BothGetTheirChecks_AndTheRunDoesNotFail()
+    {
+        var captured = new Captured();
+        await using var harness = await CreateAsync(postgres, captured);
+        var ids = await SeedAsync(harness, 6, [HomeRegion.US]);
+        await using (var db = harness.NewContext())
+        {
+            var company = new OfficialCompany { Source = "sec", Identifier = "0001999020", Name = "co-official", InUniverse = true, Tickers = ["COA", "COB"] };
+            db.OfficialCompanies.Add(company);
+            foreach (var id in ids.Take(2))
+            {
+                (await db.MarketInstruments.SingleAsync(x => x.Id == id, Ct)).OfficialCompanyId = company.Id;
+            }
+
+            var now = harness.Clock.Now;
+            var y = new MarketFundamentalYear
+            {
+                CompanyId = company.Id, FiscalYear = 2025, PeriodEnd = new DateOnly(2025, 12, 31), Currency = "EUR", Source = MarketSources.Sec, FetchedAt = now, LastConfirmedAt = now,
+                FiledOn = new DateOnly(2026, 2, 20), Accession = "0001999020-26-000001", Form = "10-K", DateBasis = "filed",
+                FigureNotes = "{\"ebitda\":{\"concept\":null,\"unit\":null,\"flags\":[\"derived\"]}}",
+            };
+            y.SetFigure(FundamentalFigures.OperatingIncome, 90m);
+            y.SetFigure(FundamentalFigures.Ebitda, 150m);
+            y.SetFigure(FundamentalFigures.SharesOutstanding, 100m);
+            db.FundamentalYears.Add(y);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await RunAsync(harness);
+        var run = await RunChecksAsync(harness);
+
+        run.Evaluated.ShouldBeGreaterThanOrEqualTo(6);
+        await using var read = harness.NewContext();
+        foreach (var id in ids.Take(2))
+        {
+            // Each class reads the company's flags: the origin line says the EBITDA was derived, for both.
+            (await read.InstrumentChecks.AsNoTracking().SingleAsync(c => c.InstrumentId == id && c.CheckKey == CheckKeys.Origin, Ct)).Detail.ShouldContain("figure:ebitda:derived");
+        }
     }
 
     [Fact]

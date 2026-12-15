@@ -168,7 +168,8 @@ public static class CheckInputs
     /// <summary>The flags (<c>derived</c>, <c>inferred</c>…) of the figures of the latest year's official row, by figure name. Yahoo rows have no notes.</summary>
     private static async Task<Dictionary<Guid, IReadOnlyDictionary<string, IReadOnlyList<string>>>> LoadFlagsAsync(MottainaiDbContext db, Dictionary<Guid, List<MarketFundamentalYear>> years, CancellationToken cancellationToken)
     {
-        var latest = years.Select(y => (InstrumentId: y.Key, Row: FunnelAccounts.Normalise(y.Value).LastOrDefault())).Where(x => x.Row is not null && AccountSources.IsOfficial(x.Row.Source)).ToDictionary(x => x.Row!.Id, x => x.InstrumentId);
+        // An official row belongs to a company, so two share classes of one company read the same row: it maps to every instrument that reads it.
+        var latest = years.Select(y => (InstrumentId: y.Key, Row: FunnelAccounts.Normalise(y.Value).LastOrDefault())).Where(x => x.Row is not null && AccountSources.IsOfficial(x.Row.Source)).GroupBy(x => x.Row!.Id).ToDictionary(g => g.Key, g => g.Select(x => x.InstrumentId).ToList());
         var result = new Dictionary<Guid, IReadOnlyDictionary<string, IReadOnlyList<string>>>();
         foreach (var chunk in latest.Keys.Chunk(Chunk))
         {
@@ -182,7 +183,11 @@ public static class CheckInputs
                 }
 
                 var notes = JsonSerializer.Deserialize<Dictionary<string, FigureNote>>(json, Json) ?? [];
-                result[latest[row.Id]] = notes.Where(n => NoteFigures.Contains(n.Key) && n.Value.Flags.Count > 0).OrderBy(n => n.Key, StringComparer.Ordinal).ToDictionary(n => n.Key, n => n.Value.Flags);
+                var flags = notes.Where(n => NoteFigures.Contains(n.Key) && n.Value.Flags.Count > 0).OrderBy(n => n.Key, StringComparer.Ordinal).ToDictionary(n => n.Key, n => n.Value.Flags);
+                foreach (var instrumentId in latest[row.Id])
+                {
+                    result[instrumentId] = flags;
+                }
             }
         }
 

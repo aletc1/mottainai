@@ -24,9 +24,10 @@ public sealed class GetInstrumentChecksHandler(IAppDbContext db, ICheckRecompute
         }
 
         var rows = await ReadAsync(instrument.Id, cancellationToken);
-        if (rows.Count == 0 && instrument.IsActive)
+        if (instrument.IsActive && (rows.Count == 0 || rows.Max(r => r.ComputedAt) < clock.GetUtcNow() - StaleAfter))
         {
-            // A stock outside tonight's universe, or one the first run has not reached yet: computed from what is stored, once, and kept.
+            // A stock outside tonight's universe, or one the first run has not reached yet: computed from what is stored and kept. One the nights no longer reach (it left the universe) is computed again when
+            // its rows are older than the nightly cadence, so its price and report ages do not stay as they were the first time.
             await recomputer.RecomputeAsync(instrument.Id, cancellationToken);
             rows = await ReadAsync(instrument.Id, cancellationToken);
         }
@@ -50,6 +51,8 @@ public sealed class GetInstrumentChecksHandler(IAppDbContext db, ICheckRecompute
             funnelAsOf,
             reference is null ? null : new CheckReferenceDto(reference.Rate, reference.Label, reference.AsOf)));
     }
+
+    private static readonly TimeSpan StaleAfter = TimeSpan.FromDays(2);
 
     private Task<List<MarketInstrumentCheck>> ReadAsync(Guid instrumentId, CancellationToken cancellationToken) =>
         db.InstrumentChecks.AsNoTracking().Where(c => c.InstrumentId == instrumentId).ToListAsync(cancellationToken);

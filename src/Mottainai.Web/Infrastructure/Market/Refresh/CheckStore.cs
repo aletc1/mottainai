@@ -88,10 +88,25 @@ public static class CheckStore
         {
             await db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        catch (Exception ex) when (ex is DbUpdateConcurrencyException || (ex is DbUpdateException update && update.IsUniqueViolation()))
         {
-            // Another replica wrote the same stock first (an on-demand recompute beside the night's run): what it wrote is as current as this.
-            return (0, 0);
+            // Another writer got to a stock first (an on-demand recompute beside the night's run, or two replicas): its rows are as current as these. The batch is one transaction, so
+            // start again stock by stock and skip only the one that conflicts; a single stock that conflicts has been written by the other.
+            db.ChangeTracker.Clear();
+            if (batch.Count == 1)
+            {
+                return (0, 0);
+            }
+
+            int writtenAgain = 0, changedAgain = 0;
+            foreach (var item in batch)
+            {
+                var (w, c) = await StoreAsync(db, [item], runId, paramsVersion, asOf, now, cancellationToken);
+                writtenAgain += w;
+                changedAgain += c;
+            }
+
+            return (writtenAgain, changedAgain);
         }
 
         return (written, changed);
