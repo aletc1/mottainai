@@ -95,6 +95,34 @@ test('the SEC run loads official accounts, links them to a US stock and reports 
   await expect(page.getByText(/Source for personal use/)).toHaveCount(0);
 });
 
+test('the ESEF run loads European official accounts, ties them to a stock by its issuer code and shows the country coverage', async () => {
+  await page.goto('/admin?tab=accounts');
+  // A person sets the issuer code of a stock (the import of GLEIF does it in production); the run ties the stock to the register's company by it.
+  await page.getByLabel('Asset key (an ISIN)').fill('XX0000000003');
+  await page.getByLabel('Issuer code (LEI)').fill('AAAAAAAAAAAAAAAAAA42');
+  await page.getByRole('button', { name: 'Set issuer' }).first().click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Refresh ESEF accounts' }).click();
+  await waitForRun('Esef');
+
+  await page.reload();
+  const coverage = page.getByRole('table', { name: 'Official accounts per source and home region' });
+  await expect(coverage.getByRole('row', { name: /ESEF\s+Europe\s+1\s+1/ })).toBeVisible();
+  await expect(page.getByText(/ESEF: index read through/)).toBeVisible();
+  await expectAccessible(page);
+
+  // The stock reads the company's three fiscal years, each saying the register published it, in euros; the SEC's US stock above still shows the SEC.
+  await page.goto('/market/XX0000000003');
+  const accounts = page.getByRole('table', { name: /^Annual accounts in/ });
+  await expect(accounts).toBeVisible();
+  // Three official years, plus the stock's older Yahoo-only year that the register does not cover.
+  await expect(accounts.getByRole('rowheader')).toHaveCount(4);
+  await expect(accounts.getByText(/^ESEF · published /)).toHaveCount(3);
+  // The older year is Yahoo's, so the page still says that source is for personal use.
+  await expect(page.getByText(/Source for personal use/)).toHaveCount(1);
+});
+
 test('the explorer counts add up, in every type and in the total', async () => {
   const yahooBefore = await fakeCalls('yahoo');
   await page.goto('/market');
