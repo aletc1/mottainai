@@ -10,8 +10,9 @@ public sealed class ConceptMap
 {
     private readonly Dictionary<string, ConceptFigure> _figures;
 
-    private ConceptMap(IReadOnlyList<ConceptFigure> figures)
+    private ConceptMap(IReadOnlyList<ConceptFigure> figures, int? ifrs18BreakFrom = null)
     {
+        Ifrs18BreakFrom = ifrs18BreakFrom;
         Figures = figures;
         _figures = figures.ToDictionary(f => f.Figure, StringComparer.Ordinal);
         Concepts = [.. figures.SelectMany(f => f.Candidates).Select(c => c.Concept).Distinct(StringComparer.Ordinal)];
@@ -19,6 +20,12 @@ public sealed class ConceptMap
     }
 
     public static ConceptMap UsGaap { get; } = LoadEmbedded("us-gaap-concepts.json");
+
+    /// <summary>The IFRS concepts (INV-5 part B): the same figures, read from <c>ifrs-full</c> facts, with the pieces a derivation needs (profit before tax, finance costs).</summary>
+    public static ConceptMap Ifrs { get; } = LoadEmbedded("ifrs-concepts.json");
+
+    /// <summary>The first fiscal year in which IFRS 18 defines the operating result differently (a break in the series, flagged); null where it does not apply.</summary>
+    public int? Ifrs18BreakFrom { get; }
 
     public IReadOnlyList<ConceptFigure> Figures { get; }
 
@@ -28,6 +35,23 @@ public sealed class ConceptMap
     public IReadOnlySet<string> ConceptSet { get; }
 
     public ConceptFigure Figure(string name) => _figures[name];
+
+    public bool Has(string name) => _figures.ContainsKey(name);
+
+    /// <summary>
+    /// The same map with an issuer's own (extension) concepts tried first for the figures named, flagged <c>extension</c>: the manual mapping of the largest issuers whose operating result or revenue
+    /// is not a standard tag (<c>esef-extension-map.json</c>).
+    /// </summary>
+    public ConceptMap WithExtensions(IEnumerable<(string Figure, string Concept)> extensions)
+    {
+        var extra = extensions.Where(e => _figures.ContainsKey(e.Figure)).GroupBy(e => e.Figure).ToDictionary(g => g.Key, g => g.Select(e => new ConceptCandidate(e.Concept, "extension")).ToList());
+        if (extra.Count == 0)
+        {
+            return this;
+        }
+
+        return new ConceptMap([.. Figures.Select(f => extra.TryGetValue(f.Figure, out var own) ? f with { Candidates = [.. own, .. f.Candidates] } : f)], Ifrs18BreakFrom);
+    }
 
     public static ConceptMap Parse(Stream json)
     {
@@ -43,7 +67,7 @@ public sealed class ConceptMap
             figures.Add(new ConceptFigure(figure.GetProperty("figure").GetString()!, figure.GetProperty("period").GetString()!, figure.GetProperty("unit").GetString()!, candidates));
         }
 
-        return new ConceptMap(figures);
+        return new ConceptMap(figures, document.RootElement.TryGetProperty("ifrs18BreakFrom", out var from) && from.ValueKind == JsonValueKind.Number ? from.GetInt32() : null);
     }
 
     private static ConceptMap LoadEmbedded(string name)

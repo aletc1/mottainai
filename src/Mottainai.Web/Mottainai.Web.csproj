@@ -36,6 +36,9 @@
     <EmbeddedResource Include="Application/Market/Classification/yahoo-industry-map.json" LogicalName="yahoo-industry-map.json" WithCulture="false" />
     <EmbeddedResource Include="Application/Market/Official/us-gaap-concepts.json" LogicalName="us-gaap-concepts.json" WithCulture="false" />
     <EmbeddedResource Include="Application/Market/Official/sic-map.json" LogicalName="sic-map.json" WithCulture="false" />
+    <EmbeddedResource Include="Application/Market/Official/ifrs-concepts.json" LogicalName="ifrs-concepts.json" WithCulture="false" />
+    <EmbeddedResource Include="Application/Market/Official/esef-extension-map.json" LogicalName="esef-extension-map.json" WithCulture="false" />
+    <EmbeddedResource Include="Application/Market/Classification/wikidata-industry-map.json" LogicalName="wikidata-industry-map.json" WithCulture="false" />
   </ItemGroup>
 
   <ItemGroup>

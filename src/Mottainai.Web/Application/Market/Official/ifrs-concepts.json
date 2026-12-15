@@ -1,0 +1,53 @@
+{
+ "version": "1",
+ "taxonomy": "ifrs-full",
+ "ifrs18BreakFrom": 2027,
+ "note": "ifrs-full concepts for the same figures as the US map. Candidates are tried in order on non-dimensional facts; the unit is the currency of the report ('money'). Debt is non-current plus current borrowings, with leases apart (operatingLeaseLiability carries the non-current lease liabilities and financeLeaseLiability the current ones: IFRS 16 has one kind of lease). Components of a total (revenue from sale of goods alone) are left out: a partial figure is worse than none. Operating income and diluted shares also have derived fallbacks in the builder (profit before tax + finance costs; owners' net income over diluted EPS), flagged.",
+ "figures": [
+  { "figure": "revenue", "period": "duration", "unit": "money", "candidates": ["ifrs-full:Revenue", "ifrs-full:RevenueFromContractsWithCustomers"] },
+  { "figure": "grossProfit", "period": "duration", "unit": "money", "candidates": ["ifrs-full:GrossProfit"] },
+  { "figure": "operatingIncome", "period": "duration", "unit": "money", "candidates": ["ifrs-full:ProfitLossFromOperatingActivities"] },
+  { "figure": "depreciationAmortization", "period": "duration", "unit": "money", "candidates": [
+    "ifrs-full:DepreciationAndAmortisationExpense",
+    "ifrs-full:AdjustmentsForDepreciationAndAmortisationExpenseAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
+    "ifrs-full:DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
+    { "concept": "ifrs-full:DepreciationExpense", "flag": "depreciation-only" }
+  ] },
+  { "figure": "netIncome", "period": "duration", "unit": "money", "candidates": ["ifrs-full:ProfitLoss", "ifrs-full:ProfitLossAttributableToOwnersOfParent"] },
+  { "figure": "netIncomeOwners", "period": "duration", "unit": "money", "candidates": ["ifrs-full:ProfitLossAttributableToOwnersOfParent"] },
+  { "figure": "profitBeforeTax", "period": "duration", "unit": "money", "candidates": ["ifrs-full:ProfitLossBeforeTax"] },
+  { "figure": "financeCosts", "period": "duration", "unit": "money", "candidates": ["ifrs-full:FinanceCosts"] },
+  { "figure": "epsDiluted", "period": "duration", "unit": "money/shares", "candidates": [
+    "ifrs-full:DilutedEarningsLossPerShare",
+    { "concept": "ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations", "flag": "continuing-operations" }
+  ] },
+  { "figure": "operatingCashFlow", "period": "duration", "unit": "money", "candidates": [
+    "ifrs-full:CashFlowsFromUsedInOperatingActivities",
+    "ifrs-full:CashFlowsFromUsedInOperatingActivitiesContinuingOperations"
+  ] },
+  { "figure": "capex", "period": "duration", "unit": "money", "candidates": [
+    "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+    "ifrs-full:PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
+    "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities"
+  ] },
+  { "figure": "debtNoncurrent", "period": "instant", "unit": "money", "candidates": ["ifrs-full:NoncurrentPortionOfNoncurrentBorrowings", "ifrs-full:LongtermBorrowings"] },
+  { "figure": "debtCurrentTotal", "period": "instant", "unit": "money", "candidates": ["ifrs-full:CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"] },
+  { "figure": "debtCurrentPart", "period": "instant", "unit": "money", "candidates": ["ifrs-full:CurrentPortionOfLongtermBorrowings"] },
+  { "figure": "shortTermBorrowings", "period": "instant", "unit": "money", "candidates": ["ifrs-full:ShorttermBorrowings"] },
+  { "figure": "debtTotalFallback", "period": "instant", "unit": "money", "candidates": ["ifrs-full:Borrowings"] },
+  { "figure": "debtWithLeasesFallback", "period": "instant", "unit": "money", "candidates": [] },
+  { "figure": "operatingLeaseLiability", "period": "instant", "unit": "money", "candidates": ["ifrs-full:NoncurrentLeaseLiabilities"] },
+  { "figure": "financeLeaseLiability", "period": "instant", "unit": "money", "candidates": ["ifrs-full:CurrentLeaseLiabilities"] },
+  { "figure": "cash", "period": "instant", "unit": "money", "candidates": ["ifrs-full:CashAndCashEquivalents", "ifrs-full:Cash"] },
+  { "figure": "dilutedShares", "period": "duration", "unit": "shares", "candidates": [
+    "ifrs-full:AdjustedWeightedAverageShares",
+    { "concept": "ifrs-full:WeightedAverageShares", "flag": "basic-shares" }
+  ] },
+  { "figure": "sharesOutstanding", "period": "instant", "unit": "shares", "candidates": ["ifrs-full:NumberOfSharesOutstanding", "ifrs-full:NumberOfSharesIssued"] },
+  { "figure": "dividendsPaid", "period": "duration", "unit": "money", "candidates": ["ifrs-full:DividendsPaidClassifiedAsFinancingActivities", "ifrs-full:DividendsPaid"] },
+  { "figure": "totalAssets", "period": "instant", "unit": "money", "candidates": ["ifrs-full:Assets"] },
+  { "figure": "equity", "period": "instant", "unit": "money", "candidates": ["ifrs-full:Equity", "ifrs-full:EquityAttributableToOwnersOfParent"] },
+  { "figure": "interestExpense", "period": "duration", "unit": "money", "candidates": ["ifrs-full:InterestExpense", "ifrs-full:FinanceCosts"] },
+  { "figure": "publicFloat", "period": "latest", "unit": "money", "candidates": [] }
+ ]
+}

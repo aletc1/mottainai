@@ -15,8 +15,12 @@ public static class OfficialYearsBuilder
 
     private static readonly string[] Anchors = [FundamentalFigures.TotalAssets, FundamentalFigures.Revenue, FundamentalFigures.NetIncome, FundamentalFigures.OperatingIncome];
 
+    /// <summary>The form every ESEF report carries (the registers list annual reports only).</summary>
+    public const string EsefForm = "ESEF";
+
     public static bool IsAnnualForm(string form) =>
-        form.StartsWith("10-K", StringComparison.OrdinalIgnoreCase) || form.StartsWith("20-F", StringComparison.OrdinalIgnoreCase) || form.StartsWith("40-F", StringComparison.OrdinalIgnoreCase);
+        form.StartsWith("10-K", StringComparison.OrdinalIgnoreCase) || form.StartsWith("20-F", StringComparison.OrdinalIgnoreCase) || form.StartsWith("40-F", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(form, EsefForm, StringComparison.Ordinal);
 
     public static OfficialAccounts Build(CompanyFacts facts, ConceptMap map, FxTable fx, int maxYears = MaxYears)
     {
@@ -57,16 +61,16 @@ public static class OfficialYearsBuilder
         var filings = buckets.Values.SelectMany(b => b).SelectMany(y => y.Value.Select(f => (Year: y.Key, Fact: f)))
             .GroupBy(x => x.Fact.Key)
             .OrderBy(g => g.Key, PointInTime.KeyComparer)
-            .Select(g => (Key: g.Key, g.First().Fact.Form, Years: g.Select(x => x.Year).Distinct().Order().ToList()))
+            .Select(g => (Key: g.Key, g.First().Fact.Form, g.First().Fact.DateBasis, Years: g.Select(x => x.Year).Distinct().Order().ToList()))
             .ToList();
 
         var versions = new List<OfficialYearVersion>();
         var last = new Dictionary<int, OfficialYearVersion>();
-        foreach (var (key, form, years) in filings)
+        foreach (var (key, form, dateBasis, years) in filings)
         {
             foreach (var fy in years)
             {
-                var snapshot = Snapshot(fy, yearEnds[fy], key, form, buckets, map, fx);
+                var snapshot = Snapshot(fy, yearEnds[fy], key, form, dateBasis, buckets, map, fx);
                 if (snapshot is null || (last.TryGetValue(fy, out var previous) && Same(previous, snapshot)))
                 {
                     continue;
@@ -119,7 +123,7 @@ public static class OfficialYearsBuilder
         return best;
     }
 
-    private static OfficialYearVersion? Snapshot(int fiscalYear, DateOnly periodEnd, (DateOnly Filed, string Accession) known, string form, Dictionary<string, Dictionary<int, List<OfficialFact>>> buckets, ConceptMap map, FxTable fx)
+    private static OfficialYearVersion? Snapshot(int fiscalYear, DateOnly periodEnd, (DateOnly Filed, string Accession) known, string form, string dateBasis, Dictionary<string, Dictionary<int, List<OfficialFact>>> buckets, ConceptMap map, FxTable fx)
     {
         var currency = CurrencyOf(fiscalYear, known, buckets, map);
         var notes = new Dictionary<string, FigureNote>(StringComparer.Ordinal);
@@ -168,6 +172,8 @@ public static class OfficialYearsBuilder
             PutPicked(name, Pick(name));
         }
 
+        AddFallbacks(map, fiscalYear, Pick, values, notes, Put);
+
         // EBITDA and free cash flow are derived, and say so.
         if (values.TryGetValue(FundamentalFigures.OperatingIncome, out var operating) && values.TryGetValue(FundamentalFigures.DepreciationAmortization, out var da))
         {
@@ -211,7 +217,33 @@ public static class OfficialYearsBuilder
             }
         }
 
-        return values.Count == 0 ? null : new OfficialYearVersion(fiscalYear, periodEnd, currency, values, includesLeases, known.Filed, known.Accession, form, notes);
+        return values.Count == 0 ? null : new OfficialYearVersion(fiscalYear, periodEnd, currency, values, includesLeases, known.Filed, known.Accession, form, notes, dateBasis);
+    }
+
+    /// <summary>
+    /// What IFRS filers need beyond the direct tags (only where the map names the pieces): operating income as profit before tax plus finance costs when no operating result is tagged (flagged
+    /// <c>fallback</c>; it keeps finance income inside, which the notes say), and a share count as net income of the owners over diluted EPS when none is tagged (<c>derived</c>). From the year IFRS 18
+    /// takes effect the operating result is defined differently, so it carries <c>ifrs18-break</c>.
+    /// </summary>
+    private static void AddFallbacks(ConceptMap map, int fiscalYear, Func<string, Picked?> pick, Dictionary<string, decimal> values, Dictionary<string, FigureNote> notes, Action<string, decimal?, string?, string?, string[]> put)
+    {
+        if (!values.ContainsKey(FundamentalFigures.OperatingIncome) && map.Has("profitBeforeTax") && map.Has("financeCosts")
+            && pick("profitBeforeTax") is { } beforeTax && pick("financeCosts") is { } financeCosts)
+        {
+            put(FundamentalFigures.OperatingIncome, beforeTax.Value + Math.Abs(financeCosts.Value), null, null, ["fallback", "derived"]);
+        }
+
+        if (!values.ContainsKey(FundamentalFigures.DilutedShares) && map.Has("netIncomeOwners") && values.TryGetValue(FundamentalFigures.EpsDiluted, out var eps) && eps != 0m
+            && (pick("netIncomeOwners")?.Value ?? (values.TryGetValue(FundamentalFigures.NetIncome, out var netIncome) ? netIncome : (decimal?)null)) is { } income && income / eps > 0m)
+        {
+            put(FundamentalFigures.DilutedShares, income / eps, null, null, ["derived", "net-income-over-eps"]);
+        }
+
+        if (map.Ifrs18BreakFrom is { } from && fiscalYear >= from && values.ContainsKey(FundamentalFigures.OperatingIncome))
+        {
+            var note = notes[FundamentalFigures.OperatingIncome];
+            notes[FundamentalFigures.OperatingIncome] = note with { Flags = [.. note.Flags, "ifrs18-break"] };
+        }
     }
 
     /// <summary>
@@ -268,10 +300,11 @@ public static class OfficialYearsBuilder
         return new Picked((operating?.Value ?? 0m) + (finance?.Value ?? 0m), operating is not null && finance is not null ? null : first.Concept, first.Unit, []);
     }
 
-    /// <summary>The currency of a year's accounts: the unit of the first anchor figure (total assets, revenue, net income, operating income) the filing states in money; US dollars when it states none.</summary>
+    /// <summary>The currency of a year's accounts: the unit of the first anchor figure (total assets, revenue, net income, operating income) the filing states in money, else of any other money figure; US dollars when it states none.</summary>
     private static string CurrencyOf(int fiscalYear, (DateOnly Filed, string Accession) known, Dictionary<string, Dictionary<int, List<OfficialFact>>> buckets, ConceptMap map)
     {
-        foreach (var anchor in Anchors)
+        // The anchors first; then any other money figure the filing states, so a report with no balance sheet or income statement total still has the currency it was written in.
+        foreach (var anchor in Anchors.Concat(map.Figures.Where(f => !f.IsShares && !f.IsPerShare && !f.IsLatest).Select(f => f.Figure)).Distinct(StringComparer.Ordinal))
         {
             foreach (var candidate in map.Figure(anchor).Candidates)
             {
