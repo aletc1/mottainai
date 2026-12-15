@@ -47,7 +47,7 @@ public class IsinLookupTests(PostgresFixture postgres)
         stored.Country.ShouldBe("JP");
         (await db.BrokerCatalog.SingleAsync(b => b.InstrumentId == stored.Id, Ct)).Source.ShouldBe(Isin.SourceName);
 
-        var found = await new SearchInstrumentsHandler(harness.NewContext(), harness.Clock).Handle(new SearchInstruments(JapanTobacco, null, false, 1, 10), Ct);
+        var found = await new SearchInstrumentsHandler(harness.NewContext(), harness.Clock, harness.Cache).Handle(new SearchInstruments(JapanTobacco, null, false, 1, 10), Ct);
         found.Value!.Items.Select(i => i.Key).ShouldBe([JapanTobacco]);
     }
 

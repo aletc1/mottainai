@@ -8,6 +8,7 @@ namespace Mottainai.Web.Application.Commands.Market.Funnel;
 /// </summary>
 public sealed record InstrumentFunnelDto(
     FunnelRunInfoDto Run,
+    FunnelRunDataDto Data,
     string Key,
     string Name,
     string? Region,

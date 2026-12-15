@@ -17,9 +17,9 @@ public sealed class MarketController(IMediator mediator) : ControllerBase
     private const string Key = "{key:" + MarketKeyRouteConstraint.Name + "}";
 
     [HttpGet("instruments")]
-    public async Task<IActionResult> Search([FromQuery] string? q, [FromQuery] string? type, [FromQuery] bool derivatives, [FromQuery] int page = 1, [FromQuery] int size = 24, [FromQuery] bool noAlerts = false, [FromQuery] bool noDebtAlerts = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Search([FromQuery] string? q, [FromQuery] string? type, [FromQuery] bool derivatives, [FromQuery] int page = 1, [FromQuery] int size = 24, [FromQuery] bool noAlerts = false, [FromQuery] bool noDebtAlerts = false, [FromQuery] string? region = null, [FromQuery] string? sector = null, [FromQuery] string? industry = null, [FromQuery] bool inFocus = false, CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new SearchInstruments(q, type, derivatives, page, size, noAlerts, noDebtAlerts), cancellationToken);
+        var result = await mediator.Send(new SearchInstruments(q, type, derivatives, page, size, noAlerts, noDebtAlerts, region, sector, industry, inFocus), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
@@ -78,7 +78,7 @@ public sealed class MarketController(IMediator mediator) : ControllerBase
     [HttpGet("focus")]
     public async Task<IActionResult> Focus([FromQuery] string? scope, [FromQuery] Guid? run, [FromQuery] bool noAlerts = false, [FromQuery] bool noDebtAlerts = false, CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetFocusList(scope, run, noAlerts, noDebtAlerts), cancellationToken);
+        var result = await mediator.Send(new GetFocusList(scope, run, noAlerts, noDebtAlerts, WithAnalysisMarks: true), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }

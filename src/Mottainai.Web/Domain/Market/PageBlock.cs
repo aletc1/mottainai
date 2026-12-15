@@ -17,4 +17,6 @@ public enum PageBlock
     /// <summary>The family's saved analysis of the instrument, written by its Claude (INV-2). Shown for every class.</summary>
     Analysis,
     Catalogue,
+    /// <summary>A stock's place in the weekly funnel (INV-8), right after the checks: where it stands this week and why, its valuation range and its path through the last runs. Loaded by the page from its own endpoint.</summary>
+    Funnel,
 }
