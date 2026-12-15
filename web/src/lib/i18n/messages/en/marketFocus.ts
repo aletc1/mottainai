@@ -141,10 +141,6 @@ export const focus = {
     below: 'The price is below the lowest value of the range.',
     within: 'The price is inside the range.',
     above: 'The price is above the highest value of the range.',
-    pessimistic: 'Low',
-    base: 'Base',
-    optimistic: 'High',
-    price: 'Price',
     reasons: {
       'no-eps': 'Earnings per share are missing, so there is no range.',
       'negative-eps': 'Earnings per share are negative, so there is no range.',
@@ -221,7 +217,6 @@ export const focus = {
     failed: 'The last calculation of the screen failed. Nothing is shown until the next one succeeds.',
     failedWithPrevious: 'The last calculation of the screen failed; the previous one is shown.',
     runNotFound: 'That week does not exist. Choose one from the list.',
-    couldNot: 'The list could not be loaded.',
     offline: (loaded: string) => `You are offline. This is the last list you loaded, on ${loaded}.`,
     offlineNone: 'You are offline and there is no list stored on this device yet.',
     loadedOn: (date: string) => `loaded on ${date}`
@@ -270,10 +265,6 @@ export const focus = {
     } as Record<string, string>,
     figureLine: (year: string, currency: string, source: string) =>
       [year, currency, source].filter(Boolean).join(' · '),
-    flags: {
-      derived: 'derived',
-      inferred: 'inferred'
-    },
     bases: {
       reported: 'as reported',
       'operating-cash-flow-minus-capex': 'derived: operating cash flow minus capital spending',
@@ -292,7 +283,6 @@ export const focus = {
     low: 'Low',
     base: 'Base',
     high: 'High',
-    todayPrice: 'Today’s price',
     implied: (value: string) => `Implied return: ${value} a year`,
     peSource: {
       own: 'exit price-to-earnings from its own history',
@@ -306,7 +296,6 @@ export const focus = {
       `Ranked in ${n} of the latest screens, between place ${best} and place ${worst}.`,
     pathNone: 'It has not been ranked in the latest screens.',
     pathTitle: 'Global rank in the latest screens',
-    pathAxis: 'Rank',
     pathTable: 'Rank in each screen',
     pathDate: 'Screen',
     pathRank: 'Rank',

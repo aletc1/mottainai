@@ -137,10 +137,6 @@ export const focus: Messages['market']['focus'] = {
     below: 'El precio está por debajo del valor más bajo del rango.',
     within: 'El precio está dentro del rango.',
     above: 'El precio está por encima del valor más alto del rango.',
-    pessimistic: 'Bajo',
-    base: 'Base',
-    optimistic: 'Alto',
-    price: 'Precio',
     reasons: {
       'no-eps': 'Faltan los beneficios por acción, así que no hay rango.',
       'negative-eps': 'Los beneficios por acción son negativos, así que no hay rango.',
@@ -219,7 +215,6 @@ export const focus: Messages['market']['focus'] = {
     failed: 'El último cálculo del embudo falló. No se muestra nada hasta que el siguiente salga bien.',
     failedWithPrevious: 'El último cálculo del embudo falló; se muestra el anterior.',
     runNotFound: 'Esa semana no existe. Elige una de la lista.',
-    couldNot: 'No se pudo cargar la lista.',
     offline: (loaded) => `Sin conexión. Esta es la última lista que cargaste, el ${loaded}.`,
     offlineNone: 'Sin conexión y todavía no hay ninguna lista guardada en este dispositivo.',
     loadedOn: (date) => `cargada el ${date}`
@@ -265,10 +260,6 @@ export const focus: Messages['market']['focus'] = {
       pe: 'Precio sobre beneficio'
     },
     figureLine: (year, currency, source) => [year, currency, source].filter(Boolean).join(' · '),
-    flags: {
-      derived: 'derivada',
-      inferred: 'inferida'
-    },
     bases: {
       reported: 'tal como se informó',
       'operating-cash-flow-minus-capex': 'derivada: flujo de caja operativo menos inversiones',
@@ -287,7 +278,6 @@ export const focus: Messages['market']['focus'] = {
     low: 'Bajo',
     base: 'Base',
     high: 'Alto',
-    todayPrice: 'Precio de hoy',
     implied: (value) => `Rentabilidad implícita: ${value} al año`,
     peSource: { own: 'PER de salida de su propio histórico', sector: 'PER de salida de su sector' },
     currencyNote: (accounts) => `Cifras en ${accounts}, la moneda de sus cuentas.`,
@@ -298,7 +288,6 @@ export const focus: Messages['market']['focus'] = {
       `Ordenada en ${n} de los últimos embudos, entre el puesto ${best} y el puesto ${worst}.`,
     pathNone: 'No ha estado ordenada en los últimos embudos.',
     pathTitle: 'Puesto global en los últimos embudos',
-    pathAxis: 'Puesto',
     pathTable: 'Puesto en cada embudo',
     pathDate: 'Embudo',
     pathRank: 'Puesto',

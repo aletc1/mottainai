@@ -15,7 +15,7 @@ import {
 } from '@/hooks/data/market-focus';
 import { useOnline } from '@/hooks/use-online';
 import { formatDay } from '@/lib/format';
-import { formatScope, isGlobalScope, parseScope, type FocusScope } from '@/lib/focus-scope';
+import { formatScope, isGlobalScope, parseScope, usesRegionStanding, type FocusScope } from '@/lib/focus-scope';
 import { useT } from '@/lib/i18n/use-t';
 import { loadStoredFocus, saveStoredFocus } from '@/lib/stored-focus';
 import { isGuid } from '@/lib/utils';
@@ -140,6 +140,32 @@ function DataDates({ list, scope }: { list: FocusList; scope: FocusScope }) {
   );
 }
 
+/** The (i) of the list: what the score is, in plain words. */
+function ScoreInfo() {
+  const l = useT().market.focus.list;
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={l.scoreLabel}
+        onClick={() => setOpen((value) => !value)}
+        className="rounded-full p-1 text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        <Info className="size-4" aria-hidden="true" />
+      </button>
+      {open && (
+        <p id={id} className="rounded-lg bg-muted px-3 py-2 text-sm">
+          {l.scoreInfo}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Notes() {
   const f = useT().market.focus;
   return (
@@ -167,20 +193,24 @@ export function FocusPage() {
   const filters = { noAlerts: params.get('noAlerts') === '1', noDebtAlerts: params.get('noDebtAlerts') === '1' };
   const valid = parsed !== null && !badRun;
 
-  const update = (changes: Record<string, string | null>) => {
-    const next = new URLSearchParams(window.location.search);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    setParams(next, { replace: true });
-  };
+  const update = (changes: Record<string, string | null>) =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        for (const [key, value] of Object.entries(changes)) {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        return next;
+      },
+      { replace: true }
+    );
 
   const runs = useFunnelRuns();
   const list = useFocusList(scopeText, run, filters, valid);
   const changes = useFocusChanges(scopeText, run, valid);
   const data = list.data;
-  const currentRun = data?.run.id ?? run ?? runs.data?.runs[0]?.id ?? null;
+  const currentRun = run ?? data?.run.id ?? runs.data?.runs[0]?.id ?? null;
 
   // The last list that loaded is kept on this device, for when it is offline (public data only, listed on the privacy notice).
   useEffect(() => {
@@ -319,7 +349,10 @@ export function FocusPage() {
       {data && !unranked && (
         <>
           <section aria-label={name} className="space-y-3">
-            <h2 className="text-lg font-medium">{name}</h2>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-lg font-medium">{name}</h2>
+              <ScoreInfo />
+            </div>
             {data.items.length === 0 && data.hiddenByFilter === 0 && <p className="text-sm">{f.scope.empty}</p>}
             {data.items.length > 0 && (
               <FocusRows
@@ -333,7 +366,13 @@ export function FocusPage() {
               <p className="text-sm text-muted-foreground">{f.scope.fewer(data.ranked, data.size)}</p>
             )}
           </section>
-          {changes.data && <MovementsPanel changes={changes.data} parameters={data.data.parameters} />}
+          {changes.data && (
+            <MovementsPanel
+              changes={changes.data}
+              parameters={data.data.parameters}
+              stored={isGlobalScope(scope) || usesRegionStanding(scope)}
+            />
+          )}
           {changes.isPending && <Skeleton className="h-20 w-full" />}
         </>
       )}

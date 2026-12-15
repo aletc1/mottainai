@@ -15,7 +15,15 @@ function Name({ movement }: { movement: FocusMovement }) {
 }
 
 /** The movements of a week for one scope: who entered, who left and why in plain words, and the biggest moves. Stored with the run for the global list and each region, worked out for the others. */
-export function MovementsPanel({ changes, parameters }: { changes: FocusChanges; parameters: FunnelQuotedParameters }) {
+export function MovementsPanel({
+  changes,
+  parameters,
+  stored
+}: {
+  changes: FocusChanges;
+  parameters: FunnelQuotedParameters;
+  stored: boolean;
+}) {
   const t = useT();
   const m = t.market.focus.movements;
   const entered = changes.movements
@@ -36,7 +44,8 @@ export function MovementsPanel({ changes, parameters }: { changes: FocusChanges;
         {m.title}
       </h2>
       <p className="text-sm text-muted-foreground">
-        {changes.previous ? m.previous(formatDay(changes.previous.asOf)) : m.first}
+        {changes.previous ? m.previous(formatDay(changes.previous.asOf)) : m.first}{' '}
+        {stored ? m.storedNote : m.computedNote}
       </p>
       {paramsChanged && <p className="rounded-lg bg-muted px-3 py-2 text-sm">{m.paramsNote}</p>}
       {changes.movements.length === 0 && <p className="text-sm">{m.none}</p>}
