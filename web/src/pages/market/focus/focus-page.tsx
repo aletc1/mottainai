@@ -17,13 +17,14 @@ import { useOnline } from '@/hooks/use-online';
 import { formatDay } from '@/lib/format';
 import { formatScope, isGlobalScope, parseScope, usesRegionStanding, type FocusScope } from '@/lib/focus-scope';
 import { useT } from '@/lib/i18n/use-t';
-import { loadStoredFocus, saveStoredFocus } from '@/lib/stored-focus';
+import { saveStoredFocus } from '@/lib/stored-focus';
 import { isGuid } from '@/lib/utils';
 import { MarketTabs } from '@/pages/market/market-tabs';
 import { FocusRows } from '@/pages/market/focus/focus-rows';
 import { HowDialog } from '@/pages/market/focus/how-dialog';
 import { MovementsPanel } from '@/pages/market/focus/movements-panel';
 import { scopeName } from '@/pages/market/focus/scope-name';
+import { StoredFocusView } from '@/pages/market/focus/stored-focus-view';
 import { ScopeSelector } from '@/pages/market/focus/scope-selector';
 
 function errorCode(error: Error | null): string | undefined {
@@ -219,7 +220,6 @@ export function FocusPage() {
 
   const code = errorCode(list.error);
   const offline = !online && !data;
-  const stored = offline ? loadStoredFocus() : null;
   const lastAttempt = runs.data?.lastAttempt;
   const failedAfter = lastAttempt?.status === 'Failed' && (!data || new Date(lastAttempt.at) > new Date(data.run.asOf));
   const unranked = data && scope.region && !data.data.rankedRegions.includes(scope.region);
@@ -311,31 +311,7 @@ export function FocusPage() {
         </Alert>
       )}
 
-      {offline && (
-        <section aria-label={f.states.loading} className="space-y-3">
-          {stored ? (
-            <>
-              <Alert>
-                <AlertDescription>{f.states.offline(formatDay(stored.loadedAt))}</AlertDescription>
-              </Alert>
-              <h2 className="text-lg font-medium">{scopeName(parseScope(stored.scope) ?? {}, t)}</h2>
-              <p className="text-sm text-muted-foreground">
-                {f.week.runOf(formatDay(stored.list.run.asOf))} · {f.states.loadedOn(formatDay(stored.loadedAt))}
-              </p>
-              <FocusRows
-                list={stored.list}
-                scope={parseScope(stored.scope) ?? {}}
-                scopeIsGlobal={isGlobalScope(parseScope(stored.scope) ?? {})}
-                caption={f.list.caption(scopeName(parseScope(stored.scope) ?? {}, t), formatDay(stored.list.run.asOf))}
-              />
-            </>
-          ) : (
-            <Alert>
-              <AlertDescription>{f.states.offlineNone}</AlertDescription>
-            </Alert>
-          )}
-        </section>
-      )}
+      {offline && <StoredFocusView />}
 
       {data && unranked && (
         <div className="space-y-1 rounded-lg border p-4" data-testid="focus-unranked">

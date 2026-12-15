@@ -13,7 +13,7 @@ interface GetOptions {
   retry?: (failureCount: number, error: Error) => boolean;
 }
 
-/** Typed GET against the API, cached in memory by TanStack Query only (never persisted). */
+/** Typed GET against the API, cached in memory by TanStack Query only (the cache is never persisted). */
 export function useGet<T>(
   queryKey: readonly unknown[],
   path: string,

@@ -146,6 +146,7 @@ describe('the funnel block of a stock', () => {
     show();
 
     expect(await screen.findByText('Not in the ranking: missing data: free cash flow')).toBeInTheDocument();
+    expect(screen.getByText('Looked for in Yahoo Finance, which has no figure for it.')).toBeInTheDocument();
   });
 
   it('says a region the funnel does not rank is not in it yet', async () => {

@@ -237,6 +237,7 @@ export const focus: Messages['market']['focus'] = {
     weeks: (n) => `${n} ${n === 1 ? 'semana' : 'semanas'} seguidas`,
     notInFocus: 'Esta semana no está en las listas del foco.',
     notRanked: (why) => `No entra en el ranking: ${why}`,
+    dataSource: (source) => `Se buscó en ${source}, que no tiene la cifra.`,
     stoppedAt: (stage) => `Se detuvo en el paso «${stage}».`,
     timesEntered: (n) => `Ha entrado ${n} ${n === 1 ? 'vez' : 'veces'} en la lista global.`,
     why: 'Por qué',

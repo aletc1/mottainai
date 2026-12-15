@@ -274,6 +274,12 @@ test('offline, the page shows the last list it loaded with its date, and nothing
   await page.getByLabel('Region').selectOption('US'); // a list that is not in memory: there is nothing to fetch it with
   await expect(page.getByText(/You are offline\. This is the last list you loaded, on/)).toBeVisible();
   await expect(table(page).locator('tbody tr')).toHaveCount(8);
+
+  // Reopened with no connection at all, the app cannot ask who is signed in: the offline page still shows the last public list, with its date.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
+  await expect(page.getByText(/You are offline\. This is the last list you loaded, on/)).toBeVisible();
+  await expect(table(page).locator('tbody tr')).toHaveCount(8);
   await context.setOffline(false);
 
   const cached = await page.evaluate(async () => {

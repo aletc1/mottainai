@@ -240,6 +240,7 @@ export const focus = {
     weeks: (n: number) => `${n} ${n === 1 ? 'week' : 'weeks'} in a row`,
     notInFocus: 'It is not in the focus lists this week.',
     notRanked: (why: string) => `Not in the ranking: ${why}`,
+    dataSource: (source: string) => `Looked for in ${source}, which has no figure for it.`,
     stoppedAt: (stage: string) => `It stopped at the step “${stage}”.`,
     timesEntered: (n: number) => `It has entered the global list ${n} ${n === 1 ? 'time' : 'times'}.`,
     why: 'Why',

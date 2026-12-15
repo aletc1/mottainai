@@ -37,6 +37,16 @@ const RATIOS: { key: keyof FunnelRatios & string; figures: string[]; kind: 'perc
   { key: 'pe', figures: ['eps'], kind: 'times' }
 ];
 
+/** The figure of the run's inputs each "data missing" rule looks for. */
+const DATA_FIGURE: Record<string, string> = {
+  'free-cash-flow': 'freeCashFlow',
+  ebitda: 'ebitda',
+  'net-debt': 'netDebt',
+  'operating-income': 'operatingIncome',
+  'total-assets': 'totalAssets',
+  shares: 'sharesLatest'
+};
+
 function rangeOf(funnel: InstrumentFunnel): FocusRange | null {
   const v = funnel.valuation;
   if (!v || v.reason !== null || !v.pessimistic || !v.base || !v.optimistic) return null;
@@ -63,11 +73,20 @@ function Standing({ funnel, scored }: { funnel: InstrumentFunnel; scored: number
       : null
   ].filter((line): line is string => line !== null);
 
+  // When a figure is missing, say where it was looked for: the source of that figure in the run's inputs, if they were kept.
+  const missing =
+    funnel.reason === 'Data' && funnel.failedRule
+      ? funnel.metrics?.figures[DATA_FIGURE[funnel.failedRule] ?? '']
+      : undefined;
+
   if (funnel.stage < 5 || funnel.globalRank === null) {
     return (
       <div className="space-y-1">
         <p className="font-medium">{f.notRanked(stoppedSentence(funnel.reason, funnel.failedRule, q, t))}</p>
         <p className="text-sm text-muted-foreground">{f.stoppedAt(stageName(funnel.stage, t))}</p>
+        {missing?.source && (
+          <p className="text-sm text-muted-foreground">{f.dataSource(sourceName(missing.source, t))}</p>
+        )}
       </div>
     );
   }
