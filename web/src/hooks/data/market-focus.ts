@@ -166,6 +166,7 @@ export function useFocusList(scope: string, run: string | null, filters: FocusFi
     focusPath(scope, run, filters),
     {
       enabled,
+      retry: retryUnlessAnswered,
       // The same list with the other filter on keeps what is on screen while it loads.
       keep: (key) => key[1] === 'focus' && key[2] === scope && key[3] === run
     }

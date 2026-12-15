@@ -3,7 +3,12 @@ import { useState } from 'react';
 import { Modal } from '@/components/modal';
 import { Button } from '@/components/ui/button';
 import { isRegion, type FocusScope } from '@/lib/focus-scope';
-import { countExplorerFilters, NO_EXPLORER_FILTERS, type ExplorerFilterValues } from '@/lib/explorer-filters';
+import {
+  countExplorerFilters,
+  narrowsToStocks,
+  NO_EXPLORER_FILTERS,
+  type ExplorerFilterValues
+} from '@/lib/explorer-filters';
 import { useT } from '@/lib/i18n/use-t';
 import { cn } from '@/lib/utils';
 import { ScopeSelector } from '@/pages/market/focus/scope-selector';
@@ -99,7 +104,7 @@ export function ExplorerFilters({
           </div>
         </Modal>
       )}
-      {active > 0 && (
+      {narrowsToStocks(filters) && (
         <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {f.stocksOnly}
           <Button

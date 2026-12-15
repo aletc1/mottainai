@@ -49,3 +49,10 @@ export function explorerFilterParams(filters: ExplorerFilterValues): Record<stri
     industry: filters.industry ?? null
   };
 }
+
+/** Region, sector, industry and "in focus" only exist for stocks, so with one of them on the other types have nothing to show. The two check filters leave what has no checks alone. */
+export function narrowsToStocks(filters: ExplorerFilterValues): boolean {
+  return (
+    filters.inFocus || filters.region !== undefined || filters.sector !== undefined || filters.industry !== undefined
+  );
+}

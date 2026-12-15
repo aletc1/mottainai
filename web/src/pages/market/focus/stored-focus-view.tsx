@@ -24,7 +24,7 @@ export function StoredFocusView() {
   const scope = parseScope(stored.scope) ?? {};
   const name = scopeName(scope, t);
   return (
-    <section aria-label={f.states.loading} className="space-y-3 text-left">
+    <section aria-label={name} className="space-y-3 text-left">
       <Alert>
         <AlertDescription>{f.states.offline(formatDay(stored.loadedAt))}</AlertDescription>
       </Alert>

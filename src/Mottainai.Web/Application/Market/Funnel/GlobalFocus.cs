@@ -7,6 +7,9 @@ public sealed record GlobalFocus(Guid RunId, IReadOnlyDictionary<Guid, int> Rank
 {
     private static readonly TimeSpan Keep = TimeSpan.FromHours(1);
 
+    // The cache is shared with the rest of the application: a prefix keeps a bare run id from ever meeting another entry.
+    private static string CacheKey(Guid runId) => "focus:global:" + runId;
+
     /// <summary>The latest run's global list, or null before the first run. A run is an immutable snapshot, so the list is cached by its id (the latest run is one cheap query).</summary>
     public static async Task<GlobalFocus?> LatestAsync(IAppDbContext db, IMemoryCache cache, CancellationToken cancellationToken)
     {
@@ -16,7 +19,8 @@ public sealed record GlobalFocus(Guid RunId, IReadOnlyDictionary<Guid, int> Rank
             return null;
         }
 
-        if (cache.TryGetValue(run.Id, out GlobalFocus? known) && known is not null)
+        var key = CacheKey(run.Id);
+        if (cache.TryGetValue(key, out GlobalFocus? known) && known is not null)
         {
             return known;
         }
@@ -24,7 +28,7 @@ public sealed record GlobalFocus(Guid RunId, IReadOnlyDictionary<Guid, int> Rank
         var companies = await FunnelReader.CompaniesAsync(db, run.Id, cancellationToken);
         var list = FocusLists.Build(companies, FocusScope.ForGlobal, FunnelReader.ParametersOf(run));
         var focus = new GlobalFocus(run.Id, list.Items.ToDictionary(i => i.InstrumentId, i => i.ScopeRank));
-        cache.Set(run.Id, focus, Keep);
+        cache.Set(key, focus, Keep);
 
         return focus;
     }

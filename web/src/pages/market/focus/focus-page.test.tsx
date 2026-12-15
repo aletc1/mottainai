@@ -236,6 +236,14 @@ describe('the "En el foco" page', () => {
     expect(await screen.findByTestId('focus-table')).toBeInTheDocument();
   });
 
+  it('does not say the latest calculation failed about a week that was picked on purpose', async () => {
+    stubApi(routes({ '/api/market/runs': runs({ lastAttempt: { status: 'Failed', at: '2026-12-15T05:20:00Z' } }) }));
+    page(`/market/focus?run=${earlierRun.id}`);
+
+    await screen.findByTestId('focus-table');
+    expect(screen.queryByText(/The last calculation of the screen failed/)).not.toBeInTheDocument();
+  });
+
   it('refuses a scope or a week that is not valid without asking the server', async () => {
     const calls = stubApi(routes());
     const first = page('/market/focus?scope=region:Mars');
@@ -293,6 +301,25 @@ describe('offline', () => {
     expect(stored.list.items.every((item) => item.analysis === null)).toBe(true);
 
     localStorage.clear();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    stubApi({});
+    page('/market/focus');
+    expect(
+      await screen.findByText('You are offline and there is no list stored on this device yet.')
+    ).toBeInTheDocument();
+  });
+
+  it('does not keep a list the check filters have cut, and drops a copy written by another version', async () => {
+    stubApi(routes());
+    const first = page('/market/focus?noAlerts=1');
+    await screen.findByTestId('focus-table');
+    expect(localStorage.getItem('mottainai.market.focus.last')).toBeNull();
+    first.unmount();
+
+    localStorage.setItem(
+      'mottainai.market.focus.last',
+      JSON.stringify({ scope: 'global', loadedAt: '2026-12-14T09:00:00Z', list: { items: [], run } })
+    );
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     stubApi({});
     page('/market/focus');

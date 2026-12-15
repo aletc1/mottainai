@@ -82,7 +82,15 @@ describe('the explorer with filters', () => {
     const group = screen.getAllByRole('group', { name: 'Filters' })[0];
     expect(within(group).getByRole('button', { name: 'In focus this week' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(group).getByRole('button', { name: 'No debt alerts' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByText(/These filters only show stocks/)).toBeInTheDocument();
+    expect(screen.getByText(/only apply to stocks/)).toBeInTheDocument();
+  });
+
+  it('does not say the other types drop out when only the alert filters are on: they leave what has no checks alone', async () => {
+    stubApi({ '/api/market/instruments': page });
+    renderAt(<ExplorerPage />, '/market?noAlerts=1');
+    await screen.findAllByRole('link', { name: /Alfa Salud/ });
+
+    expect(screen.queryByText(/only apply to stocks/)).not.toBeInTheDocument();
   });
 
   it('turns a filter on from its chip, and the request follows', async () => {

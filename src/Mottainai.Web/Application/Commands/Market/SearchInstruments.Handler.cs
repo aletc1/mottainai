@@ -144,11 +144,11 @@ public sealed class SearchInstrumentsHandler(IAppDbContext db, TimeProvider cloc
         var items = rows.Select(r =>
         {
             var quote = quotes.GetValueOrDefault(r.Id);
-            var sector = classes.GetValueOrDefault(r.Id);
+            var classification = classes.GetValueOrDefault(r.Id);
             return InstrumentMapper.Summary(r) with
             {
-                SectorKey = sector?.SectorKey,
-                IndustryKey = sector?.IndustryKey,
+                SectorKey = classification?.SectorKey,
+                IndustryKey = classification?.IndustryKey,
                 Checks = checks.GetValueOrDefault(r.Id),
                 LastQuote = quote is null ? null : new QuoteSummaryDto(quote.Price, quote.ChangePercent, quote.Currency, quote.Source, quote.FetchedAt, quote.MarketTime),
                 Analysis = marks.GetValueOrDefault(r.Id),

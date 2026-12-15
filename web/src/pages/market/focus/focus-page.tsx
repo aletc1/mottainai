@@ -215,13 +215,16 @@ export function FocusPage() {
 
   // The last list that loaded is kept on this device, for when it is offline (public data only, listed on the privacy notice).
   useEffect(() => {
-    if (data && !list.isPlaceholderData) saveStoredFocus(scopeText, data);
-  }, [data, list.isPlaceholderData, scopeText]);
+    // A list the check filters have cut is not "the list": only the complete one is kept.
+    if (data && !list.isPlaceholderData && !filters.noAlerts && !filters.noDebtAlerts) saveStoredFocus(scopeText, data);
+  }, [data, list.isPlaceholderData, scopeText, filters.noAlerts, filters.noDebtAlerts]);
 
   const code = errorCode(list.error);
   const offline = !online && !data;
   const lastAttempt = runs.data?.lastAttempt;
-  const failedAfter = lastAttempt?.status === 'Failed' && (!data || new Date(lastAttempt.at) > new Date(data.run.asOf));
+  // Only about the newest week: an older one picked on purpose is not "the previous screen".
+  const failedAfter =
+    !run && lastAttempt?.status === 'Failed' && (!data || new Date(lastAttempt.at) > new Date(data.run.asOf));
   const unranked = data && scope.region && !data.data.rankedRegions.includes(scope.region);
   const name = scopeName(scope, t);
 

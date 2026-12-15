@@ -318,7 +318,7 @@ export const focus = {
     inFocus: 'In focus this week',
     noAlerts: 'No alerts ⛔',
     noDebtAlerts: 'No debt alerts',
-    stocksOnly: 'These filters only show stocks: the other types drop to zero.',
+    stocksOnly: 'Region, sector, industry and “in focus” only apply to stocks: the other types drop to zero.',
     focusBadge: (rank: number) => `In focus · #${rank}`,
     focusBadgeLabel: (rank: number) => `In focus this week, place ${rank}`
   }

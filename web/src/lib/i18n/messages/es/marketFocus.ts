@@ -310,7 +310,8 @@ export const focus: Messages['market']['focus'] = {
     inFocus: 'En el foco esta semana',
     noAlerts: 'Sin alertas ⛔',
     noDebtAlerts: 'Sin alertas de deuda',
-    stocksOnly: 'Estos filtros solo muestran acciones: los demás tipos quedan a cero.',
+    stocksOnly:
+      'Región, sector, industria y «en el foco» solo existen para las acciones: los demás tipos quedan a cero.',
     focusBadge: (rank) => `En el foco · n.º ${rank}`,
     focusBadgeLabel: (rank) => `En el foco esta semana, puesto ${rank}`
   }
