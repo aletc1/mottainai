@@ -7,8 +7,16 @@ import { cardSubtitle, classLabel } from '@/lib/market';
 import { ChecksCounts } from '@/pages/market/checks/checks-counts';
 
 /** The logo of a company, or its initials when it has none or the image does not load. The logo host is a third party: no referrer is sent to it. */
-export function InstrumentLogo({ name, url, size = 'md' }: { name: string; url: string | null; size?: 'md' | 'lg' }) {
-  const box = size === 'lg' ? 'size-14 text-lg' : 'size-10 text-sm';
+export function InstrumentLogo({
+  name,
+  url,
+  size = 'md'
+}: {
+  name: string;
+  url: string | null;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  const box = size === 'lg' ? 'size-14 text-lg' : size === 'sm' ? 'size-7 text-xs' : 'size-10 text-sm';
   const initials = name
     .split(/\s+/)
     .filter(Boolean)

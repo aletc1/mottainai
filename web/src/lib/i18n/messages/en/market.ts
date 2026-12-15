@@ -59,6 +59,7 @@ export const market = {
     basisPrice: 'Price only',
     whatIs: (title: string) => `What is: ${title}`,
     noData: 'No data',
+    summaryLabel: 'Key figures',
     updated: 'upd.'
   },
   notices: {

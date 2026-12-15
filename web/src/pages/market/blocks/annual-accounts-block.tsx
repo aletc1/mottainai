@@ -92,7 +92,12 @@ export function AnnualAccountsBlock({
           <p className="text-sm text-muted-foreground">
             {m.summary(first.fiscalYear, last.fiscalYear, accounts.currency)}
           </p>
-          <div className="overflow-x-auto">
+          <div
+            role="region"
+            aria-label={m.tableCaption(accounts.currency)}
+            tabIndex={0}
+            className="overflow-x-auto focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
             <table className="w-full text-sm">
               <caption className="sr-only">{m.tableCaption(accounts.currency)}</caption>
               <thead>

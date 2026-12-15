@@ -193,10 +193,11 @@ test('a row opens the asset page, whose funnel block explains where the stock st
   await expect(block).toContainText('A range calculated with fixed rules, not a target price.');
   await expect(block).toContainText('Ranked in 2 of the latest screens, between place 1 and place 2.');
   await expect(block).toContainText('weekly screen of 14/12/2026 · parameters v1');
-  // After the checks and before the price chart.
   const order = await page.evaluate(() => [...document.querySelectorAll('h2')].map((h) => h.textContent));
+  // The price history and the simulator open the page; the checks and the funnel follow them (a side column on a wide screen).
+  expect(order.indexOf('Price history')).toBeLessThan(order.indexOf('How much would you have today?'));
+  expect(order.indexOf('How much would you have today?')).toBeLessThan(order.indexOf('Checks'));
   expect(order.indexOf('Checks')).toBeLessThan(order.indexOf('Funnel and fundamentals'));
-  expect(order.indexOf('Funnel and fundamentals')).toBeLessThan(order.indexOf('Price history'));
   await expectAccessible(page, '#block-funnel');
 });
 

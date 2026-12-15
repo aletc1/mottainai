@@ -148,6 +148,7 @@ function Why({ funnel }: { funnel: InstrumentFunnel }) {
       {r.peerLevel === 'all' && <p className="text-xs text-muted-foreground">{f.peersAllNote}</p>}
       {rows.length > 0 && (
         <DataTable
+          scrollable
           caption={f.ratiosCaption}
           columns={[
             { key: 'ratio', header: f.ratio },
@@ -252,6 +253,7 @@ function Path({ funnel }: { funnel: InstrumentFunnel }) {
         summary={f.pathSummary(ranked.length, best, worst)}
         table={
           <DataTable
+            scrollable
             caption={f.pathTable}
             columns={[
               { key: 'at', header: f.pathDate },
