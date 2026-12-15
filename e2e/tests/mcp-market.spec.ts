@@ -210,7 +210,7 @@ test('the page shows the analysis as text, with who saved it, its versions and t
   await expect(page.getByRole('heading', { name: 'What to watch' })).toBeVisible();
   await expect(page.getByText(/Saved by Admin Owner with mcp-/).first()).toBeVisible();
   await expect(page.getByText(/App data from \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
-  await expect(page.getByText(/General information, not advice/)).toBeVisible();
+  await expect(page.getByText(/Text written by Claude at.*General information, not advice/)).toBeVisible();
   await expect(page.getByText('volatile')).toBeVisible();
 
   // What Claude wrote is text: the tag is shown, not run.
