@@ -45,6 +45,7 @@ public static class MarketRefreshServiceCollectionExtensions
         services.AddSingleton<EsefLinkPhase>();
         services.AddSingleton<EsefReportsPhase>();
         services.AddSingleton<IMarketRefreshJob, EsefJob>();
+        services.AddSingleton<IMarketRefreshJob, WikidataJob>();
 
         if (schedulerEnabled)
         {

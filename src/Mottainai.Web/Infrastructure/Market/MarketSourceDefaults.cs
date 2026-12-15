@@ -29,6 +29,8 @@ public static class MarketSourceDefaults
         MarketSources.Sec => new() { RequestsPerMinute = 480 },
         // filings.xbrl.org: no key, no contact; two requests a second is what the measurement used without a complaint. A relative address, so the base can point at a fake.
         MarketSources.XbrlOrg => new() { BaseUrl = "https://filings.xbrl.org/", RequestsPerMinute = 120 },
+        // Wikidata's query service asks for few and identified requests; one batch of a hundred ISINs every few seconds is plenty for a weekly run.
+        MarketSources.WikidataQuery => new() { BaseUrl = "https://query.wikidata.org/", RequestsPerMinute = 12 },
         MarketSources.Gleif => new() { BaseUrl = "https://mapping.gleif.org/", RequestsPerMinute = 10 },
         MarketSources.Xetra => new() { RequestsPerMinute = 10, PageUrl = "https://www.xetra.com/xetra-en/instruments/instruments", UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" },
         MarketSources.Frankfurt => new() { RequestsPerMinute = 10, PageUrl = "https://www.cashmarket.deutsche-boerse.com/cash-en/trading/Tradable-Instruments-Xetra/boersefrankfurt", UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" },

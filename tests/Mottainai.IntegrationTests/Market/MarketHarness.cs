@@ -55,6 +55,8 @@ internal sealed class MarketHarness : IAsyncDisposable
 
     public FakeEsef Esef => _services.GetRequiredService<FakeEsef>();
 
+    public FakeWikidata Wikidata => _services.GetRequiredService<FakeWikidata>();
+
     public IServiceProvider Services => _services;
 
     public MarketRefreshService Refresh => _services.GetRequiredService<MarketRefreshService>();
@@ -100,6 +102,9 @@ internal sealed class MarketHarness : IAsyncDisposable
         var esef = new FakeEsef();
         services.AddSingleton(esef);
         services.AddSingleton<IEuropeanFilingsSource>(esef);
+        var wikidata = new FakeWikidata();
+        services.AddSingleton(wikidata);
+        services.AddSingleton<IWikidataIndustrySource>(wikidata);
         services.AddSingleton<IFxRateSource>(new FakeFx());
         services.AddSingleton<IAssetDescriptionSource>(new NoDescriptions());
         services.AddSingleton<IEnumerable<ICompanyProfileSource>>([]);

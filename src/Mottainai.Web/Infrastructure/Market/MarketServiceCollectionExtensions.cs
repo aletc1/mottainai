@@ -43,6 +43,7 @@ public static class MarketServiceCollectionExtensions
         services.AddSource<IIssuerLeiSource, GleifIssuerLeiSource>(MarketSources.Gleif, absoluteAddresses: true);
         services.AddSource<ISecFilingsSource, SecFilingsSource>(MarketSources.Sec, absoluteAddresses: true);
         services.AddSource<IEuropeanFilingsSource, FilingsXbrlOrgSource>(MarketSources.XbrlOrg);
+        services.AddSource<IWikidataIndustrySource, WikidataIndustrySource>(MarketSources.WikidataQuery);
         services.AddSingleton(MarketSeed.Load());
         services.AddTransient<IBrokerCatalogSource, XetraSeedCatalogueSource>();
 

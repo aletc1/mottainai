@@ -17,4 +17,7 @@ public static class MarketSources
 
     /// <summary>The lane of filings.xbrl.org, the register that serves the ESEF reports (the accounts it yields are source <see cref="Esef"/>).</summary>
     public const string XbrlOrg = "xbrl-org";
+
+    /// <summary>Wikidata's query service (INV-5 part B): the industries of European companies by ISIN.</summary>
+    public const string WikidataQuery = "wikidata-query";
 }

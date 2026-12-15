@@ -91,6 +91,13 @@ public class MarketWindowPlannerTests
     }
 
     [Fact]
+    public void TheWikidataRun_IsWeeklyOnSundayAt0500Madrid()
+    {
+        Planner.Due(Utc(1, 18, 4, 10)).ShouldContain(new PlannedWindow(MarketRunKind.Wikidata, "*", Utc(1, 18, 4, 0)));
+        Planner.Due(Utc(1, 14, 4, 10)).Where(w => w.Kind == MarketRunKind.Wikidata).ShouldBeEmpty(); // a Wednesday
+    }
+
+    [Fact]
     public void TheEsefRun_IsNightlyAt0410Madrid_InWinterAndInSummer()
     {
         // 04:10 CET = 03:10 UTC in winter, 04:10 CEST = 02:10 UTC in summer
