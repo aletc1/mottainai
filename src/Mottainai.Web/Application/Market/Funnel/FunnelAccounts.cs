@@ -43,4 +43,50 @@ public static class FunnelAccounts
 
         return latest.SharesOutstanding is > 0 and var l2 && earlier.SharesOutstanding is > 0 and var e2 ? (l2, e2, "outstanding") : null;
     }
+
+    /// <summary>Net debt, EBITDA and their ratio for one year, with how each was obtained. The ratio is null unless net debt is known and EBITDA is positive. Shared by the funnel's filter and by the checks.</summary>
+    public sealed record LeverageFigures(decimal? NetDebt, string? NetDebtBasis, decimal? Ebitda, string? EbitdaBasis, decimal? Ratio);
+
+    public static LeverageFigures Leverage(MarketFundamentalYear y)
+    {
+        var (netDebt, netDebtBasis) = NetDebt(y);
+        var (ebitda, ebitdaBasis) = Ebitda(y);
+        decimal? ratio = netDebt is { } debt && ebitda is > 0 and var positive ? Math.Round(debt / positive, 6, MidpointRounding.AwayFromZero) : null;
+
+        return new LeverageFigures(netDebt, netDebtBasis, ebitda, ebitdaBasis, ratio);
+    }
+
+    /// <summary>The yearly growth of the share count from <paramref name="years"/> back to <paramref name="latest"/>, on a basis both years share; null when the earlier year or a common basis is missing.</summary>
+    public static (decimal Growth, string Basis)? ShareGrowth(IReadOnlyList<MarketFundamentalYear> years, MarketFundamentalYear latest, int yearsBack)
+    {
+        var earlier = years.FirstOrDefault(y => y.FiscalYear == latest.FiscalYear - yearsBack);
+        if (earlier is null || SharePair(latest, earlier) is not { } pair || DecimalMath.Root(pair.Latest / pair.Earlier, yearsBack) is not { } root)
+        {
+            return null;
+        }
+
+        return (Math.Round(root - 1m, 6, MidpointRounding.AwayFromZero), pair.Basis);
+    }
+
+    /// <summary>The free cash flow of the last <paramref name="size"/> years (oldest first, null where unknown) and how many are known and positive.</summary>
+    public static (IReadOnlyList<decimal?> Values, int Known, int Positive) FcfWindow(IReadOnlyList<MarketFundamentalYear> years, int size)
+    {
+        var values = years.TakeLast(size).Select(Fcf).ToList();
+
+        return (values, values.Count(v => v is not null), values.Count(v => v > 0));
+    }
+
+    /// <summary>One row per fiscal year (the first, as the caller gives them in order of preference), oldest first, and only the years in the currency of the latest one: a company that changed its reporting currency is compared in the new one.</summary>
+    public static List<MarketFundamentalYear> Normalise(IReadOnlyList<MarketFundamentalYear> years)
+    {
+        var perYear = years.Where(y => y.SupersededAt is null).GroupBy(y => y.FiscalYear).Select(g => g.First()).OrderBy(y => y.FiscalYear).ToList();
+        if (perYear.Count == 0)
+        {
+            return perYear;
+        }
+
+        var currency = perYear[^1].Currency;
+
+        return perYear.Where(y => string.Equals(y.Currency, currency, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
 }

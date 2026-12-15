@@ -89,33 +89,52 @@ public static class ValuationCalculator
         }
 
         var price = input.PriceAccounts!.Value;
-        decimal? priceReturn = DecimalMath.Root(central.EpsAtEnd * central.ExitPe / price, p.ValuationYears) is { } r ? Math.Round(r - 1m, 6, MidpointRounding.AwayFromZero) : null;
         decimal? dividendYield = latest.DividendsPaid is { } dividends && input.CapAccounts is > 0 and var cap ? Math.Round(Math.Abs(dividends) / cap, 6, MidpointRounding.AwayFromZero) : null;
-        decimal? implied = priceReturn is { } pr ? pr + (dividendYield ?? 0m) : null;
-        var position = price < pessimistic.Value ? "belowPessimistic" : price > optimistic.Value ? "aboveOptimistic" : "withinRange";
+        var (priceReturn, implied) = ImpliedReturn(central, price, p.ValuationYears, dividendYield);
+        var position = Position(price, pessimistic, optimistic);
 
         return new ValuationRange(null, currency, eps, basis, series.Count, source, pessimistic, central, optimistic, Math.Round(price, 4, MidpointRounding.AwayFromZero), priceReturn, implied, dividendYield, position);
     }
+
+    /// <summary>The company's own price-to-earnings at each fiscal year-end that has positive earnings and a stored close (converted to the accounts' currency at that day's ECB rate), oldest year first, ascending by year.</summary>
+    public static IReadOnlyList<(int FiscalYear, decimal Pe)> OwnPeHistory(ValuationInput input, IReadOnlyList<(int FiscalYear, decimal Eps)> series, FxTable fx)
+    {
+        var own = new List<(int, decimal)>();
+        foreach (var (year, eps) in series.Where(x => x.Eps > 0).OrderBy(x => x.FiscalYear))
+        {
+            if (input.Closes.FirstOrDefault(c => c.FiscalYear == year) is { } close && fx.Convert(close.Close, close.Currency, input.Currency, close.Date) is { } price && price > 0)
+            {
+                own.Add((year, Math.Round(price / eps, 4, MidpointRounding.AwayFromZero)));
+            }
+        }
+
+        return own;
+    }
+
+    /// <summary>The yearly return that takes a price to the base scenario's undiscounted value, plus the dividend yield when known. Null when the root cannot be taken.</summary>
+    public static (decimal? PriceReturn, decimal? Implied) ImpliedReturn(ValuationScenario baseScenario, decimal price, int years, decimal? dividendYield)
+    {
+        decimal? priceReturn = price > 0 && DecimalMath.Root(baseScenario.EpsAtEnd * baseScenario.ExitPe / price, years) is { } r ? Math.Round(r - 1m, 6, MidpointRounding.AwayFromZero) : null;
+
+        return (priceReturn, priceReturn is { } pr ? pr + (dividendYield ?? 0m) : null);
+    }
+
+    /// <summary>Where a price sits against the three scenarios' discounted values: <c>belowPessimistic</c>, <c>withinRange</c> or <c>aboveOptimistic</c>.</summary>
+    public static string Position(decimal price, ValuationScenario pessimistic, ValuationScenario optimistic) =>
+        price < pessimistic.Value ? "belowPessimistic" : price > optimistic.Value ? "aboveOptimistic" : "withinRange";
 
     private sealed record Exit(decimal Low, decimal Median, decimal High);
 
     private static (Exit? Exit, string? Source) ExitMultiples(ValuationInput input, IReadOnlyList<(int FiscalYear, decimal Eps)> series, IReadOnlyList<decimal> sectorPe, FunnelParameters p, FxTable fx)
     {
-        var own = new List<decimal>();
-        foreach (var (year, eps) in series.Where(x => x.Eps > 0))
-        {
-            if (input.Closes.FirstOrDefault(c => c.FiscalYear == year) is { } close && fx.Convert(close.Close, close.Currency, input.Currency, close.Date) is { } price && price > 0)
-            {
-                own.Add(Math.Round(price / eps, 4, MidpointRounding.AwayFromZero));
-            }
-        }
+        var own = OwnPeHistory(input, series, fx);
 
         if (own.Count >= MinOwnPeriods)
         {
-            own.Sort();
+            var ownPe = own.Select(o => o.Pe).Order().ToList();
             var cap = sectorPe.Count > 0 ? DecimalMath.Quantile(sectorPe, 0.5m) * p.ExitPeSectorCap : decimal.MaxValue;
 
-            return (new Exit(Math.Min(DecimalMath.Quantile(own, 0.25m), cap), Math.Min(DecimalMath.Quantile(own, 0.5m), cap), Math.Min(DecimalMath.Quantile(own, 0.75m), cap)), "own");
+            return (new Exit(Math.Min(DecimalMath.Quantile(ownPe, 0.25m), cap), Math.Min(DecimalMath.Quantile(ownPe, 0.5m), cap), Math.Min(DecimalMath.Quantile(ownPe, 0.75m), cap)), "own");
         }
 
         return sectorPe.Count == 0 ? (null, null) : (new Exit(DecimalMath.Quantile(sectorPe, 0.25m), DecimalMath.Quantile(sectorPe, 0.5m), DecimalMath.Quantile(sectorPe, 0.75m)), "sector");

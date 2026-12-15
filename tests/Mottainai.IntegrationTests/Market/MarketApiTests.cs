@@ -140,7 +140,7 @@ public class MarketApiTests(PostgresFixture postgres)
 
         var page = (await handler.Handle(new GetInstrument("DE0000000001", null), Ct)).Value!;
 
-        page.Blocks.ShouldBe(["chart", "quote", "risk", "simulator", "dividends", "keyData", "annualAccounts", "about", "analysis", "catalogue"]);
+        page.Blocks.ShouldBe(["checks", "chart", "quote", "risk", "simulator", "dividends", "keyData", "annualAccounts", "about", "analysis", "catalogue"]);
         page.Quote!.Price.ShouldBe(499m);
         page.Quote.Currency.ShouldBe("EUR");
         page.Quote.MarketOpen.ShouldBeFalse();

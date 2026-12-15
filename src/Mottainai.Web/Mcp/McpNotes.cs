@@ -11,5 +11,7 @@ public static class McpNotes
 
     public const string Funnel = "A deterministic screen with fixed rules, not a recommendation: the same stored data always gives the same result. Fractions (0.147) are 14.7 %; percentiles and the score run from 0 to 100. The valuation range is a range from fixed rules, not a forecast. Accounts from Yahoo Finance are for personal use.";
 
+    public const string Checks = "Information computed with fixed rules, not a recommendation: the same stored data always gives the same result. Fractions (0.147) are 14.7 %; the thresholds are in each line. A line with no data says why and is never good news. Accounts from Yahoo Finance are for personal use.";
+
     public const string RealHistory = "Real history, not a projection: it says what would have happened, not what will.";
 }

@@ -19,6 +19,7 @@ public static class MarketRefreshServiceCollectionExtensions
 
             return MarketWindowPlanner.Default(sp.GetRequiredService<ExchangeCalendar>(), market.EodDelay, market.CatchUp);
         });
+        services.AddSingleton(sp => new TradingCalendar(sp.GetRequiredService<IOptions<MarketOptions>>().Value.TradingSessions()));
         services.AddSingleton<MarketRefreshSignal>();
         services.AddSingleton<MarketRefreshService>();
         services.AddSingleton<MarketHealthStore>();
@@ -36,6 +37,8 @@ public static class MarketRefreshServiceCollectionExtensions
         services.AddSingleton<IMarketRefreshJob, FundamentalsJob>();
         services.AddSingleton<IMarketRefreshJob, GleifJob>();
         services.AddSingleton<IMarketRefreshJob, FunnelJob>();
+        services.AddSingleton<IMarketRefreshJob, CheckJob>();
+        services.AddSingleton<ICheckRecomputer, CheckRecomputer>();
         services.AddSingleton<SecUniversePhase>();
         services.AddSingleton<SecFactsPhase>();
         services.AddSingleton<SecLinkPhase>();

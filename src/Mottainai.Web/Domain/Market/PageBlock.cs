@@ -3,6 +3,8 @@ namespace Mottainai.Web.Domain.Market;
 /// <summary>A block of the asset page. A block that does not apply to the asset class is hidden; one that applies but has no data says "Sin datos" with the reason.</summary>
 public enum PageBlock
 {
+    /// <summary>The warning checks of a stock (INV-7), right under the header: five questions with their traffic lights, then "Before you place an order". Loaded by the page from its own endpoint.</summary>
+    Checks,
     Chart,
     Quote,
     Risk,

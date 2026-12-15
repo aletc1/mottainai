@@ -277,6 +277,90 @@ test('an index cannot be bought, an ETC is marked, and the cash account has no p
   await expect(page.getByRole('group', { name: 'Currency' })).toHaveCount(0);
 });
 
+test('a stock page opens with the checks: five questions, no verdict, and a missing figure says why', async () => {
+  await page.goto('/market/XX0000000001');
+  const checks = page.getByRole('heading', { name: 'Checks', exact: true });
+  await expect(checks).toBeVisible();
+  // Right under the header, before the price chart.
+  const order = await page.evaluate(() => {
+    const titles = [...document.querySelectorAll('h2')].map((h) => h.textContent);
+    return [titles.indexOf('Checks'), titles.indexOf('Price history')];
+  });
+  expect(order[0]).toBeGreaterThanOrEqual(0);
+  expect(order[0]).toBeLessThan(order[1]);
+
+  for (const question of [
+    'Is it expensive?',
+    'Is it a good business?',
+    'Can it handle its debt?',
+    'Is it risky?',
+    'Is the data reliable?'
+  ]) {
+    await expect(page.getByRole('heading', { name: question })).toBeVisible();
+  }
+  // Only counts, never a grade; the weekly screen has not run, so the price against the valuation range is "No data" with that reason.
+  await expect(page.getByTestId('checks-summary')).toHaveText(/^\d+ alerts? · \d+ warnings? · \d+ fine/);
+  await expect(page.locator('[data-check="price-vs-range"]')).toHaveAttribute('data-level', 'NoData');
+  await expect(page.locator('[data-check="price-vs-range"]')).toContainText(
+    'No data: the weekly screen has not evaluated this stock.'
+  );
+  await expect(page.getByRole('heading', { name: 'Before you place an order' })).toBeVisible();
+  await expect(page.getByText('General information, not advice.')).toBeVisible();
+  await expect(page.getByText('Past returns do not guarantee future ones.')).toBeVisible();
+
+  await page.locator('[data-check="net-debt-ebitda"]').getByText('Why does it matter?').click();
+  await expect(page.getByText(/Net debt over EBITDA is how many years/)).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('a stock of a region the funnel does not rank says so, and the checks follow the language switch', async () => {
+  await page.goto('/market/XX0000000011');
+  await expect(page.locator('[data-check="price-vs-range"]')).toContainText(
+    'No data: this region does not enter the weekly screen yet.'
+  );
+  await expect(page.getByText(/5–10 % of a portfolio/)).toBeVisible();
+
+  await page.evaluate(() => localStorage.setItem('mottainai.lang', 'es'));
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Comprobaciones', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Está cara?' })).toBeVisible();
+  await expect(page.locator('[data-check="price-vs-range"]')).toContainText(
+    'Sin datos: esta región aún no entra en el embudo.'
+  );
+  await expect(page.getByRole('heading', { name: 'Antes de dar la orden' })).toBeVisible();
+  await expect(page.getByText('Información general, no asesoramiento.')).toBeVisible();
+  await page.evaluate(() => localStorage.removeItem('mottainai.lang'));
+});
+
+test('a bank gets "does not apply" on debt, cash flow and margins, and the administrator runs the checks', async () => {
+  // The page loads the bank's accounts and its Yahoo classification on demand; the checks run afterwards read them.
+  await page.goto('/market/XX0000000004');
+  await expect(page.getByRole('heading', { name: 'Annual accounts' })).toBeVisible();
+  await expect(page.getByText('Sector set by Yahoo Finance')).toBeVisible();
+
+  const done = async () => {
+    const runs = (await (await page.request.get('/api/admin/market/runs')).json()) as Run[];
+    return runs.filter((run) => run.kind === 'Checks' && run.status === 'Succeeded').length;
+  };
+  const before = await done();
+  await page.goto('/admin?tab=funnel');
+  await page.getByRole('button', { name: 'Run the checks' }).click();
+  await expect(page.getByText('Queued.')).toBeVisible();
+  await expect.poll(done, { timeout: 90_000, intervals: [1_000] }).toBeGreaterThan(before);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Checks', exact: true })).toBeVisible();
+  await expect(page.getByText(/Thresholds version \d+/)).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Number of stocks at each level, per check' })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto('/market/XX0000000004');
+  for (const key of ['net-debt-ebitda', 'fcf-years', 'payout', 'margin-trend']) {
+    await expect(page.locator(`[data-check="${key}"]`)).toHaveAttribute('data-level', 'NotApplicable');
+  }
+  await expect(page.locator('[data-check="net-debt-ebitda"]')).toContainText('Does not apply to banks and insurers');
+});
+
 test('an unknown asset and a malformed address are a not-found page', async () => {
   await page.goto('/market/XX0000000099');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();

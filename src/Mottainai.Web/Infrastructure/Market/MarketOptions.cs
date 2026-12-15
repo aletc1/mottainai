@@ -1,3 +1,4 @@
+using Mottainai.Web.Application.Market.Checks;
 using Mottainai.Web.Application.Market.Funnel;
 using System.Globalization;
 using Mottainai.Web.Application.Market;
@@ -74,6 +75,12 @@ public sealed class MarketOptions
     /// <summary><c>Market:Funnel</c> (INV-6): the numbers of the weekly screen. They are stored with each run, and a change between two runs is recorded.</summary>
     public FunnelParameters Funnel { get; set; } = new();
 
+    /// <summary><c>Market:Checks</c> (INV-7): the thresholds of the warning checks. They are stored with each run, and a change between two runs is recorded.</summary>
+    public CheckParameters Checks { get; set; } = new();
+
+    /// <summary><c>Market:TradingHours:{MIC}</c> (INV-7): the hours "Before you place an order" reads, on top of <see cref="TradingHours.Defaults"/>.</summary>
+    public Dictionary<string, TradingHoursOptions> TradingHours { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     public Dictionary<string, ExchangeOptions> Exchanges { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary><c>Market:HomeMarkets</c>: a market's region, OpenFIGI codes or Yahoo suffix, on top of <see cref="HomeMarkets"/>' defaults.</summary>
@@ -134,5 +141,24 @@ public sealed class MarketOptions
         }
 
         return schedules;
+    }
+
+    /// <summary>The trading hours of every market that has any: the defaults, with <c>Market:TradingHours</c> on top.</summary>
+    public IReadOnlyDictionary<string, TradingSession> TradingSessions()
+    {
+        var sessions = new Dictionary<string, TradingSession>(Application.Market.TradingHours.Defaults(), StringComparer.OrdinalIgnoreCase);
+        foreach (var (mic, o) in TradingHours)
+        {
+            var current = sessions.GetValueOrDefault(mic);
+            var zone = o.TimeZone is { } id ? MarketTimeZones.Resolve(id) : current?.Zone ?? throw new InvalidOperationException($"Market:TradingHours:{mic} needs a TimeZone.");
+            sessions[mic] = new TradingSession(
+                zone,
+                o.Open is { } open ? TimeOnly.Parse(open, CultureInfo.InvariantCulture) : current?.Open ?? throw new InvalidOperationException($"Market:TradingHours:{mic} needs an Open time."),
+                o.Close is { } close ? TimeOnly.Parse(close, CultureInfo.InvariantCulture) : current?.Close ?? throw new InvalidOperationException($"Market:TradingHours:{mic} needs a Close time."),
+                o.BreakStart is { } bs ? TimeOnly.Parse(bs, CultureInfo.InvariantCulture) : current?.BreakStart,
+                o.BreakEnd is { } be ? TimeOnly.Parse(be, CultureInfo.InvariantCulture) : current?.BreakEnd);
+        }
+
+        return sessions;
     }
 }

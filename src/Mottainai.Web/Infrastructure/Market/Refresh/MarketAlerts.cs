@@ -19,6 +19,9 @@ public static partial class MarketAlerts
     public const int EsefReportFailedId = 7116;
     public const int WikidataPhaseId = 7117;
     public const int WikidataBatchFailedId = 7118;
+    public const int ChecksPublishedId = 7119;
+    public const int ChecksRefusedId = 7120;
+    public const int ChecksWarmupId = 7121;
 
     [LoggerMessage(EventId = RunFailedId, EventName = "MarketRunFailed", Level = LogLevel.Error, Message = "Market run {RunId} ({Kind} {Scope}) failed: {Code}")]
     public static partial void RunFailed(this ILogger logger, Guid runId, string kind, string scope, string code);
@@ -67,4 +70,13 @@ public static partial class MarketAlerts
 
     [LoggerMessage(EventId = WikidataBatchFailedId, EventName = "WikidataBatchFailed", Level = LogLevel.Warning, Message = "A batch of the Wikidata pass failed: {Code}")]
     public static partial void WikidataBatchFailed(this ILogger logger, string code);
+
+    [LoggerMessage(EventId = ChecksPublishedId, EventName = "ChecksPublished", Level = LogLevel.Information, Message = "Checks run {RunId} published: {Evaluated} stocks, {Changed} level changes, parameters version {ParamsVersion}, {DurationMs} ms")]
+    public static partial void ChecksPublished(this ILogger logger, Guid runId, int evaluated, int changed, int paramsVersion, int durationMs);
+
+    [LoggerMessage(EventId = ChecksRefusedId, EventName = "ChecksRefused", Level = LogLevel.Warning, Message = "Checks {Scope} not computed: {Code}")]
+    public static partial void ChecksRefused(this ILogger logger, string scope, string code);
+
+    [LoggerMessage(EventId = ChecksWarmupId, EventName = "ChecksWarmup", Level = LogLevel.Information, Message = "History warm-up for the checks: {Total} stocks considered, {Ok} loaded, {Failed} failed")]
+    public static partial void ChecksWarmup(this ILogger logger, int total, int ok, int failed);
 }

@@ -484,7 +484,7 @@ createServer(async (request, response) => {
       quoteSummary: {
         result: [
           {
-            ...(modules.includes('assetProfile') ? { assetProfile: { sector: 'Industrials', industry: 'Specialty Industrial Machinery', country: 'Spain' } } : {}),
+            ...(modules.includes('assetProfile') ? { assetProfile: symbol === 'DEL.DE' ? { sector: 'Financial Services', industry: 'Banks - Regional', country: 'Spain' } : { sector: 'Industrials', industry: 'Specialty Industrial Machinery', country: 'Spain' } } : {}),
             ...(modules.includes('price')
               ? { price: { currency: currencyOf(symbol), marketCap: { raw: 2_000_000_000 }, regularMarketPrice: { raw: price }, quoteType: 'EQUITY' } }
               : {}),

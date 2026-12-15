@@ -1,4 +1,7 @@
+import { checks } from './marketChecks';
+
 export const market = {
+  checks,
   explorer: {
     title: 'Explore the market',
     leadEmpty: 'Stocks, ETFs, crypto, indices and commodities.',

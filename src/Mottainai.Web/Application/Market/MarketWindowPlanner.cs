@@ -39,6 +39,9 @@ public sealed class MarketWindowPlanner(IReadOnlyList<WindowRule> rules, TimeSpa
         // Wikidata's industries for European stocks weekly, on Sunday morning after the issuer codes: it only fills what no better source classified.
         rules.Add(new WindowRule(MarketRunKind.Wikidata, "*", madrid, new TimeOnly(5, 0), [DayOfWeek.Sunday]));
 
+        // INV-7: the warning checks nightly at 23:30 Madrid, after the last end-of-day window of the day (New York closes at 22:00 Madrid time, plus the delay) because prices change daily. The ones after a funnel run are queued by the funnel job itself.
+        rules.Add(new WindowRule(MarketRunKind.Checks, "*", madrid, new TimeOnly(23, 30), ExchangeSchedules.EveryDay));
+
         return new MarketWindowPlanner(rules, catchUp);
     }
 

@@ -57,4 +57,23 @@ public class AssetPageBlocksTests
 
         blocks.IndexOf(PageBlock.Analysis).ShouldBe(blocks.IndexOf(PageBlock.About) + 1);
     }
+
+    [Theory]
+    [InlineData(AssetClass.Stock, true)]
+    [InlineData(AssetClass.Etp, false)]
+    [InlineData(AssetClass.Crypto, false)]
+    [InlineData(AssetClass.Index, false)]
+    [InlineData(AssetClass.Commodity, false)]
+    [InlineData(AssetClass.Cash, false)]
+    [InlineData(AssetClass.Other, false)]
+    public void TheWarningChecks_AreOnlyForStocks_AndComeFirst(AssetClass assetClass, bool shown)
+    {
+        var blocks = AssetPageBlocks.For(assetClass);
+
+        blocks.Contains(PageBlock.Checks).ShouldBe(shown);
+        if (shown)
+        {
+            blocks[0].ShouldBe(PageBlock.Checks);
+        }
+    }
 }

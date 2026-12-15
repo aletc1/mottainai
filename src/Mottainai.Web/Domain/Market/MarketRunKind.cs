@@ -14,4 +14,5 @@ public enum MarketRunKind
     Sec,
     Esef,
     Wikidata,
+    Checks,
 }

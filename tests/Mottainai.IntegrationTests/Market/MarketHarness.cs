@@ -67,7 +67,7 @@ internal sealed class MarketHarness : IAsyncDisposable
 
     public InstrumentDataLoader Loader => _services.GetRequiredService<InstrumentDataLoader>();
 
-    public static async Task<MarketHarness> CreateAsync(PostgresFixture postgres, DateTimeOffset now, MarketSeed? seed = null, Action<MarketOptions>? configure = null)
+    public static async Task<MarketHarness> CreateAsync(PostgresFixture postgres, DateTimeOffset now, MarketSeed? seed = null, Action<MarketOptions>? configure = null, bool withoutSqlLogs = false)
     {
         var database = await TestDatabase.CreateAsync(postgres);
         var clock = new MutableClock { Now = now };
@@ -80,7 +80,15 @@ internal sealed class MarketHarness : IAsyncDisposable
         configure?.Invoke(options);
 
         var services = new ServiceCollection();
-        services.AddLogging(b => b.AddProvider(logs));
+        // A test that measures memory leaves out the SQL text (the batched inserts are megabytes) the provider would otherwise keep.
+        services.AddLogging(b =>
+        {
+            b.AddProvider(logs);
+            if (withoutSqlLogs)
+            {
+                b.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
+            }
+        });
         services.AddSingleton<TimeProvider>(clock);
         services.AddSingleton<AmbientTenantContext>();
         services.AddSingleton<ITenantContext>(sp => sp.GetRequiredService<AmbientTenantContext>());

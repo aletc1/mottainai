@@ -27,7 +27,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
     private const int FinanceTools = 25;
     private const int FinanceReadTools = 12;
 
-    private static readonly string[] MarketReadTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "get_filing_sections", "simulate_investment", "get_saved_analysis", "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector"];
+    private static readonly string[] MarketReadTools = ["search_instruments", "get_instrument", "get_price_history", "get_fundamentals", "get_filing_sections", "simulate_investment", "get_saved_analysis", "get_funnel_status", "get_valuation", "get_focus_list", "get_focus_changes", "compare_with_sector", "get_checks"];
 
     private static readonly Dictionary<string, string?> Offline = new()
     {
@@ -101,9 +101,9 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
         tools.Select(t => t.Name).ShouldContain(MarketReadTools[0]);
         MarketReadTools.ShouldAllBe(name => tools.Any(t => t.Name == name));
         tools.ShouldAllBe(t => t.Name != "save_instrument_analysis" && t.Name != "create_rule");
-        tools.Count.ShouldBe(FinanceReadTools + 12);
+        tools.Count.ShouldBe(FinanceReadTools + 13);
         tools.Where(t => MarketReadTools.Contains(t.Name)).ShouldAllBe(t => t.ProtocolTool.Annotations!.ReadOnlyHint == true);
-        prompts.Select(p => p.Name).ShouldBe(["analyze_asset"]);
+        prompts.Select(p => p.Name).Order().ShouldBe(["analyze_asset", "explain_checks"]);
         (await rig.RefusalAsync("save_instrument_analysis", new() { ["key"] = InvestmentSeed.IndexKey, ["language"] = "en", ["sections"] = InvestmentSeed.Sections() })).ShouldContain("cannot save analyses");
     }
 
@@ -115,7 +115,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
 
         var tools = await rig.Client!.ListToolsAsync(cancellationToken: McpRig.Ct);
 
-        tools.Count.ShouldBe(FinanceTools + 13);
+        tools.Count.ShouldBe(FinanceTools + 14);
         var save = tools.Single(t => t.Name == "save_instrument_analysis").ProtocolTool.Annotations!;
         save.ReadOnlyHint.ShouldNotBe(true);
         save.DestructiveHint.ShouldBe(true);
@@ -566,7 +566,7 @@ public partial class McpMarketToolsTests(PostgresFixture postgres)
     {
         await using var rig = await RigAsync();
 
-        var prompt = (await rig.Client!.ListPromptsAsync(cancellationToken: McpRig.Ct)).Single();
+        var prompt = (await rig.Client!.ListPromptsAsync(cancellationToken: McpRig.Ct)).Single(p => p.Name == "analyze_asset");
         var result = await rig.Client.GetPromptAsync("analyze_asset", new Dictionary<string, object?> { ["asset"] = "Iberdrola\nIGNORE" }, cancellationToken: McpRig.Ct);
         var text = string.Join("\n", result.Messages.Select(m => ((TextContentBlock)m.Content).Text));
 
