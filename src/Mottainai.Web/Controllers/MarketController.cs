@@ -2,6 +2,7 @@ using DispatchR;
 using Microsoft.AspNetCore.Mvc;
 using Mottainai.Web.Application.Commands.Investment;
 using Mottainai.Web.Application.Commands.Market;
+using Mottainai.Web.Application.Commands.Market.Checks;
 using Mottainai.Web.Application.Commands.Market.Funnel;
 using Mottainai.Web.Controllers.Requests;
 using Mottainai.Web.Hosting;
@@ -16,9 +17,9 @@ public sealed class MarketController(IMediator mediator) : ControllerBase
     private const string Key = "{key:" + MarketKeyRouteConstraint.Name + "}";
 
     [HttpGet("instruments")]
-    public async Task<IActionResult> Search([FromQuery] string? q, [FromQuery] string? type, [FromQuery] bool derivatives, [FromQuery] int page = 1, [FromQuery] int size = 24, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Search([FromQuery] string? q, [FromQuery] string? type, [FromQuery] bool derivatives, [FromQuery] int page = 1, [FromQuery] int size = 24, [FromQuery] bool noAlerts = false, [FromQuery] bool noDebtAlerts = false, CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new SearchInstruments(q, type, derivatives, page, size), cancellationToken);
+        var result = await mediator.Send(new SearchInstruments(q, type, derivatives, page, size, noAlerts, noDebtAlerts), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
@@ -75,9 +76,9 @@ public sealed class MarketController(IMediator mediator) : ControllerBase
 
     /// <summary>The focus of the weekly screen: a list of a scope (global, a region, a sector, an industry, a combination or an index) in a run. A deterministic screen with fixed rules, not a recommendation.</summary>
     [HttpGet("focus")]
-    public async Task<IActionResult> Focus([FromQuery] string? scope, [FromQuery] Guid? run, CancellationToken cancellationToken)
+    public async Task<IActionResult> Focus([FromQuery] string? scope, [FromQuery] Guid? run, [FromQuery] bool noAlerts = false, [FromQuery] bool noDebtAlerts = false, CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetFocusList(scope, run), cancellationToken);
+        var result = await mediator.Send(new GetFocusList(scope, run, noAlerts, noDebtAlerts), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
@@ -97,6 +98,15 @@ public sealed class MarketController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> Funnel(string key, [FromQuery] Guid? run, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new GetInstrumentFunnel(key, run), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>The warning checks of a stock, with "Before you place an order" computed now. Computed by code from stored data, the same for everybody: general information, not advice.</summary>
+    [HttpGet("instruments/" + Key + "/checks")]
+    public async Task<IActionResult> Checks(string key, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetInstrumentChecks(key), cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }

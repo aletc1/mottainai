@@ -43,6 +43,24 @@ public sealed class AdminMarketController(IMediator mediator) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
+    /// <summary>The warning checks for the administrator: thresholds and version, the risk-free reference, runs, counts and where data is missing. "Run now" is <c>POST runs</c> with kind Checks.</summary>
+    [HttpGet("checks")]
+    public async Task<IActionResult> Checks(CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetChecksAdmin(), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Sets the risk-free reference (a fraction: 0.025 is 2.5 %) with its label and date.</summary>
+    [HttpPut("checks/reference")]
+    public async Task<IActionResult> SetCheckReference([FromBody] SetCheckReferenceRequest request, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new SetCheckReference(request.Rate, request.Label ?? string.Empty, request.AsOf), cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result);
+    }
+
     [HttpGet("issues")]
     public async Task<IActionResult> Issues(CancellationToken cancellationToken) => Ok(await mediator.Send(new ListMarketIssues(), cancellationToken));
 

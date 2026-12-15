@@ -1,5 +1,6 @@
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
+using Mottainai.Web.Application.Commands.Market.Checks;
 using Mottainai.Web.Application.Common;
 using Mottainai.Web.Application.Market.Funnel;
 
@@ -33,6 +34,7 @@ public sealed class GetFocusListHandler(IAppDbContext db) : IRequestHandler<GetF
         var names = rows.ToDictionary(r => r.Key, r => (r.Value.Key, r.Value.Name));
         var standings = await FunnelReader.StandingsAsync(db, run, [.. rows.Values.Select(r => (r.Row.InstrumentId, r.Row.Region?.ToString()))], cancellationToken);
 
+        var checks = await CheckSummaries.LoadAsync(db, ids, cancellationToken);
         var items = list.Items.Select(item =>
         {
             var r = rows[item.InstrumentId];
@@ -42,9 +44,12 @@ public sealed class GetFocusListHandler(IAppDbContext db) : IRequestHandler<GetF
             return new FocusItemDto(
                 item.ScopeRank, item.GlobalRank, r.Key, r.Name, r.Isin, r.Row.Region?.ToString(), r.Row.Country, r.Row.SectorKey, r.Row.IndustryKey,
                 r.Row.Score ?? 0m, r.Row.QualityPct ?? 0m, r.Row.PricePct ?? 0m, valuation?.Position, valuation?.ImpliedReturn, valuation?.Reason is null ? valuation?.Currency : null,
-                moves.TryGetValue(item.InstrumentId, out var m) ? FocusRows.Movement(m, names) : null, global, region);
+                moves.TryGetValue(item.InstrumentId, out var m) ? FocusRows.Movement(m, names) : null, global, region, checks.GetValueOrDefault(item.InstrumentId));
         }).ToList();
 
-        return Result.Ok(new FocusListDto(FunnelReader.Info(run), scope.Text, p.FocusSize, scope.IsGlobal ? p.MaxPerSectorGlobal : 0, list.UncappedRanks.Count, items));
+        // A filter hides what is known to have an alert; a company with no stored checks is not hidden. Ranks stay as they are.
+        var shown = items.Where(i => !(request.NoAlerts && i.Checks?.Total.Alerts > 0) && !(request.NoDebtAlerts && i.Checks?.PerQuestion.GetValueOrDefault("debt")?.Alerts > 0)).ToList();
+
+        return Result.Ok(new FocusListDto(FunnelReader.Info(run), scope.Text, p.FocusSize, scope.IsGlobal ? p.MaxPerSectorGlobal : 0, list.UncappedRanks.Count, shown, items.Count - shown.Count));
     }
 }
