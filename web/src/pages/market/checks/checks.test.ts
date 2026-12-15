@@ -3,12 +3,16 @@ import { en } from '@/lib/i18n/messages/en';
 import { es } from '@/lib/i18n/messages/es';
 import { buildFacts, type CheckFacts } from './check-facts';
 import keysSource from '../../../../../src/Mottainai.Web/Application/Market/Checks/CheckKeys.cs?raw';
+import screenKeysSource from '../../../../../src/Mottainai.Web/Application/Market/Checks/ScreenKeys.cs?raw';
 
 type Line = { name: string; sentence: (f: CheckFacts) => string; why: string };
 type Checks = typeof en.market.checks;
 
 /** The keys the server stores: the dictionaries have exactly these, so a new check cannot ship without its sentence. */
 const serverKeys = [...keysSource.matchAll(/public const string \w+ = "([a-z0-9-]+)";/g)].map((m) => m[1]);
+
+/** The criteria of the initial screen the server stores: the dictionaries have exactly these, so a criterion cannot ship without its sentence. */
+const screenKeys = [...screenKeysSource.matchAll(/public const string \w+ = "([a-z0-9-]+)";/g)].map((m) => m[1]);
 
 const LEVELS = ['Ok', 'Warn', 'Alert', 'Info', 'NoData', 'NotApplicable'] as const;
 
@@ -44,6 +48,34 @@ function everyText(c: Checks): string[] {
       for (const variant of variants)
         for (const reason of reasons) texts.push(line.sentence(facts(level, variant, reason)));
     void key;
+  }
+  const k = c.checklist;
+  texts.push(
+    k.tab,
+    k.byQuestion,
+    k.intro,
+    k.key.title,
+    ...Object.values(k.key.names),
+    k.screen.title,
+    k.screen.intro,
+    k.screen.none,
+    ...Object.values(k.screen.outcomes),
+    k.screen.summary({ met: 6, notMet: 1, noData: 2, notApplicable: 1 }),
+    k.items.title,
+    k.items.intro,
+    k.items.forYou,
+    k.items.notAnalysed,
+    k.items.askClaude,
+    ...Object.values(k.items.claudeMarks),
+    ...k.notes
+  );
+  for (const entry of Object.values(k.items.list) as { title: string; hint?: string }[])
+    texts.push(entry.title, ...(entry.hint ? [entry.hint] : []));
+  for (const entry of Object.values(k.screen.criteria) as { name: string; sentence: (f: CheckFacts) => string }[]) {
+    texts.push(entry.name);
+    for (const level of ['Ok', 'Warn'] as const)
+      for (const variant of variants)
+        for (const reason of reasons) texts.push(entry.sentence(facts(level, variant, reason)));
   }
   for (const reason of [
     'no-funnel-region',
@@ -100,6 +132,17 @@ describe('the checks dictionaries', () => {
     expect(serverKeys.length).toBeGreaterThanOrEqual(16);
     expect(Object.keys(en.market.checks.lines).sort()).toEqual([...serverKeys].sort());
     expect(Object.keys(es.market.checks.lines).sort()).toEqual([...serverKeys].sort());
+  });
+
+  it('have a sentence for exactly the criteria of the initial screen the server stores', () => {
+    expect(screenKeys).toHaveLength(9);
+    expect(Object.keys(en.market.checks.checklist.screen.criteria).sort()).toEqual([...screenKeys].sort());
+    expect(Object.keys(es.market.checks.checklist.screen.criteria).sort()).toEqual([...screenKeys].sort());
+    // Thirteen questions, in both languages.
+    expect(Object.keys(en.market.checks.checklist.items.list)).toHaveLength(13);
+    expect(Object.keys(es.market.checks.checklist.items.list)).toEqual(
+      Object.keys(en.market.checks.checklist.items.list)
+    );
   });
 
   it('ask the six questions in the words the product uses', () => {

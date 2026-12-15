@@ -1,4 +1,5 @@
 import type { CheckFacts } from '@/pages/market/checks/check-facts';
+import { checklist } from './marketChecklist';
 
 /** "6 fine · 2 without data · 1 does not apply": the counts apart, never summed. */
 function collapsedCounts(ok: number, noData: number, notApplicable: number) {
@@ -11,6 +12,7 @@ function collapsedCounts(ok: number, noData: number, notApplicable: number) {
 
 /** The warning checks of a stock (INV-7): general information computed by fixed rules, never a verdict. */
 export const checks = {
+  checklist,
   title: 'Checks',
   info: 'Short checks, in plain words, that a code computes the same way for every stock from stored data: is it expensive, is it a good business, can it handle its debt, is it risky and is the data reliable. They only count how many are fine, warnings or alerts: there is no overall grade, and they are general information about the stock.',
   summary: (alerts: number, warnings: number, ok: number, noData: number) =>
@@ -140,7 +142,10 @@ export const checks = {
       'non-positive-base': 'No data: the first year of the series is not positive, so there is no growth rate.',
       'growth-not-positive': 'No data: earnings per share have not grown, so there is no PEG.',
       'fcf-not-positive': 'No data: free cash flow is not positive.',
-      'no-interest-expense': 'No data: interest paid is not available.'
+      'no-interest-expense': 'No data: interest paid is not available.',
+      'no-market-cap': 'No data: the market capitalisation is not available.',
+      'no-fx': 'No data: there is no exchange rate to convert it to US dollars.',
+      'no-figure': 'No data: the figure it rests on is not available.'
     };
     const valuation: Record<string, string> = {
       'no-eps': 'earnings per share are not available',

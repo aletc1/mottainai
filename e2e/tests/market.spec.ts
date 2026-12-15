@@ -328,6 +328,20 @@ test('a stock page opens with the checks: five questions, no verdict, and a miss
   await page.locator('[data-check="net-debt-ebitda"]').getByText('Why does it matter?').click();
   await expect(page.getByText(/Net debt over EBITDA is how many years/)).toBeVisible();
   await expectAccessible(page);
+
+  // The long-term checklist: the five key indicators, the nine criteria of the initial screen counted apart, and the thirteen questions.
+  await page.getByRole('tab', { name: 'Long-term checklist' }).click();
+  await expect(page.getByTestId('checklist')).toBeVisible();
+  await expect(page.locator('[data-indicator]')).toHaveCount(5);
+  await expect(page.locator('[data-screen]')).toHaveCount(9);
+  await expect(page.getByTestId('screen-summary')).toHaveText(/^Meets \d+ of 9/);
+  await expect(page.locator('[data-item]')).toHaveCount(13);
+  // A question opens on its own, and the ones only a person can answer say so and store nothing.
+  await page.locator('[data-item="business-model"] summary').click();
+  await expect(
+    page.locator('[data-item="business-model"]').getByText('This one is for you to answer: nothing is stored about it.')
+  ).toBeVisible();
+  await expectAccessible(page);
 });
 
 test('a stock of a region the funnel does not rank says so, and the checks follow the language switch', async () => {

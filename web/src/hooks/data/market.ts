@@ -451,6 +451,26 @@ export interface CheckSummary {
   perQuestion: Record<CheckQuestion, CheckCounts>;
 }
 
+/** What one criterion of the initial screen says. A criterion without data is never met; one that does not apply (banks and insurers on cash flow, debt and margins) is counted apart. */
+export type ScreenOutcome = 'Met' | 'NotMet' | 'NoData' | 'NotApplicable';
+
+export interface ScreenLine {
+  key: string;
+  outcome: ScreenOutcome;
+  reason: string | null;
+  /** Numbers, the threshold that applied among them. */
+  figures: Record<string, number>;
+  /** Dates and bases (`firstYear`, `lastYear`, `year`, `taxBasis`). */
+  labels: Record<string, string>;
+}
+
+/** The initial screen of a stock (INV-7b): nine criteria and their counts. Information about the stock, never an alert or a grade. */
+export interface InitialScreen {
+  counts: ScreenCounts;
+  lines: ScreenLine[];
+  computedAt: string;
+}
+
 export interface InstrumentChecks {
   key: string;
   name: string;
@@ -463,6 +483,8 @@ export interface InstrumentChecks {
   funnelRun: string | null;
   funnelAsOf: string | null;
   reference: { rate: number; label: string; asOf: string } | null;
+  /** Null until the first run (or an on-demand recompute) has computed it. */
+  screen?: InitialScreen | null;
 }
 
 /** The warning checks of a stock, from their own endpoint so the page does not wait for them. */

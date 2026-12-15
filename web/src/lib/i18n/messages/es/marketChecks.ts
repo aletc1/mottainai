@@ -1,5 +1,6 @@
 import type { Messages } from '../types';
 import type { CheckFacts } from '@/pages/market/checks/check-facts';
+import { checklist } from './marketChecklist';
 
 /** «6 bien · 2 sin datos · 1 no aplica»: las cuentas por separado, nunca sumadas. */
 function collapsedCounts(ok: number, noData: number, notApplicable: number) {
@@ -12,6 +13,7 @@ function collapsedCounts(ok: number, noData: number, notApplicable: number) {
 
 /** Las comprobaciones de una acción (INV-7): información general calculada con reglas fijas, nunca un veredicto. */
 export const checks: Messages['market']['checks'] = {
+  checklist,
   title: 'Comprobaciones',
   info: 'Comprobaciones breves, en lenguaje llano, que un código calcula igual para todas las acciones a partir de datos guardados: si está cara, si es un buen negocio, si puede con su deuda, si es arriesgada y si los datos son fiables. Solo cuentan cuántas están bien, en aviso o en alerta: no hay una nota global y son información general sobre la acción.',
   summary: (alerts, warnings, ok, noData) =>
@@ -139,7 +141,10 @@ export const checks: Messages['market']['checks'] = {
       'non-positive-base': 'Sin datos: el primer año de la serie no es positivo, así que no hay tasa de crecimiento.',
       'growth-not-positive': 'Sin datos: el beneficio por acción no ha crecido, así que no hay PEG.',
       'fcf-not-positive': 'Sin datos: el flujo de caja libre no es positivo.',
-      'no-interest-expense': 'Sin datos: no hay intereses pagados.'
+      'no-interest-expense': 'Sin datos: no hay intereses pagados.',
+      'no-market-cap': 'Sin datos: no hay capitalización bursátil.',
+      'no-fx': 'Sin datos: no hay tipo de cambio para pasarla a dólares.',
+      'no-figure': 'Sin datos: no hay la cifra en la que se apoya.'
     };
     const valuation: Record<string, string> = {
       'no-eps': 'no hay beneficio por acción',
