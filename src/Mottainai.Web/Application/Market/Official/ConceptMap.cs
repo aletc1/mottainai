@@ -24,6 +24,15 @@ public sealed class ConceptMap
     /// <summary>The IFRS concepts (INV-5 part B): the same figures, read from <c>ifrs-full</c> facts, with the pieces a derivation needs (profit before tax, finance costs).</summary>
     public static ConceptMap Ifrs { get; } = LoadEmbedded("ifrs-concepts.json");
 
+    /// <summary>
+    /// What a reader of the SEC's facts keeps: the US GAAP concepts and the IFRS ones (a 20-F filer reports <c>ifrs-full</c> facts to the SEC), the IFRS figures renamed so the two never collide. Only for reading: a company's
+    /// accounts are built with <see cref="UsGaap"/> or <see cref="Ifrs"/>, whichever taxonomy it reports in (<see cref="For"/>).
+    /// </summary>
+    public static ConceptMap SecReading { get; } = new([.. UsGaap.Figures, .. Ifrs.Figures.Select(f => f with { Figure = "ifrs:" + f.Figure })]);
+
+    /// <summary>The map to build a company's accounts with: IFRS only when it reports nothing in US GAAP.</summary>
+    public static ConceptMap For(CompanyFacts facts) => facts.HasIfrs && !facts.HasUsGaap ? Ifrs : UsGaap;
+
     /// <summary>The first fiscal year in which IFRS 18 defines the operating result differently (a break in the series, flagged); null where it does not apply.</summary>
     public int? Ifrs18BreakFrom { get; }
 

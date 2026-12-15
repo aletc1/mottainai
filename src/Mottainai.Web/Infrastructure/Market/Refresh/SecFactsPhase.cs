@@ -63,7 +63,7 @@ public sealed class SecFactsPhase(IServiceScopeFactory scopes, ISecFilingsSource
         var (total, ok, failed, consecutive) = (universe.Count(c => c.Value.FetchedAt is null || c.Value.FetchedAt < startedAt), 0, 0, 0);
         var stoppedBy = (string?)null;
         var completed = await source.ReadBulkCompanyFactsAsync(
-            ConceptMap.UsGaap,
+            ConceptMap.SecReading,
             cik => universe.TryGetValue(cik, out var company) && (company.FetchedAt is null || company.FetchedAt < startedAt),
             async (cik, facts) =>
             {
@@ -162,7 +162,7 @@ public sealed class SecFactsPhase(IServiceScopeFactory scopes, ISecFilingsSource
 
             try
             {
-                var facts = await source.GetCompanyFactsAsync(cik, ConceptMap.UsGaap, cancellationToken);
+                var facts = await source.GetCompanyFactsAsync(cik, ConceptMap.SecReading, cancellationToken);
                 var submission = await source.GetSubmissionAsync(cik, cancellationToken);
                 await StoreAsync(id, facts ?? CompanyFacts.Empty, fx, cancellationToken, submission, facts is null);
                 (ok, consecutive) = (ok + 1, 0);
@@ -205,7 +205,7 @@ public sealed class SecFactsPhase(IServiceScopeFactory scopes, ISecFilingsSource
             SecProfile.Apply(company, submission, DateOnly.FromDateTime(now.UtcDateTime), now);
         }
 
-        var accounts = OfficialYearsBuilder.Build(facts, ConceptMap.UsGaap, fx);
+        var accounts = OfficialYearsBuilder.Build(facts, ConceptMap.For(facts), fx);
         await OfficialAccountsStore.ApplyAsync(db, company, MarketSources.Sec, accounts, now, cancellationToken);
         (company.FactsFetchedAt, company.LastAttemptAt, company.UpdatedAt) = (now, now, now);
         company.LastErrorCode = noFacts ? "no-facts" : null;
