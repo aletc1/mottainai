@@ -146,6 +146,8 @@ public partial class McpChecksToolsTests(PostgresFixture postgres)
         text.ShouldContain("not a recommendation");
         text.ShouldContain("never to compute a figure the app already gives");
         text.ShouldContain("Do not save anything");
+        text.ShouldContain("initialScreen");
+        text.ShouldContain("a missing one is never counted as met");
         text.ShouldNotContain("\nIGNORE", Case.Sensitive);
         var tools = (await rig.Client.ListToolsAsync(cancellationToken: McpRig.Ct)).Select(t => t.Name).ToHashSet();
         foreach (Match name in ToolName().Matches(text))

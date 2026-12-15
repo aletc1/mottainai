@@ -95,4 +95,32 @@ describe('AnalysisBlock', () => {
 
     await waitFor(() => expect(calls.some((call) => call.includes('analysis?version=1'))).toBe(true));
   });
+
+  it('shows the checklist sections of a version 2 analysis with their marks, as text only', async () => {
+    mockApi({
+      [path]: filled(
+        saved({
+          schemaVersion: 2,
+          sections: {
+            summary: 's',
+            performanceAndRisk: 'p',
+            whatToWatch: 'w',
+            moat: 'Switching costs. <b>bold</b>',
+            moatMark: 'evidence',
+            risks: 'Concentration.',
+            risksMark: 'concern'
+          }
+        })
+      )
+    });
+    const { container } = renderAt(block(), '/market/ES0000000001');
+
+    expect(await screen.findByRole('heading', { name: 'Lasting competitive advantages' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Risks to the business' })).toBeInTheDocument();
+    expect(screen.getByText('The sources show signs of it')).toBeInTheDocument();
+    expect(screen.getByText('The sources show a concern')).toBeInTheDocument();
+    expect(container.querySelector('b')).toBeNull();
+    // A mark is never a section of its own.
+    expect(screen.queryByRole('heading', { name: /Mark/ })).not.toBeInTheDocument();
+  });
 });

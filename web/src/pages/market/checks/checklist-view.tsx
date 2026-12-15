@@ -6,27 +6,7 @@ import { useT } from '@/lib/i18n/use-t';
 import { PlainMarkdown } from '@/lib/plain-markdown';
 import { buildFacts, buildScreenFacts } from '@/pages/market/checks/check-facts';
 import { CheckLevelMark } from '@/pages/market/checks/check-level';
-
-/** What Claude said about one of the questions only it can answer, read from the family's latest saved analysis: its mark and its text. */
-export interface ClaudeItem {
-  mark?: 'evidence' | 'concern' | 'unclear';
-  text?: string;
-}
-
-type ItemId =
-  | 'business-model'
-  | 'revenue'
-  | 'eps'
-  | 'fcf'
-  | 'roic'
-  | 'debt'
-  | 'margins'
-  | 'moat'
-  | 'runway'
-  | 'capital'
-  | 'valuation'
-  | 'risks'
-  | 'ten-years';
+import type { ClaudeItem, ItemId } from '@/pages/market/checks/claude-items';
 
 /** The thirteen questions of the method, each with the checks that answer it. A question the numbers cannot answer has none, and says who does: the person, Claude, or both. */
 const ITEMS: { id: ItemId; checks: string[]; person?: boolean; claude?: boolean }[] = [
@@ -72,7 +52,8 @@ export function ChecklistView({
   data,
   reference,
   lineText,
-  claude
+  claude,
+  claudeFrom
 }: {
   data: InstrumentChecks;
   /** What Claude is asked to analyse: the ISIN, the ticker or the key. */
@@ -80,6 +61,8 @@ export function ChecklistView({
   /** The sentence of a check line, as the "by question" view writes it. */
   lineText: (line: CheckLine) => string;
   claude?: Partial<Record<ItemId, ClaudeItem>>;
+  /** The analysis the Claude parts come from: its date, and whether it is old. */
+  claudeFrom?: { date: string; outOfDate: boolean };
 }) {
   const t = useT();
   const c = t.market.checks;
@@ -203,6 +186,11 @@ export function ChecklistView({
           {k.items.title}
         </h3>
         <p className="text-xs text-muted-foreground">{k.items.intro}</p>
+        {anyClaude && claudeFrom && (
+          <p className="text-xs text-muted-foreground">
+            {k.items.claudeFrom(claudeFrom.date)} {claudeFrom.outOfDate ? k.items.claudeOld : ''}
+          </p>
+        )}
         <ol className="space-y-2">
           {ITEMS.map((item, index) => {
             const lines = item.checks

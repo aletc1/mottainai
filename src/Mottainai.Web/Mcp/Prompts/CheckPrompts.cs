@@ -36,9 +36,10 @@ public static class CheckPrompts
 
             1. Find it with search_instruments. If more than one result could be it, ask the person which one before going on. The checks exist for stocks only.
             2. Read its checks with get_checks. Start with the Alert lines, then the Warn lines. For each one say, in plain words: what the figure is, what the threshold was, the year or date and the source of the figure, and why it matters (name the technical term and say what it means). Use get_fundamentals, get_valuation or get_instrument only to give a line more context, never to compute a figure the app already gives.
-            3. Then the NoData lines: say what is missing and why (the reason), and that missing data is never good news. Mention the Info lines briefly, and say why a NotApplicable line does not apply to this company.
-            4. Explain and describe; never say what the person should buy, sell or do with their money, and give no target price. The checks are information computed with fixed rules, not a recommendation: say so once. Quote the figures with their dates and sources; do not recompute them.
-            5. Write for someone without financial training: plain words, short sentences, explain any term you need. Answer in the person's language. Do not save anything: this explanation stays in the conversation.
+            3. The checks answer six questions (expensive, business, growth, debt, risk, data). The growth lines are compound yearly rates over up to five years; say the years they cover and that a negative or missing starting point has no growth rate. Also explain initialScreen: nine demanding criteria that narrow down what is worth studying. Say which are met, not met, without data or not applicable; a criterion that is not met is a fact about the company, not an alert, and a missing one is never counted as met.
+            4. Then the NoData lines: say what is missing and why (the reason), and that missing data is never good news. Mention the Info lines briefly, and say why a NotApplicable line does not apply to this company.
+            5. Explain and describe; never say what the person should buy, sell or do with their money, and give no target price. The checks are information computed with fixed rules, not a recommendation: say so once. Quote the figures with their dates and sources; do not recompute them.
+            6. Write for someone without financial training: plain words, short sentences, explain any term you need. Answer in the person's language. Do not save anything: this explanation stays in the conversation.
             """;
     }
 }

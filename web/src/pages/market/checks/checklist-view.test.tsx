@@ -1,6 +1,13 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CheckLine, InitialScreen, InstrumentChecks, ScreenLine } from '@/hooks/data/market';
+import type {
+  CheckLine,
+  InitialScreen,
+  InstrumentAnalysis,
+  InstrumentChecks,
+  SavedAnalysis,
+  ScreenLine
+} from '@/hooks/data/market';
 import { ChecksBlock } from '@/pages/market/blocks/checks-block';
 import { mockApi, renderAt } from '@/test/render';
 
@@ -115,6 +122,28 @@ const checks = (over: Partial<InstrumentChecks> = {}): InstrumentChecks => ({
   ...over
 });
 
+const analysisPath = '/api/market/instruments/US0000000001/analysis';
+
+const analysisOf = (sections: SavedAnalysis['sections'], over: Partial<SavedAnalysis> = {}): InstrumentAnalysis => ({
+  key: 'US0000000001',
+  analysis: {
+    version: 1,
+    schemaVersion: 2,
+    language: 'en',
+    sections,
+    context: {},
+    assetClass: 'stock',
+    savedBy: 'Alex',
+    client: 'claude.ai',
+    origin: 'Mcp',
+    createdAt: '2026-12-12T10:00:00Z',
+    outOfDate: false,
+    outOfDateReason: null,
+    ...over
+  },
+  versions: [{ version: 1, createdAt: '2026-12-12T10:00:00Z', savedBy: 'Alex', client: 'claude.ai', outOfDate: false }]
+});
+
 const path = '/api/market/instruments/US0000000001/checks';
 const render = () =>
   renderAt(
@@ -212,6 +241,81 @@ describe('the long-term checklist tab', () => {
     expect(view.querySelector('[data-item="moat"]')).toHaveTextContent('Not analysed yet.');
     expect(view.querySelector('[data-item="revenue"]')).not.toHaveTextContent('Claude’s part');
     expect(screen.getAllByDisplayValue('Analyze Acme Corp (US0000000001) with Mottainai')).toHaveLength(1);
+  });
+
+  it('shows Claude’s answers to the questions only reading can answer, with their marks and where they come from, and no instruction to copy', async () => {
+    mockApi({
+      [path]: checks(),
+      [analysisPath]: analysisOf({
+        summary: 's',
+        performanceAndRisk: 'p',
+        whatToWatch: 'w',
+        businessModel: 'It sells **software** to banks.',
+        moat: 'Switching costs are high.',
+        moatMark: 'evidence',
+        risks: 'Customer concentration (item 1A, filed 2026-02-20).',
+        risksMark: 'concern'
+      })
+    });
+    render();
+    const view = await openChecklist();
+
+    await within(view.querySelector('[data-item="moat"]') as HTMLElement).findByText('Claude finds signs of it');
+    expect(view.querySelector('[data-item="moat"]')).toHaveTextContent('Switching costs are high.');
+    expect(view.querySelector('[data-item="risks"]')).toHaveTextContent('Claude sees a concern');
+    expect(view.querySelector('[data-item="risks"]')).toHaveTextContent('item 1A, filed 2026-02-20');
+    // A text without a mark still shows; a question Claude did not answer says so.
+    expect(view.querySelector('[data-item="business-model"]')).toHaveTextContent('software');
+    expect(view.querySelector('[data-item="runway"]')).toHaveTextContent('Not analysed yet.');
+    expect(view).toHaveTextContent('Claude’s part comes from the analysis saved on');
+    expect(screen.queryByLabelText('Instruction to ask Claude')).not.toBeInTheDocument();
+    // The questions only the person can answer are still theirs, whatever Claude wrote.
+    expect(view.querySelector('[data-item="ten-years"]')).toHaveTextContent('nothing is stored about it');
+  });
+
+  it('renders Claude’s text as plain text, never as HTML', async () => {
+    mockApi({
+      [path]: checks(),
+      [analysisPath]: analysisOf({
+        summary: 's',
+        performanceAndRisk: 'p',
+        whatToWatch: 'w',
+        moat: '<img src=x onerror=alert(1)> Strong.'
+      })
+    });
+    render();
+    const view = await openChecklist();
+
+    await within(view.querySelector('[data-item="moat"]') as HTMLElement).findByText(/Strong\./);
+    expect(view.querySelector('img')).toBeNull();
+  });
+
+  it('an analysis saved before the checklist says nothing to it, and the instruction to ask Claude stays', async () => {
+    mockApi({
+      [path]: checks(),
+      [analysisPath]: analysisOf({ summary: 's', performanceAndRisk: 'p', whatToWatch: 'w' }, { schemaVersion: 1 })
+    });
+    render();
+    const view = await openChecklist();
+
+    expect(await screen.findByLabelText('Instruction to ask Claude')).toBeInTheDocument();
+    expect(view.querySelector('[data-item="moat"]')).toHaveTextContent('Not analysed yet.');
+    expect(view).not.toHaveTextContent('comes from the analysis saved on');
+  });
+
+  it('says the analysis Claude’s part comes from is old', async () => {
+    mockApi({
+      [path]: checks(),
+      [analysisPath]: analysisOf(
+        { summary: 's', performanceAndRisk: 'p', whatToWatch: 'w', moat: 'Strong.' },
+        { outOfDate: true, outOfDateReason: 'age' }
+      )
+    });
+    render();
+    const view = await openChecklist();
+
+    await within(view.querySelector('[data-item="moat"]') as HTMLElement).findByText('Strong.');
+    expect(view).toHaveTextContent('more than 90 days old');
   });
 
   it('says the screen has not been computed when the server has none', async () => {

@@ -114,7 +114,7 @@ public class McpToolCatalogueTests
                      "invalid-rule", "duplicate-name", "node-protected", "cycle", "invalid-card", "card-not-found", "card-limit",
                      "market-access-needed", "investment-write-needed", "unknown-prompt", "instrument-not-found", "invalid-range", "intraday-not-available", "invalid-basis", "invalid-currency",
                      "invalid-type", "not-a-company", "invalid-page", "invalid-simulation", "no-history", "analysis-not-found", "analysis-invalid-sections", "analysis-invalid-language", "analysis-unknown-field",
-                     "analysis-verdict-field", "analysis-section-missing", "analysis-section-invalid", "analysis-section-too-long", "analysis-too-large", "analysis-save-conflict",
+                     "analysis-verdict-field", "analysis-section-missing", "analysis-section-invalid", "analysis-section-too-long", "analysis-mark-invalid", "analysis-mark-without-text", "analysis-too-large", "analysis-save-conflict",
                      "invalid-scope", "no-funnel-run", "run-not-found", "not-evaluated", "no-filing", "section-not-found", "invalid-part", "invalid-query", "checks-not-available",
                  })
         {

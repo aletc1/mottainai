@@ -5,13 +5,15 @@ using System.Text.RegularExpressions;
 namespace Mottainai.Web.Domain.Investment;
 
 /// <summary>
-/// The fixed shape of a saved analysis, schema version 1. Five text sections with a length each; nothing else is accepted, and in particular nothing that reads as a verdict
-/// (no buy or sell, target price or portfolio split): the app describes, the person decides (docs/decisions/0018). Pure: no I/O, so the rules are unit-tested alone.
-/// INV-9 will add the "tarjeta 8" questions and annual-report risks as schema version 2.
+/// The fixed shape of a saved analysis. Version 1 has five text sections with a length each; version 2 (INV-7b) adds the five questions of the long-term checklist that only reading
+/// can answer (how it makes money, lasting advantages, room to grow, how capital is used, risks), each with an optional mark. Version 2 is a superset: everything valid in version 1 is
+/// valid in version 2, and rows saved as version 1 keep reading as they are. Every section is a plain string, a mark included. Nothing else is accepted, and in particular nothing that reads
+/// as a verdict (no buy or sell, target price or portfolio split): the app describes, the person decides (docs/decisions/0018). Pure: no I/O, so the rules are unit-tested alone.
+/// INV-9 keeps the weekly comment, the comparison and the "out of date" rules.
 /// </summary>
 public static partial class AnalysisSchema
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     /// <summary>The most versions kept per asset and family; saving one more removes the oldest.</summary>
     public const int MaxVersionsPerAsset = 20;
@@ -19,7 +21,11 @@ public static partial class AnalysisSchema
     /// <summary>UTF-8 bytes of all the sections together.</summary>
     public const int MaxTotalBytes = 16 * 1024;
 
-    public sealed record Section(string Name, bool Required, int MaxLength);
+    /// <summary>What a mark may say about a question: the sources show signs of it, show a concern, or do not settle it. It describes what was read for that question, never the asset.</summary>
+    public static readonly IReadOnlyList<string> Marks = ["evidence", "concern", "unclear"];
+
+    /// <summary>A section. <c>MarkOf</c> names the text section this one is the mark of: its value must be one of <see cref="Marks"/> and it is only accepted together with that text.</summary>
+    public sealed record Section(string Name, bool Required, int MaxLength, string? MarkOf = null);
 
     public static readonly IReadOnlyList<Section> Sections =
     [
@@ -28,6 +34,17 @@ public static partial class AnalysisSchema
         new("income", false, 600),
         new("whatToWatch", true, 1_200),
         new("openQuestions", false, 800),
+        // Version 2 (INV-7b): the questions of the long-term checklist that only reading can answer.
+        new("businessModel", false, 800),
+        new("businessModelMark", false, 40, "businessModel"),
+        new("moat", false, 800),
+        new("moatMark", false, 40, "moat"),
+        new("growthRunway", false, 800),
+        new("growthRunwayMark", false, 40, "growthRunway"),
+        new("capitalAllocation", false, 800),
+        new("capitalAllocationMark", false, 40, "capitalAllocation"),
+        new("risks", false, 1_200),
+        new("risksMark", false, 40, "risks"),
     ];
 
     /// <summary>A field name containing one of these reads as advice about what to do with money. Only unknown fields are checked, so a known section never trips it.</summary>
@@ -78,6 +95,16 @@ public static partial class AnalysisSchema
                 return AnalysisValidation.Fail("analysis-section-too-long", section.Name);
             }
 
+            // A mark is one of three words, written in any case.
+            if (section.MarkOf is not null)
+            {
+                text = text.ToLowerInvariant();
+                if (!Marks.Contains(text))
+                {
+                    return AnalysisValidation.Fail("analysis-mark-invalid", section.Name);
+                }
+            }
+
             if (text.Length > 0)
             {
                 given[section.Name] = text;
@@ -87,6 +114,12 @@ public static partial class AnalysisSchema
         foreach (var section in Sections.Where(s => s.Required && !given.ContainsKey(s.Name)))
         {
             return AnalysisValidation.Fail("analysis-section-missing", section.Name);
+        }
+
+        // A mark says what was read for a question: it has no place without the text that says it.
+        foreach (var section in Sections.Where(s => s.MarkOf is not null && given.ContainsKey(s.Name) && !given.ContainsKey(s.MarkOf)))
+        {
+            return AnalysisValidation.Fail("analysis-mark-without-text", section.Name);
         }
 
         if (given.Values.Sum(v => Encoding.UTF8.GetByteCount(v)) > MaxTotalBytes)

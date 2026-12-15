@@ -5,18 +5,20 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+  useInstrumentAnalysis,
   useInstrumentChecks,
   type CheckLevel,
   type CheckLine,
   type CheckQuestion,
   type PageBlock
 } from '@/hooks/data/market';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatDay } from '@/lib/format';
 import { useT } from '@/lib/i18n/use-t';
 import { formatRatio } from '@/lib/market';
 import { buildFacts, buildOrderFacts, type CheckFacts } from '@/pages/market/checks/check-facts';
 import { CheckLevelMark } from '@/pages/market/checks/check-level';
 import { ChecklistView } from '@/pages/market/checks/checklist-view';
+import { claudeItemsOf } from '@/pages/market/checks/claude-items';
 import { BlockCard } from '@/pages/market/blocks/block-card';
 
 const QUESTIONS: CheckQuestion[] = ['expensive', 'business', 'growth', 'debt', 'risk', 'data'];
@@ -88,6 +90,8 @@ export function ChecksBlock({
   const t = useT();
   const c = t.market.checks;
   const query = useInstrumentChecks(instrumentKey, true);
+  // The family's latest saved analysis answers the questions of the checklist that only reading can answer (the page's own analysis block asks for the same).
+  const analysis = useInstrumentAnalysis(instrumentKey, null).data?.analysis ?? null;
   const [showAll, setShowAll] = useState(false);
   const data = query.data;
 
@@ -253,6 +257,8 @@ export function ChecksBlock({
             data={data}
             reference={reference ?? instrumentKey}
             lineText={(line) => text(line, facts(line))}
+            claude={claudeItemsOf(analysis?.sections)}
+            claudeFrom={analysis ? { date: formatDay(analysis.createdAt), outOfDate: analysis.outOfDate } : undefined}
           />
         </TabsContent>
       </Tabs>

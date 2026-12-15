@@ -107,6 +107,8 @@ export const checklist = {
     title: 'The thirteen questions',
     intro: 'Each question lists the checks that answer it, with their marks. A question has no mark of its own.',
     forYou: 'This one is for you to answer: nothing is stored about it.',
+    claudeFrom: (date: string) => `Claude’s part comes from the analysis saved on ${date}.`,
+    claudeOld: 'That analysis is more than 90 days old: ask Claude to update it.',
     claudePart: 'Claude’s part',
     notAnalysed: 'Not analysed yet.',
     askClaude: 'Not analysed yet. Ask Claude, which can read the report:',

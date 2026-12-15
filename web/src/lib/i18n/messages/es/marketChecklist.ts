@@ -104,6 +104,8 @@ export const checklist: Messages['market']['checks']['checklist'] = {
     intro:
       'Cada pregunta enumera las comprobaciones que la responden, con sus marcas. Una pregunta no tiene marca propia.',
     forYou: 'Esta es para que la respondas tú: no se guarda nada sobre ella.',
+    claudeFrom: (date) => `La parte de Claude sale del análisis guardado el ${date}.`,
+    claudeOld: 'Ese análisis tiene más de 90 días: pídele a Claude que lo actualice.',
     claudePart: 'La parte de Claude',
     notAnalysed: 'Aún no analizada.',
     askClaude: 'Aún no analizada. Pídeselo a Claude, que puede leer el informe:',

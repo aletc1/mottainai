@@ -344,7 +344,24 @@ export function useSimulation(
   })[0];
 }
 
-export type AnalysisSection = 'summary' | 'performanceAndRisk' | 'income' | 'whatToWatch' | 'openQuestions';
+/** What a mark says about a question of the checklist: the sources show signs of it, show a concern, or do not settle it. It describes what was read, never the asset. */
+export type AnalysisMark = 'evidence' | 'concern' | 'unclear';
+
+/** The text sections of an analysis. The last five (schema version 2) answer questions of the long-term checklist and may each carry a mark in `<name>Mark`. */
+export type AnalysisTextSection =
+  | 'summary'
+  | 'performanceAndRisk'
+  | 'income'
+  | 'whatToWatch'
+  | 'openQuestions'
+  | 'businessModel'
+  | 'moat'
+  | 'growthRunway'
+  | 'capitalAllocation'
+  | 'risks';
+
+export type AnalysisSection =
+  AnalysisTextSection | `${'businessModel' | 'moat' | 'growthRunway' | 'capitalAllocation' | 'risks'}Mark`;
 
 /** What the app stamped when the analysis was saved (never written by Claude): the dates of the data it saw. */
 export interface AnalysisContext {
