@@ -112,7 +112,10 @@ public static class McpFunnelMapper
     private static FocusStandingDto Standing(FocusItemDto i, string scope) =>
         i.InRegion is { InFocus: true } && scope.StartsWith("region:", StringComparison.Ordinal) && !scope.Contains(',', StringComparison.Ordinal) ? i.InRegion : i.Global;
 
-    public static object FocusList(FocusListDto l) => new
+    /// <summary>The page of a list in the app, so Claude can point the person to it: the scope and the run (a week) are in the address, as the page reads them.</summary>
+    public static string FocusLink(McpUrls urls, string scope, Guid run) => $"{urls.Origin}/market/focus?scope={Uri.EscapeDataString(scope)}&run={run}";
+
+    public static object FocusList(FocusListDto l, McpUrls urls) => new
     {
         run = Run(l.Run),
         scope = l.Scope,
@@ -127,10 +130,11 @@ public static class McpFunnelMapper
             Standing(i, l.Scope).ConsecutiveRuns,
             Standing(i, l.Scope).TimesEntered,
         }),
+        appLink = FocusLink(urls, l.Scope, l.Run.Id),
         note = McpNotes.Funnel,
     };
 
-    public static object FocusChanges(FocusChangesDto c) => new
+    public static object FocusChanges(FocusChangesDto c, McpUrls urls) => new
     {
         run = Run(c.Run),
         previousRun = c.Previous is null ? null : Run(c.Previous),
@@ -138,6 +142,7 @@ public static class McpFunnelMapper
         columns = new[] { "change", "key", "name", "previousRank", "newRank", "stoppedAtStage", "reason", "detail" },
         movements = c.Movements.Select(m => new object?[] { m.Change, m.Key, m.Name, m.PreviousRank, m.NewRank, m.NewStage, m.Reason, m.Detail }),
         reasons = "Score: its score changed (or others' did; detail sector-cap when the cap per sector pushed it out). Filter: it fails the rule in detail. Data: a figure the rule needs is missing. Params: the screen's parameters changed since the last run, and the detail has the original reason.",
+        appLink = FocusLink(urls, c.Scope, c.Run.Id),
         note = McpNotes.Funnel,
     };
 

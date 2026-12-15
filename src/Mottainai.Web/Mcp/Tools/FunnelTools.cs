@@ -38,7 +38,7 @@ public sealed class FunnelTools(IMediator mediator, McpUrls urls)
         [Description(ScopeHelp)] string? scope = null,
         [Description("A run id from an earlier answer. Omit for the latest.")] string? run = null,
         CancellationToken cancellationToken = default) =>
-        McpFunnelMapper.FocusList((await mediator.Send(new GetFocusList(scope, ParseRun(run)), cancellationToken)).Unwrap());
+        McpFunnelMapper.FocusList((await mediator.Send(new GetFocusList(scope, ParseRun(run)), cancellationToken)).Unwrap(), urls);
 
     [McpServerTool(Name = "get_focus_changes", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
     [McpAccess(McpAccess.MarketRead)]
@@ -47,7 +47,7 @@ public sealed class FunnelTools(IMediator mediator, McpUrls urls)
         [Description(ScopeHelp)] string? scope = null,
         [Description("A run id from an earlier answer. Omit for the latest.")] string? run = null,
         CancellationToken cancellationToken = default) =>
-        McpFunnelMapper.FocusChanges((await mediator.Send(new GetFocusChanges(scope, ParseRun(run)), cancellationToken)).Unwrap());
+        McpFunnelMapper.FocusChanges((await mediator.Send(new GetFocusChanges(scope, ParseRun(run)), cancellationToken)).Unwrap(), urls);
 
     [McpServerTool(Name = "compare_with_sector", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
     [McpAccess(McpAccess.MarketRead)]
