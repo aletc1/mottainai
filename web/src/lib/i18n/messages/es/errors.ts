@@ -25,6 +25,18 @@ export const errors: Messages['errors'] = {
   'rate-limited': 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.',
   'invalid-family': 'Revisa el nombre de la familia.',
   forbidden: 'No tienes permiso para hacer eso.',
+  // Imported cards
+  'debit-card-file':
+    'Es una tarjeta de débito. Sus compras ya están una a una en tu cuenta, así que importarlas las contaría dos veces.',
+  'unknown-card-file':
+    'No es un extracto de tarjeta que la aplicación sepa leer (exportación de tarjeta de CaixaBank, hasta 1 MB).',
+  'unknown-card-status':
+    'El fichero tiene movimientos en un estado que la aplicación todavía no conoce, así que no se ha importado nada.',
+  'empty-card-file': 'El fichero no tiene movimientos.',
+  'invalid-card-account':
+    'Revisa el nombre de la tarjeta y el texto de su recibo. La cuenta que lo paga debe ser en euros.',
+  'invalid-card-dates': 'Las compras deben empezar antes o el mismo día del primer recibo que deja de contar.',
+  'card-account-not-found': 'Esa tarjeta ya no existe.',
   // Connectors
   'invalid-connector': 'Revisa el nombre y la capacidad del conector.',
   'invalid-application-id': 'Eso no parece un identificador de aplicación de Enable Banking.',

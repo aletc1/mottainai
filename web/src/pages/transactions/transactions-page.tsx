@@ -361,10 +361,11 @@ export function TransactionsPage() {
                   <span className={`block truncate text-xs ${tx.categoryPath ? '' : 'text-muted-foreground'}`}>
                     {tx.categoryPath ?? t.transactions.uncategorised}
                   </span>
-                  {(tx.status !== 'Booked' || tx.missingFromSource) && (
+                  {(tx.status !== 'Booked' || tx.missingFromSource || tx.cardAccountId) && (
                     <span className="flex gap-1 pt-0.5">
                       {tx.status !== 'Booked' && <Badge variant="outline">{t.transactions.status[tx.status]}</Badge>}
                       {tx.missingFromSource && <Badge variant="destructive">{t.transactions.review}</Badge>}
+                      {tx.cardAccountId && <Badge variant="outline">{t.cards.billed}</Badge>}
                     </span>
                   )}
                 </button>
@@ -440,6 +441,7 @@ export function TransactionsPage() {
                     <td className="space-x-1 py-2 whitespace-nowrap">
                       {tx.status !== 'Booked' && <Badge variant="outline">{t.transactions.status[tx.status]}</Badge>}
                       {tx.missingFromSource && <Badge variant="destructive">{t.transactions.review}</Badge>}
+                      {tx.cardAccountId && <Badge variant="outline">{t.cards.billed}</Badge>}
                     </td>
                   </tr>
                 ))}

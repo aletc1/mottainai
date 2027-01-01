@@ -22,6 +22,9 @@ export interface Transaction {
   /** A person decided: rules never change the category or the type of this movement. */
   manualLocked: boolean;
   ruleId: string | null;
+  /** Set on a bank charge that pays an imported card's bill: it is in no total. */
+  cardAccountId?: string | null;
+  cardName?: string | null;
   tags: { id: string; path: string; source: 'Manual' | 'Rule' | 'System' }[];
 }
 

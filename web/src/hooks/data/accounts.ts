@@ -24,7 +24,8 @@ export interface BankAccount {
   kind: AccountKind;
   isActive: boolean;
   holders: Holder[];
-  connectionId: string;
+  /** Null for a card imported from files, whose status is `Imported`. */
+  connectionId: string | null;
   bankName: string;
   connectionStatus: string;
   connectionOwnerName: string | null;

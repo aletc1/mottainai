@@ -183,7 +183,9 @@ export function TransactionDrawer({ id, onClose }: { id: string; onClose: () => 
                 {t.transactions.status[tx.status] ?? tx.status}
               </Badge>
               {tx.missingFromSource && <Badge variant="destructive">{t.transactions.review}</Badge>}
+              {tx.cardAccountId && <Badge variant="outline">{t.cards.billed}</Badge>}
             </div>
+            {tx.cardAccountId && <p className="text-sm text-muted-foreground">{t.cards.billedTo(tx.cardName ?? '')}</p>}
             {tx.status === 'Superseded' && <p className="text-sm text-muted-foreground">{d.superseded}</p>}
             {tx.status === 'Cancelled' && <p className="text-sm text-muted-foreground">{d.cancelled}</p>}
             {tx.missingFromSource && <p className="text-sm text-muted-foreground">{d.missing}</p>}

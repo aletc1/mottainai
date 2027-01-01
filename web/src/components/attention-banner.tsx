@@ -23,6 +23,14 @@ function describe(item: AttentionItem, t: Messages): { title: string; to: string
         to: `/banks/${item.connectionId}`,
         action: a.failingAction
       };
+    case 'card':
+      return {
+        title: (item.code === 'no-detail' ? t.cards.attention.noDetail : t.cards.attention.differs)(
+          item.aspspName ?? ''
+        ),
+        to: `/cards/${item.accountId}`,
+        action: t.cards.attention.action
+      };
     case 'review':
       return { title: a.review(item.count ?? 0), to: '/transactions?flag=missing', action: a.reviewAction };
   }
@@ -40,7 +48,7 @@ export function AttentionBanner() {
         const { title, to, action } = describe(item, t);
         return (
           <Alert
-            key={`${item.kind}-${item.connectionId ?? 'all'}`}
+            key={`${item.kind}-${item.connectionId ?? item.accountId ?? 'all'}`}
             variant={item.severity === 'urgent' ? 'destructive' : 'default'}
           >
             <AlertTriangle />
