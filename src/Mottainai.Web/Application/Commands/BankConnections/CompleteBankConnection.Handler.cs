@@ -165,7 +165,7 @@ public sealed class CompleteBankConnectionHandler(
         var keyed = session.Accounts.Select(a => (Ref: a, Key: a.IdentificationHash ?? "uid:" + a.Uid)).ToList();
         var keys = keyed.Select(a => a.Key).ToList();
         var known = await db.BankAccounts.Where(a => keys.Contains(a.EbIdentificationHash)).ToListAsync(cancellationToken);
-        var sourceIds = known.Select(a => a.BankConnectionId).Distinct().ToList();
+        var sourceIds = known.Select(a => a.BankConnectionId).OfType<Guid>().Distinct().ToList();
         var sources = await db.BankConnections.Where(c => sourceIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
         var links = await db.BankConnectionAccounts.Where(l => l.BankConnectionId == connection.Id).ToListAsync(cancellationToken);
 
@@ -199,7 +199,7 @@ public sealed class CompleteBankConnectionHandler(
                 db.BankAccountHolders.Add(new BankAccountHolder { TenantId = tenantId, BankAccountId = account.Id, UserId = userId, Share = 1m });
                 known.Add(account);
             }
-            else if (account.BankConnectionId == connection.Id || !(sources.GetValueOrDefault(account.BankConnectionId)?.IsUsableAt(now) ?? false))
+            else if (account.BankConnectionId == connection.Id || !(account.BankConnectionId is { } sourceId && (sources.GetValueOrDefault(sourceId)?.IsUsableAt(now) ?? false)))
             {
                 // This connection is (or becomes) the one that imports the account: it was its own, or the previous source can no longer import.
                 account.BankConnectionId = connection.Id;

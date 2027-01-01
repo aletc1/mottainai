@@ -1,6 +1,8 @@
 using Azure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Mottainai.Web.Application.Cards;
+using Mottainai.Web.Infrastructure.Cards;
 using Mottainai.Web.Application;
 using Mottainai.Web.Application.Abstractions;
 using Mottainai.Web.Application.Classification;
@@ -50,6 +52,7 @@ public static class InfrastructureHostBuilderExtensions
     {
         builder.Services.AddOptions<ClassificationOptions>().Bind(builder.Configuration.GetSection(ClassificationOptions.SectionName));
         builder.Services.AddSingleton<IClassificationSettings, ClassificationSettings>();
+        builder.Services.AddSingleton<ICardStatementReader, ExcelCardStatementReader>();
 
         return builder;
     }

@@ -123,7 +123,7 @@ public static class TransactionFilterApplier
         if (resolved.NatureIds is { } natureIds)
         {
             // Transfers between the family's own accounts are not spending, whatever their category (the split's TotalsQuery leaves them out too).
-            query = query.Where(t => t.MovementType != MovementType.InternalTransfer);
+            query = query.Where(t => t.MovementType != MovementType.InternalTransfer && t.CardAccountId == null);
             if (resolved.NatureUncategorisedIds is { } natureUncategorised)
             {
                 // The unassigned part: categories with no nature, and the uncategorised debits.

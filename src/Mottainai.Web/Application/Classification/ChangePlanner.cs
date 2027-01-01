@@ -58,7 +58,7 @@ public sealed class ChangePlanner(IAppDbContext db, ClassificationLoader loader,
             foreach (var row in chunk)
             {
                 var after = Evaluate(plan, row, runtime.Rules, runtime.Context);
-                if (row.Booked && TransferPairing.CanBeALeg(after))
+                if (row.Booked && row.Pairable && TransferPairing.CanBeALeg(after))
                 {
                     legs.Add(Leg(row, after));
                 }
@@ -85,7 +85,7 @@ public sealed class ChangePlanner(IAppDbContext db, ClassificationLoader loader,
                 {
                     plan.Scanned++;
                     var after = Evaluate(plan, row, runtime.Rules, runtime.Context);
-                    if (row.Booked && TransferPairing.CanBeALeg(after))
+                    if (row.Booked && row.Pairable && TransferPairing.CanBeALeg(after))
                     {
                         legs.Add(Leg(row, after));
                     }
@@ -199,7 +199,7 @@ public sealed class ChangePlanner(IAppDbContext db, ClassificationLoader loader,
         var legs = new List<TransferPairing.Leg>(batch);
         await foreach (var chunk in scanner.ScanAsync(others, cancellationToken))
         {
-            legs.AddRange(chunk.Where(r => r.Booked && TransferPairing.CanBeALeg(r.State)).Select(r => Leg(r, r.State)));
+            legs.AddRange(chunk.Where(r => r.Booked && r.Pairable && TransferPairing.CanBeALeg(r.State)).Select(r => Leg(r, r.State)));
         }
 
         PairTransfers(plan, legs, involving: batch.Select(l => l.Id).ToHashSet());

@@ -82,7 +82,7 @@ public sealed class ListTransactionsHandler(IAppDbContext db) : IRequestHandler<
         };
         var rows = await ordered.ThenBy(t => t.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
 
-        var accountIds = rows.Select(r => r.BankAccountId).Distinct().ToList();
+        var accountIds = rows.Select(r => r.BankAccountId).Concat(rows.Select(r => r.CardAccountId).OfType<Guid>()).Distinct().ToList();
         var names = (await db.BankAccounts.Where(a => accountIds.Contains(a.Id)).ToListAsync(cancellationToken)).ToDictionary(a => a.Id, AccountName);
 
         var categories = await TreeStore.LoadAsync(db, TreeKind.Category, cancellationToken);
@@ -90,16 +90,16 @@ public sealed class ListTransactionsHandler(IAppDbContext db) : IRequestHandler<
         var rowIds = rows.Select(r => r.Id).ToList();
         var tagRows = (await db.TransactionTags.Where(tt => rowIds.Contains(tt.TransactionId)).ToListAsync(cancellationToken)).ToLookup(tt => tt.TransactionId);
 
-        var items = rows.Select(r => ToDto(r, names.GetValueOrDefault(r.BankAccountId) ?? "", categories, tags, tagRows[r.Id])).ToList();
+        var items = rows.Select(r => ToDto(r, names.GetValueOrDefault(r.BankAccountId) ?? "", categories, tags, tagRows[r.Id], r.CardAccountId is { } card ? names.GetValueOrDefault(card) : null)).ToList();
 
         return Result.Ok(new TransactionPageDto(items, total, page, pageSize));
     }
 
     public static string AccountName(BankAccount account) => account.DisplayName ?? account.Name ?? account.Product ?? account.IbanMasked?.Value ?? "";
 
-    public static TransactionDto ToDto(Transaction t, string accountName, TreeIndex categories, TreeIndex tags, IEnumerable<TransactionTag> tagRows) =>
+    public static TransactionDto ToDto(Transaction t, string accountName, TreeIndex categories, TreeIndex tags, IEnumerable<TransactionTag> tagRows, string? cardName = null) =>
         new(t.Id, t.BankAccountId, accountName, t.BookingDate, t.ValueDate, t.Amount.Amount, t.Amount.Currency.Code, t.Status.ToString(), t.CounterpartyName, t.Description, t.MissingFromSourceAt != null,
             t.CategoryId, t.CategoryId is { } category && categories.Find(category) is not null ? categories.DisplayPath(category) : null, t.MovementType.ToString(), t.ClassificationSource?.ToString(),
             t.ManualLocked, t.RuleId,
-            [.. tagRows.Where(tt => tags.Find(tt.TagId) is not null).Select(tt => new TransactionTagDto(tt.TagId, tags.DisplayPath(tt.TagId), tt.Source.ToString())).OrderBy(x => x.Path, StringComparer.Ordinal)]);
+            [.. tagRows.Where(tt => tags.Find(tt.TagId) is not null).Select(tt => new TransactionTagDto(tt.TagId, tags.DisplayPath(tt.TagId), tt.Source.ToString())).OrderBy(x => x.Path, StringComparer.Ordinal)], t.CardAccountId, cardName);
 }

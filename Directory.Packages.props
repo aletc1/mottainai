@@ -28,6 +28,7 @@
 
   <ItemGroup Label="Web">
     <PackageVersion Include="DispatchR.Mediator" Version="2.3.1" />
+    <PackageVersion Include="ExcelDataReader" Version="3.9.0" />
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
     <PackageVersion Include="OpenIddict.Server.AspNetCore" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Validation.AspNetCore" Version="7.10.1" />

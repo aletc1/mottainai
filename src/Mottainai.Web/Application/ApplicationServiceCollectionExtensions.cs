@@ -1,5 +1,6 @@
 using DispatchR.Extensions;
 using Mottainai.Web.Application.Banking.Import;
+using Mottainai.Web.Application.Cards;
 using Mottainai.Web.Application.Classification;
 using Mottainai.Web.Application.Banking.Sync;
 using Mottainai.Web.Application.Commands.BankConnections;
@@ -24,6 +25,10 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IPostSyncPipeline, PostSyncPipeline>();
         services.AddScoped<IPostSyncStep, MovementTypeStep>();
         services.AddScoped<IPostSyncStep, ClassificationStep>();
+        services.AddScoped<IPostSyncStep, CardSettlementStep>();
+
+        // Imported credit cards (docs/credit-cards.md).
+        services.AddScoped<CardChargeLinker>();
 
         // Classification (S8): the services every entry point (the SPA, S9's MCP server and the post-sync hook) shares.
         services.AddScoped<ClassificationLoader>();
