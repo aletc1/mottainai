@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/aletc1/mottainai/compare/v0.9.0...v0.10.0) (2027-01-01)
+
+
+### Funcionalidades
+
+* **tarjetas:** importar los movimientos de las tarjetas de crédito ([#81](https://github.com/aletc1/mottainai/issues/81)) ([83e2f41](https://github.com/aletc1/mottainai/commit/83e2f418cc25dc92b8a4493995bf55765ed70a96))
+
 ## [0.9.0](https://github.com/aletc1/mottainai/compare/v0.8.0...v0.9.0) (2026-12-15)
 
 
