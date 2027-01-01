@@ -33,6 +33,12 @@ public static class CaixaBankStatementParser
                 continue;
             }
 
+            // A line of 0,00 (a card check, a waived fee) moves no money: skipped, it must not cost the rest of the file.
+            if (cells.Count >= Header.Length && cells[3] is 0d or 0m or 0)
+            {
+                continue;
+            }
+
             if (cells.Count < Header.Length || Date(cells[0]) is not { } date || string.IsNullOrWhiteSpace(Text(cells[1])) || Amount(cells[3]) is not { } amount)
             {
                 return Fail("unknown-card-file");
@@ -64,9 +70,9 @@ public static class CaixaBankStatementParser
     /// <summary>A numeric cell only: a text would have to be read with a guessed decimal separator.</summary>
     private static decimal? Amount(object? cell) => cell switch
     {
-        double value when double.IsFinite(value) && Math.Abs(value) < 10_000_000d && value != 0d => Math.Round((decimal)value, 2),
-        decimal value when value != 0m => Math.Round(value, 2),
-        int value when value != 0 => value,
+        double value when double.IsFinite(value) && Math.Abs(value) < 10_000_000d => Math.Round((decimal)value, 2),
+        decimal value => Math.Round(value, 2),
+        int value => value,
         _ => null,
     };
 }

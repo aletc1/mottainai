@@ -33,6 +33,8 @@ export const errors = {
   'empty-card-file': 'The file has no movements.',
   'invalid-card-account': 'Check the card name and the text of its bill. The account that pays it must be in euros.',
   'invalid-card-dates': 'Purchases must start on or before the first bill that stops counting.',
+  'card-text-in-use':
+    'Another card paid from that account already uses that bill text, or part of it. Each needs a text of its own.',
   'card-account-not-found': 'That card no longer exists.',
   // Connectors
   'invalid-connector': 'Check the connector name and capacity.',

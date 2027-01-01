@@ -23,6 +23,11 @@ public sealed class UpdateCardHandler(IAppDbContext db, CardChargeLinker linker,
             return Result.Fail(ErrorKind.NotFound, "card-account-not-found");
         }
 
+        if (await CardRules.TextTakenAsync(db, card.SettlementAccountId, request.SettlementText, card.Id, cancellationToken))
+        {
+            return Result.Fail(ErrorKind.Conflict, "card-text-in-use");
+        }
+
         card.DisplayName = request.Name.Trim();
         card.SettlementText = request.SettlementText.Trim();
         card.PurchasesFrom = request.PurchasesFrom;

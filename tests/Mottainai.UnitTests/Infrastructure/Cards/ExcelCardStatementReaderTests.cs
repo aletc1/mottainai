@@ -55,6 +55,14 @@ public class ExcelCardStatementReaderTests
         new ExcelCardStatementReader().Read(Fixture("encrypted-card.xlsx"), 100).ShouldBeNull();
 
     [Fact]
+    public void ADamagedWorkbook_IsNotRead_AndThrowsNothing() =>
+        new ExcelCardStatementReader().Read(Fixture("damaged-card.xlsx"), 100).ShouldBeNull();
+
+    [Fact]
+    public void ASheetWiderThanAStatement_IsNotRead() =>
+        new ExcelCardStatementReader().Read(Fixture("wide-card.xlsx"), 100).ShouldBeNull();
+
+    [Fact]
     public void WhatIsNotASpreadsheet_OrIsTooLong_IsNotRead()
     {
         var reader = new ExcelCardStatementReader();

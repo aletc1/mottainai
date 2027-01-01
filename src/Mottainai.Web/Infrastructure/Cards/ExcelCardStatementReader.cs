@@ -1,7 +1,6 @@
 using System.IO.Compression;
 using System.Text;
 using ExcelDataReader;
-using ExcelDataReader.Exceptions;
 using Mottainai.Web.Application.Cards;
 
 namespace Mottainai.Web.Infrastructure.Cards;
@@ -31,10 +30,16 @@ public sealed class ExcelCardStatementReader : ICardStatementReader
 
             using var stream = new MemoryStream(content, writable: false);
             using var reader = zip ? ExcelReaderFactory.CreateOpenXmlReader(stream) : ExcelReaderFactory.CreateBinaryReader(stream);
+            // The width is known when the sheet opens, and each row is allocated that wide: refused before the first one is read.
+            if (reader.FieldCount > MaxColumns)
+            {
+                return null;
+            }
+
             var rows = new List<IReadOnlyList<object?>>();
             while (reader.Read())
             {
-                if (rows.Count >= maxRows || reader.FieldCount > MaxColumns)
+                if (rows.Count >= maxRows)
                 {
                     return null;
                 }
@@ -45,7 +50,7 @@ public sealed class ExcelCardStatementReader : ICardStatementReader
             return rows;
         }
 #pragma warning disable CA1031 // A file a person chose: whatever the parser throws on bad bytes means "not a statement", and none of it may be logged.
-        catch (Exception exception) when (exception is ExcelReaderException or InvalidDataException or IOException or ArgumentException or IndexOutOfRangeException or NotSupportedException or OverflowException)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
             return null;

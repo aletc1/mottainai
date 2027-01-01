@@ -10,6 +10,7 @@ using Mottainai.Web.Application.Commands.Cards;
 using Mottainai.Web.Application.Commands.Dashboard;
 using Mottainai.Web.Application.Commands.Rules;
 using Mottainai.Web.Application.Common;
+using Mottainai.Web.Domain.Enums;
 
 namespace Mottainai.IntegrationTests.Cards;
 
@@ -161,6 +162,44 @@ public class CardImportTests(PostgresFixture postgres) : DashboardTestBase(postg
         again.New.ShouldBe(0);
         var description = await H.QueryAsync(db => db.Transactions.Where(t => t.BankAccountId == card).Select(t => t.Description).SingleAsync(Ct));
         description.ShouldNotBeNull().ShouldNotContain("450200051332");
+    }
+
+    [Fact]
+    public async Task ARefund_KeepsTheTypeRefund()
+    {
+        var card = await CreateCardAsync();
+
+        await ImportAsync(card, Statement("04/02/2026;SHOP A;-30"));
+
+        var row = await H.QueryAsync(db => db.Transactions.AsNoTracking().SingleAsync(t => t.BankAccountId == card, Ct));
+        row.MovementType.ShouldBe(MovementType.Refund);
+        row.CategoryId.ShouldBe(await CategoryIdAsync("refunds"));
+    }
+
+    [Fact]
+    public async Task ABillThatSyncs_IsNeverPairedWithAnUnrelatedCredit()
+    {
+        var card = await CreateCardAsync();
+        await BillAsync(70m, "2026-03-01");
+        await ImportAsync(card, February);
+        var other = await H.AddAccountAsync();
+        var credit = await H.AddTransactionAsync("FROM A FRIEND", 12m, "2026-03-20", account: other);
+        var bill = await BillAsync(12m, "2026-03-20");
+
+        await H.RunPostSyncAsync(null, bill);
+
+        (await H.TransactionAsync(credit)).MovementType.ShouldNotBe(MovementType.InternalTransfer);
+        (await LinkedChargesAsync()).ShouldContain(bill);
+    }
+
+    [Fact]
+    public async Task TwoCardsOfOneAccount_CannotShareABillText()
+    {
+        await CreateCardAsync();
+
+        var second = await H.AskAsync(m => m.Send(new CreateCard(H.AccountId, "Second", "Master"), Ct));
+
+        second.Code.ShouldBe("card-text-in-use");
     }
 
     [Fact]

@@ -28,6 +28,11 @@ public sealed class CreateCardHandler(IAppDbContext db, ICurrentUser current, Ti
             return Result.Fail<Guid>(ErrorKind.Invalid, "invalid-card-account");
         }
 
+        if (await CardRules.TextTakenAsync(db, payer.Id, request.SettlementText, exceptCardId: null, cancellationToken))
+        {
+            return Result.Fail<Guid>(ErrorKind.Conflict, "card-text-in-use");
+        }
+
         var card = new BankAccount
         {
             TenantId = payer.TenantId,

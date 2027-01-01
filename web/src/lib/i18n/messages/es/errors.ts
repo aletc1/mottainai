@@ -36,6 +36,8 @@ export const errors: Messages['errors'] = {
   'invalid-card-account':
     'Revisa el nombre de la tarjeta y el texto de su recibo. La cuenta que lo paga debe ser en euros.',
   'invalid-card-dates': 'Las compras deben empezar antes o el mismo día del primer recibo que deja de contar.',
+  'card-text-in-use':
+    'Otra tarjeta que paga esa cuenta ya usa ese texto del recibo, o parte de él. Cada una necesita el suyo.',
   'card-account-not-found': 'Esa tarjeta ya no existe.',
   // Connectors
   'invalid-connector': 'Revisa el nombre y la capacidad del conector.',

@@ -13,7 +13,7 @@ A `bank_accounts` row of kind `Card` with no bank connection (`bank_connection_i
 | Take purchases from | `purchases_from` | Earlier rows of a file are not imported: the bill that paid them still counts. |
 | Stop counting bills from | `charges_ignored_from` | Every matching charge from this date on stops counting, whether or not its statement was uploaded. |
 
-Holders and shares are copied from the paying account and can be edited. The kind cannot change. Only euro accounts can pay a card.
+Holders and shares are copied from the paying account and can be edited. Two cards paid from one account need bill texts of which neither contains the other. The kind cannot change. Only euro accounts can pay a card.
 
 ## 2. How a bill stops counting
 
@@ -25,10 +25,10 @@ Charges a later sync brings are linked by `CardSettlementStep`.
 ## 3. Statements
 
 CaixaBank card export (`.xls` or `.xlsx`, at most 1 MB and 5,000 rows): `Fecha | Establecimiento/concepto | Estado | Importe`, dates `dd/MM/yyyy`, purchases positive (the sign is flipped on
-import), euros. Only the state `Resto` is known; another one is refused, as is any other layout. A **debit** card export (Santander "DEBITO") is refused: its purchases are already in the account.
+import), euros. Lines of 0,00 are skipped. Only the state `Resto` is known; another one is refused, as is any other layout. A **debit** card export (Santander "DEBITO") is refused: its purchases are already in the account.
 No other bank's credit export is read yet (see [backlog.md](backlog.md)).
 
-The file is read in memory and discarded; an `.xlsx` that would expand past 20 MB, and an encrypted one, are refused. No card number or holder name is kept, and nothing of it is logged. The card number is not in a CaixaBank file, so the person picks the card; the preview
+The file is read in memory and discarded; an `.xlsx` that would expand past 20 MB, an encrypted one, and a sheet wider than 20 columns are refused. No card number or holder name is kept, and nothing of it is logged. The card number is not in a CaixaBank file, so the person picks the card; the preview
 warns when none of the card's bills adds up with the file, and when no charge of the paying account carries the card's text (the purchases would then count on top of the bill).
 
 Duplicates follow [0001](decisions/0001-transaction-deduplication.md): date, amount and concept are hashed and counted, so a file that overlaps an earlier one adds only what is new, and two

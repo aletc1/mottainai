@@ -24,8 +24,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<UnattendedBudget>();
         services.AddScoped<IPostSyncPipeline, PostSyncPipeline>();
         services.AddScoped<IPostSyncStep, MovementTypeStep>();
-        services.AddScoped<IPostSyncStep, ClassificationStep>();
+        // Before classification: a card's bill must be linked before transfers are paired, or it could take an unrelated credit with it.
         services.AddScoped<IPostSyncStep, CardSettlementStep>();
+        services.AddScoped<IPostSyncStep, ClassificationStep>();
 
         // Imported credit cards (docs/credit-cards.md).
         services.AddScoped<CardChargeLinker>();

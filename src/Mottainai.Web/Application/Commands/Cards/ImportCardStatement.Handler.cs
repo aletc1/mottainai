@@ -6,6 +6,7 @@ using Mottainai.Web.Application.Banking.Import;
 using Mottainai.Web.Application.Banking.Sync;
 using Mottainai.Web.Application.Cards;
 using Mottainai.Web.Application.Common;
+using Mottainai.Web.Application.Tenancy;
 using Mottainai.Web.Domain.Categories;
 using Mottainai.Web.Domain.Entities;
 using Mottainai.Web.Domain.Enums;
@@ -14,7 +15,8 @@ using Mottainai.Web.Domain.ValueObjects;
 namespace Mottainai.Web.Application.Commands.Cards;
 
 public sealed class ImportCardStatementHandler(
-    IAppDbContext db, ICardStatementReader reader, CardChargeLinker linker, IPostSyncPipeline postSync, ICurrentUser current, TimeProvider clock)
+    IAppDbContext db, ICardStatementReader reader, CardChargeLinker linker, IPostSyncPipeline postSync, IServiceScopeFactory scopes, TenantToday tenantToday, ICurrentUser current,
+    TimeProvider clock)
     : IRequestHandler<ImportCardStatement, ValueTask<Result<CardImportDto>>>
 {
     private const int MaxRows = 5000;
@@ -45,7 +47,7 @@ public sealed class ImportCardStatementHandler(
         var rows = parsed.Value!;
         var first = rows.Min(r => r.Date);
         var charges = await CardReconciliation.ChargesAsync(db, card, cancellationToken);
-        var (suggestedFrom, suggestedIgnored) = Suggest(charges, rows, clock);
+        var (suggestedFrom, suggestedIgnored) = Suggest(charges, rows, await tenantToday.GetAsync(cancellationToken));
         var ignoredFrom = request.ChargesIgnoredFrom ?? card.ChargesIgnoredFrom ?? suggestedIgnored;
         var purchasesFrom = request.PurchasesFrom ?? card.PurchasesFrom ?? (suggestedFrom <= ignoredFrom ? suggestedFrom : ignoredFrom);
         if (purchasesFrom > ignoredFrom)
@@ -97,9 +99,10 @@ public sealed class ImportCardStatementHandler(
         await db.SaveChangesAsync(cancellationToken);
 
         await linker.LinkAsync(card.SettlementAccountId, cancellationToken);
-        var added = plan.Insert.Select(t => t.Id).ToList();
-        await postSync.RunAsync(card.Id, added, syncRunId: null, cancellationToken);
-        await ClassifyRefundsAsync(card.Id, cancellationToken);
+        // Everything of the card nobody has classified, not only what this file added: an import that failed half-way is healed by the next.
+        var open = await db.Transactions.Where(t => t.BankAccountId == card.Id && t.ClassificationSource == null).Select(t => t.Id).ToListAsync(cancellationToken);
+        await postSync.RunAsync(card.Id, open, syncRunId: null, cancellationToken);
+        await SettleRefundsAsync(card.Id, cancellationToken);
 
         return Result.Ok(result);
     }
@@ -108,7 +111,7 @@ public sealed class ImportCardStatementHandler(
     /// From when the bills stop counting, and from when purchases are taken: the first bill the file explains and the first purchase of its cycle. With none explained, the first bill late enough to
     /// be paying the file's first purchase, or today when there is none yet.
     /// </summary>
-    private static (DateOnly PurchasesFrom, DateOnly ChargesIgnoredFrom) Suggest(IReadOnlyList<CardCharge> charges, IReadOnlyList<CardStatementRow> rows, TimeProvider clock)
+    private static (DateOnly PurchasesFrom, DateOnly ChargesIgnoredFrom) Suggest(IReadOnlyList<CardCharge> charges, IReadOnlyList<CardStatementRow> rows, DateOnly today)
     {
         var first = rows.Min(r => r.Date);
         var explained = BillingCycleMatcher.Match(charges, rows.Select(r => new CardPurchase(r.Date, r.Amount))).FirstOrDefault(c => c.Status == CycleStatus.Matched);
@@ -119,7 +122,7 @@ public sealed class ImportCardStatementHandler(
 
         var next = charges.Select(c => c.Date).Where(d => d >= first.AddDays(FirstBillDays)).Order().Cast<DateOnly?>().FirstOrDefault();
 
-        return (first, next ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime));
+        return (first, next ?? today);
     }
 
     /// <summary>Free text can carry an IBAN: masked before anything is hashed or stored, on every import, so the same row always hashes alike.</summary>
@@ -151,23 +154,28 @@ public sealed class ImportCardStatementHandler(
             EntryReference: null,
             TransactionId: null);
 
-    /// <summary>A credit no rule gave a category would count as income, so it goes to the refunds node, which any rule or person can still replace.</summary>
-    /// <remarks>Every open credit of the card, not only the new ones, so an import that failed half-way is healed by the next.</remarks>
-    private async Task ClassifyRefundsAsync(Guid cardId, CancellationToken cancellationToken)
+    /// <summary>
+    /// A credit on a card gives money back: it is a refund, never income. The post-sync steps type by the sign, so this runs after them, on a context of its own (this one still holds the rows as
+    /// they were inserted). One no rule gave a category goes to the refunds node, which any rule or person can still replace. What a person locked is left alone.
+    /// </summary>
+    private async Task SettleRefundsAsync(Guid cardId, CancellationToken cancellationToken)
     {
-        var refunds = await db.Categories.Where(c => c.Key == ProtectedCategories.Refunds).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(cancellationToken);
-        var open = await db.Transactions.Where(t => t.BankAccountId == cardId && t.Amount.Amount > 0 && t.CategoryId == null).Select(t => t.Id).ToListAsync(cancellationToken);
-        if (refunds is null || open.Count == 0)
+        await using var scope = scopes.CreateAsyncScope();
+        var fresh = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var refunds = await fresh.Categories.Where(c => c.Key == ProtectedCategories.Refunds).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(cancellationToken);
+        var credits = await fresh.Transactions
+            .Where(t => t.BankAccountId == cardId && t.Amount.Amount > 0 && !t.ManualLocked && (t.CategoryId == null || t.MovementType == MovementType.Income))
+            .ToListAsync(cancellationToken);
+        foreach (var row in credits)
         {
-            return;
+            row.MovementType = MovementType.Refund;
+            if (row.CategoryId is null && refunds is not null)
+            {
+                row.CategoryId = refunds;
+                row.ClassificationSource = ClassificationSource.System;
+            }
         }
 
-        foreach (var row in await db.Transactions.Where(t => open.Contains(t.Id)).ToListAsync(cancellationToken))
-        {
-            row.CategoryId = refunds;
-            row.ClassificationSource = ClassificationSource.System;
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
+        await fresh.SaveChangesAsync(cancellationToken);
     }
 }

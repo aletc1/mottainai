@@ -14,7 +14,7 @@ public class CaixaBankStatementParserTests
         Code(["01/02/2026", "Shop", "Pendiente", 1d]).ShouldBe("unknown-card-status");
         Code(["2026-02-01", "Shop", "Resto", 1d]).ShouldBe("unknown-card-file");
         Code(["01/02/2026", "Shop", "Resto", "1,50"]).ShouldBe("unknown-card-file");
-        Code(["01/02/2026", "Shop", "Resto", 0d]).ShouldBe("unknown-card-file");
+        Code(["01/02/2026", "Shop", "Resto", 0d]).ShouldBe("empty-card-file");
         Code().ShouldBe("empty-card-file");
         CaixaBankStatementParser.Parse([["Date", "Amount"]]).Code.ShouldBe("unknown-card-file");
         CaixaBankStatementParser.Parse([]).Code.ShouldBe("unknown-card-file");
