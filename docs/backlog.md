@@ -15,3 +15,9 @@ Things found while building a session that belong to a later one. Each entry say
 - Collapse the filters of the transactions page behind a "Filters" disclosure below 640 px; on a phone they take more than a screen.
 - A selector for which balance type (`CLBD`, `ITAV`) the accounts total uses; today it is the one balance the account shows.
 - The average could skip a month a person marks as unusual (a holiday, a one-off purchase).
+
+## Imported cards follow-ups
+
+- **Santander credit card statements.** The `LIQUIDACION DE LAS TARJETAS DE CREDITO …` charges need the credit card's own export; only a debit export has been seen, and it is refused. Add its parser once there is a sample.
+- Removing one imported file or movement (today only the whole card can be deleted), and removing movements when "purchases from" moves later.
+- A card whose paying account was deleted keeps its purchases and has no way to pick another account.

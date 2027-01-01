@@ -390,6 +390,16 @@ Details in [docs/dashboard.md](docs/dashboard.md) (metric definitions, views, en
 - **Languages (English and Spanish)**: every user-visible string, `aria-label`, `title` and `placeholder` goes through the dictionaries of `web/src/lib/i18n` (`useT()`; `es` is typed with `Messages`, so the build fails on a missing key; texts with numbers or plurals are functions). Never keep a text in a module-level constant. Family data (category, tag and account names, bank text) is not translated. Amounts and `dd/mm/yyyy` dates stay es-ES in both languages. The language is the person's stored choice, else the browser's, else English; auto-detection stores nothing, and the keys kept in `localStorage` are `mottainai.lang`, the market's currency choice and, since INV-8, the last list of "En el foco" the person loaded (`mottainai.market.focus.last`: public market data, never the family's analysis marks, removed on sign-out). Anything else kept in the browser must be added to the privacy notice. Details in [docs/dashboard.md](docs/dashboard.md) section 5b.
 - **Web tests**: `cd web && npm test` (vitest, Testing Library); `e2e/tests/zz-dashboard.spec.ts` runs axe on every view (no serious or critical violation) and sorts after the specs whose data it reuses.
 
+## Imported credit cards
+
+Details in [docs/credit-cards.md](docs/credit-cards.md) and [ADR 0019](docs/decisions/0019-imported-card-statements.md).
+
+- **A card is a `bank_accounts` row with no connection** (`bank_connection_id` null, source `FileImport` rows), billed to a settlement account. `BankConnectionId` is therefore nullable.
+- **A card bill leaves the totals through `transactions.card_account_id`, never by reclassifying it.** `TotalsQuery` always excludes linked rows; a total that does not go through it must filter `CardAccountId == null`. The account's cash figures (balance, account summary) keep it.
+- **Bills stop counting from a date** (`charges_ignored_from`), uploaded or not; `BillingCycleMatcher` only proposes dates and reports what does not add up. Do not make it decide what counts.
+- **Debit card exports are refused** (their purchases are already in the account). Unknown layouts and states are refused, never guessed.
+- A statement is read in memory and never stored or logged; audit rows carry ids and counts. **Never commit a real statement** (`tests/fixtures/cards/` is invented).
+
 ## Coding conventions
 
 - **One class per file**, file name = type name. Handlers in `X.Handler.cs`.
