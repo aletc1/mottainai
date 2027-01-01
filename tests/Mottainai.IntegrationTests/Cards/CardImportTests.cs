@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Mottainai.IntegrationTests.Classification;
 using Mottainai.IntegrationTests.Dashboard;
 using Mottainai.IntegrationTests.Fixtures;
+using Mottainai.Web.Application.Cards;
 using Mottainai.Web.Application.Commands.Attention;
 using Mottainai.Web.Application.Commands.BankAccounts;
 using Mottainai.Web.Application.Commands.Cards;
@@ -187,6 +188,24 @@ public class CardImportTests(PostgresFixture postgres) : DashboardTestBase(postg
         (await LinkedChargesAsync()).ShouldBeEmpty();
         (await SpendingAsync()).ShouldBe(70m);
         (await H.QueryAsync(db => db.BankAccounts.AnyAsync(a => a.Id == card, Ct))).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task OnlyAnOwner_DeletesACard_EvenIfAMemberMakesThemselvesItsHolder()
+    {
+        var card = await CreateCardAsync();
+        var (member, _) = await AddMemberWithJointAccountAsync();
+        (await H.AskAsync(m => m.Send(new UpdateBankAccount(card, "Card", "Card", true, [new HolderShare(member, 1m)]), Ct))).IsSuccess.ShouldBeTrue();
+
+        using (Database.AsTenant(H.TenantId))
+        {
+            await using var db = Database.NewContext();
+            var handler = new DeleteCardHandler(db, new CardChargeLinker(db), new TestCurrentUser(member, H.TenantId, isOwner: false), H.Clock);
+
+            (await handler.Handle(new DeleteCard(card), Ct)).Kind.ShouldBe(ErrorKind.Forbidden);
+        }
+
+        (await H.QueryAsync(db => db.BankAccounts.AnyAsync(a => a.Id == card, Ct))).ShouldBeTrue();
     }
 
     [Fact]

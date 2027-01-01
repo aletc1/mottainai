@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Runtime.CompilerServices;
 using Mottainai.Web.Application.Cards;
 using Mottainai.Web.Infrastructure.Cards;
@@ -29,6 +30,29 @@ public class ExcelCardStatementReaderTests
 
         CaixaBankStatementParser.Parse(sheet!).Code.ShouldBe("debit-card-file");
     }
+
+    [Fact]
+    public void AZipThatExpandsTooMuch_IsNotRead()
+    {
+        using var bytes = new MemoryStream();
+        using (var archive = new ZipArchive(bytes, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var entry = archive.CreateEntry("xl/sharedStrings.xml").Open();
+            var block = new byte[1024 * 1024];
+            for (var i = 0; i < 21; i++)
+            {
+                entry.Write(block);
+            }
+        }
+
+        bytes.Length.ShouldBeLessThan(1024 * 1024); // it passes the upload limit
+        new ExcelCardStatementReader().Read(bytes.ToArray(), 100).ShouldBeNull();
+    }
+
+    /// <summary>An encrypted .xlsx is not a zip from outside, so its size could not be checked: it is not opened at all.</summary>
+    [Fact]
+    public void AnEncryptedWorkbook_IsNotRead_EvenWithTheDefaultPassword() =>
+        new ExcelCardStatementReader().Read(Fixture("encrypted-card.xlsx"), 100).ShouldBeNull();
 
     [Fact]
     public void WhatIsNotASpreadsheet_OrIsTooLong_IsNotRead()

@@ -20,6 +20,12 @@ public sealed class DeleteCardHandler(IAppDbContext db, CardChargeLinker linker,
             return Result.Fail(ErrorKind.NotFound, "card-account-not-found");
         }
 
+        // Deleting destroys imported movements: a family Owner only. Being a holder is no gate, because any member can edit who holds an account.
+        if (!current.IsOwner)
+        {
+            return Result.Fail(ErrorKind.Forbidden, "not-allowed");
+        }
+
         foreach (var charge in await db.Transactions.Where(t => t.CardAccountId == card.Id).ToListAsync(cancellationToken))
         {
             charge.CardAccountId = null;
