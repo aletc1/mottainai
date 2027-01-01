@@ -316,7 +316,7 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BankConnectionId")
+                    b.Property<Guid?>("BankConnectionId")
                         .HasColumnType("uuid")
                         .HasColumnName("bank_connection_id");
 
@@ -324,6 +324,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("cash_account_type");
+
+                    b.Property<DateOnly?>("ChargesIgnoredFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("charges_ignored_from");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -381,6 +385,19 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("product");
 
+                    b.Property<DateOnly?>("PurchasesFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("purchases_from");
+
+                    b.Property<Guid?>("SettlementAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("settlement_account_id");
+
+                    b.Property<string>("SettlementText")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("settlement_text");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -406,6 +423,9 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_bank_accounts_tenant_id_iban_hash")
                         .HasFilter("iban_hash IS NOT NULL");
+
+                    b.HasIndex("TenantId", "SettlementAccountId")
+                        .HasDatabaseName("ix_bank_accounts_tenant_id_settlement_account_id");
 
                     b.ToTable("bank_accounts", (string)null);
                 });
@@ -1823,6 +1843,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("booking_date");
 
+                    b.Property<Guid?>("CardAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("card_account_id");
+
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
@@ -1967,6 +1991,10 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "BookingDate")
                         .HasDatabaseName("ix_transactions_tenant_id_booking_date");
+
+                    b.HasIndex("TenantId", "CardAccountId")
+                        .HasDatabaseName("ix_transactions_tenant_id_card_account_id")
+                        .HasFilter("card_account_id IS NOT NULL");
 
                     b.HasIndex("TenantId", "ChangeSetId")
                         .HasDatabaseName("ix_transactions_tenant_id_change_set_id");
@@ -4793,8 +4821,14 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId", "BankConnectionId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_bank_accounts_bank_connections_tenant_id_bank_connection_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SettlementAccountId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_bank_accounts_bank_accounts_tenant_id_settlement_account_id");
                 });
 
             modelBuilder.Entity("Mottainai.Web.Domain.Entities.BankAccountHolder", b =>
@@ -5186,6 +5220,13 @@ namespace Mottainai.Web.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_transactions_bank_accounts_tenant_id_bank_account_id");
+
+                    b.HasOne("Mottainai.Web.Domain.Entities.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CardAccountId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_transactions_bank_accounts_tenant_id_card_account_id");
 
                     b.HasOne("Mottainai.Web.Domain.Entities.Category", null)
                         .WithMany()

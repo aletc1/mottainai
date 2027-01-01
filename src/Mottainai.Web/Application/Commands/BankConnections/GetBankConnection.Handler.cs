@@ -22,13 +22,13 @@ public sealed class GetBankConnectionHandler(IAppDbContext db, IMediator mediato
         var links = await db.BankConnectionAccounts.Where(l => l.BankConnectionId == request.ConnectionId).Select(l => l.BankAccountId).ToListAsync(cancellationToken);
         var accounts = await db.BankAccounts.Where(a => links.Contains(a.Id)).OrderBy(a => a.CreatedAt).ToListAsync(cancellationToken);
         var holders = await db.BankAccountHolders.Where(h => links.Contains(h.BankAccountId)).ToListAsync(cancellationToken);
-        var sourceConnections = await db.BankConnections.Where(c => accounts.Select(a => a.BankConnectionId).Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
+        var sourceConnections = await db.BankConnections.Where(c => accounts.Select(a => a.BankConnectionId).Contains((Guid?)c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
         var people = (await users.GetUsersAsync(holders.Select(h => h.UserId).Concat(sourceConnections.Values.Select(c => c.OwnerUserId)).Distinct().ToList(), cancellationToken)).ToDictionary(u => u.Id);
 
         var accountDtos = accounts.Select(a =>
         {
             var here = a.BankConnectionId == request.ConnectionId;
-            var source = sourceConnections.GetValueOrDefault(a.BankConnectionId);
+            var source = a.BankConnectionId is { } sourceId ? sourceConnections.GetValueOrDefault(sourceId) : null;
 
             return new ConnectionAccountDto(
                 a.Id,

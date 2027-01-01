@@ -107,7 +107,7 @@ public sealed class DeleteConnectorHandler(
     private async Task DeleteDataAsync(EbApplication connector, List<BankConnection> connections, CancellationToken cancellationToken)
     {
         var connectionIds = connections.Select(c => c.Id).ToList();
-        var ownAccounts = await db.BankAccounts.Where(a => connectionIds.Contains(a.BankConnectionId)).ToListAsync(cancellationToken);
+        var ownAccounts = await db.BankAccounts.Where(a => a.BankConnectionId != null && connectionIds.Contains(a.BankConnectionId.Value)).ToListAsync(cancellationToken);
         var ownAccountIds = ownAccounts.Select(a => a.Id).ToList();
 
         // An account that a connection of another connector also grants (a joint account connected by both members) keeps its data and changes source.
@@ -124,6 +124,12 @@ public sealed class DeleteConnectorHandler(
         }
 
         var doomed = ownAccounts.Where(a => !reassigned.Contains(a.Id)).Select(a => a.Id).ToList();
+
+        // A card billed to an account that goes keeps its purchases and loses the link to it.
+        foreach (var card in await db.BankAccounts.Where(a => a.SettlementAccountId != null && doomed.Contains(a.SettlementAccountId.Value)).ToListAsync(cancellationToken))
+        {
+            card.SettlementAccountId = null;
+        }
 
         await RemoveInBatchesAsync(db.Transactions, t => doomed.Contains(t.BankAccountId), cancellationToken);
         await RemoveInBatchesAsync(db.Balances, b => doomed.Contains(b.BankAccountId), cancellationToken);

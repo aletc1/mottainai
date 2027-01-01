@@ -1,7 +1,7 @@
 import { useGet } from '@/hooks/core';
 import { useSession } from '@/hooks/data/session';
 
-export type AttentionKind = 'reconnect' | 'expiring' | 'failing' | 'review';
+export type AttentionKind = 'reconnect' | 'expiring' | 'failing' | 'review' | 'card';
 
 /** One thing that needs a person: only ids, counts and technical codes, never bank text. */
 export interface AttentionItem {
@@ -12,6 +12,8 @@ export interface AttentionItem {
   daysLeft: number | null;
   code: string | null;
   count: number | null;
+  /** The imported card, for `card`. */
+  accountId?: string | null;
 }
 
 export const attentionKey = ['attention'] as const;

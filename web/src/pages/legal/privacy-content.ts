@@ -7,7 +7,7 @@ import type { LegalDocumentContent } from './legal-types';
 export const privacyContent: LegalDocumentContent = {
   en: {
     title: 'Privacy notice',
-    updated: 'Last updated: 13 December 2026',
+    updated: 'Last updated: 1 January 2027',
     intro:
       'Mottainai is a private family-finance application. It is run by an individual for their own personal use and for the family members they invite. It is not offered to the public, it is not a business, and nobody can sign up on their own.',
     sections: [
@@ -24,6 +24,7 @@ export const privacyContent: LegalDocumentContent = {
           'Sign-in: the identifier that Google or Microsoft gives for you, your display name and your e-mail address. They are shown to you and to the members of your family. The e-mail address is never used to find or link an account. No password is stored: sign-in is only through Google or Microsoft.',
           'Bank data, only after you connect a bank and consent at your bank: account details (type, currency, name or product), balances and transactions (dates, amounts, counterparty names, descriptions, bank codes and merchant category codes). The application only reads data: it cannot make payments or move money.',
           "IBANs are never stored in full: only a masked form (for example ES12 **** **** **** 1234) and a keyed hash that lets the application recognise the same account or an internal transfer. Copies of the bank's original answer are kept with every IBAN masked.",
+          'Card statements, only if you upload them: the application reads the file you choose (dates, descriptions and amounts of the card movements), keeps those movements and discards the file. It does not keep the card number or the holder name written in it.',
           'Technical data: a session cookie, and operating logs that contain technical identifiers only (never amounts, IBANs, descriptions or names), plus a security audit trail of administrative actions.'
         ]
       },
@@ -85,7 +86,7 @@ export const privacyContent: LegalDocumentContent = {
   },
   es: {
     title: 'Aviso de privacidad',
-    updated: 'Última actualización: 13 de diciembre de 2026',
+    updated: 'Última actualización: 1 de enero de 2027',
     intro:
       'Mottainai es una aplicación privada de finanzas familiares. La gestiona una persona física para su uso personal y el de los familiares a los que invita. No se ofrece al público, no es un negocio y nadie puede registrarse por su cuenta.',
     sections: [
@@ -102,6 +103,7 @@ export const privacyContent: LegalDocumentContent = {
           'Inicio de sesión: el identificador que Google o Microsoft facilita sobre ti, tu nombre para mostrar y tu correo electrónico. Se muestran a ti y a los miembros de tu familia. El correo nunca se usa para encontrar ni vincular una cuenta. No se guarda ninguna contraseña: el acceso es solo con Google o Microsoft.',
           'Datos bancarios, solo cuando conectas un banco y das tu consentimiento en él: datos de las cuentas (tipo, divisa, nombre o producto), saldos y movimientos (fechas, importes, nombres de contrapartes, conceptos, códigos del banco y códigos de categoría del comercio). La aplicación solo lee datos: no puede hacer pagos ni mover dinero.',
           'Los IBAN nunca se guardan completos: solo una forma enmascarada (por ejemplo ES12 **** **** **** 1234) y un hash con clave que permite reconocer la misma cuenta o una transferencia interna. Las copias de la respuesta original del banco se guardan con todos los IBAN enmascarados.',
+          'Extractos de tarjeta, solo si los subes: la aplicación lee el fichero que eliges (fechas, conceptos e importes de los movimientos de la tarjeta), guarda esos movimientos y descarta el fichero. No guarda el número de tarjeta ni el nombre del titular que figuren en él.',
           'Datos técnicos: una cookie de sesión y registros de funcionamiento que contienen solo identificadores técnicos (nunca importes, IBAN, conceptos ni nombres), además de un registro de auditoría de las acciones administrativas.'
         ]
       },

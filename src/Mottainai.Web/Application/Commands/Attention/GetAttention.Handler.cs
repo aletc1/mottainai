@@ -1,5 +1,6 @@
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
+using Mottainai.Web.Application.Cards;
 using Mottainai.Web.Domain.Enums;
 
 namespace Mottainai.Web.Application.Commands.Attention;
@@ -34,6 +35,17 @@ public sealed class GetAttentionHandler(IAppDbContext db, TimeProvider clock) : 
         if (missing > 0)
         {
             items.Add(new AttentionItemDto("review", "warning", null, null, null, null, missing));
+        }
+
+        // Bills that stopped counting and that the card's files do not explain: spending may be missing (docs/credit-cards.md).
+        foreach (var card in await db.BankAccounts.Where(a => a.BankConnectionId == null && a.IsActive && a.ChargesIgnoredFrom != null).OrderBy(a => a.CreatedAt).ToListAsync(cancellationToken))
+        {
+            var charges = await CardReconciliation.LinkedChargesAsync(db, card.Id, cancellationToken);
+            var ignored = CardReconciliation.Ignored(card, charges, await CardReconciliation.PurchasesAsync(db, card.Id, cancellationToken));
+            if (ignored is [.., { Status: not CycleStatus.Matched } latest])
+            {
+                items.Add(new AttentionItemDto("card", "warning", null, card.DisplayName, null, latest.Status == CycleStatus.NoDetail ? "no-detail" : "differs", null, card.Id));
+            }
         }
 
         return items;

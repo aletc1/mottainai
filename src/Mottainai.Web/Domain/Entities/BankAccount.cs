@@ -13,7 +13,20 @@ public sealed class BankAccount : ITenantScoped, ITimestamped
 
     public Guid TenantId { get; set; }
 
-    public Guid BankConnectionId { get; set; }
+    /// <summary>Null for a card imported from files (docs/credit-cards.md), which no bank connection feeds.</summary>
+    public Guid? BankConnectionId { get; set; }
+
+    /// <summary>A card only: the account its bill is charged to. Null once that account is gone.</summary>
+    public Guid? SettlementAccountId { get; set; }
+
+    /// <summary>A card only: the text that tells its bill apart among the movements of the settlement account.</summary>
+    public string? SettlementText { get; set; }
+
+    /// <summary>A card only: bills charged on or after this date stop counting, because the card's purchases count instead.</summary>
+    public DateOnly? ChargesIgnoredFrom { get; set; }
+
+    /// <summary>A card only: purchases before this date are not imported, because the bill that paid them still counts.</summary>
+    public DateOnly? PurchasesFrom { get; set; }
 
     public required string EbIdentificationHash { get; set; }
 

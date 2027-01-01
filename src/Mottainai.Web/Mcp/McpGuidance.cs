@@ -13,7 +13,7 @@ public static class McpGuidance
         THE MODEL
         - Every movement has ONE category and any number of tags. Categories and tags are trees; a node is named by its path, for example "Housekeeping/Taxes". A node's total includes its whole subtree, with a breakdown by its direct children. Tag children can overlap (a movement may carry several), so their sum can exceed the parent: the result says so.
         - Amounts are signed decimals: credits positive, debits negative. Every row has its own currency. Never add amounts of different currencies: results give one total per currency.
-        - Dates are booking dates. Totals count booked movements only; pending ones are reported apart. Internal transfers between the family's own accounts are excluded.
+        - Dates are booking dates. Totals count booked movements only; pending ones are reported apart. Internal transfers between the family's own accounts and imported card bills are left out.
         - Use get_category_tree / get_tag_tree to see the paths first. search_transactions filters by text, dates, account, amount, sign, category or tag subtree, "uncategorised", and is paged.
         - For breakdowns: spending_summary splits a node's total by its children; category_evolution gives monthly or yearly series (split by children when breakdown is true). For per-account or per-person figures call again with accountId or holderUserId (list_accounts has the ids).
 

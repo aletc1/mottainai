@@ -18,12 +18,14 @@ public sealed class GetTransactionHandler(IAppDbContext db) : IRequestHandler<Ge
 
         var account = await db.BankAccounts.SingleAsync(a => a.Id == row.BankAccountId, cancellationToken);
 
+        var card = row.CardAccountId is { } cardId ? await db.BankAccounts.SingleOrDefaultAsync(a => a.Id == cardId, cancellationToken) : null;
+
         var categories = await TreeStore.LoadAsync(db, TreeKind.Category, cancellationToken);
         var tags = await TreeStore.LoadAsync(db, TreeKind.Tag, cancellationToken);
         var tagRows = await db.TransactionTags.Where(tt => tt.TransactionId == row.Id).ToListAsync(cancellationToken);
 
         return Result.Ok(new TransactionDetailDto(
-            ListTransactionsHandler.ToDto(row, ListTransactionsHandler.AccountName(account), categories, tags, tagRows),
+            ListTransactionsHandler.ToDto(row, ListTransactionsHandler.AccountName(account), categories, tags, tagRows, card is null ? null : ListTransactionsHandler.AccountName(card)),
             row.Mcc,
             row.BankTxCode,
             row.BankTxSubCode,

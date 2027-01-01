@@ -71,7 +71,7 @@ public sealed class GetTreeHandler(IAppDbContext db) : IRequestHandler<GetTree, 
         {
             var transferIds = index.Nodes.OfType<Category>().Where(c => c.Kind == CategoryKind.Transfer).Select(c => c.Id).ToHashSet();
             var rows = await db.Transactions
-                .Where(t => t.CategoryId != null && t.Status == TransactionStatus.Booked && (t.MovementType != MovementType.InternalTransfer || transferIds.Contains(t.CategoryId.Value)))
+                .Where(t => t.CategoryId != null && t.Status == TransactionStatus.Booked && t.CardAccountId == null && (t.MovementType != MovementType.InternalTransfer || transferIds.Contains(t.CategoryId.Value)))
                 .GroupBy(t => new { Id = t.CategoryId!.Value, t.Amount.Currency })
                 .Select(g => new { g.Key.Id, g.Key.Currency, Total = g.Sum(t => t.Amount.Amount), Count = g.Count() })
                 .ToListAsync(cancellationToken);
@@ -79,7 +79,7 @@ public sealed class GetTreeHandler(IAppDbContext db) : IRequestHandler<GetTree, 
         }
 
         var tagged = await db.TransactionTags
-            .Join(db.Transactions.Where(t => t.Status == TransactionStatus.Booked && t.MovementType != MovementType.InternalTransfer), tt => tt.TransactionId, t => t.Id, (tt, t) => new { tt.TagId, t.Amount.Currency, t.Amount.Amount })
+            .Join(db.Transactions.Where(t => t.Status == TransactionStatus.Booked && t.CardAccountId == null && t.MovementType != MovementType.InternalTransfer), tt => tt.TransactionId, t => t.Id, (tt, t) => new { tt.TagId, t.Amount.Currency, t.Amount.Amount })
             .GroupBy(x => new { x.TagId, x.Currency })
             .Select(g => new { g.Key.TagId, g.Key.Currency, Total = g.Sum(x => x.Amount), Count = g.Count() })
             .ToListAsync(cancellationToken);

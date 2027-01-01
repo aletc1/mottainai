@@ -12,6 +12,9 @@ public sealed class ListBankAccountsHandler(IAppDbContext db, IUserAccountStore 
     /// <summary>Which balance to show first. A bank sends several; the cleared balance is what the banking app shows as "the balance".</summary>
     private static readonly string[] Preference = ["CLBD", "ITBD", "ITAV", "XPCD", "OTHR"];
 
+    /// <summary>What an imported card shows where a connected account shows its connection status.</summary>
+    public const string ImportedStatus = "Imported";
+
     public async ValueTask<IReadOnlyList<BankAccountDto>> Handle(ListBankAccounts request, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
@@ -34,7 +37,10 @@ public sealed class ListBankAccountsHandler(IAppDbContext db, IUserAccountStore 
         return accounts
             .Select(a =>
             {
-                var connection = connections.GetValueOrDefault(a.BankConnectionId);
+                // An imported card has no connection of its own: it is listed under the bank of the account that pays it.
+                var imported = a.BankConnectionId is null;
+                var payer = imported ? accounts.FirstOrDefault(x => x.Id == a.SettlementAccountId) : a;
+                var connection = payer?.BankConnectionId is { } connectionId ? connections.GetValueOrDefault(connectionId) : null;
                 var mine = balances.Where(b => b.BankAccountId == a.Id).Select(ToDto).OrderBy(b => Rank(b.Type)).ThenBy(b => b.Type, StringComparer.Ordinal).ToList();
 
                 return new BankAccountDto(
@@ -49,8 +55,8 @@ public sealed class ListBankAccountsHandler(IAppDbContext db, IUserAccountStore 
                     holders.Where(h => h.BankAccountId == a.Id).Select(h => new AccountHolderDto(h.UserId, people.GetValueOrDefault(h.UserId)?.DisplayName, h.Share)).ToList(),
                     a.BankConnectionId,
                     connection?.AspspName ?? "",
-                    connection?.StatusAt(now).ToString() ?? ConnectionStatus.Revoked.ToString(),
-                    connection is null ? null : people.GetValueOrDefault(connection.OwnerUserId)?.DisplayName,
+                    imported ? ImportedStatus : connection?.StatusAt(now).ToString() ?? ConnectionStatus.Revoked.ToString(),
+                    imported || connection is null ? null : people.GetValueOrDefault(connection.OwnerUserId)?.DisplayName,
                     lastImports.GetValueOrDefault(a.Id),
                     mine.FirstOrDefault(),
                     mine);

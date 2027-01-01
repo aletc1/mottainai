@@ -19,6 +19,7 @@ public sealed class TransactionScanner(IAppDbContext db)
 
     public async IAsyncEnumerable<IReadOnlyList<ScanRow>> ScanAsync(IQueryable<Transaction> source, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        var cards = (await db.BankAccounts.Where(a => a.BankConnectionId == null).Select(a => a.Id).ToListAsync(cancellationToken)).ToHashSet();
         Guid? last = null;
         while (true)
         {
@@ -46,6 +47,7 @@ public sealed class TransactionScanner(IAppDbContext db)
                     t.RuleId,
                     t.ManualLocked,
                     t.ChangeSetId,
+                    t.CardAccountId,
                 })
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
@@ -77,7 +79,7 @@ public sealed class TransactionScanner(IAppDbContext db)
                         NormalizedBankTxCode = TextNormalizer.Normalize(r.BankTxCode),
                         NormalizedBankTxSubCode = TextNormalizer.Normalize(r.BankTxSubCode),
                     },
-                    new ClassificationState(r.CategoryId, r.MovementType, r.ClassificationSource, r.RuleId, r.ManualLocked, tags.GetValueOrDefault(r.Id) ?? [], r.ChangeSetId), r.Status == TransactionStatus.Booked)),
+                    new ClassificationState(r.CategoryId, r.MovementType, r.ClassificationSource, r.RuleId, r.ManualLocked, tags.GetValueOrDefault(r.Id) ?? [], r.ChangeSetId), r.Status == TransactionStatus.Booked, r.CardAccountId is null && !cards.Contains(r.BankAccountId))),
             ];
 
             last = rows[^1].Id;

@@ -25,6 +25,9 @@ public sealed class BankAccountConfiguration : IEntityTypeConfiguration<BankAcco
         builder.HasIndex(a => new { a.TenantId, a.EbIdentificationHash }).IsUnique();
         builder.HasIndex(a => new { a.TenantId, a.IbanHash }).IsUnique().HasFilter("iban_hash IS NOT NULL");
 
-        builder.HasOne<BankConnection>().WithMany().HasForeignKey(a => new { a.TenantId, a.BankConnectionId }).HasPrincipalKey(c => new { c.TenantId, c.Id });
+        builder.Property(a => a.SettlementText).HasMaxLength(100);
+
+        builder.HasOne<BankConnection>().WithMany().HasForeignKey(a => new { a.TenantId, a.BankConnectionId }).HasPrincipalKey(c => new { c.TenantId, c.Id }).IsRequired(false);
+        builder.HasOne<BankAccount>().WithMany().HasForeignKey(a => new { a.TenantId, a.SettlementAccountId }).HasPrincipalKey(a => new { a.TenantId, a.Id }).IsRequired(false);
     }
 }

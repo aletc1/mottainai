@@ -12,6 +12,7 @@ import { useT } from '@/lib/i18n/use-t';
 import type { Messages } from '@/lib/i18n/messages';
 import { AccountEditor } from '@/pages/accounts/account-editor';
 import { AccountSummary } from '@/pages/accounts/account-summary';
+import { AddCard } from '@/pages/cards/add-card';
 
 function holderNames(account: BankAccount, t: Messages) {
   if (account.holders.length === 0) return t.accounts.noHolderYet;
@@ -32,14 +33,14 @@ function AccountCard({ account }: { account: BankAccount }) {
           {!account.isActive && <Badge variant="outline">{t.accounts.inactive}</Badge>}
           <Badge
             variant={
-              account.connectionStatus === 'Active'
+              account.connectionStatus === 'Active' || account.connectionStatus === 'Imported'
                 ? 'secondary'
                 : ['Expiring', 'RateLimited'].includes(account.connectionStatus)
                   ? 'outline'
                   : 'destructive'
             }
           >
-            {connectionStatusText(account.connectionStatus, t)}
+            {account.connectionId === null ? t.cards.fromFiles : connectionStatusText(account.connectionStatus, t)}
           </Badge>
         </CardTitle>
         <CardDescription>
@@ -49,7 +50,11 @@ function AccountCard({ account }: { account: BankAccount }) {
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <p className="text-xl font-semibold tabular-nums">
-            {account.balance ? formatMoney(account.balance.amount, account.balance.currency) : t.accounts.noBalanceYet}
+            {account.balance
+              ? formatMoney(account.balance.amount, account.balance.currency)
+              : account.connectionId === null
+                ? null
+                : t.accounts.noBalanceYet}
             {account.kind === 'Card' && account.balance && account.balance.amount < 0 && (
               <span className="ml-2 text-xs font-normal text-muted-foreground">{t.accounts.owed}</span>
             )}
@@ -58,10 +63,15 @@ function AccountCard({ account }: { account: BankAccount }) {
             {account.balance
               ? `${account.balance.type}${account.balance.referenceDate ? ` · ${formatDate(account.balance.referenceDate)}` : ''} · `
               : ''}
-            {t.accounts.lastImport(formatAgo(account.lastImportAt))}
+            {account.connectionId !== null && t.accounts.lastImport(formatAgo(account.lastImportAt))}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {account.connectionId === null && (
+            <Button size="sm" asChild>
+              <Link to={`/cards/${account.id}`}>{t.cards.open}</Link>
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={() => setPanel(panel === 'summary' ? 'none' : 'summary')}>
             {t.accounts.monthlySummary}
           </Button>
@@ -71,9 +81,11 @@ function AccountCard({ account }: { account: BankAccount }) {
           <Button variant="outline" size="sm" asChild>
             <Link to={`/transactions?accountId=${account.id}`}>{t.accounts.movements}</Link>
           </Button>
-          <Button variant="ghost" size="sm" asChild>
-            <Link to={`/banks/${account.connectionId}`}>{t.accounts.connection}</Link>
-          </Button>
+          {account.connectionId !== null && (
+            <Button variant="ghost" size="sm" asChild>
+              <Link to={`/banks/${account.connectionId}`}>{t.accounts.connection}</Link>
+            </Button>
+          )}
         </div>
         {panel === 'summary' && <AccountSummary accountId={account.id} />}
         {panel === 'edit' && <AccountEditor account={account} onDone={() => setPanel('none')} />}
@@ -118,6 +130,8 @@ export function AccountsPage() {
           ))}
         </section>
       )}
+
+      {data && <AddCard accounts={data} />}
 
       {groups.map((group) => {
         const subtotals = totalsByCurrency(group.accounts);

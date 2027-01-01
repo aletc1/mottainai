@@ -42,6 +42,9 @@ public sealed class TransactionConfiguration : IEntityTypeConfiguration<Transact
         builder.HasOne<Transaction>().WithMany().HasForeignKey(t => new { t.TenantId, t.TransferPairId }).HasPrincipalKey(t => new { t.TenantId, t.Id }).IsRequired(false);
         builder.HasOne<Transaction>().WithMany().HasForeignKey(t => new { t.TenantId, t.SupersededById }).HasPrincipalKey(t => new { t.TenantId, t.Id }).IsRequired(false);
 
+        builder.HasOne<BankAccount>().WithMany().HasForeignKey(t => new { t.TenantId, t.CardAccountId }).HasPrincipalKey(a => new { a.TenantId, a.Id }).IsRequired(false);
+        builder.HasIndex(t => new { t.TenantId, t.CardAccountId }).HasFilter("card_account_id IS NOT NULL");
+
         // The review list and the attention count: only the few rows the bank stopped returning.
         builder.HasIndex(t => new { t.TenantId, t.MissingFromSourceAt }).HasFilter("missing_from_source_at IS NOT NULL");
     }

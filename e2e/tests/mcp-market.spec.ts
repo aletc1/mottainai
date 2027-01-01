@@ -209,7 +209,7 @@ test('the page shows the analysis as text, with who saved it, its versions and t
   await expect(page.getByRole('heading', { name: 'Performance and risk' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What to watch' })).toBeVisible();
   await expect(page.getByText(/Saved by Admin Owner with mcp-/).first()).toBeVisible();
-  await expect(page.getByText(/App data from \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
+  await expect(page.getByText(/App data from \d{1,2}\/\d{1,2}\/\d{4}/)).toBeVisible();
   await expect(page.getByText(/Text written by Claude at.*General information, not advice/)).toBeVisible();
   await expect(page.getByText('volatile')).toBeVisible();
 
@@ -227,7 +227,7 @@ test('the page shows the analysis as text, with who saved it, its versions and t
   await expectAccessible(page);
 
   await page.goto(`/market?q=${KEY}`);
-  await expect(page.getByText(/^Analysed \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
+  await expect(page.getByText(/^Analysed \d{1,2}\/\d{1,2}\/\d{4}$/)).toBeVisible();
 });
 
 test('any member deletes a version, after being asked; the block is empty again when none is left', async () => {

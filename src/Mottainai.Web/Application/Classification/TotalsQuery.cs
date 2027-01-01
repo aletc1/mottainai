@@ -4,7 +4,7 @@ namespace Mottainai.Web.Application.Classification;
 
 /// <summary>
 /// The movements the totals count, as one query: booked (or pending, for the separate subtotal), in the period, of the account or holder asked for, without internal transfers (unless asked
-/// to keep them). With the joint flag, only the accounts that have more than one holder (their full amounts). With a holder, each amount is multiplied by that person's share of the account, so a joint account is never counted twice across the family and a person sees their part.
+/// to keep them) and never the charges of an imported card's bill. With the joint flag, only the accounts that have more than one holder (their full amounts). With a holder, each amount is multiplied by that person's share of the account, so a joint account is never counted twice across the family and a person sees their part.
 /// </summary>
 public static class TotalsQuery
 {
@@ -13,7 +13,8 @@ public static class TotalsQuery
 
     public static IQueryable<AmountRow> Rows(IAppDbContext db, TransactionStatus status, DateOnly? from, DateOnly? to, Guid? accountId, Guid? holderUserId, bool keepTransfers, bool jointOnly)
     {
-        var query = db.Transactions.Where(t => t.Status == status);
+        // A bank charge that pays an imported card's bill is in no total, transfers kept or not: the card's purchases are (docs/credit-cards.md).
+        var query = db.Transactions.Where(t => t.Status == status && t.CardAccountId == null);
         if (from is { } start)
         {
             query = query.Where(t => t.BookingDate >= start);

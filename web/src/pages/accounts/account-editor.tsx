@@ -12,6 +12,8 @@ export interface EditableAccount {
   id: string;
   displayName: string | null;
   kind: string;
+  /** Null for a card imported from files, whose kind cannot change. */
+  connectionId?: string | null;
   isActive: boolean;
   holders: Holder[];
 }
@@ -89,6 +91,7 @@ export function AccountEditor({ account, onDone }: { account: EditableAccount; o
         <select
           id={`${id}-kind`}
           value={kind}
+          disabled={account.connectionId === null}
           onChange={(event) => setKind(event.target.value as AccountKind)}
           className="h-8 w-full rounded-lg border bg-background px-2 text-sm"
         >

@@ -7,6 +7,7 @@ import { AccountPage } from '@/pages/account/account-page';
 import { AccountsPage } from '@/pages/accounts/accounts-page';
 import { AdminPage } from '@/pages/admin/admin-page';
 import { BanksPage } from '@/pages/banks/banks-page';
+import { CardPage } from '@/pages/cards/card-page';
 import { ConnectionPage } from '@/pages/banks/connection-page';
 import { ConnectPage } from '@/pages/banks/connect-page';
 import { FinishPage } from '@/pages/banks/finish-page';
@@ -87,6 +88,7 @@ export const router = createBrowserRouter([
           { path: '/banks/connect', element: <ConnectPage /> },
           { path: '/banks/:id', element: <ConnectionPage /> },
           { path: '/accounts', element: <AccountsPage /> },
+          { path: '/cards/:id', element: <CardPage /> },
           { path: '/transactions', element: <TransactionsPage /> },
           { path: '/categories', element: <TreesPage kind="categories" /> },
           {

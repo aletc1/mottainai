@@ -6,6 +6,7 @@ using Mottainai.IntegrationTests.Fixtures;
 using Mottainai.Web.Application;
 using Mottainai.Web.Application.Abstractions;
 using Mottainai.Web.Application.Banking.Sync;
+using Mottainai.Web.Application.Cards;
 using Mottainai.Web.Application.Accounts;
 using Mottainai.Web.Application.Classification;
 using Mottainai.Web.Application.Commands.Tenants;
@@ -121,6 +122,7 @@ public sealed class ClassificationHarness : IAsyncDisposable
             .AddSingleton<IClassificationSettings>(settings)
             .AddSingleton<IIbanHasher>(hasher)
             .AddSingleton<ICurrentUser>(new TestCurrentUser(user.Id, tenantId))
+            .AddSingleton<ICardStatementReader, LineCardStatementReader>()
             .AddScoped(_ => database.NewContext())
             .AddScoped<IAppDbContext>(sp => sp.GetRequiredService<MottainaiDbContext>())
             .AddLogging()

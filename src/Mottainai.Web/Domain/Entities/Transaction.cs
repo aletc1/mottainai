@@ -70,6 +70,9 @@ public sealed class Transaction : ITenantScoped, ITimestamped
 
     public Guid? TransferPairId { get; set; }
 
+    /// <summary>A bank charge that pays a card's bill: it is in no total, the card's purchases are (docs/credit-cards.md).</summary>
+    public Guid? CardAccountId { get; set; }
+
     /// <summary>For a <c>Superseded</c> pending row: the booked row that replaced it (docs/decisions/0008-pending-booked-reconciliation.md).</summary>
     public Guid? SupersededById { get; set; }
 

@@ -30,6 +30,8 @@ public static class McpMapper
         lockedByPerson = t.ManualLocked,
         ruleId = t.RuleId,
         missingFromSource = t.MissingFromSource ? true : (bool?)null,
+        // A bank charge that pays an imported card's bill: in no total, the card's own movements are.
+        billedToCardAccountId = t.CardAccountId,
         tags = t.Tags.Select(tag => new { id = tag.Id, path = tag.Path, source = tag.Source }),
         bankText = new BankText(t.Description, t.CounterpartyName),
     };

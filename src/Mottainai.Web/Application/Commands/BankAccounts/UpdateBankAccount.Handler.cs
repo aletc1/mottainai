@@ -25,6 +25,12 @@ public sealed class UpdateBankAccountHandler(IAppDbContext db, IMediator mediato
             return Result.Fail(ErrorKind.NotFound, "account-not-found");
         }
 
+        // An imported card stays a card: nothing else could be done with its file imports.
+        if (account.BankConnectionId is null && kind != AccountKind.Card)
+        {
+            return Result.Fail(ErrorKind.Invalid, "invalid-account");
+        }
+
         account.DisplayName = alias;
         account.Kind = kind;
         account.IsActive = request.IsActive;

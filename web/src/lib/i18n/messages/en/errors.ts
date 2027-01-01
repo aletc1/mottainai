@@ -24,6 +24,18 @@ export const errors = {
   'rate-limited': 'Too many attempts. Wait a minute and try again.',
   'invalid-family': 'Check the family name.',
   forbidden: 'You are not allowed to do that.',
+  // Imported cards
+  'debit-card-file':
+    'This is a debit card. Its purchases are already in your account one by one, so importing them would count them twice.',
+  'unknown-card-file': 'That is not a card statement this application can read (CaixaBank card export, up to 1 MB).',
+  'unknown-card-status':
+    'The file has movements in a state this application does not know yet, so nothing was imported.',
+  'empty-card-file': 'The file has no movements.',
+  'invalid-card-account': 'Check the card name and the text of its bill. The account that pays it must be in euros.',
+  'invalid-card-dates': 'Purchases must start on or before the first bill that stops counting.',
+  'card-text-in-use':
+    'Another card paid from that account already uses that bill text, or part of it. Each needs a text of its own.',
+  'card-account-not-found': 'That card no longer exists.',
   // Connectors
   'invalid-connector': 'Check the connector name and capacity.',
   'invalid-application-id': 'That does not look like an Enable Banking application id.',
